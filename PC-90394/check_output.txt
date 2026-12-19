@@ -1,0 +1,35 @@
+=== PC-90394 Independent Verification ===
+
+[1] Exact & Rational Bound Certification: PASS
+    eps_star: 0.00510257216821901803
+    area_lb_3366: 1.27234954607e-5
+    E_lb_dk: 0.000905823873267759
+    E_lb_alg: 0.000723216575779896
+    rational_cert_E_dk: 4529/5000000
+    rational_cert_E_alg: 113/156250
+    improvement_over_3366_dk: 71.19300478932593
+    improvement_over_3366_alg: 56.84102910367694
+    ratio_eps_star_to_E_lb_dk: 5.633073182109335
+    L_bound_at_eps_star: 0.0406122874039
+    ell_dk_at_eps_star: 0.0961415288878
+    ell_alg_at_eps_star: 0.12162857227
+
+[2] Negative Control (C=0, N=4 exact flat projector): PASS
+    E=8.88e-16, C=+4.95e-16, L=0.500000, min_y lam2(A(y))=0.500000 >> E (confirms C != 0 is essential)
+
+[3] Theorem 1-4 Stress-Test Across Multi-Orbital Models (N=2, 3, 4, 5):
+    PASS A_star_N2              (N=2, C=+1): E=0.005103, L=-0.00000<=0.04061, min_Ay/E=1.000, lam4=0.00000, ell2=0.00000<=0.09614 | E_hat=0.030609 <= 0.030609
+    PASS A_star_N3              (N=3, C=+1): E=0.005103, L=-0.00000<=0.04061, min_Ay/E=1.000, lam4=0.00000, ell2=0.00000<=0.09614 | E_hat=0.030609 <= 0.030609
+    PASS A_star_N4              (N=4, C=+1): E=0.005103, L=-0.00000<=0.04061, min_Ay/E=1.000, lam4=0.00000, ell2=0.00000<=0.09614 | E_hat=0.030609 <= 0.030609
+    PASS Perturbed_A_star_N3    (N=3, C=+1): E=0.070618, L=0.00019<=0.52505, min_Ay/E=0.166, lam4=0.00000, ell2=0.00108<=1.53525
+    PASS Perturbed_A_star_N4    (N=4, C=+1): E=0.082382, L=0.00097<=0.60476, min_Ay/E=0.384, lam4=-0.03218, ell2=0.00505<=1.75999
+    PASS Perturbed_A_star_N5    (N=5, C=+1): E=0.078954, L=0.00038<=0.58176, min_Ay/E=0.567, lam4=-0.00432, ell2=0.00251<=1.69542
+    PASS Opt_Hof_1x3_L0.0       (N=3, C=+1): E=0.005582, L=0.00178<=0.04440, min_Ay/E=0.968, lam4=0.00000, ell2=0.00438<=0.10540 | E_hat=0.032603 <= 0.033707
+    PASS Opt_Hof_1x3_L0.06      (N=3, C=+1): E=0.006048, L=0.01910<=0.04809, min_Ay/E=0.937, lam4=0.00000, ell2=0.04515<=0.11443 | E_hat=0.031576 <= 0.036758
+    PASS Opt_Hof_1x3_L0.25      (N=3, C=+1): E=0.050676, L=0.16453<=0.38486, min_Ay/E=0.996, lam4=0.00000, ell2=0.33195<=1.07865
+    PASS Opt_Hof_1x4_L0.0       (N=4, C=+1): E=0.005601, L=0.00187<=0.04456, min_Ay/E=0.965, lam4=0.00000, ell2=0.00454<=0.10577 | E_hat=0.032630 <= 0.033833
+    PASS Opt_Hof_1x4_L0.25      (N=4, C=+1): E=0.045761, L=0.18777<=0.34933, min_Ay/E=0.998, lam4=0.02951, ell2=0.32830<=0.96332
+    PASS Opt_Hof_1x5_L0.25      (N=5, C=+1): E=0.045749, L=0.18771<=0.34925, min_Ay/E=0.998, lam4=0.02949, ell2=0.32796<=0.96305
+
+Summary JSON:
+{"valid": true, "problem": "PC-90394", "claim": "partial_result", "theorems_verified": ["LargeCut", "Global3PlaneConfinement", "Global2PlaneLeakage", "UniversalLowerBound"], "universal_lower_bound_dk": "0.000905823873267759", "universal_lower_bound_rational": "4529/5000000", "improvement_factor_over_3366": 71.19, "L_ceiling_at_eps_star": "0.0406122874039", "models_checked": 12, "elapsed_sec": 10.54}
