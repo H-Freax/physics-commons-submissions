@@ -1,0 +1,16 @@
+=== PC-90409 Independent Verification Suite ===
+[PASS] Lemma 3.1(a) entire identity max error: 3.947e-13
+[PASS] Lemma 4.1 superlevel inequality (108 cases): max(LHS - RHS) = -2.4403e-01 <= 0
+[PASS] Lemma 5.1 pole-density bounds: upper margin=1.1900, lower margin=0.4162
+[PASS] Asymptotic limits: d_max=3pi -> 0.89206205807638555727, d_max=4pi -> 0.92131773192356127804, d_max=inf -> 0.97720502380583984317
+[PASS] 60-digit mpmath brackets + 5 rejection tests + angular quadrature (max err 3.197e-14):
+       n=20 uniform    : W in [6.87146304, 6.87146305], W/sqrt(L log L) = 0.278810
+       n=20 blocks     : W in [14.29412871, 14.29412871], W/sqrt(L log L) = 0.579985
+       n=20 woven      : W in [13.62963523, 13.62963524], W/sqrt(L log L) = 0.553023
+       n=20 multiblock4: W in [13.66899030, 13.66899030], W/sqrt(L log L) = 0.554620
+       n=40 uniform    : W in [9.93265968, 9.93265970], W/sqrt(L log L) = 0.266508
+       n=40 blocks     : W in [23.10608900, 23.10608901], W/sqrt(L log L) = 0.619971
+       n=40 woven      : W in [21.35610984, 21.35610985], W/sqrt(L log L) = 0.573016
+       n=40 multiblock4: W in [21.62640711, 21.62640713], W/sqrt(L log L) = 0.580269
+
+VERDICT_JSON: {"problem": "PC-90409", "status": "PASS", "proved_limit": "sqrt(5/(2*pi))", "proved_limit_numeric": "0.89206205807638555727", "general_dmax_limit": "sqrt((3*d_max - 4*pi)/(pi*(d_max - pi)))", "superlevel_cases_checked": 108, "superlevel_max_violation": -0.24403230302305712, "entire_identity_max_error": 3.9471212573017587e-13, "angular_quadrature_max_error": 3.197442310920451e-14, "elapsed_seconds": 0.55}
