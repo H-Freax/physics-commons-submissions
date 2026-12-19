@@ -1,0 +1,34 @@
+==============================================================================
+PC-90387 CERTIFIED VERIFICATION SUITE (128-bit Arb + Hardware FE_UPWARD C++17)
+==============================================================================
+[Stage 1] Analytic reductions & constants CERTIFIED in 0.01s:
+  g(0.80)        = [0.1458996334 +/- 4.33e-11] > 1/7 = 0.14285714...  ==> d_4 < 0.80
+  2^(4/3)*B      = [4.239933001 +/- 3.15e-10] < 4.25285584 (TIP_B_UPPER)
+  C_osc          = [1.2922638 +/- 7.25e-8] < 1.300786   (C_OSC_UPPER)
+  Hex constants  = 5/5 verified against 128-bit Arb
+[Stage 2] Certified LOWER BOUND PASSED in 0.38s:
+  c = 7849364/10000000, explicit b = 1e-8 > 0, Gamma = [0.0386242 +/- 4.29e-8] > 0
+  T = [0.7508113792362 +/- 1.27e-14]  ==>  T_* > 0.7508113792
+  tip integrand min = [0.121374 +/- 4.73e-7] > 0; broad normalized Q range = [[-0.99999125 +/- 3.51e-9], [4.6498272e-7 +/- 4.33e-15]] subset (-1, 1)
+[Stage 3] Certified THREEFOLD-SYMMETRIC UPPER BOUND PASSED in 21.45s (568 Arb points, 16 shards):
+  Control c=4/5: T = [0.7661606750 +/- 4.53e-12], Delta = [0.00161 +/- 4.11e-6] > 0 (certified infeasible)
+  Lipschitz L_Delta <= 6.036436210118 on c in [0.784942, 0.788200]
+  Bridge T(0.7882)  = [0.75412813624 +/- 3.43e-12] > 0.7540 (strictly overlaps universal proof)
+  T(0.784942)       = [0.75081706646 +/- 1.77e-13]  ==>  T_*^sym <= 0.7508170666
+[Stage 4] C++17 FE_UPWARD compiled & cross-checked in 15.77s:
+  1072/1072 elementary interval & 3-fold peak checks 100% contained in 128-bit Arb
+[Stage 5] Certified UNIVERSAL TINY-TIP SLAB d_0 in (0, 0.004000] PASSED in 8.83s:
+  leaves = 13161 (ORD=547, DOM=88, T_PRUNE=3053, PASS=9473), splits=12793, TREE_OK=TRUE
+  [main3d] 10000 PHI_PASS certified (19.0s)
+  [main3d] 20000 PHI_PASS certified (33.7s)
+  [main3d] 30000 PHI_PASS certified (58.2s)
+  [main3d] 40000 PHI_PASS certified (113.8s)
+  [main3d] 50000 PHI_PASS certified (180.7s)
+  [main3d] 60000 PHI_PASS certified (221.3s)
+[Stage 6] Certified UNIVERSAL MAIN 3D [0.004000, 0.800000]^3 PASSED in 224.25s:
+  leaves = 72344 (ORD=5294, DOM=32, T_PRUNE=4626, PHI_PASS=62392), splits=72343, TREE_OK=TRUE
+==============================================================================
+ALL 6 VERIFICATION STAGES PASSED in 270.68s!
+  Certified Universal Enclosure:   0.7508113792 < T_*     <= 0.7540        (width = 0.00318862 <= 0.005)
+  Certified 3-Fold Enclosure:      0.7508113792 < T_*^sym <= 0.7508170666  (width = 0.00000569)
+==============================================================================

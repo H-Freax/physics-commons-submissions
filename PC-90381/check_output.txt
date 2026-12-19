@@ -1,0 +1,20 @@
+[1/6] Symbolic verification of Theorem 2 (contact mobility & two-layer reduction)...
+    PASS: m2-independent contact mobility verified symbolically.
+    kappa(4.312, 4.781)  = 0.0134590901806378
+    kappa(4.312, 5.0155) = 0.0169018883315604
+    kappa(4.312, 5.25)   = 0.0182680203431256
+[2/6] Checking analytic & numerical lower bound on kappa(R1, R) over compact margin region...
+    PASS: Analytic lower bound kappa >= (4 a^2/(m3 D_out) + 3 R^2/(m1 Delta))^(-1) verified.
+    min(kappa_exact / kappa_lb) = 1.013046 >= 1.0; min kappa on sim box = 1.874008e-03
+[3/6] Symbolic verification of Theorem 3 (localized cutoff entropy for p >= 4)...
+    PASS: Theorem 3 symbolic identities, monotonicity, sharp constant p^3(p+1) verified.
+[4/6] Symbolic verification of Theorem 4 (sub-critical alpha-entropy 0 < p < 1/2)...
+    PASS: Optimal det(-Q) = (p+1)(1-2p)/9 > 0 iff 0 < p < 1/2; min eig at p=1/4 is 0.058631.
+[5/6] High-precision Fourier quadrature verification of all IBP identities...
+    PASS: IBP relative errors: adv=8.18e-13, cap=2.62e-09, thm4=1.93e-16, log=1.09e-15
+[6/6] Fast nonlinear PDE cross-check (15*pi symmetry, conservation, FD4 convergence t=0..200)...
+    PASS: t=200 H2min: N128(15pi)=0.3662788, N256(15pi)=0.3662777, N256(30pi)=0.3662787
+    PASS: 15*pi symmetry err on 30*pi = 3.07e-09; max area conservation err = 4.30e-13
+
+ALL CHECKS PASSED.
+{"claim": "partial result", "elapsed_sec": 16.89, "ibp_err_log": 1.09025290325974e-15, "ibp_err_thm4": 1.931258946400291e-16, "kappa_4312_4781": "0.0134590901806378", "kappa_4312_50155": "0.0169018883315604", "kappa_4312_525": "0.0182680203431256", "mass_conservation_err": 4.298783551348606e-13, "min_ratio_exact_over_lb": 1.013046, "problem": "PC-90381", "t200_H2min_N128": 0.3662788, "t200_H2min_N256": 0.3662777, "t200_symmetry_err_30pi": 3.069520637666301e-09, "theorem3_sharp_const_p4": 320, "theorem4_p025_min_eig": 0.058631, "valid": true}

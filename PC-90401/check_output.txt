@@ -1,0 +1,22 @@
+=== Check 1: Lemma 1 (peak location) & Lemma 2 (Gaussian mixture) ===
+  S(alpha) > 0 for all tested alpha; max Poisson rel_err = 6.554e-33
+  R(1, 1) = 0.096848556825, x_1 = 1.522670449864
+  max |int w - 1| = 5.266e-36, max |W_dir - W_int| = 8.018e-33
+=== Check 2: Corollary 3 (pair-energy kernel decomposition) ===
+  max |K_Fourier(d) - K_mixture(d)| (c=1, s=1, M=4) = 6.439e-15
+=== Check 3: Lemma 4 (Hermite zero-splitting for heat equation) ===
+  Double-zero splitting at eps=1e-06: max |u/(2eps) - c2*He_2| = 1.629e-06, signs = [-1.0, 1.0, -1.0]
+=== Check 4: Lemma 5 (cyclic sign-change bound V_cyc(g) <= 2k - 2) ===
+  k=2: max V_cyc(g) = 2 <= 2 (4000 trials)
+  k=3: max V_cyc(g) = 4 <= 4 (4000 trials)
+  k=4: max V_cyc(g) = 6 <= 6 (4000 trials)
+  k=5: max V_cyc(g) = 8 <= 8 (4000 trials)
+  k=6: max V_cyc(g) = 10 <= 10 (4000 trials)
+  k=8: max V_cyc(g) = 14 <= 14 (4000 trials)
+  Confirmed sharpness: x_0 > pi/3 achieves V_cyc(g) = 6 > 4; total valid trials = 24000
+=== Check 5: Proposition 6 & Theorem 1 (global optimality checks) ===
+  Proposition 6 verified across M=2..5, T in {0.02, 0.15, 0.8} (including k < M strict gap)
+  Theorem 1 verified across 5 (c,s) pairs x M=2..4: min(E - R) = +2.529e-05, min(V_max - R) = +7.539e-04
+
+VERDICT:
+{"problem": "PC-90401", "result": "proved", "statement": "lim_{N->inf} N b_N(c, s) = 1 + R(c, s) for all c > 0, s > 0", "all_checks_passed": true, "elapsed_seconds": 25.43}

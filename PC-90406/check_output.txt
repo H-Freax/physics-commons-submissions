@@ -1,0 +1,12 @@
+Compiling verify_lorenz.cpp with directed-rounding flags (-O2 -fopenmp -frounding-math -fno-fast-math -fno-associative-math -std=c++17)...
+Running rigorous interval-arithmetic verifier...
+[Check 0] Directed-rounding IEEE-754 interval arithmetic self-test: PASS
+[Check 1] Immler/Tucker N_I^+ (400 dyadic boxes) seamlessness & N_I^+ cap N_I^- = empty: PASS
+[Check 2] q^+ in W^u(0)^+ cap Sigma: X0=[-4.343430, -4.340102], X1=[-0.884047, -0.878588] -> inside int(N_I^+\Gamma): PASS
+[Check 3] All 260 elementary cells on [-1.625, 2.625] strictly inside int(N_I^+\Gamma) (delta=1/2048): PASS
+[Check 4] All 260 elementary cells (11368 sub-boxes) + edges certified (strict 1st return, cone alpha=5/32) in 24.14s: PASS
+[Check 5] Perron-Frobenius Markov certificate (W=12, 225 active vertices, 419 edges, min_ratio=1.000275): dim_H(Lambda) >= 4113/2000 = 2.0565: PASS
+[Check 6] Leonov upper bound enclosure: dim_L in [2.40131277, 2.40131277] <= 60033/25000 = 2.40132: PASS
+
+ALL CHECKS PASSED in 24.15 s.
+{"valid": true, "L_rational": "4113/2000", "L_decimal": 2.0565, "U_rational": "60033/25000", "U_decimal": 2.40132, "width": 0.34482, "milestone": 1, "active_vertices": 225, "active_edges": 419, "subboxes_certified": 11368, "min_perron_ratio": 1.000275, "elapsed_sec": 24.15}

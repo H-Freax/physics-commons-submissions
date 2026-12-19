@@ -1,0 +1,11 @@
+=== PC-90402 Independent Verification ===
+Proved lower bound L = 9*sqrt(3)*pi^4/1024 in [1.482868606552683, 1.482868606552684]
+  => strictly L > 1.4828686  (3.982x baseline 0.372395)
+Proved fBm(H=1/4) corollary gamma(1/4) >= 3*sqrt(3)*pi^2/64 in [0.801312012810570, 0.801312012810571]
+Baseline Sec-6 upper at b=1080 in [11.470290616907581, 11.470290616907582]
+Proved paired slope-clipped upper U_paired(1080) in [11.406187074058581, 11.406187074058582]
+  => strictly U < 11.4062    (strictly below baseline 11.4676)
+Proved enclosure ratio U / L in [7.691974207057, 7.691974207058]  (< 7.6920; down from 30.794)
+Cross-check with mpmath.iv: skipped (mpmath not installed; stdlib interval arithmetic certified)
+Structural lemma checks (phase-minima, 2-tone prefix bound, submodularity, turning-point duality): PASS
+ALL CHECKS PASSED.
