@@ -1,0 +1,26 @@
+=== Independent Verification Suite for PC-90388 ===
+[1] Verifying Theorem 1 & Corollary 1A (Real-gauge + 1 arbitrary complex unitary)...
+    m=3, n=64: observed max dist = 0.003657 <= bound 0.049082 (PASS)
+    m=4, n=64: observed max dist = 0.004858 <= bound 0.049082 (PASS)
+    m=6, n=64: observed max dist = 0.003273 <= bound 0.049082 (PASS)
+[2] Verifying Corollary 1B (Coded Diffraction Patterns & Prime MUBs)...
+    CDP m=4, n=1024 (L=7): 4-sparse dist = 0.072130 <= bound 0.445042 (PASS)
+    CDP m=5, n=1024 (L=4): 4-sparse dist = 0.178722 <= bound 0.765367 (PASS)
+    CDP m=6, n=1024 (L=3): 4-sparse dist = 0.402870 <= bound 1.000000 (PASS)
+    Prime MUBs (m=5, A=4, p=127): 4-sparse dist = 0.168376 <= bound 0.197573 (PASS)
+[3] Verifying Corollary 1C (Time-evolution snapshots of real symmetric Hamiltonians)...
+    Time-evolution m=4, n=256 (L=6): dist = 0.024038 <= bound 0.517638 (PASS)
+    Time-evolution m=5, n=256 (L=3): dist = 0.024479 <= bound 1.000000 (PASS)
+[4] Verifying Theorem 2 (Exact Real Minimum m_R = 3 constants & Ricci curvature)...
+    Union bound at n=45, t=2^-17: log2(P_fail) = -17.338 < -2 (P_fail < 1/4), C_R = 262144 (PASS)
+    Direct Lie-algebra check: Ric(so(n), HS) = (n-2)/4 for n=3,4,5,8 (PASS)
+    Fourth-moment tail integral (a=16): numerical = 512.000000, exact = 512.0 (PASS)
+[5] Verifying Theorem 3 (Tangent-Projection Bound, W(u) Spectrum, & Free Edge delta^2/8)...
+    n=24: exact spectral identity matched to <1e-10; balanced witness dist=0.03347 <= 0.05874 (PASS)
+    Free-probability edge at delta=0.05: exact=0.0002983, delta^2/8 - delta^3/8 + delta^4/4 = 0.0002984 (PASS)
+    Haar n=150, delta=0.1: min eig T_A(u)|_{u^perp} = 0.001203 (free limit = 0.001146) (PASS)
+[6] Verifying Proposition 5.1 (Zero-Index Lemma for complex unitaries)...
+    Zero-Index isometric bijection R^T: ker(J^T) -> ker(J) verified for n=6,10,16 (PASS)
+[7] Running negative/adversarial sanity checks...
+    Sanity checks passed (trivial pair d=0, n=3 4-MUB min_rand=0.6919, real exponent sign flip m=2->3) (PASS)
+=== ALL VERIFICATION CHECKS PASSED ===
