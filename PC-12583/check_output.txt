@@ -1,0 +1,58 @@
+=== Test 1: Exact Spectral Dirichlet Bound on M_{2m} (Lemma 1.1) ===
+  [PASS EXACT Q] 2m=4, D=1 (dim=3/3): exact max eigenvalue = 1 (PSD + eigenvector certified)
+  [PASS EXACT Q] 2m=6, D=1 (dim=10/15): exact max eigenvalue = 2/3 (PSD + eigenvector certified)
+  [PASS EXACT Q] 2m=6, D=2 (dim=15/15): exact max eigenvalue = 6/5 (PSD + eigenvector certified)
+  [PASS NEG-CTRL] 2m=6, D=2 strictly violates D=1 bound 2/3 (exact LDL^T refutes PSD)
+  [PASS N=105]   2m=8, D=1 (dim=21/105): max_ev=0.500000000000 == 14/28 (resid=2.11e-15)
+  [PASS N=105]   2m=8, D=2 (dim=91/105): max_ev=0.928571428571 == 26/28 (resid=9.21e-15)
+  [PASS N=105]   2m=8, D=3 (dim=105/105): max_ev=1.285714285714 == 36/28 (resid=1.76e-14)
+
+=== Test 2: Exact Pairwise Identities & Sharp KS Onset at d = 29 (Theorem 2A-2B) ===
+  [PASS] Exact identities Psi_d(a,a,a^2)=2s_d(a), d_rho Psi=0, d_rho^2 Psi=formula verified
+  [PASS NEG-CTRL] 3 <= d <= 28: certified s_d(alpha_KS(d)) > 0; at d=28, d2(a_1st) in [0.78118684649, 0.78118684649] > 0
+  [PASS EXACT]    d=29: a_1st in [0.158885236029, 0.158885236029] < a_KS in [0.15894454156, 0.15894454156], d2(a_1st) in [-0.04795387486, -0.04795387486] < 0
+  [PASS ALL d>=29] 29 <= d <= 50 certified by IV; d >= 50 certified via g(7) in [0.0455584583202, 0.0455584583202] > 0 and g'(x)>0
+
+=== Test 3: Certified Finite-d Atlas & Counting-vs-Sampling Separation (Theorems 2C, 3A, 3B) ===
+  d=   3: a_1st in [0.45906212, 0.45906212], a_KS in [0.41421356, 0.41421356]
+  d=   4: a_1st in [0.42060933, 0.42060933], a_KS in [0.36602540, 0.36602540]
+  d=   5: a_1st in [0.38868414, 0.38868414], a_KS in [0.33333333, 0.33333333]
+  d=  10: a_1st in [0.28819957, 0.28819957], a_KS in [0.25000000, 0.25000000]
+  d=  28: a_1st in [0.16240041, 0.16240041], a_KS in [0.16139048, 0.16139048]
+  d=  29: a_1st in [0.15888524, 0.15888524], a_KS in [0.15894454, 0.15894454]
+  d=  30: a_1st in [0.15554126, 0.15554126], a_KS in [0.15661303, 0.15661303]
+  d=  50: a_1st in [0.11126316, 0.11126316], a_KS in [0.12500000, 0.12500000]
+  d= 100: a_1st in [0.06802930, 0.06802930], a_KS in [0.09132525, 0.09132525]
+  d= 300: a_1st in [0.02923309, 0.02923309], a_KS in [0.05466985, 0.05466985]
+  d= 500: a_1st in [0.01935657, 0.01935657], a_KS in [0.04284801, 0.04284801]
+  d=1000: a_1st in [0.01090555, 0.01090555], a_KS in [0.03066830, 0.03066830]
+
+  --- Interior 2-OGP Certified Witnesses for d >= 29 (Theorem 2B-2C) ---
+  [PASS 2-OGP]  d=  29, a=0.158885236 < a_1st, rho=0.025320: Psi_d <= -4.271e-11 < 0
+  [PASS 2-OGP]  d=  30, a=0.155541250 < a_1st, rho=0.025500: Psi_d <= -2.060e-07 < 0
+  [PASS 2-OGP]  d=  50, a=0.111240000 < a_1st, rho=0.026000: Psi_d <= -3.228e-04 < 0
+  [PASS 2-OGP]  d= 100, a=0.067900000 < a_1st, rho=0.021700: Psi_d <= -1.586e-03 < 0
+  [PASS 2-OGP]  d= 300, a=0.029000000 < a_1st, rho=0.011000: Psi_d <= -2.539e-03 < 0
+  [PASS 2-OGP]  d= 500, a=0.019100000 < a_1st, rho=0.008000: Psi_d <= -2.068e-03 < 0
+  [PASS 2-OGP]  d=1000, a=0.010700000 < a_1st, rho=0.004800: Psi_d <= -1.669e-03 < 0
+
+  --- Elementary Microcanonical 2nd-Moment + Shattering Window (Theorem 3B) ---
+  [PASS MC-WIN] d= 300, a=0.02825: 2nd-mom excess <= -1.233e-05 < 0, shat_barrier(rho=0.01100) <= -3.713e-04 < 0
+  [PASS MC-WIN] d= 500, a=0.01860: 2nd-mom excess <= -3.727e-06 < 0, shat_barrier(rho=0.00800) <= -1.221e-03 < 0
+  [PASS MC-WIN] d=1000, a=0.01040: 2nd-mom excess <= -1.833e-06 < 0, shat_barrier(rho=0.00480) <= -1.488e-03 < 0
+
+  --- Certified Grand-Canonical Planted-Shell Bottlenecks (Theorems 2C & 3A) ---
+  [PASS GC-SHAT] d=   50, a=0.111200, rho=0.026000: certified bottleneck exponent gamma_GC >= 2.076257e-04 > 0
+  [PASS GC-SHAT] d=  100, a=0.067700, rho=0.022000: certified bottleneck exponent gamma_GC >= 1.051147e-03 > 0
+  [PASS GC-SHAT] d=  500, a=0.018800, rho=0.008500: certified bottleneck exponent gamma_GC >= 1.887535e-03 > 0
+  [PASS GC-SHAT] d= 1000, a=0.010500, rho=0.005200: certified bottleneck exponent gamma_GC >= 1.755689e-03 > 0
+  [PASS GC-SHAT] d=20000, a=0.000684, rho=0.000440: certified bottleneck exponent gamma_GC >= 4.109017e-06 > 0
+  [PASS GC-2ND]  d=20000, a=0.000684: diagonal GC 2nd-moment max <= -2.453087e-05 < 0 (at x* in [0.0009853, 0.0009853])
+
+=== Test 4: Exact Constants of Lemma 1.3 & Theorem 1A + Negative Control ===
+  [PASS LEM 1.3] Supermartingale contraction coeff in [0.0275596251792, 0.0275596251792] > 1/40 = 0.025
+  [PASS THM 1A]  Exact bracket coeff >= 41/64 > 1/2; total exponent <= -7/32 < -1/8
+  [PASS NEG-CTRL] Sub-threshold a=0.9, b=0.05, K=50 gives E_sub = 0.801250 > 0 (barrier vanishes below ln(d)/d)
+
+ALL CHECKS PASSED.
+{"elapsed_seconds": 16.211, "gc_bottlenecks_certified": 5, "ks_onset_d": 29, "mc_windows_certified": 3, "problem": "PC-12583", "spectral_checks": {"2m=4,D=1": "1", "2m=6,D=1": "2/3", "2m=6,D=2": "6/5", "2m=8,D=1": "14/28", "2m=8,D=2": "26/28", "2m=8,D=3": "36/28"}, "thm1A_Etot": "-7/32", "valid": true}

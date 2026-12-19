@@ -1,0 +1,15 @@
+=== Independent Verifier for Physics Commons PC-3111 ===
+[Theorem 1] Universal PPT Obstruction for the Razborov Bell Test
+  m=1 (D=4): (1/4)*I - (B0-B1) > 0 certified (min pivot >= 0.168968); classical L_c(1) >= c/3 > c/4 for all c in (0,1]. PASS
+  m=2 (D=8) exact 64x64 vs 9-block cross-check: Tr(B0)=1, Tr(B1)=1, ||B0||_F^2=179/1701, ||B1||_F^2=1733/17010. EXACT MATCH
+  m=2 (D=8) exact rational dual at c=1: max_PPT <= 1/30 < 1/21 = g_2(1) (min block minor >= 1.658e-04). PASS
+  Symbolic polynomial positivity (all m >= 3) + interval checks (m=2..100) + Phi_D+ control: PASS
+[Theorem 2] Exact PPT = Separable Collapse for Khot-Vishnoi Bell Operator
+  Exact coset-game == closed-form identity, exact 3-term PPT dual P + Q^{TB} = bound*I - W_KV, and exact separable saturation verified for n=2, 4 (all eta). PASS
+[Theorem 3] Explicit Analytic Bipartite 4x3 PPT Genuine Hidden Nonlocality
+  rho_L (4x3 PPT, v=1999/2000, eta=1e-7): lam_IB=0.599700 < 1 (exact 1-copy all-POVM LHS), filtered I_3 in [9.5619211245e-05, 9.5619211245e-05] > 0; falsification control v=0.999 gives -7.1905e-05 < 0. PASS
+[Theorem 4] Direct-Sum Self-Activation Equivalence & Exact Margin Identities
+  Direct-sum combinatorial probabilities k!/k^k (k=2..6) and coherent-POVM block-restriction identity: PASS
+
+All checks passed in 0.714s.
+VERDICT_JSON: {"certified_values": {"bipartite_4x3_ppt_eta": "1/10000000", "bipartite_4x3_ppt_filtered_I3_interval": [9.561921124e-05, 9.561921124e-05], "bipartite_4x3_ppt_ib_ratio": "17991001/30000000", "bipartite_4x3_ppt_v": "1999/2000", "kv_exact_ppt_and_sep_value": "1/n + 2*(n-1)/n^2 * (1 - 2*eta)^2", "razborov_c_half_zero_ppt_threshold": "m >= 3", "razborov_general_zero_ppt_regime": "c <= 1 - 7/(4m) for all m >= 2", "razborov_m1_upper_bound": "c/4 < c/3 <= L_c(1)", "razborov_m2_c1_upper_bound": "1/30 < 1/21 = g_2(1)"}, "checks": {"theorem_1_razborov_ppt_obstruction_all_m_c": true, "theorem_2_khot_vishnoi_ppt_equals_sep_all_n_eta": true, "theorem_3_bipartite_4x3_ppt_genuine_hidden_nonlocality": true, "theorem_4_direct_sum_equivalence_and_nogo": true}, "claim": "partial result", "elapsed_seconds": 0.714, "problem": "PC-3111", "status": "PASS"}

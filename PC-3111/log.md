@@ -1,0 +1,31 @@
+# Research and Verification Log — Physics Commons PC-3111
+
+All timestamps are in UTC+8 (2026-12-20).
+
+## 02:02 — Literature & Status Audit
+- Audited Physics Commons entry `PC-3111` and verified no existing solution issues exist on the repository.
+- Fetched and inspected primary arXiv LaTeX sources:
+  - `arXiv:1904.07899` (Tendick, Kampermann, Bruß, PRL 124, 050401, 2020): confirmed their construction of genuine hidden nonlocality in bound entanglement is a fully-biseparable three-qubit (tripartite) state certified via numerical LHS SDPs, and noted their $2 \times 4$ bipartite PPT candidate in the Supplemental Material.
+  - `arXiv:2612.24527` (Barizien, Brunner, Donnadieu, Sekatski, Dec 2026): confirmed they proved all *distillable* bipartite entangled states are multi-copy Bell nonlocal using the loss-robust Razborov Bell test, explicitly leaving bound entangled (PPT) states open.
+  - `arXiv:1405.4502` (Vértesi & Brunner, Nat. Commun. 2014), `arXiv:1509.08991` (Yu & Oh, PRA 2017), `arXiv:1704.08600` (Pál & Vértesi, PRA 2017), `arXiv:1205.3118` (Palazuelos, PRL 2012), `arXiv:1207.5485` (Cavalcanti, Acín, Brunner, Vértesi, PRA 2013), `arXiv:1010.5191` (Navascués & Vértesi, PRL 2011), `arXiv:1307.4404` (Hirsch et al., PRL 2013), `arXiv:1512.00262` (Hirsch et al., PRL 2016), `arXiv:1512.00277` (Cavalcanti et al., PRL 2016), `arXiv:1405.0262` (Moroder et al., PRL 2014), `arXiv:1610.01037` (Quintino, Huber, Brunner, PRA 2016), `arXiv:2504.06395` (Tavakoli et al., 2025).
+
+## 02:08 — Exact Analysis of the Razborov Bell Operator on PPT States
+- Built exact $S_{4m-1}$-invariant block decomposition of the Barizien–Brunner–Donnadieu–Sekatski Razborov Bell operator $B_{\mathcal{R}_c}(m)$ on $\mathbb{C}^{4m} \otimes \mathbb{C}^{4m}$ (initially 32 parameters, cross-checked against full $16\times 16$ at $m=1$ and $64 \times 64$ at $m=2$ to $< 10^{-15}$).
+- Solved PPT SDP for $c \in \{0.5, 0.8, 0.9, 0.95, 0.99\}$ and $m \in \{2, 3, 4, 5, 10, 20, 50, 100, 500, 1000\}$: discovered sharp phase transition where $\max_{\mathrm{PPT}} \mathrm{Tr}(B_{\mathcal{R}_c}(m)\rho) = 0$ for all $c \le c^*(m) \approx 1 - 1.48/m$ (in particular for $c = 1/2$ at all $m \ge 3$).
+
+## 02:13 — Low-Dimensional Two-Copy PPT Search & Homotopy Diagnostics
+- Verified Vértesi–Brunner $3\times 3$ PPT state $\varrho_{\mathrm{VB}}$ ($I_3 = 2.631438\times 10^{-4}$, white-noise threshold $v_c^{(1)} = 0.999605$) and Yu–Oh $d=3$ family.
+- Ran perturbation-initialized two-copy see-saw on $\varrho_{\mathrm{VB}}^{\otimes 2}$ ($9 \times 9$) and noisy $\rho_v^{\otimes 2}$: converged to product-measurement values (operator Schmidt rank 1), no visibility drop below $v_c^{(1)}$.
+- Ran partial-transpose homotopy ($\rho_j^{T_B} \succeq -\epsilon I$, $\epsilon: 0.5 \to 0$) on $(2\times 4\ \mathrm{PPT}) \otimes (4\times 2\ \mathrm{PPT})$ for $I_3$, on $3\times 3$ and $4\times 4$ PPT for $I_{3322}$, and on $4\times 4$ PPT for $I_3$: all seeds collapsed to $0$ at $\epsilon = 0$.
+- Ran two-copy $[3,2]$-setting steering see-saw on Yu–Oh $(0.473, 0.182)$ ($\varrho_{xy}^{\otimes 2}$ and $\varrho_{xy}\otimes\varrho_{yx}$): single-copy $B\to A$ steering robustness $t_1 = 1.4124\times 10^{-2}$ was not exceeded on two copies.
+
+## 02:20 — Exact Analytic Breakthroughs (Theorems 1, 2, 3, 4)
+- **Theorem 2 (Khot–Vishnoi):** Derived the exact closed form $W_{\mathrm{KV}}(n, \eta) = \frac{1}{n}I_{n^2} + \frac{(1-2\eta)^2}{n}(n|\Phi_n^+\rangle\langle\Phi_n^+| + \mathbb{F} - 2D)$ for all $n = 2^k \ge 2$ and $\eta \in [0, 1/2]$, together with an exact 3-term PPT dual certificate $P + Q^{T_B} = \beta_{\mathrm{PPT}} I - W_{\mathrm{KV}}$ matching the exact separable state $\rho_{\mathrm{sep}} = 2^{-n}\sum_a (|a\rangle\langle a|/n)^{\otimes 2}$ at $\beta_{\mathrm{PPT}} = \frac{1}{n} + \frac{2(n-1)}{n^2}(1-2\eta)^2$.
+- **Theorem 1 (Razborov):** Noticed that $|u_x\rangle, |v_y\rangle$ lie in the PT-closed $(4m-1)\times(4m-1)$ local subspace $(\mathbb{C}|\phi_A\rangle \oplus W) \otimes (\mathbb{C}|\phi_B\rangle \oplus W)$, collapsing the $S_{4m-1}$-invariant algebra to 9 parameters (two $2\times 2$ blocks and three $1\times 1$ scalars) with exact involutory $9\times 9$ partial transpose matrix $\mathrm{PT}_9$. Derived explicit single-projector dual certificates $Q = q_8 P_{\mathrm{anti}}$ (proving $f_m(c) = 0$ for all $c \le 1 - \frac{7}{4m}$, $m \ge 2$, and for $c = \frac{1}{2}$, $m \ge 3$) and $Q_1 = q_3 E_{S_{11}}$ at $c = 1$ (proving $f_m(1) \le \tau(m) < g_2(1; m)$ for all $m \ge 3$), closing all $(m, c) \in \mathbb{Z}_{\ge 1} \times (0, 1)$ by convexity and exact rational certificates for $m = 1, 2$.
+- **Theorem 3 (Bipartite $4 \times 3$ PPT Genuine Hidden Nonlocality):** Proved analytically from Beta-function integrals on $\mathbb{C}P^{d-1}$ that $\mathcal{E}^{(\eta, v)}$ is incompatibility-breaking for all POVMs whenever $\eta \le \frac{d\cdot d!(1-v)^{d-1}}{\prod_{j=1}^d(dv+j(1-v))}$ ($v \in [\frac{1}{d+1}, 1)$). Applied to $\varrho_{\mathrm{VB}}$ at $v = \frac{1999}{2000}$, $\eta = 10^{-7}$: proved $\rho_L$ is full-rank PPT, 1-copy all-POVM LHS, and yields exact filtered violation $I_3(\tau_{\mathrm{filt}}) \approx +9.5619211245\times 10^{-5} > 0$.
+- **Theorem 4 (Direct-Sum Equivalence & Measurement No-Go):** Proved exact equivalence between PC-3111 and finite-tuple PPT activation via $\rho = \frac{1}{k}\bigoplus_{j=1}^k \rho_j$ (including coherent cross-block POVMs), and proved product / one-sided adaptive LOCC-separable measurement no-go. Corrected a draft overclaim regarding non-LOCC separable POVMs for incompatibility-breaking channels during self-audit before finalization.
+
+## 02:32 — Independent Verification
+- Wrote standalone standard-library-only verifier `submission/verify.py` using exact `fractions.Fraction` and outward-rounded integer-interval arithmetic (`math.isqrt`).
+- Executed `python3 -B -I` on a clean isolated copy; initial run caught an exact-zero interval endpoint in `vP1[6]` at `tau = S_+(m)`. Tightened the check to exact rational verification of $\det(P_{\mathrm{triv}}) = 0$ and strict interior `tau_strict = (tau_m + g2_1)/2` with zero tolerance fudge.
+- Re-ran on fresh isolated copy under `python3 -B -I`: all checks and falsification controls passed in `0.714s` with `VERDICT_JSON: {... "status": "PASS"}`.

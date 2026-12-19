@@ -1,0 +1,33 @@
+============================================================================
+INDEPENDENT ZERO-TRUST VERIFIER FOR PC-5589: C(2) UPPER BOUND
+============================================================================
+Certificate: certificate.json
+[PASS] Step 1: Exact rational structure verified (K_mu=31, L=8 neutral channels, N_knots=821).
+       Exact D(mu, mu) = 0.707708408760, lambda = 0.195699
+[PASS] Step 2: Validated Lane-Emden ODE (1.53s):
+       r_L = 6.89672851563 < xi_1, omega_3 > 2.01823594465493
+       C_1 <= 1.09181718806236,  2^(2/3)*C_1 <= 1.73315175288714
+[PASS] Step 3: Region 1 (a >= 2, b >= 2) verified analytically (all r_i <= 1 => Psi = -lam a^3 b^3 <= 0).
+[PASS] Step 4: Region 2 ([0, 0.004]^2) verified in 30-digit mpmath.iv:
+       C0_ub = 3.526325336 <= 2*c0 = 3.526346
+[PASS] Step 5: Region 5 ([0, 2] x [14, inf), 10 slabs) verified in 30-digit mpmath.iv (0.90s).
+[PASS] Step 6: Regions 3 & 4 (819 + 267155 = 267974 cells) verified in outward-rounded IEEE-754 IV (115.63s):
+       max upper bound Region 3 = -1.374e-14 <= 0
+       max upper bound Region 4 = -9.248e-15 <= 0
+[PASS] Step 7: 30-digit mpmath.iv cross-check of 30 tightest cells passed (22.01s, max ub = -1.8076e-12 <= 0).
+
+============================================================================
+FINAL RIGOROUSLY CERTIFIED RESULT FOR PC-5589
+============================================================================
+  I_origin = 0.000177253483002
+  I_core   = 0.449120552396
+  I_tail   = 0.00768995258151
+  I_total  = 0.456987758460978
+  D(mu,mu) = 0.707708408760356
+  lambda   = 0.195699
+  lam * 2^(2/3) * C_1            <= 0.339176064888261
+  (3/2)*(2*I_tot*D(mu,mu)^2)^1/3 <= 1.15603863980604
+  CERTIFIED UPPER BOUND:  C(2)   <= 1.4952147046943
+  Improvement over published 1.5342: 0.038985295
+  Total verification runtime: 140.21s
+ALL CHECKS PASSED.

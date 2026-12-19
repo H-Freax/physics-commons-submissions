@@ -1,0 +1,36 @@
+# Research Log — PC-11609 (Quantum Indistinguishability of Dense Boolean Oracle Distributions)
+
+All timestamps are in UTC (`2026-12-19`).
+
+- **2026-12-19T21:05Z — Literature audit & problem verification:**
+  - Read `problems/index.json` entry for `PC-11609` (`status: partially_resolved`, `has_checker: false`, citing `arXiv:2411.14416` and `arXiv:2608.20297`).
+  - Downloaded and inspected the LaTeX sources of `arXiv:2411.14416` (Liu, Mutreja, Yuen, STOC 2025) and `arXiv:2608.20297` (Liu, Mutreja, Aug/Oct 2026).
+  - Queried arXiv for all September–December 2026 developments on dense oracle distributions and the Aaronson–Ambainis conjecture. Discovered five November–December 2026 preprints: `arXiv:2611.09773` (Turturean), `arXiv:2611.11626` (Blanc–Docter–Strassle–Tan), `arXiv:2611.12795` (Huffstutler–Miloschewsky–Podder), `arXiv:2612.06198` (Cakan–Khurana–Tomer), and `arXiv:2612.11454` (Cojocaru).
+  - Downloaded and audited `2611.11626`, `2611.12795`, `2612.06198`, and `2612.11454`. Confirmed that although the Aaronson–Ambainis Conjecture and Strong Simulation Theorem (depth $\mathrm{poly}(T, 1/\varepsilon, \log(1/\eta))$ / bounded-KL simulation) were proved in Nov–Dec 2026, full adaptive `PC-11609` remains completely open because $(1-\delta)$-dense distributions can have global KL divergence $D_{\mathrm{KL}}(D\|U) = \Theta(\delta N)$ growing linearly with $N$.
+
+- **2026-12-19T21:10Z — Counterexample attempts & barrier diagnosis:**
+  - Tested multiple candidate adaptive counterexamples to `PC-11609`: random linear codes, noisy $k$-fold Forrelation, welded trees, uniform superposition over $M \to \infty$ binary pointer trees, and a two-round Fourier–Yamakawa–Zhandry construction over a Reed–Solomon / random linear code $C \subseteq (\mathbb{F}_{2^n})^T$.
+  - Proved why each candidate fails to violate $C T^a \delta^b$:
+    - Product-space Fourier sampling suffers from $(T-1)$-coordinate fibers forcing $\delta = \Omega(1)$.
+    - Code-indexed Fourier–Yamakawa–Zhandry is blocked by the global min-entropy constraint $|A(O_1^*)| \le N_1/(1-\delta)$ combined with the Singleton bound $|C| \ge 2^{2\alpha n T}$, which forces $\alpha \le 1/(2T)$ and collapses the Chernoff exponent to $\Omega(1)$.
+    - Concentrated single-output quantum algorithms $Y(O_1)$ are predicted by Turturean's AA theorem in $\mathrm{poly}(T)$ classical queries, forcing $\delta \ge 1/\mathrm{poly}(T)$.
+  - Diagnosed three precise barriers explaining why existing tools (`2608.20297`, `2612.06198`, `2612.11454`) do not immediately settle full adaptive PC-11609: (1) symmetric/superposition-of-trees algorithms have $a_i \to 0$ so the Strong-AA tree makes 0 queries; (2) fixed-coupling marginal bounds $\Pr[i \in \mathrm{Flip}] \le \eta$ cannot beat $2^{\Omega(r)}$ even on classical pointer trees; (3) finite-output regularization in `2608.20297` controls $\ell_2^2$ rather than $\ell_1$ (and $1$-query Fourier sampling already has $\ell_1$ variation $\approx 0.968$).
+
+- **2026-12-19T21:16Z — Proof of Theorems 1, 2, and 3:**
+  - Discovered a 5-line proof of Liu–Mutreja's Good Coupling Theorem via von Neumann's minimax theorem, concave Jensen's inequality on $e \mapsto h_2(\frac{1}{2}-e)$, and Abel summation by parts (**Theorem 1**). This eliminates the $+o(1)$ error term, sharpens the flip bound to $\eta(\delta) = \frac{1}{2} - h_2^{-1}(1-\delta)$, and relaxes min-entropy density to Shannon-entropy density.
+  - Derived the exact finite-dimensional LP dual of `PC-11609` as one-sided nonnegative conical subcube upper approximation (**Theorem 2**), verified numerically on $N = 4, 6, 8$ (Forrelation, 3-fold Forrelation, Parity, Majority, Pointer-chasing), and deduced the exact sharp bound $2^\delta - 1$ for all degree-$1$ bounded polynomials.
+  - Combined multilinear polarization, a self-contained hyperplane-separation proof of Grothendieck–Pietsch domination, and Theorem 1 to resolve `PC-11609` for **all** bounded degree-$2$ polynomials $f : \{\pm 1\}^N \to [-1,1]$ (**Theorem 3**, explicit constant $< 23.1\,\delta^{1/4}$).
+
+- **2026-12-19T21:21Z — Proof of Theorems 4 and 5:**
+  - Proved a Hilbert-space degree-$1$ Khintchine inequality via Minkowski's inequality in $L_s$, and applied it conditionally on the freshly queried uniform block in disjoint-block $\mu$-incoherent adaptive quantum circuits (**Theorem 4**). Obtained the first linear-in-$T$ dense-indistinguishability bound $O(\mu T \delta^{1/4}\sqrt{\log(e/\delta)})$ for unbounded adaptive depth $T$, covering $T$-fold Forrelation ($\mu = 1$).
+  - Integrated Turturean's AA theorem (`2611.09773`) and Cojocaru's bounded-KL leaf coupling (`2612.11454`) with a $(1-\delta)$-dense decision-tree cutoff via Coretti–Dodis–Guo–Steinberger, shaving off an entire factor of $B = D_{\mathrm{KL}}(D\|U)$ from the tree depth (**Theorem 5**). Obtained $C\,T^{3/2}\delta^{7/24}N^{5/24}$ (and $\tilde{O}(T^{18/11}\delta^{7/22}N^{5/22})$) for **all** adaptive $T$-query algorithms—eliminating the $2^{O(T)}$ factor of `arXiv:2411.14416` (`lem:dfko-dense`) and proving PC-11609 unconditionally up to $\delta \ll T^{-36/7} N^{-5/7}$ (super-constant global KL regime).
+
+- **2026-12-19T21:26Z — Proof of Theorem 6 (Sharp Exponent Lower Bounds & Quantum–Classical Separation):**
+  - Audited min-entropy density of Raz–Tal / Hadamard Forrelation and discovered that the $k = 2\sqrt{m}$ subspace pair forces min-entropy $\delta = \Theta(\gamma)$ on Hadamard $H^{\otimes n}$, whereas under Shannon entropy Hadamard achieves $\delta_{\mathrm{Sh}} = \Theta(\gamma^2)$.
+  - Constructed the truncated Gibbs distribution $D_{\gamma,\eta}$ for an incoherent orthogonal matrix $Q \in O(m)$ (proved to exist for all $m \ge 6$ via a 3-line self-contained spherical cap tail bound $\Pr[|z_1| \ge t] \le (1-t^2)^{(m-3)/2}$). Proved exact partition function bounds, Gibbs upper/lower tails, TV truncation bound, and exact conditional MGF bounds (Lemma 6.3).
+  - Showed that the exact $1$-query orthogonal Forrelation circuit $V_O$ achieves advantage $\Omega(\delta^{3/4}\ln^{-1/4}(1/\delta))$ (strictly beating the classical $1$-query maximum $2^\delta - 1$) and its Grover iterate $G_O^k V_O$ achieves constant advantage $\ge 1/3$ in $T = \Theta(\delta^{-3/4}\ln^{1/4}(1/\delta))$ queries, unconditionally forcing $b \le 3/4$ and $b \le 3a/4$ for min-entropy PC-11609 (and $b \le 1/2$, $b \le a/2$ for Shannon-entropy density).
+
+- **2026-12-19T21:33Z — Deliverable writing & independent fresh-copy verification:**
+  - Wrote `submission/solution.md` and pure standard-library `submission/verify.py` (including an exact pure-Python two-phase simplex solver, exact statevector quantum circuit & Grover simulator, Simpson quadrature verifier, and exact enumeration verifier for all lemmas).
+  - Copied `submission/` to a fresh isolated directory and executed `python3 -B -I -W error verify.py`; caught and fixed a test-point scaling choice in `verify_theorem_5`, then re-ran cleanly: all 6 theorem checks passed in `0.037 s` with machine-precision residuals ($\le 3.7 \times 10^{-15}$). Saved verbatim output to `check_output.txt`.
+  - Wrote `README.md`, `log.md`, and `ISSUE_DRAFT.md`, and audited all files for strict privacy and formatting compliance.

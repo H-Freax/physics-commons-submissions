@@ -1,0 +1,26 @@
+=== PC-90451 Exact Rational Counterexample Certification ===
+PASS proposer disk benchmark cross-check (6/6 brackets verified)
+PASS counterexample certified in exact rational arithmetic:
+  Obstacle parameters: delta = 1/10000, beta = 1/20, alpha = -19/20
+  Auxiliary parameters: tau = 1/250, eps = 1/250, eta = 1/100, L_out = 1/2, L_in = 1/2, psi_hi = 11/1000
+  Certified pi bracket:  [3.141592653, 3.141592654]
+  Slope bounds:          M_out^2 <= 0.000006017, M_in^2 <= 0.000006018
+  Outer trace constants: A_out <= 1.010003039, B_out <= 0.026652641, C_out <= 0.002200000
+  Inner trace constants: A_in  <= 1.010104050, B_in  <= 0.027201041, C_in  <= 0.004400000
+  Perimeter radius lower bound: R > R0_lo >= 1.968169011 (> -1/alpha = 1.052631579)
+  Inner condition:       |alpha_in|*(1 - delta) <= 0.984955101 <= 1
+  Outer ground state:    kappa_+ * K_1/K_0 >= 0.984699488 >= |alpha_out| <= 0.984428628
+  Disk trial condition:  F(k0 * R0_lo) <= 0.869254041 <= -alpha*R0_lo - 1 >= 0.869760560
+  Inner lower bound:     Lambda_in_lo   >= -0.004180000
+  Outer lower bound:     Lambda_out_lo  >= -0.331103953
+  Certified lower bound: lambda_2^alpha(E)   >= -0.331103953
+  Certified upper bound: lambda_2^alpha(E_R) <  -0.364816000 (= -(151/250)^2)
+  Certified strict gap:  lambda_2^alpha(E) - lambda_2^alpha(E_R) > 0.033712047
+REJECT [control] positive alpha: alpha must be negative
+REJECT [control] inner cond violated (alpha=-1): inner nonnegativity condition |alpha_in|*(1-delta) <= 1 failed
+REJECT [control] psi_hi too small: psi_hi not certified above psi(beta + tau)
+REJECT [control] kappa_plus too small: kappa_plus does not certify outer ground-state bound
+REJECT [control] k0 too large: k0 not certified below disk second-eigenvalue wavenumber
+REJECT [control] gap collapsed (k0 too small): no strict separation between lower and upper bounds
+PASS all 6 negative-control tests rejected as expected
+{"problem": "PC-90451", "claim": "disproved", "valid": true, "exact_rational_only": true, "alpha": "-19/20", "beta": "1/20", "delta": "1/10000", "R_lower_bound": "1.968169", "lambda2_E_lower_bound": "-0.331104", "lambda2_disk_upper_bound": "-0.364816", "certified_strict_gap": "0.033712", "proposer_disk_benchmarks_passed": 6, "negative_controls_passed": 6}

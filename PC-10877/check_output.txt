@@ -1,0 +1,61 @@
+PC-10877 Verification Suite: Uniform Dynamical Hall Conductivity in Mobility Gaps
+
+=== TEST 1: Exact Algebraic, Gauge, Integral & Fourier-Multiplier Identities ===
+  ||[P,[P,A1]] - A1||                = 2.893e-14
+  ||[H0, i[X2,P]] + [P, J2]||        = 1.817e-14
+  ||[P,[P,J2]] - i[H0, B2]||         = 1.892e-14
+  ||rho_sc(0) - G(0)^* rho_pe(0) G|| = 1.587e-10
+  ||[G(0), J2]||                     = 0.000e+00
+  |curr_sc - curr_pe|                = 1.182e-10
+  ||rho_pe(0)-P(0) - integral||      = 2.001e-10
+  |R_lin(eta,f) + <f'(L/eta)B2, A1>| = 1.157e-12
+  [PASS] Test 1 passed.
+
+=== TEST 2: Clean Continuum Landau Hamiltonian (c_kin = 1/2 and c_kin = 1) ===
+  c_kin=0.5, nu=1: sigma_Kubo=0.159155, max|dyn - analytic|=3.766e-09, |R_lin| at eta=[1.5, 0.5, 0.15, 0.05, 0.02]=['1.38e-01', '1.03e-02', '1.55e-02', '6.94e-04', '2.91e-06']
+  c_kin=0.5, nu=2: sigma_Kubo=0.318310, max|dyn - analytic|=1.015e-07, |R_lin| at eta=[1.5, 0.5, 0.15, 0.05, 0.02]=['2.77e-01', '2.06e-02', '3.10e-02', '1.39e-03', '5.79e-06']
+  c_kin=1.0, nu=1: sigma_Kubo=0.159155, max|dyn - analytic|=2.427e-09, |R_lin| at eta=[1.5, 0.5, 0.15, 0.05, 0.02]=['8.28e-02', '1.10e-01', '3.93e-03', '2.21e-06', '1.71e-08']
+  c_kin=1.0, nu=2: sigma_Kubo=0.318310, max|dyn - analytic|=7.880e-08, |R_lin| at eta=[1.5, 0.5, 0.15, 0.05, 0.02]=['1.66e-01', '2.21e-01', '7.86e-03', '4.39e-06', '3.92e-09']
+  [PASS] Test 2 passed.
+
+=== TEST 3: Disordered 2D Hofstadter Model in a Mobility Gap (Closed Spectral Gap) ===
+  Clean gap = 1.9219; disordered (W=2.6) dist to E_F=-1.35: mean=0.3338, min=0.0972 (gap closed!)
+  Mean IPR near E_F = 0.0590 (vs delocalized 1/N = 0.0123, ratio=4.8x)
+  Disorder-avg Kubo conductivity = 0.136232 vs 1/(2pi) = 0.159155 (rel diff = 14.40%)
+  Selected realization #8: min|E_n - E_F|=0.0972 (<< clean gap 1.92), sigma_Kubo=0.139590
+  eps=1e-03, I_eps=[0.0889, 0.1005]: sup|R|/|eps|=4.776e-03, sup|R_NL|=6.845e-05, eps/eta_lo^3=1.423e+00
+  eps=1e-04, I_eps=[0.0500, 0.0634]: sup|R|/|eps|=5.460e-04, sup|R_NL|=9.173e-06, eps/eta_lo^3=8.000e-01
+  eps=1e-05, I_eps=[0.0281, 0.0400]: sup|R|/|eps|=2.895e-05, sup|R_NL|=3.978e-06, eps/eta_lo^3=4.499e-01
+  eps=2e-06, I_eps=[0.0188, 0.0290]: sup|R|/|eps|=1.806e-05, sup|R_NL|=3.073e-06, eps/eta_lo^3=3.008e-01
+  Fixed eta=0.25: |R_NL| for eps=[0.002, 0.001, 0.0005, 0.00025]: ['1.934e-05', '9.491e-06', '4.539e-06', '2.057e-06'], halving ratios=['2.04', '2.09', '2.21']
+  [PASS] Test 3 passed.
+
+=== TEST 4 & 5: Continuum Disordered Random Landau Hamiltonian & Duhamel Bounds ===
+  Continuum Landau basis ortho err = 6.661e-16, dim = 40, N_phi = 10
+  LL0-LL1 broadened gap at E_F=1.0843: dE=0.2825 (clean gap = 1.0000)
+  Equilibrium current |tau(P J2)| = 1.792e-05
+  Kubo Hall conductivity = 0.158404 vs 1/(2pi) = 0.159155
+  gamma = 1.000, ||D_1 (H0+gamma)^-1|| = 0.7683
+  Duhamel check (eps=1.0e-03, eta=0.25): ||(U-U0)(H0+g)^-1||=1.336e-03 <= bound=8.245e-02, ||W(0,-1/eta)||=1.0010 <= M_W=1.0015
+  Duhamel check (eps=5.0e-04, eta=0.25): ||(U-U0)(H0+g)^-1||=6.678e-04 <= bound=4.119e-02, ||W(0,-1/eta)||=1.0005 <= M_W=1.0008
+  Duhamel check (eps=1.0e-03, eta=0.50): ||(U-U0)(H0+g)^-1||=3.914e-04 <= bound=2.060e-02, ||W(0,-1/eta)||=1.0006 <= M_W=1.0008
+  Duhamel check (eps=2.5e-04, eta=0.25): ||(U-U0)(H0+g)^-1||=3.339e-04 <= bound=2.059e-02, ||W(0,-1/eta)||=1.0003 <= M_W=1.0004
+  Duhamel scaling ratios: eps/2 -> 2.000 (expect ~2.0), 2*eta -> 3.413 (bound upper-scales as 4.0, oscillatory mix in [2, 4])
+  Continuum Landau I_eps=[0.0800, 0.0879] (eps=1e-03): sup|R|/|eps|=1.324e-02, sup|R_NL|=1.033e-05
+  Continuum Landau I_eps=[0.0450, 0.0555] (eps=1e-04): sup|R|/|eps|=5.033e-03, sup|R_NL|=3.373e-06
+  Continuum Landau I_eps=[0.0253, 0.0350] (eps=1e-05): sup|R|/|eps|=1.085e-04, sup|R_NL|=3.348e-06
+  Continuum Landau I_eps=[0.0169, 0.0254] (eps=2e-06): sup|R|/|eps|=1.096e-04, sup|R_NL|=3.232e-06
+  Ultra-narrow gap (W=0.55, dE=0.0270, sigma_Kubo=0.157711): |R_lin(eta,f)| at eta=[0.05,0.01,2e-3,4e-4]=['2.37e-02', '1.18e-02', '3.64e-04', '2.18e-07']
+  [PASS] Tests 4 & 5 passed.
+
+=== TEST 6: Negative Controls & Regime B Diagnostic ===
+  [NegCtrl A - Metal E_F=0.05] |tau((rho-P)J1)|/eps at eta=[0.4,0.2,0.1]: ['0.277', '0.526', '1.058'] (diverges ~ 1/eta!)
+  [NegCtrl B - Non-adiabatic eta=2.0] |R|/|eps| for eps=[1e-3,1e-4,1e-5]: ['0.1171', '0.1171', '0.1171'] (stays O(1)!)
+  [Regime B Diagnostic - eps=0.02] Perturbative Duhamel deviation ||U - U0||:
+    eta=0.50 (eps/eta^2=0.08, F(0)=0.020): ||U-U0||=0.0170  [Regime A (eps/eta^2 < 1)]
+    eta=0.20 (eps/eta^2=0.50, F(0)=0.050): ||U-U0||=0.0907  [Regime A (eps/eta^2 < 1)]
+    eta=0.05 (eps/eta^2=8.00, F(0)=0.200): ||U-U0||=0.7603  [Regime B (non-perturbative)]
+    eta=0.01 (eps/eta^2=200.00, F(0)=1.000): ||U-U0||=2.0000  [Regime B (non-perturbative)]
+  [PASS] Test 6 passed.
+
+ALL 6 VERIFICATION TESTS PASSED in 44.46 s.

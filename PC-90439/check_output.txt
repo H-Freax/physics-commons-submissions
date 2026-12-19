@@ -1,0 +1,11 @@
+=== PC-90439 Verification Suite (Theorems 1-6 + Negative Controls) ===
+PASS [Thm 1] Green lambda(k)-splitting: max |Im K_k| = 1.39e-16, series err = 2.22e-16
+PASS [Thm 3] Exact benchmark q_*: min=-1876/2175 > -1, [k^2]F^(0)=0 exact (ratio=4.000), ODE k^-6 F^(1)=1.62993858e-04 vs pi^2/60552=1.62993863e-04 (rel err 3.10e-08)
+PASS [Thm 5a] Real 3-layer radial: parity mult=1.000000000000, M0_from_a0 err=2.78e-17, Krein ODE err=6.28e-12
+PASS [Thm 5b] Complex absorptive 3-layer radial: strict pole separation (>100x per mode), Hausdorff moments m=0..3 max rel err = 5.03e-05
+PASS [Thm 1/4 REAL   ] P-sym=2.43e-15, min eig(Im N)=-3.29e-16, Mobius=2.86e-15, FULL far-field recon from backscatter=4.03e-11
+PASS [Thm 1/4 COMPLEX] P-sym=2.59e-15, min eig(Im N)=-5.98e-16, Mobius=2.76e-15, FULL far-field recon from backscatter=1.57e-11
+PASS [Thm 2] Complex-direction k->0+ Fourier limit for complex non-radial q: k=0.02 err=2.00e-04, O(k^2) halving ratio=3.995
+PASS [Thm 6] Cubic 10x10 Gram det = 1/9393093476352 > 0; recovered M_11 rel err = 2.83e-10, M_21 rel err = 5.40e-08
+PASS [Negative Controls] omit-lambda err=1.71e+00, gain-medium min eig(Im N)=-1.78e+00, D_3 symmetry deg pair gap=5.55e-16
+ALL CHECKS PASSED in 0.68 s.

@@ -1,0 +1,47 @@
+=== PC-1536 Independent Verifier ===
+Interval arithmetic backend: decimal.Decimal directed rounding (60 digits)
+[Layer 1] Verifying Lemma 1 (Non-dominant Hamming penalty)...
+  PASSED: Algebraic identities exact + 22402 (q,a,b,c) triples certified in [3, 25].
+[Layer 2A] Outward-rounded certification of sharp explicit thresholds d_0(q) for q = 3..30...
+  q= 3: CERTIFIED d_0(3) =   146 (alpha=0.20, ratio<=0.99876, d_0/(q^2 log q)=14.766)
+  q= 4: CERTIFIED d_0(4) =   148 (alpha=0.15, ratio<=0.99836, d_0/(q^2 log q)=6.672)
+  q= 5: CERTIFIED d_0(5) =   303 (alpha=0.20, ratio<=0.99777, d_0/(q^2 log q)=7.531)
+  q= 6: CERTIFIED d_0(6) =   290 (alpha=0.20, ratio<=0.99723, d_0/(q^2 log q)=4.496)
+  q= 7: CERTIFIED d_0(7) =   505 (alpha=0.20, ratio<=0.99797, d_0/(q^2 log q)=5.296)
+  q= 8: CERTIFIED d_0(8) =   461 (alpha=0.20, ratio<=0.99813, d_0/(q^2 log q)=3.464)
+  q= 9: CERTIFIED d_0(9) =   767 (alpha=0.20, ratio<=0.99994, d_0/(q^2 log q)=4.310)
+  q=10: CERTIFIED d_0(10) =   699 (alpha=0.20, ratio<=0.99881, d_0/(q^2 log q)=3.036)
+  q=11: CERTIFIED d_0(11) =  1112 (alpha=0.20, ratio<=0.99918, d_0/(q^2 log q)=3.833)
+  q=12: CERTIFIED d_0(12) =  1003 (alpha=0.25, ratio<=0.99963, d_0/(q^2 log q)=2.803)
+  q=13: CERTIFIED d_0(13) =  1522 (alpha=0.25, ratio<=0.99978, d_0/(q^2 log q)=3.511)
+  q=14: CERTIFIED d_0(14) =  1386 (alpha=0.25, ratio<=0.99957, d_0/(q^2 log q)=2.680)
+  q=15: CERTIFIED d_0(15) =  2017 (alpha=0.25, ratio<=0.99991, d_0/(q^2 log q)=3.310)
+  q=16: CERTIFIED d_0(16) =  1827 (alpha=0.25, ratio<=0.99976, d_0/(q^2 log q)=2.574)
+  q=17: CERTIFIED d_0(17) =  2579 (alpha=0.25, ratio<=0.99968, d_0/(q^2 log q)=3.150)
+  q=18: CERTIFIED d_0(18) =  2344 (alpha=0.25, ratio<=0.99988, d_0/(q^2 log q)=2.503)
+  q=19: CERTIFIED d_0(19) =  3223 (alpha=0.25, ratio<=0.99989, d_0/(q^2 log q)=3.032)
+  q=20: CERTIFIED d_0(20) =  2930 (alpha=0.25, ratio<=0.99999, d_0/(q^2 log q)=2.445)
+  q=25: CERTIFIED d_0(25) =  5628 (alpha=0.25, ratio<=0.99990, d_0/(q^2 log q)=2.797)
+  q=30: CERTIFIED d_0(30) =  6980 (alpha=0.30, ratio<=0.99999, d_0/(q^2 log q)=2.280)
+[Layer 2A'] Certifying universal bound d >= 3 q^2 log q + 250 for ALL q = 3..44...
+  PASSED: d >= 3 q^2 log q + 250 certified for every integer q in [3, 44].
+[Layer 2B] Certifying universal analytic tail for ALL q >= 45, d >= 3.00 q^2 log q...
+  PASSED: For ALL q >= 45 and ALL d >= 3.00 q^2 log q:
+    C_sep <= 24.1457, c_rare >= 0.95052, c_unbal >= 0.80307
+    t1 <= 0.90163, t2 <= 0.04928, t3 <= 0.03108 => total_ratio <= 0.98200 < 1!
+    Peierls log-margin at q=45: >= 15991.9 >> 100 (monotone increasing in q, d).
+[Layer 2C] Certifying asymptotic constant C -> 3/2 (checking C=1.60 at q0=10^30)...
+[Layer 2B] Certifying universal analytic tail for ALL q >= 1000000000000000000000000000000, d >= 1.60 q^2 log q...
+  PASSED: For ALL q >= 1000000000000000000000000000000 and ALL d >= 1.60 q^2 log q:
+    C_sep <= 24.0000, c_rare >= 1.00000, c_unbal >= 0.80685
+    t1 <= 0.98239, t2 <= 0.00000, t3 <= 0.00000 => total_ratio <= 0.98239 < 1!
+    Peierls log-margin at q=1000000000000000000000000000000: >= 76609457529992745642552775222969211618083364474150940559015936.0 >> 100 (monotone increasing in q, d).
+[Layer 3] Exact finite-torus enumeration on T_4^2 (q = 3)...
+  PASSED: Z(T_4^2,3)=2970, 5/5 site-RP >= 0, chessboard exact ([660, 468, 276, 228]), gluing 918 <= 2970,
+          pushforward identity exact on T_4^2 and T_8^3, Edge-Shearer 7.99632 < 9.45593.
+[Layer 4] Running negative and falsification controls...
+  PASSED: Bond-RP fails exactly (<F*theta F> = -1/9 < 0), unit-cube root 0.8660 > 1/3,
+          tightness verified at d_0(q)-1 for q in (3,4,5,6,8,10), (q=3,d=2) rejected (t_bounds).
+
+ALL 4 VERIFICATION LAYERS PASSED in 10.73s.
+VERDICT_JSON: {"asymptotic_C1_6_q1e30_ratio_upper": 0.982393, "backend": "decimal.Decimal directed rounding (60 digits)", "elapsed_seconds": 10.73, "layer1_triples_certified": 22402, "layer3_finite_torus": {"H_exact": 7.996317, "H_shearer_rhs": 9.455928, "Z_T4_2_q3": 2970, "chessboard_counts": [660, 468, 276, 228], "gluing_sum_4th": 918}, "layer4_negative_controls_passed": true, "problem": "PC-1536", "status": "PASS", "theorem1_asymptotic_scaling": "d >= (3/2 + o(1)) q^2 log q; q_c(d) >= (2/sqrt(3) - o(1)) sqrt(d / log d)", "theorem1_universal_bound": "d >= 3 q^2 log q + 250 for all q >= 3; d >= 3 q^2 log q for all q >= 45", "theorem2_explicit_d0": {"10": 699, "12": 1003, "15": 2017, "20": 2930, "25": 5628, "3": 146, "30": 6980, "4": 148, "5": 303, "6": 290, "7": 505, "8": 461, "9": 767}, "universal_tail_q45_ratio_upper": 0.981997}

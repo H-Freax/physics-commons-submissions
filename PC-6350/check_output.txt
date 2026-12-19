@@ -1,0 +1,9 @@
+=== PC-6350 Independent Constructive Verification (arXiv:2607.27449v4) ===
+[PASS] Suite 1 (Exact Threshold & Antidegradability Algebra): eta_AD(nu)=(2nu+1)/(2nu+2), 12 rational nu verified, normal-form err=2.22e-16
+[PASS] Suite 2 (Lemma S9 / quadrature_bound_lemma Steps & Gram Identities): conv_err=3.33e-16, tail_err=1.39e-16, gram_err=8.88e-16
+[PASS] Suite 3 (Lemma S10 / real_scales_lemma Circle Avg & Convergence): circle_err=(3.04e-16, 4.24e-14), w=1/4 errs=[0.105718, 0.027525, 0.007869, 0.002366] vs w=6/5 errs=[0.757844, 0.734834, 0.723045]
+[PASS] Suite 4 (W1_u0p20_w0p50_n10): u=1/5, w=1/2, n=10, Ic >= [9.781941e-5, 9.781941e-5] > 0, <n> in [11.092306, 11.092306]
+[PASS] Suite 4 (W2_u0p40_w0p68_n28): u=2/5, w=17/25, n=28, Ic >= [5.824882e-12, 5.824882e-12] > 0, <n> in [34.680505, 34.680505]
+[PASS] Suite 5 (Negative & Mutation Controls): antidegradable_rejected=True, mutated_witness_rejected=True (RHS_hi=-1.154731e-7)
+All 5 verification suites passed in 2.886s.
+VERDICT_JSON: {"problem":"PC-6350","challenge_confirmed":true,"status_recommendation":"solved","recently_solved":true,"resolving_source":"arXiv:2607.27449v4","resolving_date":"2026-12-16","exact_threshold":"eta_0(nu) = (2*nu + 1) / (2*nu + 2)","suites_passed":5,"suites_total":5,"constructive_witnesses_certified":2,"witnesses":[{"name":"W1_u0p20_w0p50_n10","u":"1/5","w":"1/2","n_scales":10,"Ic_lb_lo":"9.781941e-5","mean_photon_hi":"11.092306"},{"name":"W2_u0p40_w0p68_n28","u":"2/5","w":"17/25","n_scales":28,"Ic_lb_lo":"5.824882e-12","mean_photon_hi":"34.680505"}],"negative_controls_passed":true,"elapsed_seconds":2.886,"valid":true}

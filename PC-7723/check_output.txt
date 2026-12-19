@@ -1,0 +1,80 @@
+{
+  "problem": "PC-7723",
+  "status": "PASS",
+  "elapsed_seconds": 1.457,
+  "test1_jacobian_and_weil": {
+    "p": 101,
+    "h": 2,
+    "M": 10243,
+    "M_prime": true,
+    "X_qr_size": 50,
+    "max_full_char_sum": 19.9188,
+    "weil_full_bound": 20.0998,
+    "max_interval_char_sum": 16.4133,
+    "bombieri_weil_pv_bound": 343.5876
+  },
+  "test2_ktree_uniformity_and_abelian": {
+    "exact_uniformity_W_tested": [
+      4,
+      10,
+      24,
+      60
+    ],
+    "noncyclic_group": [
+      97,
+      101
+    ],
+    "level1_sizes": [
+      283,
+      286
+    ],
+    "level2_zero_solutions": 164
+  },
+  "test3_and_4_opi_theorems": {
+    "thm1_field_size": 10201,
+    "thm1_n": 50,
+    "thm1_k": 6,
+    "thm1_g_max": 13,
+    "thm1_quantum_sat": 0.26,
+    "thm1_baseline_max_hits": 13,
+    "thm1_recovery_exact": true,
+    "thm2_prime_field": 101,
+    "thm2_n_folded": 27,
+    "thm2_deg_R_bound": 10,
+    "thm2_g_max": 11,
+    "thm2_quantum_sat": 0.4074,
+    "h3_baseline_rate_thm1": 0.125,
+    "h3_baseline_rate_thm2": 0.0
+  },
+  "test5_classical_dlp_reduction": {
+    "M": 10243,
+    "relations_collected": 62,
+    "x_secret": 7319,
+    "x_recovered": 7319,
+    "exact_match": true
+  },
+  "test6_barriers_and_weil_encoding": {
+    "weil_p": 1009,
+    "weil_valid_sat": 1.0,
+    "weil_max_rand_sat": 0.5391,
+    "weil_upper_bound": 0.6683,
+    "asymptotic_log_ratios_L13_vs_L12": [
+      [
+        1000,
+        0.0996,
+        0.2849
+      ],
+      [
+        10000,
+        0.0618,
+        0.3542
+      ],
+      [
+        100000,
+        0.0351,
+        0.412
+      ]
+    ]
+  }
+}
+{"problem": "PC-7723", "verdict": "PASS", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 1.457}

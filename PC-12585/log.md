@@ -1,0 +1,30 @@
+# Research & Verification Log — Physics Commons PC-12585
+
+All timestamps in UTC+8 (`2026-12-20`).
+
+- **03:31** — Started PC-12585 task; audited workspace problem catalog (`problems/index.json`, `submit-solution.yml`) and ran web/arXiv audit of primary sources:
+  - `arXiv:2610.21263` (Salmon, Oct 2026: *The Rate of the Delsarte Bound for Binary Codes and Spheres*)
+  - `arXiv:2312.10026` (Campos–Jenssen–Michelen–Sahasrabudhe, Dec 2023: *A new lower bound for sphere packing*, Thm. 1.2)
+  - `arXiv:1803.02702` (Jenssen–Joos–Perkins, 2018)
+  - `arXiv:2111.01255` (Gil Fernández–Kim–Liu–Pikhurko, 2021/2025)
+  - `arXiv:2512.15077` (Sahasrabudhe, ICM 2026 survey)
+  - `arXiv:math/0606734` (Barg–Musin, 2007: *Codes in spherical caps*)
+  - `arXiv:math/0608426` and `arXiv:math/0610856` (Bachoc–Vallentin, 2008/2009: 3-point SDP)
+  - `arXiv:2608.20287` (Gay–Jeronimo–Liu, Aug 2026) and OpenAI (Aug 2026, Ch. 1–2) and Kominers (Oct 2026, `hexagon:2610.00021v1`).
+- **03:33** — Downloaded and read primary LaTeX sources directly. Confirmed that Salmon (`arXiv:2610.21263`) resolved the exact two-point Delsarte LP rate $F_{\mathrm S}(s)$ for all $s \in (0, 1)$, while Campos–Jenssen–Michelen–Sahasrabudhe (`arXiv:2312.10026`) proved the best lower bound $(1 - o(1)) \frac{d\ln d}{2 s_d(\theta)}$ (still at the Chabauty–Shannon–Wyner exponential rate $-\tfrac{1}{2}\ln(1-s^2)$).
+- **03:35** — Investigated whether latitude-slice bounds or spherical cap reduction could beat $F_{\mathrm S}(s)$ exponentially. Numerically discovered that $G_{\mathrm S}(s) := F_{\mathrm S}(s) + \tfrac{1}{2}\ln(1 - s)$ is strictly decreasing from $0$ to $\tfrac{1}{2}\ln(e/\pi)$ and converges super-exponentially fast as $s \uparrow 1$.
+- **03:38** — Audited finite-$d$ Delsarte LP primal optimal distance distributions ($d = 16, 24, 32, 48$, $s \in \{0.25, 0.50, 0.75\}$) via `scipy.optimize.linprog` and verified that primal optimal measures concentrate like the spherical surface weight $(1 - u^2)^{d/2}$, lying strictly below latitude-slice Delsarte bounds.
+- **03:40** — Derived exact symbolic elliptic calculus of $F_{\mathrm S}(s)$ via Legendre's relation:
+  - $F_{\mathrm S}'(s(\kappa)) = \kappa K K' / \pi > 0$;
+  - $F_{\mathrm S}''(s) > 0$ via the manifestly positive two-term identity $(E - \kappa'^2 K)K' + K(K' - E') > 0$;
+  - $G_{\mathrm S}'(s(\kappa)) = -K(E' - \kappa K') / (\pi(1 - s)) < 0$, proved globally via the measure-preserving involution $\tan\sigma = \kappa \tan t$ yielding $E'(\kappa) - \kappa K'(\kappa) = \tfrac{1}{2}\int_0^{\pi/2} (1 - \kappa'^2\sin^2 t - \kappa)^2 (1 - \kappa'^2\sin^2 t)^{-3/2}\, dt > 0$ (Lemma 2.1).
+- **03:42** — Derived exact boundary asymptotics symbolically and verified to 50 digits:
+  - $s \uparrow 1$: $G_{\mathrm S}(s) - \tfrac{1}{2}\ln(e/\pi) = \frac{m'^2}{128} + O(m'^3 U) = 2 e^{-4/(1-s)}(1 + O((1-s)^{-1} e^{-2/(1-s)}))$;
+  - $s \downarrow 0$: $F_{\mathrm S}(s) = \tfrac{1}{2} s^2(\ln\frac{2}{s} + \tfrac{1}{2}) + \tfrac{3}{8} s^4(\ln\frac{2}{s} - \tfrac{1}{12}) + O(s^6\ln(1/s))$, with $R_{\mathrm{KL}}(s) - F_{\mathrm S}(s) = \tfrac{1}{16} s^4 + O(s^6\ln(1/s))$.
+- **03:44** — Formulated and proved the Sub-Half Positive-Mass Barrier Lemma (Lemma 3.1) extending Salmon's tilted mass concentration argument, yielding Theorem 2: unconditional asymptotic exponential barrier for Barg–Musin's extended Delsarte method for all $\cos\phi > c_{\mathrm{SW}}(s)$, and full slice-weighted LP barrier across all of $[-1, s]$.
+- **03:46** — Investigated the near-orthogonal mesoscopic regime $s = c\, d^{-\alpha}$ ($\alpha \in (\tfrac{1}{2}, 1]$). Discovered exact finite-$d$ primal-dual matching between the degree-3 polynomial $f(t) = (t - s)(t + b^*)^2$ ($b^* = \frac{1+s}{ds+1}$) and a 2-atom primal measure $(x_b, x_s)$ vanishing identically for $k = 1, 2, 3$ and certified for ALL $k \ge 4$ simultaneously via Laplace's integral representation for Gegenbauer polynomials (Lemma 4.1). Proved $D_{\mathbb S}(d, 1/d) = 3d + 1$ identically for all $d \ge 25$ via an exact degree-6 integer polynomial identity with strictly positive coefficients.
+- **03:48** — Proved the sharp regime inversion (Theorem 4): combining the degree-2 Musin polynomial $g(t) = (t - s)(t + b)$ with the local $k = 1$ Bachoc–Vallentin Gram inequality $S_2^2 \le (1 - s) S_2 + s S_1^2$ yields $A(d, \arccos s) \le B_4(d, s) = 2d + O(d^{5/3} s)$ for $s < \tfrac{1}{2} d^{-2/3}$. Checked literature and opened `arXiv:2305.19047` (Balla 2023, *Small codes*), confirming our 10-line local 3-point proof independently recovers Balla's sharp $-2/3$ threshold and, combined with Theorem 3, establishes the new polynomial-factor separation $D_{\mathbb S}(d, c\, d^{-\alpha}) / A(d, \arccos(c\, d^{-\alpha})) \ge (\tfrac{c}{2} - o(1)) d^{1-\alpha}$ (and strict separation $B_4(d, 1/d) < 3d + 1 = D_{\mathbb S}(d, 1/d)$ for all $d \ge 75$ via an exact degree-7 positive rational polynomial identity).
+- **03:52** — Audited `arXiv:2312.10026` Appendix A to confirm whether the $\tfrac{1}{2} d \ln d$ constant in Theorem 1.2 had any untapped slack on $S^{d-1}$; verified the scaling $s_d(\tau) \sim \tau^{d-1}/\sqrt{d}$ at $\tau = (\ln d)/\sqrt{d}$ is tight for their discretization approach.
+- **03:54** — Authored complete manuscript `submission/solution.md` and standalone verifier `submission/verify.py` (exact `Fraction` proofs + self-contained outward-rounded `Decimal`/AGM interval arithmetic + optional `mpmath`/`scipy` cross-checks + 4 negative/falsification controls).
+- **03:56** — Initial test of `verify.py` caught two subtle numerical issues: (i) float cancellation in central-difference check with $h = 10^{-12}$ (fixed using 55-digit `Decimal` difference), and (ii) Python stdlib `Decimal.ln()`/`exp()` using round-to-nearest rather than directed rounding (fixed by explicit 2-ULP outward `next_minus`/`next_plus` padding, verified against 65-digit `mpmath`).
+- **03:57** — Re-ran `verify.py` on a clean fresh copy under both bare `python3 -B -I` (zero third-party packages; PASS in `1.100s`) and scientific Python with `mpmath` + `scipy` cross-checks (PASS in `1.054s`). Captured exact stdout to `check_output.txt`.

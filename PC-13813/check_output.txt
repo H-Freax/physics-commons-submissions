@@ -1,0 +1,8 @@
+[PASS] check_1_ptm_twirling_and_padding: {"passed": true, "max_ptm_error": 1.1102230246251565e-15, "cases_checked": 48}
+[PASS] check_2_exact_multiqubit_enumeration: {"passed": true, "max_diff": 7.827072323607354e-15, "details": {"AD(0.25)->Depol(0.25)": {"raw_tvd": 0.317042, "exact_twirl_max_diff": 1.7208456881689926e-15}, "GAD(0.20,0.3)->Depol(0.20)": {"raw_tvd": 0.108452, "exact_twirl_max_diff": 2.1649348980190553e-15}, "Pauli_XY(0.15)->Depol(0.30)": {"raw_tvd": 0.035944, "exact_twirl_max_diff": 2.220446049250313e-15}, "Pauli_Z(0.15)->Depol(0.20)": {"raw_tvd": 0.154846, "exact_twirl_max_diff": 7.827072323607354e-15}, "Pauli_gen(0.15)->Depol(0.24)": {"raw_tvd": 0.021874, "exact_twirl_max_diff": 2.6645352591003757e-15}}}
+[PASS] check_3_zero_gate_wire: {"passed": true, "err_marg": 0.0, "err_recon": 1.6653345369377348e-16}
+[PASS] check_4_pure_pauli_mirror_symmetry: {"passed": true, "max_err": 1.942890293094024e-16}
+[PASS] check_5_obstructions_and_curved_pauli_path: {"passed": true, "xy_neg_qZ": -0.006944444444444503, "curved_path_min_q": 1.0040120923537899e-07, "ad_max_mixed_unitary_t_norm": 0.18075139211746433, "ad_g1": 0.2, "ad_g2": 0.35}
+[PASS] check_6_second_moment_and_ad_tvd_lower_bound: {"passed": true, "max_alg_err": 3.3306690738754696e-16, "exact_Z_pauli": 1.046026, "mc_Z_pauli": 1.046168, "mc_se": 0.002095, "mean_tvd_ad_d8": 0.177391, "ad_tvd_lower_bound": 0.1, "mean_tvd_pureZ_d8": 0.005348}
+[PASS] check_7_rotad_norm_and_noncovariant_hiding: {"passed": true, "max_rotad_norm_err": 3.552713678800501e-15, "max_ideal_hiding_err": 0.0}
+{"problem": "PC-13813", "status": "PASS", "checks_passed": 7, "checks_total": 7, "elapsed_seconds": 3.406}

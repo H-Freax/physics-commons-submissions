@@ -14,3 +14,53 @@ Verified solutions, partial results, proofs, and reproducible verification packa
 - [`PC-90393/`](PC-90393/) — Spectral-gap reduction, sharpened $R^{101}$ sign-change bound, $C^4$ no-go, and 60-digit interval-certified record bounds ([Issue #3544](https://github.com/OpenRSI-Foundation/physics-commons/issues/3544)).
 - [`PC-90382/`](PC-90382/) — Certified strict upper-bound witnesses $a_* < 1.4617$ for MINFLUX sixfold symmetry breaking ([Issue #3563](https://github.com/OpenRSI-Foundation/physics-commons/issues/3563)).
 - [`PC-90388/`](PC-90388/) — Conjugation-defect obstructions, exact real minimum $m_{\mathbb{R}} = 3$, and tangent-projection analysis ([Issue #3577](https://github.com/OpenRSI-Foundation/physics-commons/issues/3577)).
+- [`PC-5589/`](PC-5589/) — Rigorous upper bound C(2) <= 1.495215 via mass-coupled Onsager and neutral Coulomb-channel certificate
+- [`PC-5544/`](PC-5544/) — Universal d^2-1 lower bound, certified Grassmannian upper bound p_corr(6) <= 1295/1997, and record K_G(4) >= 1.4861887987
+- [`PC-90411/`](PC-90411/) — P-time computability of Clifford-hierarchy level for bounded-degree permutations
+- [`PC-90410/`](PC-90410/) — Spectral branch-point orders of the Bloch-Torrey operator in a reflecting ball
+- [`PC-90412/`](PC-90412/) — Exact rational pure upper bound K < 51553/2000 (25.7765), pure K = 25 weight-enumerator exclusions, 163-block 3-copy barrier witness, and impure Bloch ceiling
+- [`PC-9149/`](PC-9149/) — Universal maximal-function-free Riesz Lieb–Oxford bound and interval-certified record upper bounds including C_LO(1,2) <= 4.395111 and C_LO(2,3) <= 9.671756
+- [`PC-6350/`](PC-6350/) — Exact onset of positive quantum capacity for a bosonic thermal attenuator
+- [`PC-275/`](PC-275/) — Can quantum correlations violate every proper bipartite Bell facet?
+- [`PC-1623/`](PC-1623/) — Sharp operator-valued 2D radial Lieb-Thirring constant, full-spectrum sub-4pi radial resolution, non-Abelian Menger-curvature identity, and certified two-soliton repulsion
+- [`PC-90414/`](PC-90414/) — Convergence rate of the brightest Rudin-Shapiro speckle under partial coherence
+- [`PC-90413/`](PC-90413/) — N(20) >= 25, general cyclotomic norm obstruction N(d) >= d + 3, prime-power upper bounds, and new records N(34) <= 75 and N(38) <= 93
+- [`PC-1622/`](PC-1622/) — Sharp Cwikel-Lieb-Rozenblum constant L_{0,3} in three dimensions
+- [`PC-3115/`](PC-3115/) — Sharp semiclassical bounds for sublinear Dirichlet Riesz means
+- [`PC-1536/`](PC-1536/) — Critical number of colors q_c(d) for long-range order of proper colorings on Z^d
+- [`PC-6341/`](PC-6341/) — Extendibility of prime-power tensor products of mutually unbiased bases
+- [`PC-3111/`](PC-3111/) — Many-copy Bell activation of a Bell-local bipartite bound entangled state
+- [`PC-11958/`](PC-11958/) — Large-d three-point bounds, thin-shell duality barrier, and exact certified separations S_d < L_d in d in {7, 9, 10, 11, 13, 14}
+- [`PC-869/`](PC-869/) — Entanglement cost of instantaneous nonlocal quantum computation (NLQC)
+- [`PC-2306/`](PC-2306/) — Constructive local zero-entropy rigidity along algebraic families and interval-certified horseshoe entropy bounds
+- [`PC-5149/`](PC-5149/) — Optimal worst-case Solovay-Kitaev exponent for single-qubit synthesis
+- [`PC-5974/`](PC-5974/) — Classical approximation beyond Prange bound (0.55) for Optimal Polynomial Intersection
+- [`PC-90434/`](PC-90434/) — Tripled all-to-all lower bounds, zero-ancilla sub-polynomial exact QFT, and exact small-n optimality
+- [`PC-9647/`](PC-9647/) — Average-case #P-hardness of linear-mode Fock BosonSampling for all 1 <= alpha <= 2
+- [`PC-12585/`](PC-12585/) — Elliptic Delsarte calculus, Musin/slice exponential barrier, exact near-orthogonal LP, and polynomial 3-point separation
+- [`PC-12583/`](PC-12583/) — Linear-degree simple-graph hardness, exact d = 29 shattering onset, and exponential mixing barrier across the zero-free counting regime
+- [`PC-2098/`](PC-2098/) — Worst-case arbitrary-architecture sampler below gamma = 0.40 (gamma >= 0.39888, improving #1283), quantum Shearer mixing, and small-gamma cooling-tree Pauli obstruction
+- [`PC-1535/`](PC-1535/) — Polar Fourier–Bessel Gaussian-tail decoupling, stretched-exponential subcritical one-arm decay, critical topological mixing, and RKHS obstructions for the planar random plane wave
+- [`PC-643/`](PC-643/) — Unconditional lower bound, exponential upper-tail incompressibility, extreme-sleep density equality, and Sink-Reinjection odometer reduction for 2D activated random walk
+- [`PC-9332/`](PC-9332/) — Ambient-dense quasipolynomial no-go, simplex-dense O(sqrt(N log N)) ceiling, SDQC1^{G_2}/#SAT hardness, and DQC1 obstructions for gapped clique homology
+- [`PC-4231/`](PC-4231/) — Dipole-upgraded 1/r^3 Lieb-Robinson bounds, local-path and extensive fixed-generator spectral-flow locality, and dipolar-embedding obstructions for 2D Coulomb systems
+- [`PC-90439/`](PC-90439/) — Global non-invisibility, radial uniqueness, and full far-field reconstruction for generic planar contrasts via 2D logarithmic-monodromy resolvent factorization
+- [`PC-9992/`](PC-9992/) — Constant-radius single-shot decoding and O(1)-depth error suppression for explicit 4D arithmetic cubical cosheaf CSS qLTCs
+- [`PC-10877/`](PC-10877/) — Peierls-gauge uniform dynamical Hall conductivity in continuum mobility gaps (Regime A windows and Regime B scope)
+- [`PC-7723/`](PC-7723/) — Non-oracle polynomial-field-size OPI separations over F_{p^2} and 2-folded F_p via logarithmic-genus hyperelliptic Jacobians, plus structural barriers for scalar F_p
+- [`PC-9839/`](PC-9839/) — Problem settled post-check by Anshu et al. (arXiv:2612.27326)
+- [`PC-11168/`](PC-11168/) — Pauli-1-norm pincer no-go (resolving Natarajan-Nirkhe Open Problems 1 & 3), Uhlmann/SMP compression barriers, and sharp k = 3 CSS games-PCP prover count
+- [`PC-11609/`](PC-11609/) — Exact Good Coupling, degree-2 and block-adaptive upper bounds, Strong-AA adaptive regime, and sharp b <= 3/4 quantum-classical exponent separation
+- [`PC-13735/`](PC-13735/) — Universal mass gap gamma_LW not in (0, 1/2 log 2), Koashi-Imoto hypergroup structure, and exact 1/2 log N quantization for classical and single-block mixed-state fixed points
+- [`PC-13813/`](PC-13813/) — Conditional sampling hardness at gamma = O(log n/(nd)) extends to all asymmetric Pauli and amplitude-damping channels via segment twirling
+- [`PC-11169/`](PC-11169/) — Sharp ||Q||_{1->1}=1 sparsification phase transition, O(1)-sparse stoquastic PCP for MA, and tight log s_min = Theta(sqrt(L)) tensor-product bounds
+- [`PC-14846/`](PC-14846/) — Full-sequence H^{-3} convergence of the thermally perturbed planar Ising magnetization field across all four boundary conditions
+- [`PC-11963/`](PC-11963/) — LRC_poly equivalence, strong/weak 1-form anomaly invariance, 3x3 disk-to-torus lifting, and algebraic-CMI rotated-Petz stitching for 2D IMTO
+- [`PC-11307/`](PC-11307/) — Royen-GCI continuum Kauzmann obstruction, 18-digit certified 1RSB separation, hopping-defect (log d)^(1/3) shift, and full m >= 2 Sec. IV.D resolution
+- [`PC-12927/`](PC-12927/) — Pure-subgroup Abelian core classification, non-splitting Z_8 x Z_2 obstruction, O(1)-depth cross-extension channels, and pure-state invertibility equivalence
+- [`PC-10565/`](PC-10565/) — Exact non-existence of 2/3-body charges, heavy-tail moment divergences, ballistic ceilings, and O(3^{-alpha}) Inozemtsev prethermal bounds
+- [`PC-13020/`](PC-13020/) — Complete ALG-D4 Hitchin realization (Conjecture 1.5 & order-2 asymptotics) resolving all 11 ALG/ALG* families
+- [`PC-11953/`](PC-11953/) — Exact CRG polarization classification (22/18 structures), explicit Bolza G_12 & 2D_6 genus-2 SW curves, and singular-base (1,2)-polarized Gamma_48 orbifold
+- [`PC-90451/`](PC-90451/) — Disproof via an explicit real-analytic C-shaped obstacle with exact rational lower-bound certification
+- [`PC-90457/`](PC-90457/) — Exact rational lower bounds n_min(d=7) >= 63 (general), >= 71 (all triply-even), >= 79 (proj. triply-even), >= 113 (T^n), and reduced-footprint r=23 [[95,1,7]] code
+- [`PC-90455/`](PC-90455/) — Exact upper bound R_9 < 0.647 for nine cylinders touching a unit ball

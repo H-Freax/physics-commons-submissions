@@ -1,0 +1,65 @@
+{
+  "problem": "PC-9839",
+  "kind": "challenge_post_check_resolution",
+  "all_checks_passed": true,
+  "elapsed_seconds": 0.201,
+  "results": {
+    "check_1_delayed_init_unitary_and_pauli_faults": {
+      "passed": true,
+      "depth_h": 5,
+      "locations_a0": 11,
+      "unitary_err": 4.440892098500626e-16,
+      "perm_err": 2.220446049250313e-16,
+      "pauli_pairs_checked": 48,
+      "max_pauli_off_err": 0.0,
+      "max_pauli_cptp_err": 4.440892098500626e-16,
+      "max_arbitrary_state_err": 6.661338147750939e-16,
+      "two_wire_fault_negative_check_passed": true
+    },
+    "check_2_delayed_init_weight_enumerator_exact": {
+      "passed": true,
+      "a0": 11,
+      "h": 5,
+      "exact_threshold": "1/132",
+      "exact_threshold_float": 0.007575757575757576,
+      "c_init": 27,
+      "fixed_point_at_threshold": "1/6",
+      "W_10_exact_float": 0.14352643,
+      "W_60_decimal_float": 0.16161272,
+      "diverges_at_1_over_131": true,
+      "width_poly_exponent_per_log2_depth": 0.316993
+    },
+    "check_3_friendly_ec_recursion": {
+      "passed": true,
+      "depth_linear_max_ratio_D_over_n": 21.9688,
+      "depth_linear_min_ratio_D_over_n": 10.375,
+      "width_poly_exponent_log2_6": 2.584963,
+      "exp_decay_max_ratio_to_envelope": 0.507838,
+      "combinatorial_friendliness_cases_verified": 24832
+    },
+    "check_4_qnc0f_compilation_of_iqp_families": {
+      "passed": true,
+      "deg3_ccz_iqp_trials": 4,
+      "deg3_ccz_max_tvd": 3.3306690738754696e-16,
+      "deg3_ccz_max_ancilla_leak": 0.0,
+      "sparse_t_cs_iqp_trials": 4,
+      "sparse_t_cs_max_tvd": 6.201636426617085e-16,
+      "sparse_t_cs_max_ancilla_leak": 0.0,
+      "qnc0f_depth_layers": 5
+    },
+    "check_5_tvd_hardness_and_audit": {
+      "passed": true,
+      "factoring_noisy_success_lb": "87/100",
+      "factoring_classical_tvd_radius": "1/6",
+      "factoring_implied_bpp_prob": "211/300",
+      "iqp_bms_tvd_example": "1/384",
+      "iqp_ft_error_budget": "1/768",
+      "iqp_classical_tvd_radius": "1/768",
+      "pc9839_checked_date": "2026-12-05",
+      "qltc_date_2609_28028": "2026-09-23",
+      "aclnp_date_2612_27326": "2026-12-16",
+      "days_post_check": 11,
+      "clauses_covered": 6
+    }
+  }
+}

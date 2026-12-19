@@ -1,0 +1,461 @@
+# Structural Barriers, Sharp Pauli 1-Norm Phase Transitions, and the Prover-Count Frontier for Quantum Games PCPs (PC-11168)
+
+## Abstract
+
+We investigate the **Quantum Games PCP Conjecture with Efficient Honest Provers and Polylogarithmic Messages (PC-11168)**: whether every promise problem in $\mathsf{QMA}$ admits a one-round entangled nonlocal game ($\mathsf{MIP}^*$) with a classical randomized polynomial-time referee, $k = O(1)$ non-communicating provers, $O(\mathrm{polylog}\, n)$ question and answer lengths, a constant completeness–soundness gap, and quantum polynomial-time (QPT) honest provers given $\mathrm{poly}(n)$ copies of a quantum witness.
+
+Two primary paradigms have been pursued toward PC-11168: (I) the **Pauli-expectation / linear-check framework** (Natarajan–Vidick 2018; Natarajan–Nirkhe, arXiv:2403.13084), whose game gap scales as $\Omega(\mathrm{pgap}(H)/\|H\|_{\mathcal{P},1})$; and (II) the **teleportation / measurement-extraction + PCPP framework** (Grilo 2019; Metger–Natarajan–Zhang, arXiv:2404.19754; Bergamaschi–Metger–Vidick–Zhang, arXiv:2510.01333; Sun–Vidick, arXiv:2606.09588), which achieves $O(\log n)$ questions and constant gap in $\mathsf{MIP}^*$ (with $\mathrm{poly}(n)$ answers) or $\mathrm{polylog}(n)$ accessed qubits in a multi-round quantum-verifier qIOP.
+
+We prove **six unconditional, quantitative theorems** that resolve Open Problems 1 and 3 of Natarajan–Nirkhe (arXiv:2403.13084), advance Open Problems 2 and 4, and pinpoint the exact mathematical obstructions separating both paradigms from PC-11168:
+
+1. **Stabilizer-State Approximation & Negative Resolution of Natarajan–Nirkhe Open Problem 1 (Theorem 1):** For every $n$-qubit Hermitian operator $H = \sum_{P \in \mathcal{P}_n} \alpha_P P$ of arbitrary locality, the maximum energy over $n$-qubit stabilizer states satisfies
+   $$\|H\|_{\mathcal{P},1} - \lambda_{\max}^{\mathrm{Stab}}(H) \;\le\; (2 + \sqrt{2})\big(\|H\|_{\mathcal{P},1} - \lambda_{\max}(H)\big).$$
+   Consequently, any $\mathrm{poly}(n)$-term Hamiltonian family with $-I \preceq H_n \preceq I$, $\|H_n\|_{\mathcal{P},1} \le 1 + \delta$, and promise $\lambda_{\max}(H_n) \ge 1 - 1/p$ vs. $\le 1 - 1/q$ collapses to $\mathsf{NP}$ whenever $\delta < (\sqrt{2}-1)/q - \sqrt{2}/p$ (and in particular whenever $\|H_n\|_{\mathcal{P},1} \le 1$ and $p > (2+\sqrt{2})q$, ruling out $\mathsf{QMA}$-completeness for Natarajan–Nirkhe Lemma 7 amplification unless $\mathsf{QMA} = \mathsf{NP}$). This establishes a sharp phase transition in the Pauli excess ratio $\rho(M) = (\|M\|_{\mathcal{P},1} - 1)/(1 - \lambda_{\max}^{\mathrm{NO}}(M))$. We also prove that frustration-free linear $XZ$ Hamiltonians (Natarajan–Vidick 2018, Section 6.5) collapse to $\mathsf{P}$.
+2. **Exponential Pauli 1-Norm Lower Bound for Frustrated Functional Gap Amplification — Complete Resolution of Natarajan–Nirkhe Open Problem 3 (Theorem 2):** Using the harmonic measure on the upper half-disk and Möbius automorphisms, we prove that *any* bounded function $f: [-1, 1] \to [-1, 1]$ (polynomial of arbitrary degree or arbitrary spectral filter) amplifying a spectral gap $\gamma \in (0, (1-|E_0|)/4)$ centered at $E_0 \in (-1, 1)$ to a gap $\Delta > 0$ must satisfy, even on the $1$-local classical $\|H_M\|_{\mathcal{P},1} = 1$ Hamiltonian $H_M = \frac{1}{M}\sum_{j=1}^M Z_j$ with $M = \lceil 2\ln(8/\Delta)/\gamma^2 \rceil$,
+   $$\|f(H_M)\|_{\mathcal{P},1} \;\ge\; \exp\!\left(\frac{\pi}{64 e}\cdot\frac{(1 - E_0^2)\,\Delta}{\gamma} - 1\right),$$
+   matching Chebyshev upper bounds in the exponent up to a constant factor and exhibiting the exact $(1 - E_0^2)$ scaling down to $O(1)$ at the frustration-free endpoint. Together, Theorems 1 and 2 form a **complete pincer no-go theorem** for universal Pauli-1-norm spectral gap amplification.
+3. **Anticommutation-Graph & Degree-2 ncSoS Bounds — Advancing Natarajan–Nirkhe Open Problem 2 (Theorem 3):** For every traceless $H = \sum_{P \in V} \alpha_P P$ with anticommutation graph $G_{\mathrm{anti}}(H)$ and weights $w_P = |\alpha_P|$, $\lambda_{\max}(H) \le \sqrt{\|H\|_{\mathcal{P},1}\,\vartheta(G_{\mathrm{anti}}(H), w)}$. For every $XZ$ Hamiltonian, $G_{\mathrm{anti}}(H)$ is bipartite, so $\vartheta = \alpha^*$ is computable in $\mathsf{P}$ via König's theorem, $\lambda_{\max}^{\mathrm{Stab}}(H) \ge \frac{1}{2}\lambda_{\max}(H)$ gives an $\mathsf{NP}$ $\frac{1}{2}$-approximation, and every ferromagnetic $XZ$ Hamiltonian satisfies the $\mathsf{P}$-computable sandwich $\alpha^* \le \lambda_{\max}^{\mathrm{Stab}}(H) \le \lambda_{\max}(H) \le \sqrt{\alpha^*}$.
+4. **Dimension-Independent Uhlmann / Decoupling Barrier to 1-Round Single-Prover Oracularization (Theorem 4):** In any 1-round $k$-prover isometric encoding $V: (\mathbb{C}^2)^{\otimes N} \to \mathcal{H}_{\mathrm{or}} \otimes \mathcal{H}_{\mathrm{rest}}$, if a designated oracle prover $P_{\mathrm{or}}$ can extract both logical $Z$- and $X$-measurement distributions up to error $\epsilon$, then $D(\rho_{\mathrm{rest}}(z_0), \rho_{\mathrm{rest}}(x_0)) \le 4\sqrt{\epsilon}$ for all $z_0, x_0 \in \{0,1\}^N$ with *zero dependence on $N$, $k$, or Hilbert space dimension*. By Uhlmann's theorem, a cheating oracle prover applies a local unitary $U_{\mathrm{or}}$ to switch between $H^Z$ and $H^X$ ground states with fidelity $\ge 1 - 4\sqrt{\epsilon}$, breaking soundness and explaining structurally why the multi-round quantum-verifier qIOP of Sun–Vidick (arXiv:2606.09588) cannot be collapsed into a 1-round oracularized $\mathsf{MIP}^*$.
+5. **Entanglement-Assisted SMP Lower Bound for Black-Box Teleportation Answer Compression (Theorem 5):** Any 1-round 2-prover compression of Grilo/MNZ24/BMVZ25 teleportation answers $(a, y)$ that evaluates a $t$-fold amplified 2-local disjunctive clause $f(a \oplus y) = \bigvee_{\ell=1}^t (x_{2\ell-1} \wedge x_{2\ell})$ with bias $\delta$ via an $L$-bit classical message from Alice (even with arbitrary shared entanglement and unlimited message length from Bob) requires $L \ge \frac{2}{\ln 2}\delta^2 t = \Omega(t)$, rigorously confirming the answer-compression bottleneck conjectured in BMVZ25 (arXiv:2510.01333).
+6. **Sharp Prover-Count Frontier for CSS-Code Games PCP — Advancing Natarajan–Nirkhe Open Problem 4 (Theorem 6):** In Natarajan–Vidick's weakly self-dual CSS-code games-PCP template, the minimum prover count drops from $k = 7$ ($[[7,1,3]]$ Steane) to the exact theoretical minimum **$k = 3$** even in characteristic $2$, via the explicit $[[3, 1, 2]]_{\mathbb{F}_{4^s}}$ code generated by $g = (1, \omega, \omega^2)$ with self-dual $\mathbb{F}_2$-basis and logical operators $\bar{x} = \bar{z} = (1, 1, 1)$. Conversely, $k = 2$ is algebraically impossible in any weakly self-dual CSS template ($k - 2k' \le 0$), and keeping Alice blind to the queried Pauli in 2-prover teleportation forces $L = \Omega(r)$ bits for rank-$r$ Pauli supports.
+
+All six theorems, exact finite-size constants, LP/SDP/eigenvalue bounds, explicit Steane and $[[3,1,2]]_{\mathbb{F}_4}$ constructions, and negative controls are independently verified in `verify.py`.
+
+---
+
+## 1. Problem Context and Landscape
+
+**PC-11168** asks whether every promise problem $L = (L_{\mathrm{yes}}, L_{\mathrm{no}}) \in \mathsf{QMA}$ admits a one-round entangled nonlocal game ($\mathsf{MIP}^*$) with:
+- a classical randomized polynomial-time verifier $V$,
+- a constant number $k = O(1)$ of non-communicating provers $P_1, \dots, P_k$,
+- question lengths $q(n) = O(\mathrm{polylog}\, n)$ and answer lengths $a(n) = O(\mathrm{polylog}\, n)$,
+- a constant completeness–soundness gap $c - s = \Omega(1)$,
+- **efficient honest provers**: on YES instances, given $\ket{\psi}^{\otimes \mathrm{poly}(n)}$ for a suitable $\mathrm{poly}(n)$-qubit witness $\ket{\psi}$, the honest provers prepare their shared entangled state and compute their responses in quantum polynomial time (QPT), while soundness holds against arbitrary unbounded entangled strategies of arbitrary Hilbert space dimension.
+
+### 1.1 State of the Art (2018–2026)
+
+A complete literature audit confirms that PC-11168 remains open as of late 2026:
+- **Unbounded provers:** Ji–Natarajan–Vidick–Wright–Yuen (arXiv:2001.04383) proved $\mathsf{MIP}^* = \mathsf{RE}$, and Natarajan–Zhang (arXiv:2304.14290) refined this to $\mathsf{MIP}^*[q = O(1), a = O(\mathrm{polylog}\, n)] = \mathsf{RE}$. However, honest provers for $\mathsf{QMA}$ in these protocols run in $\exp(n)$ time (computing a classical tableau of an $\mathsf{NTIME}[\exp(n)]$ simulation).
+- **Efficient provers for $\mathsf{AM}$:** Natarajan–Nirkhe (arXiv:2403.13084) constructed a prover-efficient $\mathsf{MIP}^*$ with $O(\mathrm{polylog}\, n)$ messages for $\mathsf{AM}$ via introspection and classical PCPP answer reduction.
+- **Pauli-expectation games and the Pauli 1-norm obstruction:** Natarajan–Vidick (arXiv:1801.03821, FOCS 2018) constructed a 7-prover Steane-code games PCP whose completeness–soundness gap scales linearly with $\mathrm{pgap}(H) / \|H\|_{\mathcal{P},1}$ for $Y$-free Hamiltonians. As documented by Natarajan–Nirkhe (arXiv:2403.13084, Section 4), their tensor-product gap amplification erroneously neglected the exponential growth of $\|H\|_{\mathcal{P},1}$. Section 5 of arXiv:2403.13084 formulated four explicit open stepping-stone problems (Problems 1–4) toward PC-11168.
+- **Question-succinct $\mathsf{MIP}^*$ and derandomized gap amplification:** Metger–Natarajan–Zhang (arXiv:2404.19754) combined Grilo's 2-prover teleportation protocol with de la Salle's $\varepsilon$-biased Pauli braiding test to obtain question-succinct verification (and compiled it cryptographically via KLVY + Killian into a single-prover succinct argument for $\mathsf{QMA}$). Ma–Natarajan (arXiv:2509.24390) proved $\mathsf{QMA}_1$-completeness of 5-local dual-basis $XZ$ projector Hamiltonians, and Bergamaschi–Metger–Vidick–Zhang (arXiv:2510.01333) proved deterministic derandomized tensor-product gap amplification for layered Hamiltonians, yielding $\mathrm{poly}(n)$-term constant-gap $XZ$ Hamiltonians and pointing toward $O(\log n)$-question, $\mathrm{poly}(n)$-answer efficient-prover $\mathsf{MIP}^*$ protocols, while explicitly leaving succinct answers open.
+- **Interactive quantum-verifier local checking (qIOP):** Sun–Vidick (arXiv:2606.09588) constructed a $(\mathrm{poly}, \mathrm{polylog}, \mathrm{polylog})$-qIOP for $\mathsf{QMA}$ with efficient honest provers and constant soundness gap by encoding an amplified $XZ$ Hamiltonian witness in a quantum locally testable code (qLTC) and interactively extracting measurement blocks of size $m \ll d_q$ before running a classical PCPP. (With asymptotically good qLTCs, e.g., Gay–Jeronimo, arXiv:2609.20780, query and round complexities reduce to $O(1)$; Bafna–Nguyen–Zhang, arXiv:2610.04952, establish locality-preserving gap amplification with combinatorial soundness, which also does not directly yield a classical-referee 1-round $\mathsf{MIP}^*$.)
+
+### 1.2 Summary of Our Contributions
+
+| Result | Target Open Question | Main Quantitative Statement |
+| :--- | :--- | :--- |
+| **Theorem 1** | Natarajan–Nirkhe Open Problem 1 | $\|H\|_{\mathcal{P},1} - \lambda_{\max}^{\mathrm{Stab}}(H) \le (2 + \sqrt{2})(\|H\|_{\mathcal{P},1} - \lambda_{\max}(H))$; $\mathsf{NP}$ collapse for $\rho(M) < \sqrt{2}-1$; $\mathsf{P}$ collapse for NV18 linear $XZ$ |
+| **Theorem 2** | Natarajan–Nirkhe Open Problem 3 | $\|f(H_M)\|_{\mathcal{P},1} \ge \exp\!\big(\frac{\pi}{64e}\frac{(1-E_0^2)\Delta}{\gamma} - 1\big)$ for *all* spectral filters $f:[-1,1]\to[-1,1]$ |
+| **Theorem 3** | Natarajan–Nirkhe Open Problem 2 | $\lambda_{\max}(H) \le \sqrt{\|H\|_{\mathcal{P},1}\,\vartheta(G_{\mathrm{anti}}, w)}$; $\alpha^* \le \lambda_{\max}^{\mathrm{Stab}} \le \lambda_{\max} \le \sqrt{\alpha^*}$ for ferromagnetic $XZ$ |
+| **Theorem 4** | Sun–Vidick qIOP $\not\to$ 1-round oracular $\mathsf{MIP}^*$ | $D(\rho_{\mathrm{rest}}(z_0), \rho_{\mathrm{rest}}(x_0)) \le 4\sqrt{\epsilon}$ (independent of $N, k, \dim$); explicit local cheating $U_{\mathrm{or}}$ |
+| **Theorem 5** | BMVZ25 / MNZ24 answer compression | $L \ge \frac{2}{\ln 2}\delta^2 t$ for entanglement-assisted 1-round SMP evaluation of $t$-fold amplified clauses |
+| **Theorem 6** | Natarajan–Nirkhe Open Problem 4 | Exact minimum prover count $k = 3$ via $[[3,1,2]]_{\mathbb{F}_{4^s}}$; algebraic impossibility of $k = 2$ CSS codes |
+
+---
+
+## 2. Preliminaries and Notation
+
+Let $\mathcal{P}_n = \{I, X, Y, Z\}^{\otimes n}$ denote the set of $4^n$ unsigned $n$-qubit Pauli operators (each Hermitian with $P^2 = I$ and $\mathrm{Tr}(PQ) = 2^n \delta_{P,Q}$). Every $n$-qubit Hermitian operator $H$ admits a unique real Pauli expansion
+$$H = \sum_{P \in \mathcal{P}_n} \alpha_P P, \qquad \alpha_P = 2^{-n}\mathrm{Tr}(H P) \in \mathbb{R}.$$
+Its **Pauli 1-norm** is
+$$\|H\|_{\mathcal{P},1} := \sum_{P \in \mathcal{P}_n} |\alpha_P|,$$
+and its operator norm is $\|H\|_{\mathrm{op}} = \max(|\lambda_{\max}(H)|, |\lambda_{\min}(H)|) \le \|H\|_{\mathcal{P},1}$.
+Note that $(\mathrm{Herm}((\mathbb{C}^2)^{\otimes n}), \|\cdot\|_{\mathcal{P},1})$ is a real submultiplicative normed space inside the complex Banach algebra $\mathcal{B}((\mathbb{C}^2)^{\otimes n})$ equipped with $\|\sum_P c_P P\|_{\mathcal{P},1} = \sum_P |c_P|$: for any two operators $A = \sum_P a_P P$ and $B = \sum_Q b_Q Q$, since each product $PQ$ equals a phase in $\{\pm 1, \pm i\}$ times a unique element of $\mathcal{P}_n$,
+$$\|AB\|_{\mathcal{P},1} \le \sum_{P, Q} |a_P| |b_Q| = \|A\|_{\mathcal{P},1} \|B\|_{\mathcal{P},1}.$$
+
+Let $\mathrm{Stab}_n \subset (\mathbb{C}^2)^{\otimes n}$ denote the set of $n$-qubit pure **stabilizer states** (states of the form $U_C \ket{0^n}$ for an $n$-qubit Clifford unitary $U_C$). Every $\ket{\phi} \in \mathrm{Stab}_n$ is uniquely specified by an $O(n^2)$-bit binary symplectic tableau; for any Pauli $P \in \mathcal{P}_n$, $\bra{\phi} P \ket{\phi} \in \{-1, 0, +1\}$ is computable in $O(n^2)$ classical deterministic time (Gottesman–Knill). We define
+$$\lambda_{\max}^{\mathrm{Stab}}(H) := \max_{\ket{\phi} \in \mathrm{Stab}_n} \bra{\phi} H \ket{\phi}.$$
+
+For quantum states $\rho, \sigma$, the trace distance is $D(\rho, \sigma) := \frac{1}{2}\|\rho - \sigma\|_1$ and the Uhlmann fidelity is $F(\rho, \sigma) := \mathrm{Tr}\sqrt{\rho^{1/2}\sigma\rho^{1/2}} = \max_{\ket{\Phi_\rho}, \ket{\Phi_\sigma}} |\langle \Phi_\rho | \Phi_\sigma \rangle|$, obeying the Fuchs–van de Graaf inequalities $1 - F(\rho, \sigma) \le D(\rho, \sigma) \le \sqrt{1 - F(\rho, \sigma)^2}$.
+
+---
+
+## 3. Stabilizer-State Approximation and Negative Resolution of Natarajan–Nirkhe Open Problem 1
+
+In arXiv:2403.13084 (Lemma 7 and Section 5, Open Problem 1), Natarajan and Nirkhe observed that the tensor-product amplification $H' = 2(\frac{I+H}{2})^{\otimes k} - I$ preserves bounded Pauli 1-norm $\|H'\|_{\mathcal{P},1} \le 1 + 2(\frac{1 + \|H\|_{\mathcal{P},1}}{2})^k \le 3$ if $\|H\|_{\mathcal{P},1} \le 1$, and asked whether there exists a $\mathsf{QMA}$-complete family of (possibly nonlocal) Hamiltonians with bounded $\|H\|_{\mathcal{P},1}$ amenable to this amplification. We resolve this question negatively.
+
+### Theorem 1 (Stabilizer-State Approximation for Bounded Pauli 1-Norm)
+
+Let $H = \sum_{P \in \mathcal{P}_n} \alpha_P P$ be any $n$-qubit Hermitian operator (of arbitrary locality and sparsity). Then
+$$\lambda_{\max}^{\mathrm{Stab}}(H) \;\ge\; \lambda_{\max}(H) - (1 + \sqrt{2})\big(\|H\|_{\mathcal{P},1} - \lambda_{\max}(H)\big), \tag{1}$$
+equivalently,
+$$\|H\|_{\mathcal{P},1} - \lambda_{\max}^{\mathrm{Stab}}(H) \;\le\; (2 + \sqrt{2})\big(\|H\|_{\mathcal{P},1} - \lambda_{\max}(H)\big). \tag{2}$$
+
+#### Proof
+
+Let $w_P := |\alpha_P| \ge 0$ and $s_P := \mathrm{sign}(\alpha_P) \in \{-1, +1\}$ (with $s_P = +1$ if $\alpha_P = 0$), so $H = \sum_{P \in \mathcal{P}_n} w_P (s_P P)$ and $\|H\|_{\mathcal{P},1} = \sum_P w_P$. Let $\ket{\psi} \in (\mathbb{C}^2)^{\otimes n}$ be a unit eigenvector achieving $\bra{\psi} H \ket{\psi} = \lambda_{\max}(H)$, and define
+$$x_P := s_P \bra{\psi} P \ket{\psi} \in [-1, 1] \qquad \text{for every } P \in \mathcal{P}_n.$$
+Then
+$$\eta := \|H\|_{\mathcal{P},1} - \lambda_{\max}(H) = \sum_{P \in \mathcal{P}_n} w_P (1 - x_P) \ge 0.$$
+
+Define the high-correlation Pauli subset
+$$S := \left\{ P \in \mathcal{P}_n : x_P > \frac{1}{\sqrt{2}} \right\}.$$
+
+**Claim 1.1 (Mutual commutativity of $S$).** Every two operators $P, Q \in S$ commute.
+
+*Proof of Claim 1.1.* Since $P, Q \in \mathcal{P}_n$, either $PQ = QP$ or $PQ = -QP$. Suppose for contradiction that $PQ = -QP$. Then
+$$(s_P P + s_Q Q)^2 = P^2 + Q^2 + s_P s_Q(PQ + QP) = 2I.$$
+Hence $\|s_P P + s_Q Q\|_{\mathrm{op}} = \sqrt{2}$, which implies
+$$x_P + x_Q = \bra{\psi}(s_P P + s_Q Q)\ket{\psi} \le \sqrt{2}.$$
+This contradicts $x_P > 1/\sqrt{2}$ and $x_Q > 1/\sqrt{2}$. $\blacksquare$
+
+Because $S$ is a pairwise commuting subset of $\mathcal{P}_n$, it generates an abelian Pauli subgroup $\langle S \rangle$ (modulo phases) that can be extended to a **maximal abelian subgroup** $\mathcal{A} \subset \mathcal{P}_n$ of size $|\mathcal{A}| = 2^n$ (generated by $n$ independent commuting unsigned Paulis $G_1, \dots, G_n \in \mathcal{P}_n$). Let $\{ \ket{\phi_b} : b \in \{0,1\}^n \} \subset \mathrm{Stab}_n$ be the joint orthonormal stabilizer eigenbasis of $\mathcal{A}$ (so $G_j \ket{\phi_b} = (-1)^{b_j} \ket{\phi_b}$).
+
+Consider the dephasing channel $\mathcal{D}_{\mathcal{A}}(\rho) := \sum_{b \in \{0,1\}^n} |\phi_b\rangle\langle\phi_b|\, \rho\, |\phi_b\rangle\langle\phi_b|$ applied to $|\psi\rangle\langle\psi|$, with probability weights $p(b) := |\langle \phi_b | \psi \rangle|^2$.
+- For every $P \in \mathcal{A}$: $P$ is diagonal in $\{\ket{\phi_b}\}$, so $\sum_b p(b) \bra{\phi_b} P \ket{\phi_b} = \bra{\psi} P \ket{\psi}$.
+- For every $P \in \mathcal{P}_n \setminus \mathcal{A}$: by maximality of $\mathcal{A}$, $P$ anticommutes with at least one generator $G_j \in \mathcal{A}$. Therefore, for every $b \in \{0,1\}^n$,
+  $$\bra{\phi_b} P \ket{\phi_b} = \bra{\phi_b} G_j P G_j \ket{\phi_b} = -\bra{\phi_b} P \ket{\phi_b} \implies \bra{\phi_b} P \ket{\phi_b} = 0.$$
+
+Consequently, by averaging over $p(b)$,
+$$\lambda_{\max}^{\mathrm{Stab}}(H) \;\ge\; \max_{b \in \{0,1\}^n} \bra{\phi_b} H \ket{\phi_b} \;\ge\; \sum_{b \in \{0,1\}^n} p(b) \bra{\phi_b} H \ket{\phi_b} \;=\; \sum_{P \in \mathcal{A}} w_P x_P \;=\; \lambda_{\max}(H) - \sum_{P \notin \mathcal{A}} w_P x_P.$$
+
+Now every $P \notin \mathcal{A}$ satisfies $P \notin S$ (since $S \subseteq \mathcal{A}$), hence $x_P \le \frac{1}{\sqrt{2}}$. On the interval $x \in [-1, 1/\sqrt{2}]$, the elementary inequality
+$$x \;\le\; \frac{1/\sqrt{2}}{1 - 1/\sqrt{2}}(1 - x) \;=\; (1 + \sqrt{2})(1 - x)$$
+holds pointwise (since $(2 + \sqrt{2})x \le (2 + \sqrt{2})/\sqrt{2} = 1 + \sqrt{2}$). Therefore,
+$$\sum_{P \notin \mathcal{A}} w_P x_P \;\le\; (1 + \sqrt{2}) \sum_{P \notin \mathcal{A}} w_P (1 - x_P) \;\le\; (1 + \sqrt{2}) \sum_{P \in \mathcal{P}_n} w_P (1 - x_P) \;=\; (1 + \sqrt{2})\,\eta.$$
+Substituting this into the dephasing lower bound yields
+$$\lambda_{\max}^{\mathrm{Stab}}(H) \;\ge\; \lambda_{\max}(H) - (1 + \sqrt{2})\big(\|H\|_{\mathcal{P},1} - \lambda_{\max}(H)\big),$$
+and subtracting both sides from $\|H\|_{\mathcal{P},1}$ gives $\|H\|_{\mathcal{P},1} - \lambda_{\max}^{\mathrm{Stab}}(H) \le (2 + \sqrt{2})(\|H\|_{\mathcal{P},1} - \lambda_{\max}(H))$. $\square$
+
+### Corollary 1.1 (Negative Resolution of Natarajan–Nirkhe Open Problem 1)
+
+Let $\{H_n\}$ be any family of $n$-qubit Hamiltonians (of arbitrary locality, specified as a sum of $\mathrm{poly}(n)$ Pauli terms with poly-bit rational coefficients) satisfying $-I \preceq H_n \preceq I$, $\|H_n\|_{\mathcal{P},1} \le 1 + \delta(n)$, and the promise:
+- **YES:** $\lambda_{\max}(H_n) \ge 1 - \frac{1}{p(n)}$,
+- **NO:** $\lambda_{\max}(H_n) \le 1 - \frac{1}{q(n)}$,
+
+where $p(n) > q(n) > 0$. Whenever
+$$\delta(n) \;<\; (\sqrt{2} - 1)\frac{1}{q(n)} - \frac{\sqrt{2}}{p(n)}, \tag{3}$$
+the promise problem lies in **$\mathsf{NP}$**. In particular, for $\|H_n\|_{\mathcal{P},1} \le 1$ ($\delta = 0$), the problem lies in $\mathsf{NP}$ whenever $p(n) > (2 + \sqrt{2}) q(n) \approx 3.4142\, q(n)$.
+
+#### Proof
+
+On a YES instance, Theorem 1 yields a stabilizer state $\ket{\phi} \in \mathrm{Stab}_n$ with
+$$\bra{\phi} H_n \ket{\phi} \;\ge\; (2 + \sqrt{2})\left(1 - \frac{1}{p}\right) - (1 + \sqrt{2})(1 + \delta) \;=\; 1 - (1 + \sqrt{2})\delta - \frac{2 + \sqrt{2}}{p}.$$
+Condition (3) is algebraically equivalent to $(1 + \sqrt{2})\delta + \frac{2 + \sqrt{2}}{p} < \frac{1}{q}$ (using $\frac{1}{1+\sqrt{2}} = \sqrt{2}-1$ and $\frac{2+\sqrt{2}}{1+\sqrt{2}} = \sqrt{2}$). Thus on YES instances there exists an $O(n^2)$-bit stabilizer tableau witness $\ket{\phi}$ with $\bra{\phi} H_n \ket{\phi} > 1 - \frac{1}{q}$, verifiable in deterministic polynomial time via Gottesman–Knill, whereas on NO instances every state satisfies $\bra{\phi} H_n \ket{\phi} \le \lambda_{\max}(H_n) \le 1 - \frac{1}{q}$. $\square$
+
+*Remark (Comparison with Lemma 7 of arXiv:2403.13084).* For Lemma 7 tensor-product amplification $H' = 2(\frac{I+H}{2})^{\otimes k} - I$ to produce a constant promise gap in the standard $\mathsf{QMA}$ regime ($1/p \ll 1/q$), one requires $p \gg q$ (indeed $p > (2 + \sqrt{2})q$ holds automatically whenever $p \ge 4q$). Hence **no $\mathsf{QMA}$-complete Hamiltonian family can satisfy Natarajan–Nirkhe Open Problem 1 with $\|H\|_{\mathcal{P},1} \le 1$ unless $\mathsf{QMA} = \mathsf{NP}$**.
+
+### Corollary 1.2 (Sharp Phase Transition in the Pauli Excess Ratio $\rho$)
+
+For any positive semidefinite Hamiltonian family $\{M_n\}$ with $0 \preceq M_n \preceq I$, $\lambda_{\max}^{\mathrm{YES}}(M_n) \ge 1 - \epsilon_n$, and $\lambda_{\max}^{\mathrm{NO}}(M_n) \le 1 - \gamma_n$ (with $\epsilon_n = o(\gamma_n)$), define the dimensionless **Pauli excess ratio**
+$$\rho(M_n) := \frac{\|M_n\|_{\mathcal{P},1} - 1}{\gamma_n}.$$
+1. **Subcritical regime ($\rho(M_n) < \sqrt{2} - 1 \approx 0.4142$):** By Corollary 1.1 applied to $M_n$, the promise problem is unconditionally in $\mathsf{NP}$.
+2. **Supercritical regime ($\rho(M_n) = \omega(1)$):** Applying $k$-fold tensor-product amplification $M_n^{\otimes k}$ with $k = \Theta(1/\gamma_n)$ to achieve constant gap causes $\|M_n^{\otimes k}\|_{\mathcal{P},1} = (1 + \rho \gamma_n)^{\Theta(1/\gamma_n)} = \exp(\Omega(\rho))$ to diverge super-constantly (and exponentially in $\mathrm{poly}(n)$ for standard local Hamiltonians where $\rho = \Theta(1/\gamma_n)$).
+3. **Critical constant window ($\rho(M_n) \in [\sqrt{2}-1, O(1)]$):** This narrow constant-factor window is the *unique* regime where tensor-product amplification preserves $O(1)$ Pauli 1-norm without collapsing to $\mathsf{NP}$ via Theorem 1. Moreover, this window is *non-empty conditional on the Hamiltonian qPCP conjecture*: any $k$-local $XZ$ projector Hamiltonian $H_{\mathrm{qPCP}} = \frac{1}{m}\sum_{i=1}^m \Pi_i$ with constant gap $\gamma = \Omega(1)$ satisfies $M = I - H_{\mathrm{qPCP}}$, $\|M\|_{\mathcal{P},1} \le 2^{k/2} = O(1)$, so $\rho(M) \le (2^{k/2}-1)/\gamma = O(1)$, and yields PC-11168 via Theorem 6 below.
+
+### Corollary 1.3 (Collapse of Frustration-Free Linear $XZ$ Hamiltonians to $\mathsf{P}$)
+
+In Natarajan–Vidick (arXiv:1801.03821, Section 6.5, Definition 6.14), a Hamiltonian $H = \mathbb{E}_{W \in \{X,Z\}, j \in [\ell]} \Pi_{W,j}$ on $n$ qudits of prime-power dimension $q = p^e$ is in *linear $XZ$ form* if the nullspace of each $W$-diagonal projector $\Pi_{W,j}$ is an affine subspace $\{a \in \mathbb{F}_q^n : s_{W,j,i}\cdot a = b_{W,j,i},\, i \in [t_{W,j}]\}$. Every frustration-free instance ($\lambda_{\min}(H) = 0$) is decidable in **deterministic polynomial time $\mathsf{P}$**.
+
+#### Proof
+
+A nonzero state $\ket{\psi} \in (\mathbb{C}^q)^{\otimes n}$ satisfies $H \ket{\psi} = 0$ if and only if $\Pi_{W,j}\ket{\psi} = 0$ for all $(W, j)$, which holds if and only if $\ket{\psi}$ is a simultaneous $+1$ eigenstate of every generalized Pauli operator
+$$g_{W,j,i} := \omega_p^{-\mathrm{tr}_{\mathbb{F}_q/\mathbb{F}_p}(c \cdot b_{W,j,i})}\, \tau_W(c \cdot s_{W,j,i}) \qquad (\forall W, j, i, \; \forall c \in \mathbb{F}_q),$$
+where $\omega_p = e^{2\pi i/p}$. A finite set of generalized Pauli operators admits a common nonzero $+1$ eigenstate if and only if: (i) all generators pairwise commute, i.e. $\mathrm{tr}(c s_{X,j,i} \cdot c' s_{Z,j',i'}) = 0$ in $\mathbb{F}_p$ for all $c, c' \in \mathbb{F}_q$ (equivalently $s_{X,j,i} \cdot s_{Z,j',i'} = 0$ in $\mathbb{F}_q$), and (ii) no linear relation among the generators produces a nontrivial scalar phase $\omega_p^r I$ ($r \neq 0$), which reduces directly to consistency of two linear systems $S_Z a = b_Z$ and $S_X a' = b_X$ over $\mathbb{F}_q$. Both (i) and (ii) are checked in deterministic polynomial time via Gaussian elimination over $\mathbb{F}_q$. $\square$
+
+*(This resolves the open remark in arXiv:1801.03821, Section 1, which noted that $\mathsf{QMA}_1$-hardness of frustration-free linear $XZ$ Hamiltonians was unknown.)*
+
+
+---
+
+## 4. Exponential Pauli 1-Norm Lower Bound for Frustrated Functional Gap Amplification (Resolution of Natarajan–Nirkhe Open Problem 3)
+
+In arXiv:2403.13084 (Section 5, Open Problem 3), Natarajan and Nirkhe ask how to bound $\|f(H)\|_{\mathcal{P},1}$ in terms of $\|H\|_{\mathcal{P},1}$ and properties of $f$, motivated by polynomial gap amplification schemes (Hastings; Arad–Landau–Vazirani; Arad–Kitaev–Landau–Vazirani; Anshu–Harrow–Soleimanifar). We prove an **exponential lower bound** on $\|f(H)\|_{\mathcal{P},1}$ for *any* bounded spectral filter $f: [-1, 1] \to [-1, 1]$ (polynomial of arbitrary degree or arbitrary non-polynomial function) amplifying a frustrated spectral gap, even on a $1$-local classical Hamiltonian with $\|H\|_{\mathcal{P},1} = 1$.
+
+### Lemma 2.1 (Sharp Derivative Bound on the Unit Disk via Half-Disk Harmonic Measure)
+
+Let $\phi(z)$ be holomorphic on the open unit disk $\mathbb{D} = \{z \in \mathbb{C} : |z| < 1\}$ and continuous on $\overline{\mathbb{D}}$, satisfying:
+1. $|\phi(z)| \le L$ for all $z \in \overline{\mathbb{D}}$ (with $L \ge 1$), and
+2. $|\phi(x)| \le 1$ for all $x \in [-1, 1]$.
+
+Then for every $x_0 \in (-1, 1)$,
+$$|\phi'(x_0)| \;\le\; \frac{1}{1 - x_0^2} \cdot \max\!\left(L,\; \frac{4e}{\pi}\ln L\right) \;\le\; \frac{4e}{\pi}\cdot\frac{\ln(eL)}{1 - x_0^2}. \tag{4}$$
+
+#### Proof
+
+**Step 1 (Reduction to $x_0 = 0$ via Möbius automorphism).** Fix $x_0 \in (-1, 1)$ and define the Möbius automorphism $m(w) := \frac{w + x_0}{1 + x_0 w}$, which maps $\mathbb{D}$ bijectively onto $\mathbb{D}$ and $[-1, 1]$ bijectively onto $[-1, 1]$, with $m(0) = x_0$ and $m'(0) = 1 - x_0^2$. Setting $\psi(w) := \phi(m(w))$, we have $|\psi(w)| \le L$ on $\overline{\mathbb{D}}$, $|\psi(x)| \le 1$ on $[-1, 1]$, and $\psi'(0) = (1 - x_0^2)\phi'(x_0)$. Thus it suffices to prove $|\psi'(0)| \le \max(L, \frac{4e}{\pi}\ln L)$.
+
+**Step 2 (Two-Constants Theorem on the upper and lower half-disks).** On the open upper half-disk $\mathbb{D}^+ = \{w \in \mathbb{D} : \mathrm{Im}\, w > 0\}$, consider
+$$h(w) := \frac{2}{\pi}\,\mathrm{Im}\,\log\!\left(\frac{1 + w}{1 - w}\right) = \frac{2}{\pi}\,\arg\!\left(\frac{1 + w}{1 - w}\right) \in (0, 1).$$
+Since $\frac{1+w}{1-w}$ maps $\mathbb{D}^+$ conformally onto the open upper half-plane (in fact the first quadrant: for $w = re^{i\theta}$ with $0 < \theta < \pi$, $\frac{1+w}{1-w} = \frac{1 - r^2 + 2ir\sin\theta}{|1-w|^2}$ has positive real and imaginary parts), $h(w)$ is harmonic on $\mathbb{D}^+$, continuous up to $\partial \mathbb{D}^+ \setminus \{-1, 1\}$, and takes boundary values:
+- $h(x) = 0$ for all $x \in (-1, 1)$ (where $\frac{1+x}{1-x} > 0$),
+- $h(e^{i\theta}) = 1$ for all $\theta \in (0, \pi)$ (where $\frac{1 + e^{i\theta}}{1 - e^{i\theta}} = i \cot(\theta/2)$ lies on the positive imaginary axis, so $\arg = \pi/2$).
+
+For any $\varepsilon > 0$, the subharmonic function $u_\varepsilon(w) := \ln(|\psi(w)| + \varepsilon) - \ln(L + \varepsilon)\,h(w) - \ln(1 + \varepsilon)(1 - h(w))$ on $\mathbb{D}^+$ has $\limsup u_\varepsilon \le 0$ at every boundary point of $\partial \mathbb{D}^+$ (including $\{-1, 1\}$, since $|\psi| \le L$ and $h \in [0, 1]$). By the extended maximum principle (Lindelöf maximum principle for bounded subharmonic functions), $u_\varepsilon(w) \le 0$ on $\mathbb{D}^+$. Letting $\varepsilon \to 0^+$ (and applying the symmetric argument on $\mathbb{D}^-$), we obtain for all $w \in \mathbb{D}$:
+$$|\psi(w)| \;\le\; L^{\,\frac{2}{\pi}\left|\arg\frac{1+w}{1-w}\right|}.$$
+
+**Step 3 (Cauchy integral estimate).** For any $r \in (0, 1)$ and any $w = r e^{i\theta}$ on the circle $|w| = r$:
+$$\left|\arg\frac{1+w}{1-w}\right| = \arctan\!\left(\frac{2r|\sin\theta|}{1 - r^2}\right) \le \arctan\!\left(\frac{2r}{1 - r^2}\right) = 2\arctan(r) \le 2r.$$
+Hence $|\psi(w)| \le L^{\frac{4}{\pi} r}$ for all $|w| = r$. By Cauchy's integral formula,
+$$|\psi'(0)| = \left|\frac{1}{2\pi i}\oint_{|w|=r} \frac{\psi(w)}{w^2}\,dw\right| \le \frac{L^{\frac{4}{\pi} r}}{r} \qquad \forall r \in (0, 1).$$
+- If $\ln L \ge \frac{\pi}{4}$, choose $r = \frac{\pi}{4 \ln L} \in (0, 1]$ (or $r \to 1^-$ when $\ln L = \pi/4$), yielding $|\psi'(0)| \le \frac{4e}{\pi}\ln L$.
+- If $0 \le \ln L < \frac{\pi}{4}$, letting $r \to 1^-$ gives $|\psi'(0)| \le L$ (indeed $\frac{4}{\pi}\arctan(1) = 1$, so $|\psi(w)| \le L$ directly).
+
+Finally, for all $L \ge 1$, if $\ln L < \frac{\pi}{4}$ then $L < e^{\pi/4} \approx 2.1933 < \frac{4e}{\pi} \approx 3.461 \le \frac{4e}{\pi}\ln(eL)$, while if $\ln L \ge \frac{\pi}{4}$ then $\frac{4e}{\pi}\ln L \le \frac{4e}{\pi}\ln(eL)$, proving (4). $\square$
+
+### Theorem 2 (Exponential Pauli 1-Norm Blowup for Frustrated Functional Gap Amplification)
+
+Let $E_0 \in (-1, 1)$, $\Delta \in (0, 2]$, and $0 < \gamma < \frac{1 - |E_0|}{4}$. Let $f : [-1, 1] \to [-1, 1]$ be **any** function (polynomial of arbitrary degree, or arbitrary real-valued function) satisfying
+$$f(x) \ge c_{\mathrm{YES}} \;\; (\forall x \in [E_0 + \gamma, 1]), \qquad f(x) \le c_{\mathrm{NO}} \;\; (\forall x \in [-1, E_0 - \gamma]), \qquad c_{\mathrm{YES}} - c_{\mathrm{NO}} = \Delta.$$
+Consider the $M$-qubit $1$-local classical Hamiltonian
+$$H_M := \frac{1}{M} \sum_{j=1}^M Z_j \qquad \big(-I \preceq H_M \preceq I,\;\; \|H_M\|_{\mathcal{P},1} = 1\big).$$
+Then for every integer $M \ge \left\lceil \frac{2\ln(8/\Delta)}{\gamma^2} \right\rceil$,
+$$\|f(H_M)\|_{\mathcal{P},1} \;\ge\; \exp\!\left(\frac{\pi}{64 e}\cdot\frac{(1 - E_0^2)\,\Delta}{\gamma} - 1\right). \tag{5}$$
+Moreover, for any fixed $\kappa \in (0, 1/2)$ and $M \ge \lceil \frac{2\ln(4/(\kappa\Delta))}{\kappa^2 \gamma^2} \rceil$, the constant in the exponent sharpens to
+$$\|f(H_M)\|_{\mathcal{P},1} \;\ge\; \exp\!\left(\frac{\pi(1 - \kappa)}{8 e(1 + \kappa)}\cdot\frac{\big(1 - (|E_0| + (1+\kappa)\gamma)^2\big)\,\Delta}{\gamma} - 1\right), \tag{6}$$
+which approaches $\exp\!\big((\frac{\pi}{8e} - o(1))\frac{(1 - E_0^2)\Delta}{\gamma}\big)$ as $\kappa \to 0^+$.
+
+#### Proof
+
+Since $H_M$ is diagonal in the computational basis, $f(H_M)$ has a pure-$Z$ Pauli expansion
+$$f(H_M) = \sum_{S \subseteq [M]} \alpha_S Z(S), \qquad L := \|f(H_M)\|_{\mathcal{P},1} = \sum_{S \subseteq [M]} |\alpha_S|.$$
+Define the polynomial $\phi(z) := \sum_{k=0}^M A_k z^k$, where $A_k := \sum_{|S| = k} \alpha_S$.
+
+1. **Unit-disk bound:** For every $z \in \overline{\mathbb{D}}$,
+   $$|\phi(z)| \le \sum_{k=0}^M |A_k|\,|z|^k \le \sum_{k=0}^M \sum_{|S|=k} |\alpha_S| = \|f(H_M)\|_{\mathcal{P},1} = L.$$
+2. **Real-interval bound:** For every $\theta \in [-1, 1]$, let $\rho(\theta) := \big(\frac{I + \theta Z}{2}\big)^{\otimes M}$, a valid $M$-qubit product density matrix. Since $\mathrm{Tr}(Z(S)\rho(\theta)) = \theta^{|S|}$,
+   $$\phi(\theta) = \mathrm{Tr}\big(f(H_M)\,\rho(\theta)\big) = \mathbb{E}_{z \sim \mu_\theta}\!\left[f\!\left(\frac{1}{M}\sum_{j=1}^M z_j\right)\right],$$
+   where $z_1, \dots, z_M \in \{-1, +1\}$ are independent with $\mathbb{E}[z_j] = \theta$. Because $|f(x)| \le 1$ for all $x \in [-1, 1]$, it follows immediately that $|\phi(\theta)| \le 1$ for all $\theta \in [-1, 1]$.
+3. **Derivative lower bound via Hoeffding concentration:** Let $\kappa \in (0, 1]$ (setting $\kappa = 1$ yields (5); general $\kappa \in (0, 1/2)$ yields (6)) and define $\theta_\pm := E_0 \pm (1 + \kappa)\gamma$. By hypothesis $(1+\kappa)\gamma \le 2\gamma < \frac{1 - |E_0|}{2}$, so $\theta_-, \theta_+ \in (-1, 1)$. Since each $z_j \in [-1, 1]$ has range $2$, Hoeffding's inequality gives, for $M \ge \lceil \frac{2\ln(4/(\kappa'\Delta))}{\kappa^2 \gamma^2} \rceil$ (taking $\kappa' = \kappa$ for (6), or $\kappa' = 1/2, \kappa = 1$ for (5)),
+   $$\Pr_{z \sim \mu_{\theta_+}}\!\left[\frac{1}{M}\sum_{j=1}^M z_j < E_0 + \gamma\right] = \Pr_{z \sim \mu_{\theta_+}}\!\left[\frac{1}{M}\sum_{j=1}^M z_j - \theta_+ < -\kappa\gamma\right] \le e^{-M \kappa^2 \gamma^2 / 2} \le \frac{\kappa' \Delta}{4}.$$
+   Since $f(x) \ge c_{\mathrm{YES}}$ when $x \ge E_0 + \gamma$ and $f(x) \ge -1 \ge c_{\mathrm{YES}} - 2$ everywhere,
+   $$\phi(\theta_+) \ge c_{\mathrm{YES}} - 2\cdot\frac{\kappa'\Delta}{4} = c_{\mathrm{YES}} - \frac{\kappa'\Delta}{2}.$$
+   Symmetrically, $\phi(\theta_-) \le c_{\mathrm{NO}} + \frac{\kappa'\Delta}{2}$. Thus $\phi(\theta_+) - \phi(\theta_-) \ge (1 - \kappa')\Delta$. By the Mean Value Theorem, there exists $x_0 \in (\theta_-, \theta_+)$ with
+   $$|\phi'(x_0)| \ge \frac{(1 - \kappa')\Delta}{2(1 + \kappa)\gamma}.$$
+4. **Combining with Lemma 2.1:** For $\kappa = 1, \kappa' = 1/2$: $|x_0| \le |E_0| + 2\gamma < |E_0| + \frac{1-|E_0|}{2}$, so $1 - x_0^2 = (1 - |x_0|)(1 + |x_0|) > \frac{1-|E_0|}{2}(1 + |E_0|) = \frac{1-E_0^2}{2}$, and $|\phi'(x_0)| \ge \frac{\Delta}{8\gamma}$. Applying Lemma 2.1 gives
+   $$\frac{\Delta}{8\gamma} \le \frac{4e}{\pi}\cdot\frac{\ln(eL)}{(1 - E_0^2)/2} = \frac{8e}{\pi}\cdot\frac{\ln(eL)}{1 - E_0^2} \implies \ln(eL) \ge \frac{\pi}{64 e}\cdot\frac{(1 - E_0^2)\,\Delta}{\gamma},$$
+   which is (5). Keeping general $\kappa, \kappa' = \kappa$ gives (6). $\square$
+
+### Proposition 2.2 (Matching Upper Bound & Complete Pincer Dichotomy)
+
+1. **Banach-algebra upper bound:** For any polynomial $f(x) = \sum_{j=0}^d c_j x^j$ and any Hermitian $H$, submultiplicativity gives $\|f(H)\|_{\mathcal{P},1} \le \sum_{j=0}^d |c_j|\,\|H\|_{\mathcal{P},1}^j$. In particular, for the degree-$d$ Chebyshev polynomial $T_d(x)$, all monomial coefficients alternate in sign so $\sum_{j=0}^d |c_j| = |T_d(i)| = \frac{1}{2}((1+\sqrt{2})^d + (1-\sqrt{2})^d) \le (1 + \sqrt{2})^d$. Since an approximate sign/step filter around $E_0 = 0$ of width $\gamma$ and uniform error $\epsilon$ has Chebyshev degree $d = \Theta(\frac{1}{\gamma}\ln\frac{1}{\epsilon})$, its Pauli 1-norm on any $\|H\|_{\mathcal{P},1} \le 1$ Hamiltonian is at most $\exp(O(\frac{1}{\gamma}\ln\frac{1}{\epsilon}))$ — matching Theorem 2's $\exp(\Omega(\Delta/\gamma))$ lower bound in the exponent up to a constant factor (for constant $\epsilon$).
+2. **Sharpness at the frustration-free endpoint:** When $E_0 = 1 - \gamma$ (so $1 - E_0^2 = \Theta(\gamma)$), the exponent in Theorem 2 reduces to $O(\Delta) = O(1)$, matching the exact $O(1)$ Pauli 1-norm of $f(H_M) = 2(\frac{I + H_M}{2})^k - I$ (which achieves $\|f(H_M)\|_{\mathcal{P},1} \le 3$ for all $k$).
+3. **Complete Pincer No-Go Corollary:** Combining Theorems 1 and 2 closes *both* regimes of universal Pauli-1-norm spectral gap amplification for $\mathsf{QMA}$:
+   - **Frustrated regime ($1 - |E_0| = \Omega(1)$):** Every spectral filter $f(H)$ amplifying an inverse-polynomial gap $\gamma = 1/\mathrm{poly}(n)$ to constant gap $\Delta = \Omega(1)$ suffers exponential Pauli 1-norm blowup $\exp(\Omega(1/\gamma)) = \exp(\mathrm{poly}(n))$, even on $1$-local classical $\|H\|_{\mathcal{P},1} = 1$ Hamiltonians.
+   - **Frustration-free regime ($1 - E_0 = O(\gamma)$):** Preserving $O(1)$ Pauli 1-norm under tensor/polynomial amplification requires $\|H\|_{\mathcal{P},1} \le 1 + O(\gamma)$, where Theorem 1 collapses the problem to $\mathsf{NP}$ throughout $\|H\|_{\mathcal{P},1} < 1 + (\sqrt{2}-1)\gamma$.
+
+---
+
+## 5. Anticommutation-Graph and Degree-2 ncSoS Bounds for General $\|H\|_{\mathcal{P},1} = 1$ Hamiltonians (Advancing Natarajan–Nirkhe Open Problem 2)
+
+Natarajan–Nirkhe Open Problem 2 (arXiv:2403.13084, Section 5) asks for which classes of nonlocal Hamiltonians with $\|H\|_{\mathcal{P},1} \le 1$ constant-gap ground energy approximation is *not* $\mathsf{QMA}$-hard, specifically suggesting algebraic / noncommutative Sum-of-Squares (ncSoS) techniques. We establish exact graph-theoretic and degree-2 ncSoS approximation guarantees parameterized by the **Pauli anticommutation graph**.
+
+Let $H = \sum_{P \in V} \alpha_P P$ be a traceless $n$-qubit Hamiltonian ($V \subseteq \mathcal{P}_n \setminus \{I\}$, $\alpha_P \neq 0$) with weights $w_P := |\alpha_P| > 0$. Define the **Pauli anticommutation graph** $G_{\mathrm{anti}}(H) = (V, E)$ with edge $\{P, Q\} \in E$ iff $PQ = -QP$. Recall that the weighted **Lovász theta number** $\vartheta(G, w)$ of a vertex-weighted graph $(G, w)$ is given by the polynomial-time semidefinite program
+$$\vartheta(G, w) = \max \left\{ \sum_{P \in V} w_P (u_0 \cdot u_P)^2 : \|u_0\|_2 = \|u_P\|_2 = 1,\; u_P \cdot u_Q = 0 \;\; \forall \{P, Q\} \in E \right\}, \tag{7}$$
+and satisfies the Lovász sandwich $\alpha(G, w) \le \vartheta(G, w) \le \chi_f(\overline{G}, w)$, with equality $\vartheta(G, w) = \alpha(G, w)$ whenever $G$ is a **perfect graph** (where $\alpha(G, w)$ is the maximum weight of an independent set — i.e., a mutually commuting subset of Paulis in $V$).
+
+### Theorem 3 (Anticommutation-Graph & Degree-2 ncSoS Approximation Theorem)
+
+Let $H = \sum_{P \in V} \alpha_P P$ be any traceless $n$-qubit Hamiltonian with weights $w_P = |\alpha_P|$ and anticommutation graph $G_{\mathrm{anti}}(H) = (V, E)$.
+
+1. **(Degree-2 ncSoS / Lovász-$\vartheta$ Upper Bound):**
+   $$\lambda_{\max}(H) \;\le\; \sqrt{\|H\|_{\mathcal{P},1}\,\vartheta\big(G_{\mathrm{anti}}(H), w\big)}. \tag{8}$$
+   This upper bound is computable in classical polynomial time in $|V|$, and is exact (equality holds) for every equal-weight pairwise anticommuting clique $K_m$ ($\lambda_{\max} = \frac{1}{\sqrt{m}}\|H\|_{\mathcal{P},1}$).
+2. **(Exact $\mathsf{P}$-Time Upper Bound for Perfect / $XZ$ Anticommutation Graphs):**
+   Whenever $G_{\mathrm{anti}}(H)$ is perfect — in particular, for **every** $XZ$ Hamiltonian $H = H_X + H_Z$ ($V = V_X \sqcup V_Z$ with $V_X \subseteq \{I,X\}^{\otimes n}\setminus\{I\}$ and $V_Z \subseteq \{I,Z\}^{\otimes n}\setminus\{I\}$, for which $G_{\mathrm{anti}}(H)$ is **bipartite**) —
+   $$\lambda_{\max}(H) \;\le\; \sqrt{\|H\|_{\mathcal{P},1}\,\alpha\big(G_{\mathrm{anti}}(H), w\big)}, \tag{9}$$
+   where $\alpha^* := \alpha(G_{\mathrm{anti}}(H), w)$ is computable in deterministic polynomial time (for bipartite $G_{\mathrm{anti}}$, via König's theorem / max-flow min-cut).
+3. **(Subgroup-Disjoint Layer $\mathsf{NP}$ Approximation & Ferromagnetic $XZ$ Sandwich):**
+   - For every traceless $XZ$ Hamiltonian $H = H_X + H_Z$,
+     $$\lambda_{\max}^{\mathrm{Stab}}(H) \;\ge\; \max\!\big(\lambda_{\max}(H_X),\, \lambda_{\max}(H_Z)\big) \;\ge\; \frac{1}{2}\,\lambda_{\max}(H), \tag{10}$$
+     placing any constant-factor $> 2$ gap decision problem in $\mathsf{NP}$. More generally, if $V$ decomposes into $\chi$ commuting layers $V_1, \dots, V_\chi$ whose generated subgroups satisfy $V_{c'} \cap \langle V_c \rangle = \emptyset$ for $c' \neq c$ (e.g., $\chi = 3$ for any pure $X + Y + Z$ Hamiltonian), then $\lambda_{\max}^{\mathrm{Stab}}(H) \ge \frac{1}{\chi}\lambda_{\max}(H)$.
+   - For every **ferromagnetic $XZ$ Hamiltonian** ($\alpha_P > 0$ for all $P \in V_X \sqcup V_Z$, normalized to $\|H\|_{\mathcal{P},1} = 1$), every independent set of $G_{\mathrm{anti}}(H)$ is simultaneously $+1$-satisfiable by a CSS stabilizer state, giving the $\mathsf{P}$-computable sandwich
+     $$\alpha^* \;\le\; \lambda_{\max}^{\mathrm{Stab}}(H) \;\le\; \lambda_{\max}(H) \;\le\; \sqrt{\alpha^*}. \tag{11}$$
+     In particular, deciding $\lambda_{\max}(H) \ge c$ vs. $\lambda_{\max}(H) \le s$ is in $\mathsf{P}$ whenever $s < c^2$, and any $\|H\|_{\mathcal{P},1} = 1$ $XZ$ Hamiltonian with $\alpha^* \le s^2$ is certified to have $\lambda_{\max}(H) \le s$ in $\mathsf{P}$.
+
+#### Proof
+
+**Part 1.** Let $\ket{\psi}$ achieve $\lambda_{\max}(H) = \sum_{P \in V} w_P x_P$ where $x_P = s_P \bra{\psi} P \ket{\psi}$. Define real Hilbert space vectors in $\mathbb{R}^{2^{n+1}}$ (identifying $\mathbb{C}^{2^n} \cong \mathbb{R}^{2^{n+1}}$ with the real inner product $\langle u, v \rangle_{\mathbb{R}} = \mathrm{Re}\,\langle u | v \rangle$):
+$$u_0 := \ket{\psi}, \qquad u_P := s_P P \ket{\psi} \quad (P \in V).$$
+Then $\|u_0\|_2 = \|u_P\|_2 = 1$, $\langle u_0, u_P \rangle_{\mathbb{R}} = x_P$, and for every edge $\{P, Q\} \in E$ (so $PQ + QP = 0$):
+$$\langle u_P, u_Q \rangle_{\mathbb{R}} = s_P s_Q\,\mathrm{Re}\,\bra{\psi} PQ \ket{\psi} = \frac{s_P s_Q}{2}\bra{\psi}(PQ + QP)\ket{\psi} = 0.$$
+Thus $\{u_P\}_{P \in V}$ is a valid orthonormal representation of $\overline{G_{\mathrm{anti}}(H)}$ in (7), so
+$$\sum_{P \in V} w_P x_P^2 = \sum_{P \in V} w_P \langle u_0, u_P \rangle_{\mathbb{R}}^2 \le \vartheta\big(G_{\mathrm{anti}}(H), w\big).$$
+Applying Cauchy–Schwarz yields
+$$\lambda_{\max}(H) = \sum_{P \in V} \sqrt{w_P}\,(\sqrt{w_P}\,x_P) \le \sqrt{\sum_{P \in V} w_P}\,\sqrt{\sum_{P \in V} w_P x_P^2} \le \sqrt{\|H\|_{\mathcal{P},1}\,\vartheta\big(G_{\mathrm{anti}}(H), w\big)}.$$
+For an equal-weight clique $K_m$ ($w_P = 1/m$, $\|H\|_{\mathcal{P},1} = 1$), $\vartheta(K_m, w) = 1/m$ and $H^2 = \frac{1}{m} I$ (Clifford algebra identity), so $\lambda_{\max}(H) = 1/\sqrt{m} = \sqrt{1 \cdot 1/m}$.
+
+**Part 2.** For any $XZ$ Hamiltonian, every two operators in $V_X$ commute and every two operators in $V_Z$ commute, so $G_{\mathrm{anti}}(H)$ is bipartite (hence perfect). By the Lovász sandwich theorem on perfect graphs, $\vartheta(G_{\mathrm{anti}}(H), w) = \alpha(G_{\mathrm{anti}}(H), w)$. In any bipartite graph, $\alpha(G, w) = \sum_{P \in V} w_P - \tau(G, w)$, where the minimum-weight vertex cover $\tau(G, w)$ is computable in polynomial time via $s$-$t$ min-cut / max-flow.
+
+**Part 3.** For any traceless $XZ$ Hamiltonian $H = H_X + H_Z$, let $\ket{z^*}_Z$ maximize $\bra{z}_Z H_Z \ket{z}_Z$ and $\ket{x^*}_X$ maximize $\bra{x}_X H_X \ket{x}_X$. Since every non-identity $X$-Pauli has zero diagonal entries in the $Z$-basis, $\bra{z^*}_Z H_X \ket{z^*}_Z = 0$, so $\bra{z^*}_Z H \ket{z^*}_Z = \lambda_{\max}(H_Z)$; symmetrically $\bra{x^*}_X H \ket{x^*}_X = \lambda_{\max}(H_X)$. Hence
+$$\lambda_{\max}^{\mathrm{Stab}}(H) \ge \max(\lambda_{\max}(H_X), \lambda_{\max}(H_Z)) \ge \frac{1}{2}(\lambda_{\max}(H_X) + \lambda_{\max}(H_Z)) \ge \frac{1}{2}\lambda_{\max}(H_X + H_Z).$$
+The general $\chi$-layer claim follows identically by taking the uniform mixture $\rho_c$ over stabilizer eigenstates achieving $\lambda_{\max}(H_c)$ on $\langle V_c \rangle$: every $P \notin \langle V_c \rangle$ satisfies $\mathrm{Tr}(P \rho_c) = 0$, so $\max_{\ket{\phi} \in \mathrm{Stab}_n} \bra{\phi} H \ket{\phi} \ge \mathrm{Tr}(H \rho_c) = \lambda_{\max}(H_c)$.
+
+Finally, for a ferromagnetic $XZ$ Hamiltonian ($\alpha_P > 0$, $\|H\|_{\mathcal{P},1} = 1$), let $I^* = I_X \sqcup I_Z \subseteq V_X \sqcup V_Z$ be a maximum-weight independent set of $G_{\mathrm{anti}}(H)$, with $I_X = \{X(a) : a \in A\}$ and $I_Z = \{Z(b) : b \in B\}$. Mutual commutativity means $a \cdot b = 0 \pmod 2$ for all $a \in A, b \in B$, i.e., $B \subseteq A^\perp$. Consider the pure CSS stabilizer state
+$$\ket{\phi_{A}} := \frac{1}{\sqrt{|\mathrm{span}(A)|}} \sum_{u \in \mathrm{span}(A)} \ket{u}_Z \in \mathrm{Stab}_n.$$
+For every $a \in A$, $X(a)\ket{\phi_A} = \ket{\phi_A}$; for every $b \in B \subseteq A^\perp$, $Z(b)\ket{\phi_A} = \ket{\phi_A}$; and for every $P \in V_X \sqcup V_Z$, $\bra{\phi_A} P \ket{\phi_A} \in \{0, 1\}$ (specifically $1$ if $P \in \langle I_X \rangle \cup \langle I_Z \rangle$ and $0$ otherwise!). Since all $\alpha_P > 0$,
+$$\lambda_{\max}^{\mathrm{Stab}}(H) \ge \bra{\phi_A} H \ket{\phi_A} \ge \sum_{P \in I^*} \alpha_P = \alpha^*,$$
+which combined with (9) proves (11). $\square$
+
+
+---
+
+## 6. Dimension-Independent Uhlmann Barrier to 1-Round Single-Prover Oracularization
+
+We now turn to the second major paradigm toward PC-11168: **teleportation / measurement-extraction combined with classical PCPs of proximity (PCPPs)**, as used in Natarajan–Nirkhe's $\mathsf{AM}$ protocol (arXiv:2403.13084), Metger–Natarajan–Zhang's compiled $\mathsf{QMA}$ arguments (arXiv:2404.19754), Bergamaschi–Metger–Vidick–Zhang's amplified $XZ$ Hamiltonians (arXiv:2510.01333), and Sun–Vidick's interactive qIOP for $\mathsf{QMA}$ (arXiv:2606.09588).
+
+In Sun–Vidick (arXiv:2606.09588), a quantum verifier sends a qLTC-encoded witness to a single prover in $r$ sequential blocks of size $m \ll d_q$, forcing the prover to commit to $W$-basis outcomes before ever holding $\ge M - d_q$ unmeasured qubits; at the end, the prover knows the entire string $x \in \{0,1\}^M$ and supplies a classical PCPP proving $f_j^W(x) = 0$. Similarly, the answer-reduction theorem of $\mathsf{MIP}^* = \mathsf{RE}$ (arXiv:2001.04383) requires an **oracularizable** game in which a single designated "oracle" prover $P_{\mathrm{or}}$ knows the full measurement string $x$ and computes a PCPP.
+
+We prove a **dimension-independent, $N$-independent information-theoretic no-go theorem** showing that single-prover oracularization of both $Z$- and $X$-basis measurements on a logical quantum witness is **fundamentally impossible** in any one-round $k$-prover nonlocal game.
+
+### Theorem 4 (Dimension-Independent Uhlmann / Decoupling Barrier to 1-Round Oracularization)
+
+Let $V : (\mathbb{C}^2)^{\otimes N} \to \mathcal{H}_{\mathrm{or}} \otimes \mathcal{H}_{\mathrm{rest}}$ be **any** isometric encoding of an $N$-qubit logical Hilbert space between a designated oracle prover $P_{\mathrm{or}}$ (with Hilbert space $\mathcal{H}_{\mathrm{or}}$) and the remaining $k - 1$ provers $P_{\mathrm{rest}}$ (with joint Hilbert space $\mathcal{H}_{\mathrm{rest}} = \bigotimes_{j \neq \mathrm{or}} \mathcal{H}_j$, all of arbitrary finite dimensions). For any logical state $\ket{\psi} \in (\mathbb{C}^2)^{\otimes N}$, write $\ket{\Phi_\psi} := V\ket{\psi}$ and $\rho_{\mathrm{rest}}(\psi) := \mathrm{Tr}_{\mathrm{or}}(|\Phi_\psi\rangle\langle\Phi_\psi|)$.
+
+Suppose $P_{\mathrm{or}}$ admits projective measurements $\{P_z^Z\}_{z \in \{0,1\}^N}$ and $\{P_x^X\}_{x \in \{0,1\}^N}$ on $\mathcal{H}_{\mathrm{or}}$ that reproduce the logical $Z$- and $X$-measurement distributions of logical states up to total variation error $\epsilon \in [0, 1/2]$; specifically, suppose that for all distinct $z, z' \in \{0,1\}^N$ and all distinct $x, x' \in \{0,1\}^N$, the pairwise equal superpositions $\ket{\psi_{z,z'}^\pm} := \frac{1}{\sqrt{2}}(\ket{z}_Z \pm \ket{z'}_Z)$ and $\ket{\chi_{x,x'}^\pm} := \frac{1}{\sqrt{2}}(\ket{x}_X \pm \ket{x'}_X)$ satisfy:
+$$\sum_{x :\, x \cdot (z \oplus z') = 0} \bra{\Phi_{\psi_{z,z'}^+}} (P_x^X \otimes I_{\mathrm{rest}}) \ket{\Phi_{\psi_{z,z'}^+}} \ge 1 - \epsilon, \qquad \sum_{x :\, x \cdot (z \oplus z') = 1} \bra{\Phi_{\psi_{z,z'}^-}} (P_x^X \otimes I_{\mathrm{rest}}) \ket{\Phi_{\psi_{z,z'}^-}} \ge 1 - \epsilon, \tag{12}$$
+and symmetrically with $Z$ and $X$ exchanged:
+$$\sum_{z :\, z \cdot (x \oplus x') = 0} \bra{\Phi_{\chi_{x,x'}^+}} (P_z^Z \otimes I_{\mathrm{rest}}) \ket{\Phi_{\chi_{x,x'}^+}} \ge 1 - \epsilon, \qquad \sum_{z :\, z \cdot (x \oplus x') = 1} \bra{\Phi_{\chi_{x,x'}^-}} (P_z^Z \otimes I_{\mathrm{rest}}) \ket{\Phi_{\chi_{x,x'}^-}} \ge 1 - \epsilon. \tag{13}$$
+*(Note: (12)–(13) hold automatically whenever $\{P_z^Z\}$ and $\{P_x^X\}$ reproduce the logical $Z$- and $X$-outcome distributions to total variation distance $\le \epsilon$ on all logical states, since $\ket{\psi_{z,z'}^+}$ is supported exclusively on $X$-basis strings with $x\cdot(z\oplus z') = 0$ and $\ket{\psi_{z,z'}^-}$ exclusively on $x\cdot(z\oplus z') = 1$.)*
+
+Then for **every** pair of basis states $\ket{z_0}_Z$ and $\ket{x_0}_X$ ($z_0, x_0 \in \{0,1\}^N$), with **zero dependence on $N$, $k$, or Hilbert space dimensions**:
+$$D\big(\rho_{\mathrm{rest}}(z_0),\, \rho_{\mathrm{rest}}(x_0)\big) \;\le\; 4\sqrt{\epsilon}, \tag{14}$$
+and there exists a **local unitary $U_{\mathrm{or}} \in \mathrm{U}(\mathcal{H}_{\mathrm{or}})$** acting solely on $P_{\mathrm{or}}$'s Hilbert space such that
+$$\big|\bra{\Phi_{x_0}} (U_{\mathrm{or}} \otimes I_{\mathrm{rest}}) \ket{\Phi_{z_0}}\big| \;=\; F\big(\rho_{\mathrm{rest}}(z_0),\, \rho_{\mathrm{rest}}(x_0)\big) \;\ge\; 1 - 4\sqrt{\epsilon}. \tag{15}$$
+
+#### Proof
+
+**Step 1 (Uniform closeness of all $Z$-basis reduced states).** Fix any distinct $z, z' \in \{0,1\}^N$, and define the Hermitian unitary observable on $\mathcal{H}_{\mathrm{or}}$:
+$$U_{z \oplus z'}^X := \sum_{x \in \{0,1\}^N} (-1)^{x \cdot (z \oplus z')} P_x^X \qquad \big(\|U_{z \oplus z'}^X\|_{\mathrm{op}} = 1\big).$$
+By (12),
+$$\bra{\Phi_{\psi_{z,z'}^+}} (U_{z \oplus z'}^X \otimes I_{\mathrm{rest}}) \ket{\Phi_{\psi_{z,z'}^+}} \ge (1 - \epsilon) - \epsilon = 1 - 2\epsilon,$$
+$$\bra{\Phi_{\psi_{z,z'}^-}} (U_{z \oplus z'}^X \otimes I_{\mathrm{rest}}) \ket{\Phi_{\psi_{z,z'}^-}} \le -(1 - \epsilon) + \epsilon = -1 + 2\epsilon.$$
+Subtracting these two inequalities and using $\ket{\Phi_{\psi_{z,z'}^\pm}} = \frac{1}{\sqrt{2}}(\ket{\Phi_z} \pm \ket{\Phi_{z'}})$ gives the exact identity
+$$2\,\mathrm{Re}\,\bra{\Phi_z} (U_{z \oplus z'}^X \otimes I_{\mathrm{rest}}) \ket{\Phi_{z'}} = \bra{\Phi_{\psi_{z,z'}^+}}(U_{z\oplus z'}^X \otimes I)\ket{\Phi_{\psi_{z,z'}^+}} - \bra{\Phi_{\psi_{z,z'}^-}}(U_{z\oplus z'}^X \otimes I)\ket{\Phi_{\psi_{z,z'}^-}} \ge 2 - 4\epsilon,$$
+so $\mathrm{Re}\,\bra{\Phi_z}(U_{z \oplus z'}^X \otimes I_{\mathrm{rest}})\ket{\Phi_{z'}} \ge 1 - 2\epsilon$. Because $\ket{\Phi_z}$ and $\ket{\Phi_{z'}}$ are purifications of $\rho_{\mathrm{rest}}(z)$ and $\rho_{\mathrm{rest}}(z')$ and $U_{z \oplus z'}^X$ is unitary on $\mathcal{H}_{\mathrm{or}}$, Uhlmann's theorem yields
+$$F\big(\rho_{\mathrm{rest}}(z),\, \rho_{\mathrm{rest}}(z')\big) = \max_{W \in \mathrm{U}(\mathcal{H}_{\mathrm{or}})} \big|\bra{\Phi_z}(W \otimes I_{\mathrm{rest}})\ket{\Phi_{z'}}\big| \ge 1 - 2\epsilon.$$
+By the Fuchs–van de Graaf inequality, for **all** $z, z' \in \{0,1\}^N$:
+$$D\big(\rho_{\mathrm{rest}}(z),\, \rho_{\mathrm{rest}}(z')\big) \le \sqrt{1 - (1 - 2\epsilon)^2} = \sqrt{4\epsilon - 4\epsilon^2} \le 2\sqrt{\epsilon}.$$
+
+**Step 2 (Symmetric closeness of all $X$-basis reduced states).** Defining $U_{x \oplus x'}^Z := \sum_z (-1)^{z \cdot (x \oplus x')} P_z^Z$ and applying the identical argument to (13) yields, for **all** $x, x' \in \{0,1\}^N$:
+$$D\big(\rho_{\mathrm{rest}}(x),\, \rho_{\mathrm{rest}}(x')\big) \le 2\sqrt{\epsilon}.$$
+
+**Step 3 (Exact maximally-mixed bridge — zero $N$-dependence).** Define the complementary channel $\mathcal{N}_{\mathrm{rest}}(\sigma) := \mathrm{Tr}_{\mathrm{or}}(V \sigma V^\dagger)$. Because both the $Z$-basis and $X$-basis are complete orthonormal bases of $(\mathbb{C}^2)^{\otimes N}$, we have the exact identity
+$$\frac{1}{2^N}\sum_{z \in \{0,1\}^N} \rho_{\mathrm{rest}}(z) \;=\; \mathcal{N}_{\mathrm{rest}}\!\left(\frac{I}{2^N}\right) \;=\; \frac{1}{2^N}\sum_{x \in \{0,1\}^N} \rho_{\mathrm{rest}}(x) \;=:\; \bar{\rho}_{\mathrm{rest}}.$$
+By convexity of the trace distance, for any fixed $z_0, x_0 \in \{0,1\}^N$:
+$$D\big(\rho_{\mathrm{rest}}(z_0),\, \bar{\rho}_{\mathrm{rest}}\big) \le \frac{1}{2^N}\sum_{z \in \{0,1\}^N} D\big(\rho_{\mathrm{rest}}(z_0),\, \rho_{\mathrm{rest}}(z)\big) \le 2\sqrt{\epsilon},$$
+$$D\big(\rho_{\mathrm{rest}}(x_0),\, \bar{\rho}_{\mathrm{rest}}\big) \le \frac{1}{2^N}\sum_{x \in \{0,1\}^N} D\big(\rho_{\mathrm{rest}}(x_0),\, \rho_{\mathrm{rest}}(x)\big) \le 2\sqrt{\epsilon}.$$
+By the triangle inequality, $D(\rho_{\mathrm{rest}}(z_0), \rho_{\mathrm{rest}}(x_0)) \le 4\sqrt{\epsilon}$, proving (14). Finally, by Uhlmann's theorem and the Fuchs–van de Graaf inequality $F \ge 1 - D$, there exists a unitary $U_{\mathrm{or}} \in \mathrm{U}(\mathcal{H}_{\mathrm{or}})$ achieving (15). $\square$
+
+### Corollary 4.1 (Soundness Collapse of 1-Round Oracularized Games for Dual-Basis $XZ$ Hamiltonians)
+
+Suppose a one-round $k$-prover nonlocal game verifies an amplified dual-basis $XZ$ Hamiltonian $H = \frac{1}{2}(H^Z + H^X)$ (as in Ma–Natarajan, arXiv:2509.24390, and BMVZ, arXiv:2510.01333) by encoding the logical witness via $V: (\mathbb{C}^2)^{\otimes N} \to \mathcal{H}_{\mathrm{or}} \otimes \mathcal{H}_{\mathrm{rest}}$ such that on basis query $W \in \{X, Z\}$, $P_{\mathrm{or}}$ learns $W$ and extracts the $W$-basis measurement outcome via $\{P_z^Z\}$ or $\{P_x^X\}$ satisfying (12)–(13) (e.g., to supply a classical PCPP for $f_j^W(x) = 0$), while $P_{\mathrm{rest}}$ performs arbitrary local measurements. On any NO instance of $H$ for which $H^Z$ and $H^X$ are individually satisfiable ($\lambda_{\min}(H^Z) = 0$ at $\ket{z_0}_Z$ and $\lambda_{\min}(H^X) = 0$ at $\ket{x_0}_X$, while $\lambda_{\min}(H) \ge c > 0$):
+- Cheating provers prepare $\ket{\Phi_{z_0}} = V\ket{z_0}_Z$, with $P_{\mathrm{rest}}$ playing honestly.
+- When queried $W = Z$, $P_{\mathrm{or}}$ plays honestly on $\ket{\Phi_{z_0}}$, winning with probability $p_Z = c_{\mathrm{YES}}^Z$.
+- When queried $W = X$, $P_{\mathrm{or}}$ first applies the local unitary $U_{\mathrm{or}}$ from (15) to its own register and then plays honestly. Because $\|(U_{\mathrm{or}} \otimes I_{\mathrm{rest}})|\Phi_{z_0}\rangle\langle\Phi_{z_0}|(U_{\mathrm{or}}^\dagger \otimes I_{\mathrm{rest}}) - |\Phi_{x_0}\rangle\langle\Phi_{x_0}|\|_1 = 2\sqrt{1 - |\bra{\Phi_{x_0}}(U_{\mathrm{or}}\otimes I)\ket{\Phi_{z_0}}|^2} \le 2\sqrt{8\sqrt{\epsilon}}$, the resulting joint distribution over all $k$ provers' answers is within total variation distance $\sqrt{8\sqrt{\epsilon}}$ of the honest execution on $\ket{\Phi_{x_0}}$, so the verifier accepts with probability at least $c_{\mathrm{YES}} - \sqrt{8\sqrt{\epsilon}}$.
+
+*Structural comparison with Sun–Vidick (arXiv:2606.09588).* In Sun–Vidick's qIOP, the verifier holds all $M$ qubits of the qLTC codeword and releases them in $r$ sequential blocks of size $m \ll d_q$, requiring a classical commitment after each block; at no round does the prover simultaneously hold $M - d_q$ unmeasured qubits, preventing application of $U_{\mathrm{or}}$. Theorem 4 proves that collapsing this sequential commitment into a single round with an oracle prover is impossible for *any* quantum encoding $V$, regardless of code parameters or Hilbert space dimension.
+
+---
+
+## 7. Entanglement-Assisted SMP Lower Bound for Black-Box Teleportation Answer Compression
+
+If single-prover oracularization fails in one round (Theorem 4), the natural alternative is **distributed (non-oracular) answer compression** directly on top of the question-succinct 2-prover teleportation protocol of Grilo / MNZ24 (arXiv:2404.19754) + BMVZ25 (arXiv:2510.01333).
+
+In BMVZ25's amplified dual-basis $XZ$ Hamiltonian $H^{(t)} = \frac{1}{2}(H^{Z,(t)} + H^{X,(t)})$, each clause $\Pi_f^W = I - \bigotimes_{\ell=1}^t (I - \Pi_{f(\ell)}^W)$ tests a **disjunction of $t = \mathrm{poly}(n)$ local non-linear Boolean constraints** on the $W$-basis measurement outcome $x = a \oplus y$, where Alice holds the uniformly random teleportation pad $a \in \{0,1\}^N$ and Bob holds the masked measurement outcome $y = a \oplus x \in \{0,1\}^N$. BMVZ25 (arXiv:2510.01333, Section 1.2) noted that their protocol yields $O(\log n)$ questions and $\mathrm{poly}(n)$ answers, and conjectured that it does not help achieve succinct answers.
+
+We prove a **tight $\Omega(t)$ lower bound** on the classical answer length of any 1-round compression protocol that evaluates a single $t$-fold amplified non-linear clause $f(a \oplus y) = \bigvee_{\ell=1}^t (x_{2\ell-1} \wedge x_{2\ell})$ on random teleportation shares $(a, y)$, **even when Alice and Bob share arbitrary quantum entanglement and shared randomness, and even if Bob's message length is unrestricted**.
+
+### Theorem 5 (Entanglement-Assisted SMP Lower Bound for Teleportation Answer Compression)
+
+Consider the $t$-fold amplified 2-local disjunctive clause on $2t$ bits:
+$$f_t(x) := \bigvee_{\ell=1}^t \big(x_{2\ell-1} \wedge x_{2\ell}\big) \in \{0, 1\}, \qquad x = a \oplus y \in \{0,1\}^{2t}.$$
+Suppose a one-round simultaneous message passing (SMP) protocol with arbitrary shared entangled state $\rho_{AB}$ (and shared randomness $R$ available to Alice, Bob, and the referee) operates as follows:
+- Given $(a, R)$ (where $a \in \{0,1\}^{2t}$ is uniformly random given $x$), Alice performs an arbitrary quantum measurement on her half $A$ of $\rho_{AB}$ and sends an **$L$-bit classical message** $M_A \in \{0,1\}^L$ to the referee;
+- Given $(y, R)$ (where $y = a \oplus x$), Bob performs an arbitrary quantum measurement on his half $B$ of $\rho_{AB}$ and sends a classical message $M_B$ (of **arbitrary length**) to the referee;
+- The referee outputs a bit $\hat{b}(R, M_A, M_B) \in \{0, 1\}$ satisfying $\Pr[\hat{b} = f_t(a \oplus y)] \ge \frac{1}{2} + \delta$ for every $x \in \{0,1\}^{2t}$ (with $\delta > 0$).
+
+Then
+$$L \;\ge\; \frac{2}{\ln 2}\,\delta^2\, t. \tag{16}$$
+
+#### Proof
+
+We construct a zero-communication random-pad embedding of the $t$-bit **Indexing** problem $\mathsf{IND}_t(u, i) = u_i$ into $f_t(a \oplus y)$:
+- Draw $U = (U_1, \dots, U_t) \sim \{0,1\}^t$ uniformly at random (given to Alice) and $I \sim [t]$ uniformly at random (given to Bob), independent of each other and of the shared state $\rho_{AB}$ and shared random pad $R \sim \{0,1\}^{2t}$.
+- Alice sets $a := R \oplus (U_1, 0, U_2, 0, \dots, U_t, 0) \in \{0,1\}^{2t}$.
+- Bob sets $y := R \oplus (0, \mathbf{1}_{I=1}, 0, \mathbf{1}_{I=2}, \dots, 0, \mathbf{1}_{I=t}) \in \{0,1\}^{2t}$.
+
+Check the exact distribution of $(a, y)$:
+1. Conditioned on $(U, I)$, since $R$ is uniform on $\{0,1\}^{2t}$ and independent of $(U, I)$, $a$ is **exactly uniformly random** on $\{0,1\}^{2t}$.
+2. Their XOR is $x = a \oplus y = (U_1, \mathbf{1}_{I=1}, \dots, U_t, \mathbf{1}_{I=t})$, so $f_t(a \oplus y) = \bigvee_{\ell=1}^t (U_\ell \wedge \mathbf{1}_{I=\ell}) = U_I$.
+
+Therefore, running the SMP protocol on $(a, y)$ produces a classical message $M_A \in \{0,1\}^L$ from Alice such that, given $(M_A, R, B, I)$, Bob together with the referee can simulate Bob's measurement and the referee's decision to output $\hat{U}_I$ satisfying $\Pr[\hat{U}_I = U_I] \ge \frac{1}{2} + \delta$.
+
+Now bound the quantum mutual information $I(U : M_A R B)$ of the classical–quantum state $\rho_{U M_A R B}$ (where $U, M_A, R$ are classical and $B$ is quantum):
+1. **No-signaling / independence of $U$ from $(R, B)$:** Because Alice acts solely on system $A$ and never touches $R$ or $B$, the marginal state $\rho_{U R B} = \rho_U \otimes \rho_{R B}$ is a product state, so $I(U : R B) = 0$.
+2. **Holevo-type capacity bound for classical messages with unlimited entanglement:** By the chain rule,
+   $$I(U : M_A R B) = I(U : R B) + I(U : M_A \mid R B) = S(M_A R B) - S(R B) - \sum_{u} 2^{-t} \big(S(M_A R B \mid U=u) - S(R B \mid U=u)\big).$$
+   Because $M_A$ is a **classical** register:
+   - By subadditivity of von Neumann entropy, $S(M_A R B) \le H(M_A) + S(R B)$.
+   - For every fixed $u$, since $\rho_{M_A R B | u} = \sum_m p(m|u)|m\rangle\langle m| \otimes \rho_{RB|u,m}$ is classical–quantum, the Holevo bound $\chi(\{p(m|u), \rho_{RB|u,m}\}) = S(R B \mid U=u) - \sum_m p(m|u) S(\rho_{RB|u,m}) \le H(M_A \mid U=u)$ rearranges directly to
+     $$S(M_A R B \mid U=u) = H(M_A \mid U=u) + \sum_m p(m|u) S(\rho_{RB|u,m}) \ge S(R B \mid U=u).$$
+   - Substituting both inequalities yields:
+     $$I(U : M_A R B) \le H(M_A) \le L.$$
+3. **Superadditivity and Fano / Pinsker lower bound:** Since $U_1, \dots, U_t$ are mutually independent,
+   $$L \ge I(U_1 \dots U_t : M_A R B) = \sum_{i=1}^t I(U_i : M_A R B \mid U_{<i}) = \sum_{i=1}^t \big(I(U_i : M_A R B U_{<i}) - I(U_i : U_{<i})\big) \ge \sum_{i=1}^t I(U_i : M_A R B),$$
+   where we used $I(U_i : U_{<i}) = 0$ and strong subadditivity ($I(U_i : M_A R B U_{<i}) \ge I(U_i : M_A R B)$).
+   For each $i \in [t]$, let $\frac{1}{2} + \delta_i := \Pr[\hat{U}_i = U_i \mid I = i]$, so $\frac{1}{t}\sum_{i=1}^t \delta_i \ge \delta$. By the quantum data-processing inequality, Fano's inequality, and the elementary Pinsker bound $1 - h_2(\frac{1}{2} + \delta_i) \ge \frac{2}{\ln 2}\delta_i^2$ (valid for all $|\delta_i| \le \frac{1}{2}$),
+   $$I(U_i : M_A R B) \ge I(U_i : \hat{U}_i) \ge 1 - h_2\!\left(\frac{1}{2} + \delta_i\right) \ge \frac{2}{\ln 2}\delta_i^2.$$
+   Summing over $i = 1, \dots, t$ and applying Cauchy–Schwarz gives
+   $$L \ge \frac{2}{\ln 2}\sum_{i=1}^t \delta_i^2 \ge \frac{2t}{\ln 2}\left(\frac{1}{t}\sum_{i=1}^t \delta_i\right)^2 \ge \frac{2}{\ln 2}\,\delta^2\, t. \qquad \square$$
+
+*Consequence.* For $t = \mathrm{poly}(n)$ (as in BMVZ25's constant-gap amplified $XZ$ Hamiltonian), any black-box 1-round compression of teleportation answers requires $L = \Omega(t) = \mathrm{poly}(n)$ bits from Alice — proving unconditionally that succinct answers cannot be obtained by compressing the classical teleportation post-processing layer.
+
+---
+
+## 8. Sharp Prover-Count Frontier for CSS-Code Games PCP (Advancing Natarajan–Nirkhe Open Problem 4)
+
+Natarajan–Nirkhe Open Problem 4 (arXiv:2403.13084, Section 5) asks whether, assuming a favorable Hamiltonian complexity conjecture (such as the Hamiltonian qPCP conjecture for $k$-local $XZ$ Hamiltonians, or equivalently a constant-gap bounded-Pauli-1-norm $Y$-free $\mathsf{QMA}$-hard Hamiltonian), one can reduce the 7-prover Steane-code template of Natarajan–Vidick (arXiv:1801.03821) to $2$ provers.
+
+We establish the **exact minimum prover count** of the weakly self-dual CSS-code games-PCP template, cutting $k = 7$ all the way down to **$k = 3$** even in characteristic $2$, while proving exact algebraic and information-theoretic obstructions at $k = 2$.
+
+### Theorem 6 (Exact Prover-Count Frontier: $k = 3$ Achievability via $[[3, 1, 2]]_{\mathbb{F}_{4^s}}$ and $k = 2$ Obstructions)
+
+1. **(Sharp $k = 3$ Construction in Characteristic $2$):** For every integer $s \ge 1$, let $q = 4^s = 2^{2s}$ and let $\omega \in \mathbb{F}_4 \subset \mathbb{F}_q$ be a primitive cube root of unity ($\omega^2 + \omega + 1 = 0$). Consider the $[3, 1]$ linear code $C_3 \subset \mathbb{F}_q^3$ generated by
+   $$G = \begin{pmatrix} 1 \\ \omega \\ \omega^2 \end{pmatrix} \in \mathbb{F}_q^{3 \times 1}.$$
+   Then:
+   - **Weak self-duality:** $G^T G = 1^2 + \omega^2 + (\omega^2)^2 = 1 + \omega^2 + \omega = 0$ in $\mathbb{F}_q$.
+   - **Full stabilizer support:** Every coordinate $t \in \{1, 2, 3\}$ has a stabilizer codeword $v^{(t)} := G_t^{-1} G \in C_3$ with $v^{(t)}_t = 1$.
+   - **Logical qudit & qubit embedding:** $C_3$ defines an exact $[[3, 1, 2]]_{\mathbb{F}_q}$ weakly self-dual CSS code $\mathcal{C}_3 \subset (\mathbb{C}^q)^{\otimes 3}$ encoding $k - 2k' = 1$ logical qudit, with logical operators $\bar{x} = \bar{z} = (1, 1, 1) \in C_3^\perp \setminus C_3$ satisfying $\bar{x} \cdot \bar{z} = 1 + 1 + 1 = 1 \neq 0$ in $\mathbb{F}_q$. Because $\mathbb{F}_{2^{2s}}$ admits a self-dual basis $\{b_1, \dots, b_{2s}\}$ over $\mathbb{F}_2$ (explicitly $\{\omega, \omega^2\}$ for $s = 1$, and Seroussi–Lempel 1980 for all $s \ge 1$), every $n$-qubit $Y$-free Hamiltonian embeds isospectrally (up to multiplicity) into an $n$-qudit $Y$-free Hamiltonian over $\mathbb{F}_{4^s}$ with identical Pauli 1-norm.
+   - **Exact single-prover secrecy (distance $2$):** For every code state $\ket{\Psi} \in \mathcal{C}_3$, the reduced density matrix on any single prover is $\frac{1}{q} I_q$.
+   - **3-Prover Games PCP Compiler:** Substituting $C_3$ (with $q = 4^s = \Theta(\mathrm{polylog}\, n)$) for the $7$-qudit quadratic residue code in the codeword-testing and energy-testing framework of Natarajan–Vidick (arXiv:1801.03821, Theorems 5.5, 6.7, 6.10, paired with the corrected quantum low-degree test of Ji–Natarajan–Vidick–Wright–Yuen, arXiv:2001.04383) yields a **one-round, $3$-prover** $\mathsf{MIP}^*$ protocol with $O(\mathrm{polylog}\, n)$ questions and answers, QPT honest provers, and completeness–soundness gap $\Omega(\mathrm{pgap}(H) / \|H\|_{\mathcal{P},1})$ for every efficiently sampleable $Y$-free Hamiltonian $H$. (In particular, conditional on a constant-gap bounded-Pauli-1-norm $Y$-free $\mathsf{QMA}$-complete Hamiltonian — e.g., Hamiltonian qPCP for $k$-local $XZ$ Hamiltonians — **3 provers suffice** for PC-11168.)
+
+2. **(Exact Algebraic Impossibility of $k = 2$ CSS Codes):** No $[2, k']$ weakly self-dual linear code over *any* finite field $\mathbb{F}_q$ with nontrivial stabilizer ($k' \ge 1$) can encode a logical qudit, since $k - 2k' = 2 - 2k' \le 0$. (For $k = 2, k' = 1$, the unique code is the $[[2, 0, 2]]_{\mathbb{F}_q}$ EPR state.) Thus **$k = 3$ is the exact, unimprovable minimum prover count** for any weakly self-dual CSS-code games-PCP template.
+
+3. **(Information-Theoretic Blindness Barrier for 2-Prover Teleportation):** Suppose a 2-prover teleportation protocol for a Pauli Hamiltonian $H = \sum_{u \in S} \beta_u Z(u) + \dots$ keeps Alice completely blind to the queried Pauli string $u \in \{0,1\}^n$ (so Alice's question distribution is independent of $u$, preventing Alice from tailoring her teleported state to $u$) and asks Alice for an $L$-bit classical answer $M_A$ from which the referee (together with Bob's $Z(u)$-outcome $y_u = x_u \oplus (u\cdot a)$) predicts the teleportation parity $u \cdot a \in \{0,1\}$ with average bias $\bar{\delta} = \mathbb{E}_{u \sim \mu}[\Pr[\hat{p}_u = u\cdot a] - \frac{1}{2}]$. If the support of $\mu$ contains $r$ linearly independent vectors $u_1, \dots, u_r \in \{0,1\}^n$ each sampled with probability at least $p_{\min} = \Omega(1/r)$ (as in any $n$-qubit local Hamiltonian acting nontrivially on $r = \Omega(n)$ qubits), then the bits $b_j := u_j \cdot a$ ($j = 1, \dots, r$) are mutually independent uniform bits, so by the chain rule and Pinsker's inequality:
+   $$L \ge I(b_1, \dots, b_r : M_A) \ge \sum_{j=1}^r I(b_j : M_A) \ge \frac{2}{\ln 2}\sum_{j=1}^r \delta_j^2 \ge \frac{2r}{\ln 2}\left(\frac{1}{r}\sum_{j=1}^r \delta_j\right)^2,$$
+   forcing $L = \Omega(\bar{\delta}^2 r) = \Omega(n)$ for constant bias $\bar{\delta} = \Omega(1)$.
+
+#### Proof
+
+**Part 1.** Over $\mathbb{F}_4 = \{0, 1, \omega, \omega^2\}$ with $\omega^2 + \omega + 1 = 0$, $G = (1, \omega, \omega^2)^T$ has $G^T G = 1 + \omega^2 + \omega = 0$ and all three entries nonzero, so $v^{(t)} = G_t^{-1} G \in C_3$ satisfies $v^{(t)}_t = 1$ for $t = 1, 2, 3$. Since $\mathbb{F}_4 \subseteq \mathbb{F}_{4^s}$ for every $s \ge 1$, the same vector $G$ generates a $[3, 1]$ weakly self-dual code over $\mathbb{F}_{4^s}$ of logical dimension $k - 2k' = 3 - 2(1) = 1$. Check $\bar{u} = (1, 1, 1)$: $G^T \bar{u} = 1 + \omega + \omega^2 = 0$, so $\bar{u} \in C_3^\perp$; $\bar{u}$ is not a scalar multiple of $G$, so $\bar{u} \notin C_3$; and $\bar{u} \cdot \bar{u} = 1 + 1 + 1 = 1$ in characteristic $2$. Hence $\bar{z} = \bar{x} = (1, 1, 1)$ satisfy $\bar{z} \cdot \bar{x} = 1$, generating canonical Heisenberg–Weyl logical operators $\tau_X(c \bar{x}), \tau_Z(d \bar{z})$ on $\mathcal{C}_3$. For any single coordinate $t \in \{1, 2, 3\}$, the stabilizers $\tau_X(c v^{(t)})$ and $\tau_Z(d v^{(t)})$ act on coordinate $t$ as $\tau_X(c)$ and $\tau_Z(d)$ respectively; since they commute with the projector onto $\mathcal{C}_3$ and any single-qudit Pauli $\tau_X(c)\tau_Z(d) \neq I$ anticommutes with some stabilizer on coordinate $t$, every non-identity single-qudit Pauli has trace zero on every code state $\ket{\Psi} \in \mathcal{C}_3$, proving $\rho_t = \frac{1}{q} I_q$. Finally, by Seroussi–Lempel (1980), $\mathbb{F}_{2^{2s}}$ admits a self-dual basis over $\mathbb{F}_2$ (for $s=1$, $\mathrm{Tr}(\omega^2) = \omega^2 + \omega = 1$, $\mathrm{Tr}(\omega^4) = \mathrm{Tr}(\omega) = 1$, $\mathrm{Tr}(\omega\cdot\omega^2) = \mathrm{Tr}(1) = 0$), so Lemma 6.9 of arXiv:1801.03821 embeds any qubit $Y$-free Hamiltonian into $\mathbb{F}_{4^s}$ without altering its spectrum or Pauli 1-norm, and Theorems 5.5, 6.7, and 6.10 of arXiv:1801.03821 apply verbatim with $k = 3$ provers (using the corrected low-degree test of arXiv:2001.04383).
+
+**Part 2.** Immediate from $k - 2k' \le 0$ for $k = 2, k' \ge 1$.
+
+**Part 3.** Because $u_1, \dots, u_r \in \mathbb{F}_2^n$ are linearly independent and $a \sim \mathbb{F}_2^n$ is uniform, the linear map $a \mapsto (u_1 \cdot a, \dots, u_r \cdot a)$ is surjective onto $\mathbb{F}_2^r$, so $(b_1, \dots, b_r)$ are i.i.d. $\mathrm{Bernoulli}(1/2)$. The mutual information chain rule, data processing, Pinsker's inequality, and Cauchy–Schwarz then yield $L \ge H(M_A) \ge I(b_1, \dots, b_r : M_A) \ge \sum_{j=1}^r I(b_j : M_A) \ge \frac{2}{\ln 2}\sum_{j=1}^r \delta_j^2 \ge \frac{2r}{\ln 2}(\frac{1}{r}\sum_j \delta_j)^2$. $\square$
+
+---
+
+## 9. Synthesis: Exact Open Frontier for PC-11168
+
+Our six theorems sharply delineate the remaining mathematical frontier for PC-11168:
+
+1. **In Paradigm I (Pauli-expectation / linear-check games):** Theorems 1 and 2 rule out *all* universal Pauli-1-norm-preserving spectral gap amplification schemes (both frustration-free with $\rho < \sqrt{2}-1$ and frustrated at any $1 - |E_0| = \Omega(1)$). By Theorem 6, **3 provers suffice** once one constructs a $\mathsf{QMA}$-complete family of efficiently sampleable $Y$-free Hamiltonians with constant gap relative to $\|H\|_{\mathcal{P},1}$ (i.e., lying in the critical window $\rho(M) \in [\sqrt{2}-1, O(1)]$ of Corollary 1.2). Notice that this is strictly weaker than the local Hamiltonian qPCP conjecture (locality is not required — only bounded Pauli 1-norm and efficient Pauli-term sampling), yet Theorem 3 shows that large structured subclasses (such as ferromagnetic $XZ$ Hamiltonians with bounded commuting weight $\alpha^*$) cannot be $\mathsf{QMA}$-hard.
+2. **In Paradigm II (Teleportation / measurement-extraction + PCPP):** Theorems 4 and 5 prove that neither 1-round single-prover oracularization nor black-box SMP compression of teleportation answers can yield $\mathrm{polylog}(n)$ answers for BMVZ25's amplified $XZ$ Hamiltonians. Resolving PC-11168 along Paradigm II therefore requires a genuinely *non-black-box, multi-prover, quantum-entangled* verification mechanism for non-linear clauses that neither concentrates both $Z$ and $X$ logical outcomes on a single prover (evading Theorem 4) nor reduces to independent classical post-processing of random teleportation shares (evading Theorem 5).
+
+---
+
+## References
+
+1. A. Natarajan and C. Nirkhe, *The status of the quantum PCP conjecture (games version)*, arXiv:2403.13084 (2024).
+2. T. Bergamaschi, T. Metger, T. Vidick, and T. Zhang, *Derandomised tensor product gap amplification for quantum Hamiltonians*, arXiv:2510.01333 (2025; CCC 2026).
+3. B. Sun and T. Vidick, *Probabilistically Checking Quantum Proofs, with Interaction*, arXiv:2606.09588 (2026; CCC 2026).
+4. A. Natarajan and T. Vidick, *Low-degree testing for quantum states, and a quantum entangled games PCP for QMA*, FOCS 2018 / arXiv:1801.03821 (2018).
+5. T. Metger, A. Natarajan, and T. Zhang, *Succinct arguments for QMA from standard assumptions via compiled nonlocal games*, arXiv:2404.19754 (2024).
+6. H. Ma and A. Natarajan, *Two bases suffice for $\mathrm{QMA}_1$-completeness*, arXiv:2509.24390 (2025).
+7. Z. Ji, A. Natarajan, T. Vidick, J. Wright, and H. Yuen, *$\mathrm{MIP}^* = \mathrm{RE}$*, arXiv:2001.04383 (2020).
+8. A. Natarajan and T. Zhang, *$\mathrm{MIP}^* = \mathrm{RE}$ with constant-sized questions (quantum free games)*, arXiv:2304.14290 (2023).
+9. W. Gay and F. G. Jeronimo, *Asymptotically Good Quantum Locally Testable Codes*, arXiv:2609.20780 (2026).
+10. M. Bafna, Q. T. Nguyen, and T. Zhang, *Gap Amplification for Local Hamiltonians with Combinatorial Soundness*, arXiv:2610.04952 (2026).
+11. G. Seroussi and A. Lempel, *Factorization of symmetric matrices and trace-orthogonal bases in finite fields*, SIAM J. Comput. 9(4):758–767 (1980).
