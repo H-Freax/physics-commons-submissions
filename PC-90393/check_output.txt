@@ -1,0 +1,23 @@
+=== PART A: Rigorous 60-digit Interval Certification of Odd-Ring Witnesses ===
+  N= 9: PASS | R < 1.933876 | D > 0.101995 | s= 2 | eta=3.48e-45 | q=7.68e-18 | gap_sep > 1.17e+00 | cart_res=1.53e-38
+  N=11: PASS | R < 3.470893 | D > 0.101996 | s= 2 | eta=6.38e-46 | q=8.14e-18 | gap_sep > 2.19e-02 | cart_res=1.05e-38
+  N=13: PASS | R < 2.772032 | D > 0.105002 | s= 4 | eta=4.06e-45 | q=1.23e-18 | gap_sep > 1.97e-02 | cart_res=3.98e-38
+  N=15: PASS | R < 5.360321 | D > 0.101995 | s= 6 | eta=4.11e-46 | q=1.08e-18 | gap_sep > 7.24e-03 | cart_res=5.12e-38
+  N=17: PASS | R < 4.709100 | D > 0.102002 | s= 8 | eta=2.98e-45 | q=1.63e-18 | gap_sep > 8.45e-04 | cart_res=2.98e-38
+  N=19: PASS | R < 10.991939 | D > 0.104999 | s=10 | eta=3.24e-45 | q=1.26e-18 | gap_sep > 1.43e-03 | cart_res=1.11e-37
+  N=21: PASS | R < 15.355362 | D > 0.105001 | s=12 | eta=4.55e-45 | q=2.21e-18 | gap_sep > 7.01e-02 | cart_res=1.06e-37
+
+=== PART B: Independent Verification of Analytical Theorems 1-4 ===
+  Theorems 1 & 2 (Parseval moving-arc & sharpened R^101 integral): PASS (Parseval diff=9.85e-05)
+  Theorem 3 (Exact regular-N-gon integral identity): PASS (max err=2.98e-40)
+    C^4 Psi N= 17: smin(Ap)/N=0.08549, smin(Ac)/N=0.08241, s^T v=0.81204
+    C^4 Psi N= 31: smin(Ap)/N=0.09072, smin(Ac)/N=0.09077, s^T v=0.61900
+    C^4 Psi N= 61: smin(Ap)/N=0.09415, smin(Ac)/N=0.09416, s^T v=0.48854
+    C^4 Psi N=121: smin(Ap)/N=0.09604, smin(Ac)/N=0.09604, s^T v=0.40266
+    C^4 Psi N=241: smin(Ap)/N=0.09703, smin(Ac)/N=0.09703, s^T v=0.34214
+  Theorem 4 (Exact NN telescoping U F_NN U = W(S - S^-1)): PASS (max err=2.43e-63, W=0.019411)
+    SSH domain wall N=31: gap_ratio=4.0, smin(Ap)=0.3330 (smin/N=0.0107), s^T v=4.7853, signed_w=True
+    SSH domain wall N=51: gap_ratio=4.0, smin(Ap)=0.3271 (smin/N=0.0064), s^T v=4.8224, signed_w=True
+    SSH domain wall N=61: gap_ratio=4.0, smin(Ap)=0.3419 (smin/N=0.0056), s^T v=5.1141, signed_w=True
+
+{"valid": true, "problem": "PC-90393", "certified_witnesses": {"9": {"R_upper": 1.933876, "D_lower": 0.101995, "s_chg": 2}, "11": {"R_upper": 3.470893, "D_lower": 0.101996, "s_chg": 2}, "13": {"R_upper": 2.772032, "D_lower": 0.105002, "s_chg": 4}, "15": {"R_upper": 5.360321, "D_lower": 0.101995, "s_chg": 6}, "17": {"R_upper": 4.7091, "D_lower": 0.102002, "s_chg": 8}, "19": {"R_upper": 10.991939, "D_lower": 0.104999, "s_chg": 10}, "21": {"R_upper": 15.355362, "D_lower": 0.105001, "s_chg": 12}}, "theorems_verified": ["Theorem_1_Rank1_DipoleExtinction", "Theorem_2_Sharpened_R101", "Theorem_3_C4_FullRank_NoGo", "Theorem_4_NN_Telescoping_and_SSH"]}
