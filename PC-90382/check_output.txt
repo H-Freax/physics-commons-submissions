@@ -1,0 +1,73 @@
+=== PART 1: CONTINUUM LOWER BOUND A(a) = B(a) ON (0, 0.59] ===
+  [0.000, 0.020] d0=0.030 | PASS | T1=[1.00 +/- 5.71e-4] | R2(odd=0.000, even=0.000) | R1 boxes= 1275
+  [0.080, 0.100] d0=0.030 | PASS | T1=[0.99 +/- 4.14e-3] | R2(odd=0.000, even=0.012) | R1 boxes= 1463
+  [0.190, 0.200] d0=0.050 | PASS | T1=[0.95 +/- 5.08e-3] | R2(odd=0.001, even=0.053) | R1 boxes= 1667
+  [0.290, 0.300] d0=0.060 | PASS | T1=[0.89 +/- 8.74e-3] | R2(odd=0.003, even=0.131) | R1 boxes= 2621
+  [0.390, 0.400] d0=0.070 | PASS | T1=[0.81 +/- 9.23e-3] | R2(odd=0.012, even=0.261) | R1 boxes= 5143
+  [0.440, 0.450] d0=0.075 | PASS | T1=[0.76 +/- 6.49e-3] | R2(odd=0.021, even=0.354) | R1 boxes= 7795
+  [0.495, 0.500] d0=0.095 | PASS | T1=[0.71 +/- 6.14e-3] | R2(odd=0.037, even=0.487) | R1 boxes=11285
+  [0.555, 0.560] d0=0.095 | PASS | T1=[0.66 +/- 6.43e-3] | R2(odd=0.069, even=0.660) | R1 boxes=30573
+  [0.585, 0.590] d0=0.105 | PASS | T1=[0.63 +/- 4.89e-3] | R2(odd=0.114, even=0.789) | R1 boxes=67055
+CERTIFIED: A(a) = B(a) for ALL a in (0, 0.59] (68 intervals, 714728 R1 boxes, 54.17s)
+
+=== PART 2: TIGHT ARB UPPER BOUNDS (a_* < 1.462 AND a_* < 1.4617) ===
+  a = 1.462:
+    B(a) <= [0.062905999948 +/- 2.71e-13] < 0.062906  (all 6 sectors; sec-1 subdivs=2841)
+    A(a) >= [0.062935 +/- 6.98e-7]  (|g|^2=[0.116271 +/- 6.55e-7], vortex radius r_*=[0.92671034 +/- 6.82e-11])
+    CERTIFIED GAP A(a) - B(a) >= [2.88060e-5 +/- 4.01e-11]  (60.56s)
+  a = 1.4617:
+    B(a) <= [0.062937996932 +/- 3.06e-13] < 0.062938  (all 6 sectors; sec-1 subdivs=1561)
+    A(a) >= [0.062942 +/- 5.74e-7]  (|g|^2=[0.116435 +/- 4.41e-7], vortex radius r_*=[0.92724317 +/- 7.95e-10])
+    CERTIFIED GAP A(a) - B(a) >= [3.68501e-6 +/- 5.98e-13]  (58.46s)
+Upper bounds total elapsed: 119.02s
+
+=== PART 3: INDEPENDENT 7-EXPOSURE FINITE-DIFFERENCE AUDIT ===
+  a = 1.462: direct FD eigs = (0.0629355558, 0.0629355558), |g(0)| = 4.72e-17, prob spread = 8.33e-17, |FD - Arb_lo| = 7.50e-07
+  a = 1.4617: direct FD eigs = (0.0629424317, 0.0629424317), |g(0)| = 4.65e-17, prob spread = 2.78e-17, |FD - Arb_lo| = 7.50e-07
+Independent audit elapsed: 0.10s
+
+=== VERIFICATION SUMMARY (JSON) ===
+{
+  "valid": true,
+  "certified_enclosure": [
+    0.59,
+    1.4617
+  ],
+  "lower_bound": {
+    "L_certified": 0.59,
+    "n_intervals": 68,
+    "total_r1_boxes": 714728,
+    "seconds": 54.17
+  },
+  "upper_bounds": {
+    "1.462": {
+      "B_upper": 0.06290599994827062,
+      "A_lower": 0.06293480598833412,
+      "gap_lower": 2.8806040063500404e-05,
+      "r_star": 0.9267103400680331,
+      "seconds": 60.56
+    },
+    "1.4617": {
+      "B_upper": 0.0629379969323054,
+      "A_lower": 0.0629416819429025,
+      "gap_lower": 3.6850105971097946e-06,
+      "r_star": 0.9272431707941062,
+      "seconds": 58.46
+    }
+  },
+  "independent_audit": {
+    "1.462": {
+      "fd_lmin": 0.06293555581997227,
+      "fd_lmax": 0.06293555582077795,
+      "dark_err": 4.7207133968653057e-17,
+      "prob_spread": 8.326672684688674e-17
+    },
+    "1.4617": {
+      "fd_lmin": 0.06294243170189372,
+      "fd_lmax": 0.06294243170258541,
+      "dark_err": 4.6516752639344453e-17,
+      "prob_spread": 2.7755575615628914e-17
+    }
+  },
+  "total_seconds": 173.34
+}
