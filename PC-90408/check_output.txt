@@ -1,0 +1,33 @@
+==============================================================================
+SECTION 1: Theorem 1 -- Odd-Party Infinite Moduli & Resolution of (7,4), (7,5)
+==============================================================================
+  [PASS] A_{7,4} (15x15 binary graph): all 35/35 cuts have exact F_2 rank 7 => pure ((7,2,4))_4 code => |M_{7,4}| = inf.
+  [PASS] A_{8,5} (8x8 F_5 graph): all 35/35 complementary 4x4 blocks invertible mod 5 => AME(8,5) exists => |M_{7,5}| = inf.
+  [PASS] Theorem 1 code-orthogonality calibration on ((3,3,2))_3: max |<eta|E_p|psi>| = 0.00e+00 (0.00s).
+
+==============================================================================
+SECTION 2: Theorem 2 -- Composite-Dimension Infinite Moduli & Resolution of (6,6)
+==============================================================================
+  [PASS] Theorem 2 direct check on AME(5,2)xAME(5,2) in A_{5,4} at t=0.73:
+         all 10 cuts AME err = 5.55e-17, ||gamma'||^2 = 1.000000, max |<gamma'|iE_p|gamma>| = 1.32e-17
+  [PASS] Exact symbolic Fraction proof for AME(6,6) curve |Psi_{6,6}(t)> (0.10s):
+         I_R(t) = 7/419904 + (1/314928)*cos(t) + (1/629856)*cos(2t) = (19 + 4 cos t + 4 cos^2 t) / 1259712
+         Strictly monotonic on [0, pi/2]: I_R(0) = 1/46656 > I_R(pi/2) = 19/1259712 => |M_{6,6}| = inf.
+
+==============================================================================
+SECTION 3: Theorem 3 -- AME(6,3) Multiplicity 6 & Exact F_5 Local Isolation
+==============================================================================
+  [PASS] Exact Z[omega] J_3 invariant across 15 (2,2,2) splits: 10 x (1/81) [PPT], 5 x (1/729) [NPT synthematic total].
+         |Stab(total) in S_6| = 120, |Stab_LC(A_{6,3}) in S_6| = 120 => EXACT LU multiplicity = 6 (conj LC-equiv: True).
+  [PASS] Exact bit-sliced F_5 Jacobian rank for AME(6,3): 1409 / 1458 (reached in 6/10 cuts, 5.11s).
+         Nullity <= 49 = 49 = 6*3^2 - 5 (LU orbit dim) => ALL 6 ORBITS STRICTLY LOCALLY ISOLATED (5.32s total).
+
+==============================================================================
+SECTION 4: Theorem 4 -- AME(7,3) Circulant Graph State & LC Symmetry
+==============================================================================
+  [PASS] Circulant AME(7,3) graph state: all 35/35 (3x4) cuts have exact F_3 rank 3.
+         AGL(1,7) (order 42) verified inside Stab_LC(A_{7,3}); transposition (0,1) is LC-inequivalent (0.03s).
+
+==============================================================================
+ALL CHECKS PASSED.
+{"problem": "PC-90408", "status": "PASS", "claim": "partial result", "settled_infinite_cells": ["(6,6)", "(7,4)", "(7,5)"], "ame63_exact_f5_rank": 1409, "ame63_nullity": 49, "ame63_lu_multiplicity_s6_orbit": 6, "ame66_exact_invariant": "I_R(t) = (19 + 4 cos t + 4 cos^2 t) / 1259712", "ame74_code_cuts_f2_rank7": 35, "ame85_cuts_f5_rank4": 35, "ame73_cuts_f3_rank3": 35, "ame73_f5_rank": null, "elapsed_seconds": 5.449}
