@@ -1,0 +1,127 @@
+[TEST 1] Exact sheaf cohomology, all vertex stars, merged clusters, and check weights
+  PASS: H(Q0)=(0, 1, 0), H(Q1)=(0, 1, 3), H(Q1^perp)=(3, 1, 0), H(Q2)=(90, 1, 3) (90=16+44+30); 22 star classes, 1500 vertices, 10 merged clusters locally acyclic; weights Q1=(5,4), Q2=(10,8).
+[TEST 2] Scale-8 congruence separation, box containment, and (30, 1) ball density
+  PASS: mod-8 classes disjoint ([0, 2, 6] / [1, 3, 7] / [4, 5]); open diam-1 ball meets <= 12 squares, <= 6 segs => <= 30 faces (neg-ctrls ell=6,7 have < 2 ribs).
+[TEST 3] Exhaustive Stage-1/2 bounds, subdivided T-wall, degenerate super-blocks, and e2e cleaner
+  PASS: normal edges <= 1.0; subdivided T-wall collapse exact; split deg-4 RED=1.0 (neg-ctrl BLUE=2.0); deg super-blocks det kappa={'RB': 0.75, 'RR': 0.75, 'BB': 0.6666666666666666} (neg-ctrl adv RR=1.0); e2e max |s_c|/|s| <= 0.5 (2x2=0.222, T_B=0.286, T_R=0.333).
+[TEST 4] Explicit Poincare duality maps (Phi, Psi, K) on Q_(1) + bipartite X-witness cancellation
+  PASS: Explicit Phi, Psi, K0, K1 verified on Q_(1) (all chain-map & homotopy identities exact, radius <= 2); bipartite X-witness exact under cancellation (neg-ctrl naive fails=True).
+[TEST 5] Exhaustive stride-1 TQO-1/RCA on Q_(1) (L=8) + centered scale-8 0-cocycle recurrence
+  PASS: Stride-1 TQO-1 r=3.0 logical-free (RX & RZ, 400 balls; neg-ctrls r=3.5,5 hit logical); collars={1: (1, 4), 2: (2, 4), 3: (3, 4)}; centered recurrence max diam=2.0996 < 6 (neg-ctrl unshifted=7.30 > 6), linear collar C <= 737.
+[TEST 6] Exponents, Walsh-Fourier Peierls, spatial-polymer KP, and non-commuting KMS matrix bounds
+  PASS: eta_box=0.02306 (19.4x Hayden); Walsh-Fourier exact (16 patterns); spatial-polymer KP delta_KP=5.996e-03 (1/k! verified), log_large=-16482546041.5 << -12.6; 8x8 non-commuting KMS bounds exact (||[rho^1/2,O0]||_HS=6.136e-02 <= 1.739e-01).
+
+=== VERIFIER JSON SUMMARY ===
+{
+  "checks": {
+    "test_1": {
+      "H_Q0": [
+        0,
+        1,
+        0
+      ],
+      "H_Q1": [
+        0,
+        1,
+        3
+      ],
+      "H_Q1_dual": [
+        3,
+        1,
+        0
+      ],
+      "H_Q2": [
+        90,
+        1,
+        3
+      ],
+      "Q1_L8_dims": [
+        130,
+        292,
+        164
+      ],
+      "Q1_max_wX_wZ": [
+        5,
+        4
+      ],
+      "Q2_max_wX_wZ": [
+        10,
+        8
+      ],
+      "concrete_vertices_checked": 1500,
+      "merged_clusters_checked": 10,
+      "vertex_star_classes_checked": 22
+    },
+    "test_2": {
+      "max_faces_diam1_ball": 30,
+      "max_segments_diam1_ball": 6,
+      "max_squares_diam1_ball": 12
+    },
+    "test_3": {
+      "deg_superblock_kappa_det": {
+        "BB": 0.6666666666666666,
+        "RB": 0.75,
+        "RR": 0.75
+      },
+      "e2e_max_ratios": {
+        "2x2": 0.2222222222222222,
+        "T_B": 0.2857142857142857,
+        "T_R": 0.3333333333333333
+      },
+      "neg_ctrl_deg_RR_adv": 1.0,
+      "neg_ctrl_split_deg4_BLUE": 2.0,
+      "split_deg4_RED": 1.0
+    },
+    "test_4": {
+      "Q1_dual_dims": [
+        48,
+        76,
+        30
+      ],
+      "Q1_primal_dims": [
+        16,
+        44,
+        30
+      ],
+      "max_K0_weight": 2,
+      "max_Phi0_weight": 1,
+      "neg_ctrl_naive_x_witness_fails": true
+    },
+    "test_5": {
+      "Q1_L8_RCA_collars": {
+        "1": [
+          1,
+          4
+        ],
+        "2": [
+          2,
+          4
+        ],
+        "3": [
+          3,
+          4
+        ]
+      },
+      "max_stopping_defect_diam": 2.0996,
+      "neg_ctrl_r35_contains_logical": true,
+      "neg_ctrl_r5_contains_logical": true,
+      "neg_ctrl_unshifted_diam": 7.3,
+      "step1_pullback_max_radius": 2.2143,
+      "stride1_balls_checked": 400,
+      "universal_linear_collar_C": 737
+    },
+    "test_6": {
+      "J_star_example": 1.2928721276162717e-188,
+      "delta_KP_example": 0.005995638244118048,
+      "eta_box": 0.023058,
+      "eta_ratio_vs_hayden": 19.43,
+      "kms_matrix_O0_norm2": 0.998117,
+      "kms_matrix_comm_rho_half_HS": 0.061364,
+      "kms_matrix_duhamel_bound": 0.173942,
+      "kms_matrix_p_fail": 0.020476
+    }
+  },
+  "elapsed_seconds": 7.2175,
+  "problem": "PC-4504",
+  "status": "ALL_TESTS_PASSED"
+}
