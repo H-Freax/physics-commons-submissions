@@ -3,18 +3,22 @@
     kappa(4.312, 4.781)  = 0.0134590901806378
     kappa(4.312, 5.0155) = 0.0169018883315604
     kappa(4.312, 5.25)   = 0.0182680203431256
-[2/6] Checking analytic & numerical lower bound on kappa(R1, R) over compact margin region...
-    PASS: Analytic lower bound kappa >= (4 a^2/(m3 D_out) + 3 R^2/(m1 Delta))^(-1) verified.
-    min(kappa_exact / kappa_lb) = 1.013046 >= 1.0; min kappa on sim box = 1.874008e-03
+[2/6] Checking Theorem 2 global two-sided bound 1 < kappa/kappa_lb < 5/2 & simplex ratios...
+    PASS: Sharp global two-sided equivalence 1 < kappa/kappa_lb < 3/2 + 2*m1/m3 = 5/2 verified.
+    At (1.5625, 3.125): kappa = 0.0602255147482435, kappa_lb = 0.0375, ratio = 1.606013727
+    Ref contact ratios at R1=4.312: R=4.781 -> 1.125229, R=5.0155 -> 1.157317, R=5.25 -> 1.170072
+    Sec. 6 operating box [3.5,4.5]x[4.5,5.6]: ratio in [1.016635, 1.265838], min kappa = 1.796057e-03
+    Wider compact grid [0.5,5.5]x[R1+0.05,6.20]: ratio in [1.013046, 1.968065]
+    Full simplex scan (x,y in [1e-12, 0.9999]): ratio in [1.000045, 2.475851] subset (1, 2.5)
 [3/6] Symbolic verification of Theorem 3 (localized cutoff entropy for p >= 4)...
-    PASS: Theorem 3 symbolic identities, monotonicity, sharp constant p^3(p+1) verified.
+    PASS: Theorem 3 symbolic identities, monotonicity, sharp constant p^3(p+1), and #3584 localization identity verified.
 [4/6] Symbolic verification of Theorem 4 (sub-critical alpha-entropy 0 < p < 1/2)...
     PASS: Optimal det(-Q) = (p+1)(1-2p)/9 > 0 iff 0 < p < 1/2; min eig at p=1/4 is 0.058631.
 [5/6] High-precision Fourier quadrature verification of all IBP identities...
-    PASS: IBP relative errors: adv=8.18e-13, cap=2.62e-09, thm4=1.93e-16, log=1.09e-15
+    PASS: IBP relative errors: adv=8.22e-13, cap=2.62e-09, thm4=3.86e-16, log=0.00e+00
 [6/6] Fast nonlinear PDE cross-check (15*pi symmetry, conservation, FD4 convergence t=0..200)...
-    PASS: t=200 H2min: N128(15pi)=0.3662788, N256(15pi)=0.3662777, N256(30pi)=0.3662787
-    PASS: 15*pi symmetry err on 30*pi = 3.07e-09; max area conservation err = 4.30e-13
+    PASS: t=200 H2min: N128(15pi)=0.3662788, N256(15pi)=0.3662776, N256(30pi)=0.3662788
+    PASS: 15*pi symmetry err on 30*pi = 1.21e-08; max area conservation err = 2.70e-13
 
 ALL CHECKS PASSED.
-{"claim": "partial result", "elapsed_sec": 16.89, "ibp_err_log": 1.09025290325974e-15, "ibp_err_thm4": 1.931258946400291e-16, "kappa_4312_4781": "0.0134590901806378", "kappa_4312_50155": "0.0169018883315604", "kappa_4312_525": "0.0182680203431256", "mass_conservation_err": 4.298783551348606e-13, "min_ratio_exact_over_lb": 1.013046, "problem": "PC-90381", "t200_H2min_N128": 0.3662788, "t200_H2min_N256": 0.3662777, "t200_symmetry_err_30pi": 3.069520637666301e-09, "theorem3_sharp_const_p4": 320, "theorem4_p025_min_eig": 0.058631, "valid": true}
+{"claim": "partial result", "elapsed_sec": 9.82, "ibp_err_log": 0.0, "ibp_err_thm4": 3.862517892800582e-16, "kappa_4312_4781": "0.0134590901806378", "kappa_4312_50155": "0.0169018883315604", "kappa_4312_525": "0.0182680203431256", "mass_conservation_err": 2.7000623958883807e-13, "problem": "PC-90381", "ratio_analytic_supremum": 2.5, "ratio_at_15625_3125": 1.606014, "ratio_sim_box_max": 1.265838, "ratio_sim_box_min": 1.016635, "ratio_simplex_scan_max": 2.475851, "ratio_simplex_scan_min": 1.000045, "ratio_wide_grid_max": 1.968065, "ratio_wide_grid_min": 1.013046, "t200_H2min_N128": 0.3662788, "t200_H2min_N256": 0.3662776, "t200_symmetry_err_30pi": 1.2098505308699714e-08, "theorem3_sharp_const_p4": 320, "theorem4_p025_min_eig": 0.058631, "valid": true}

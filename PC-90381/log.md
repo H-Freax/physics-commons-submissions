@@ -41,3 +41,26 @@ Date: 2026-12-19
 
 - Wrote `submission/verify.py` checking all symbolic identities (Theorems 2, 3, 4), 50-digit `mpmath` contact mobility values, explicit lower bound sharpness, Fourier quadrature verification of all IBP identities (`err <= 2.6e-9`, down to `1.9e-16`), and reproducible nonlinear PDE convergence & $15\pi$-symmetry preservation (`t=0..200`, `sym_err = 3.07e-9`, `mass_err = 4.30e-13`).
 - Copied `submission/verify.py` into a fresh temporary directory `/tmp/pc-check-PC-90381/` and ran `python3 -I verify.py`, capturing the full passing output in `check_output.txt` (`16.89s`, `"valid": true`).
+
+---
+
+## 5. Revision Addressing Maintainer Review on Issue `#3761` (2026-12-20)
+
+Addressed all three points raised by `Schuture` on `OpenRSI-Foundation/physics-commons#3761`:
+
+1. **Point 1 (Theorem 3 vs. `#3401` and `#3584`)**:
+   - Re-read verbatim `#3401`'s pinned `proof.md` (§§4–9, `DelicateNorman/middle-film-contact@e377c405`) and accepted concurrent `#3584`'s pinned `proof.md` (§§1–8, `hmyuuu/OP@2c144282`).
+   - Removed all inaccurate blanket "strict strengthening" language for Theorem 3 across `submission/solution.md`, `README.md`, and `ISSUE_DRAFT.md`.
+   - Added Section 4.1 with an apples-to-apples comparison table and detailed prose comparing `#3401` (Versions 1 & 2, §9), `#3584` (§§1–8), and Theorem 3: explicitly noting where `#3401` Version 1 avoids $S'''$ and reduces $V'$ to $\|X_t\|_\infty$ via global energy $E$, where both `#3401` and `#3584` obtain full intermittent non-contact without an extra localized $H^1$/Fisher energy hypothesis (and quantitative logarithmic obstructions), and how Theorem 3's cutoff $\Phi_{\eta, p}(h) = (h^{-1} - \eta^{-1})_+^p$ ($p \ge 4$) localizes `#3584`'s gap-weighted slope $\|H'/\sqrt{H}\|_\infty$ strictly to $\Omega_\eta(t) = \{h < \eta\}$ via the exact symbolically verified identity $2\partial_z\sqrt{h} = \sqrt{S}(H'/\sqrt{H}) + (S'/\sqrt{S})\sqrt{H}$ (and $X_2' = (R_2 R_3 / S) S' + h h'/(4 S^2)$).
+2. **Point 2 (Contact mobility ratio across the ordered simplex)**:
+   - Confirmed the reviewer's calculation at $(R_1, R) = (1.5625, 3.125)$ in 50-digit `mpmath`: $\kappa = 0.0602255147482435$, $\kappa_{\mathrm{lb}} = 3/80 = 0.0375$, and $\kappa/\kappa_{\mathrm{lb}} = 1.6060137266 \approx 1.606$.
+   - Corrected the misstated "1.3% across the ordered simplex" claim (which had conflated the grid minimum `1.013046` with a maximum).
+   - Proved analytically in Theorem 2 the sharp global two-sided equivalence across the entire open ordered simplex $0 < R_1 < R < a$:
+     $$1 < \frac{\kappa(R_1, R)}{\kappa_{\mathrm{lb}}(R_1, R)} < \frac{3}{2} + \frac{2 m_1}{m_3} = \frac{5}{2} \quad (\text{for } m_1 = 1/2,\, m_3 = 1),$$
+     with exact infimum $1$ ($R_1 \uparrow R \uparrow a$) and exact supremum $5/2$ ($R_1/R, R/a \to 0^+$), and verified ratios across the reference contact points (`1.1252`–`1.1701`), Section 6 operating box (`1.0166`–`1.2658`), wider compact grid (`1.013046`–`1.968065`), and full simplex corner scan (`1.000045`–`2.475851`).
+3. **Point 3 (Section 6 finite-grid framing & explicit continuum hypotheses)**:
+   - Rewrote Section 6.2 to present all observed finite-grid zero-crossings (`FD2` $N=128, 256$; `FD4` $N=1024$) strictly as finite-grid numerical evidence consistent with dispersive capillary-shock undershoot (removing the deductive "discretization artifact" leap from discrete curvature values).
+   - Added Section 6.3 enumerating every continuum hypothesis required to invoke Theorem 1 (symmetry/$15\pi$-periodicity), Theorem 2 (contact mobility), `#3401`/`#3584`/Theorem 3 (non-contact criteria), and Theorem 4 (measure bounds) when interpreting the Section 6 runs or Traore & Halpern's Fig. 14.
+4. **Independent Re-Verification**:
+   - Expanded `submission/verify.py` with symbolic verification of the Theorem 2 inner/outer two-sided bounds, 50-digit check at $(1.5625, 3.125)$, full-simplex and operating-box ratio scans, and symbolic verification of the `#3584` slope-localization identity.
+   - Ran `python3 -B -I -W error verify.py` in a fresh isolated temporary directory, confirming all 6 suites pass cleanly in `9.82s` with `"valid": true`, and updated `check_output.txt` and `REVISION_COMMENT.md`.

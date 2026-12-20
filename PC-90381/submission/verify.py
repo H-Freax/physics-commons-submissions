@@ -7,12 +7,16 @@ Checks:
    annulus decomposition, the closed-form contact Schur complement
        kappa(R1, R) = (alpha / (alpha*gamma - beta^2) + Delta^2 / I1)^(-1),
    and the exact two-layer interfacial velocity identity V(X, 0) = -w(R).
-2. Rigorous positive lower bound on kappa(R1, R) on explicit compact margin regions
-   and high-precision (mpmath 50-digit) evaluation at reference contact points.
+2. Rigorous two-sided global equivalence 1 < kappa(R1, R)/kappa_lb(R1, R) < 5/2
+   across the open ordered simplex 0 < R1 < R < a (with sharp infimum 1 and sharp
+   supremum 3/2 + 2*m1/m3 = 5/2), explicit 50-digit mpmath checks at (1.5625, 3.125)
+   (ratio ~1.606) and reference contact points, plus benchmark-box and full-simplex
+   boundary scans.
 3. Exact symbolic verification of Theorem 3 (Localized Cutoff-Entropy & Fisher
    Non-Contact Theorem): advection identity, Psi_p and -Psi_p' identities,
-   monotonicity of R_p(u), sharp constant p^3 (p + 1), and Young/convexity bound
-   g^(p-4) h^(-4) <= 16 g^p + 8 eta^(-p) for all p >= 4 and 0 < h < eta.
+   monotonicity of R_p(u), sharp constant p^3 (p + 1), Young/convexity bound
+   g^(p-4) h^(-4) <= 16 g^p + 8 eta^(-p) for all p >= 4 and 0 < h < eta, and exact
+   algebraic localization identity linking d_z(sqrt(h)) to #3584's H'/sqrt(H).
 4. Exact symbolic verification of Theorem 4 (Sub-Critical Bernis-Friedman
    alpha-Entropy Dissipation for 0 < p < 1/2): optimal weighted integration-by-parts
    quadratic form, sharp threshold p = 1/2, and positive eigenvalues at p = 1/4.
@@ -150,51 +154,126 @@ def check_theorem2_symbolic():
 
 
 def check_theorem2_lower_bound():
-    print("[2/6] Checking analytic & numerical lower bound on kappa(R1, R) over compact margin region...")
-    # Using exact monotonicity / Cauchy-Schwarz lower bounds on I1 and (alpha*gamma - beta^2)/alpha:
-    # Let u = r^2/2 - s1 on (R1, R), du = r dr => dr/r = du/(2s1 + 2u) >= du / R^2.
-    # Thus I1 = m1 * int_0^Delta u^2 du / (2s1 + 2u) >= m1 * Delta^3 / (3 R^2).
-    # Hence Delta^2 / I1 <= 3 R^2 / (m1 * Delta) <= 3 a^2 / (m1 * delta_s).
-    # For the outer annulus, let D_out = (a^2 - R^2)/2 and v = r^2/2 - R^2/2 in [0, D_out].
-    # With weight w(v) = m3 / (R^2 + 2v) in [m3/a^2, m3/R^2]:
-    # By variational characterization of Schur complement,
-    #   gamma - beta^2/alpha = min_{c in R} int_0^{D_out} (1 - c v)^2 w(v) dv
-    #                        >= (m3 / a^2) * min_{c in R} int_0^{D_out} (1 - c v)^2 dv
-    #                        = (m3 / a^2) * (D_out / 4)!
-    # Check: min_c int_0^D (1 - c v)^2 dv = D - (D^2/2)^2 / (D^3/3) = D (1 - 3/4) = D/4!
-    # Therefore: alpha / (alpha*gamma - beta^2) = 1 / (gamma - beta^2/alpha) <= 4 a^2 / (m3 * D_out)!
-    # Combining both gives the completely explicit, elementary, global analytic lower bound:
-    #   kappa(R1, R) >= ( 4 a^2 / (m3 * D_out) + 3 R^2 / (m1 * Delta) )^(-1)
-    #                >= ( 4 a^2 / (m3 * delta * a_min) + ... )!
+    print("[2/6] Checking Theorem 2 global two-sided bound 1 < kappa/kappa_lb < 5/2 & simplex ratios...")
+    # 1. Symbolic checks for the two-sided analytic proof:
+    # Outer annulus variational integral: min_c int_0^D (1 - c v)^2 dv = D/4 attained at c = 3/(2 D)
     c_s, D_s, v_s = sp.symbols("c D v", positive=True)
     quad_int = sp.integrate((1 - c_s * v_s) ** 2, (v_s, 0, D_s))
     c_opt = sp.solve(sp.diff(quad_int, c_s), c_s)[0]
     min_val = sp.simplify(quad_int.subs(c_s, c_opt))
-    need(min_val == D_s / 4, "min_c int_0^D (1 - c v)^2 dv == D/4")
+    need(c_opt == sp.Rational(3, 2) / D_s and min_val == D_s / 4, "Outer variational minimum == D/4 at c=3/(2D)")
 
-    # Verify analytic lower bound against exact kappa on a dense grid over margin delta = 0.05
+    # Inner annulus exact rescaled identity with x = (R1/R)^2 in (0, 1):
+    # L_in / T_in = 3 * R^2 * I1 / (m1 * Delta^3) == 3 * int_0^1 s^2 / (x + (1 - x)*s) ds
+    x_s, s_s, R_s, m1_s = sp.symbols("x s R m1", positive=True)
+    I1_closed = m1_s * R_s**4 * ((1 - x_s**2) - 4 * x_s * (1 - x_s) - 2 * x_s**2 * sp.log(x_s)) / 16
+    Delta_s = R_s**2 * (1 - x_s) / 2
+    ratio_in_closed = sp.simplify(3 * R_s**2 * I1_closed / (m1_s * Delta_s**3))
+    ratio_in_int = sp.simplify(3 * sp.integrate(s_s**2 / (x_s + (1 - x_s) * s_s), (s_s, 0, 1)))
+    need(sp.simplify(ratio_in_closed - ratio_in_int) == 0, "Inner rescaled integral identity")
+    need(sp.limit(ratio_in_closed, x_s, 0, "+") == sp.Rational(3, 2), "lim_{x->0+} L_in/T_in == 3/2")
+    need(sp.limit(ratio_in_closed, x_s, 1, "-") == 1, "lim_{x->1-} L_in/T_in == 1")
+
+    # 2. 50-digit mpmath helper in (R1, R) and in dimensionless (x, y) = ((R1/R)^2, (R/a)^2)
+    mp.mp.dps = 50
+    a_mp = mp.mpf("6.25")
+    m1_mp, m3_mp = mp.mpf("0.5"), mp.mpf("1")
+
+    def ratio_xy_mp(x_v, y_v):
+        # Exact dimensionless forms avoid cancellation at extreme corners
+        val_in = (1 - x_v**2) / 2 - 2 * x_v * (1 - x_v) + x_v**2 * mp.log(1 / x_v)
+        t_in = (2 / m1_mp) * (1 - x_v) ** 2 / val_in
+        l_in = (6 / m1_mp) / (1 - x_v)
+        ga = (m3_mp / 2) * mp.log(1 / y_v)
+        be = -(m3_mp / 4) * (1 - y_v - y_v * mp.log(1 / y_v))
+        al = (m3_mp / 16) * (1 - y_v**2 - 4 * y_v * (1 - y_v) + 2 * y_v**2 * mp.log(1 / y_v))
+        t_out = al / (al * ga - be**2)
+        l_out = (8 / m3_mp) / (1 - y_v)
+        k_ex = 1 / (t_out + t_in)
+        k_lb = 1 / (l_out + l_in)
+        return k_ex, k_lb, k_ex / k_lb
+
+    def pair_r_mp(r1_str, r_str):
+        r1_v, r_v = mp.mpf(r1_str), mp.mpf(r_str)
+        return ratio_xy_mp((r1_v / r_v) ** 2, (r_v / a_mp) ** 2)
+
+    # Explicit check at (1.5625, 3.125) (x = 1/4, y = 1/4)
+    k_ex_rev, k_lb_rev, rat_rev = pair_r_mp("1.5625", "3.125")
+    need(abs(k_lb_rev - mp.mpf("0.0375")) < mp.mpf("1e-40"), "kappa_lb(1.5625, 3.125) == 3/80")
+    need(abs(rat_rev - mp.mpf("1.6060137266")) < mp.mpf("1e-9"), "ratio at (1.5625, 3.125) ~ 1.606014")
+
+    # Reference contact points at R1 = 4.312
+    _, _, rat_4781 = pair_r_mp("4.312", "4.781")
+    _, _, rat_50155 = pair_r_mp("4.312", "5.0155")
+    _, _, rat_525 = pair_r_mp("4.312", "5.25")
+
+    # Full open simplex high-precision scan including extreme boundary corners
+    grid_vals = [
+        mp.mpf("1e-12"), mp.mpf("1e-8"), mp.mpf("1e-5"), mp.mpf("1e-3"),
+        mp.mpf("0.01"), mp.mpf("0.05"), mp.mpf("0.1"), mp.mpf("0.25"),
+        mp.mpf("0.5"), mp.mpf("0.75"), mp.mpf("0.9"), mp.mpf("0.99"), mp.mpf("0.9999"),
+    ]
+    simplex_min = mp.mpf("1e9")
+    simplex_max = mp.mpf("0")
+    for xv in grid_vals:
+        for yv in grid_vals:
+            _, _, rv = ratio_xy_mp(xv, yv)
+            need(mp.mpf("1") < rv < mp.mpf("2.5"), f"Global bound 1 < ratio < 2.5 violated at ({xv}, {yv})")
+            if rv < simplex_min:
+                simplex_min = rv
+            if rv > simplex_max:
+                simplex_max = rv
+    need(simplex_min < mp.mpf("1.0001") and simplex_max > mp.mpf("2.47"), "Sharpness near endpoints 1 and 2.5")
+
+    # Dense float64 checks on Section 6 operating box and wider compact grid
     a_v, m1v, m3v = 6.25, 0.5, 1.0
-    min_ratio = 1e9
-    min_exact = 1e9
-    for r1 in np.linspace(0.5, 5.5, 40):
-        for r in np.linspace(r1 + 0.05, a_v - 0.05, 40):
-            xv, rv, wv = r1**2, r**2, a_v**2
-            l1, l3 = math.log(r / r1), math.log(a_v / r)
-            i1v = m1v * ((rv**2 - xv**2) - 4 * xv * (rv - xv) + 4 * xv**2 * l1) / 16.0
-            al = m3v * ((wv**2 - rv**2) - 4 * rv * (wv - rv) + 4 * rv**2 * l3) / 16.0
-            be = -m3v * (wv - rv - 2 * rv * l3) / 4.0
-            ga = m3v * l3
-            dl = (rv - xv) / 2.0
-            dout = (wv - rv) / 2.0
-            kap_exact = 1.0 / (al / (al * ga - be**2) + dl**2 / i1v)
-            kap_lb = 1.0 / (4.0 * a_v**2 / (m3v * dout) + 3.0 * rv / (m1v * dl))
-            need(kap_exact >= kap_lb * (1.0 - 1e-12), f"Lower bound violated at ({r1}, {r})")
-            min_ratio = min(min_ratio, kap_exact / kap_lb)
-            if r1 >= 3.0 and (r - r1) >= 0.05 and (a_v - r) >= 0.5:
-                min_exact = min(min_exact, kap_exact)
-    print(f"    PASS: Analytic lower bound kappa >= (4 a^2/(m3 D_out) + 3 R^2/(m1 Delta))^(-1) verified.")
-    print(f"    min(kappa_exact / kappa_lb) = {min_ratio:.6f} >= 1.0; min kappa on sim box = {min_exact:.6e}")
-    return {"min_ratio_exact_over_lb": round(min_ratio, 6)}
+
+    def kap_ratio_f64(r1, r):
+        xv, rv, wv = r1**2, r**2, a_v**2
+        l1, l3 = math.log(r / r1), math.log(a_v / r)
+        i1v = m1v * ((rv**2 - xv**2) - 4 * xv * (rv - xv) + 4 * xv**2 * l1) / 16.0
+        al = m3v * ((wv**2 - rv**2) - 4 * rv * (wv - rv) + 4 * rv**2 * l3) / 16.0
+        be = -m3v * (wv - rv - 2 * rv * l3) / 4.0
+        ga = m3v * l3
+        dl = (rv - xv) / 2.0
+        dout = (wv - rv) / 2.0
+        kap_ex = 1.0 / (al / (al * ga - be**2) + dl**2 / i1v)
+        kap_lb = 1.0 / (4.0 * wv / (m3v * dout) + 3.0 * rv / (m1v * dl))
+        return kap_ex, kap_lb, kap_ex / kap_lb
+
+    wide_min, wide_max = 1e9, 0.0
+    for r1 in np.linspace(0.5, 5.5, 50):
+        for r in np.linspace(r1 + 0.05, 6.20, 50):
+            kap_ex, kap_lb, rat = kap_ratio_f64(r1, r)
+            need(1.0 < rat < 2.5, f"Wide-grid bound violated at ({r1}, {r})")
+            wide_min = min(wide_min, rat)
+            wide_max = max(wide_max, rat)
+
+    box_min, box_max, box_min_kap = 1e9, 0.0, 1e9
+    for r1 in np.linspace(3.5, 4.5, 50):
+        for r in np.linspace(max(4.5, r1 + 0.05), 5.6, 50):
+            kap_ex, kap_lb, rat = kap_ratio_f64(r1, r)
+            need(1.0 < rat < 2.5, f"Sim-box bound violated at ({r1}, {r})")
+            box_min = min(box_min, rat)
+            box_max = max(box_max, rat)
+            box_min_kap = min(box_min_kap, kap_ex)
+
+    print("    PASS: Sharp global two-sided equivalence 1 < kappa/kappa_lb < 3/2 + 2*m1/m3 = 5/2 verified.")
+    print(f"    At (1.5625, 3.125): kappa = {mp.nstr(k_ex_rev, 15)}, kappa_lb = {mp.nstr(k_lb_rev, 6)}, ratio = {mp.nstr(rat_rev, 10)}")
+    print(f"    Ref contact ratios at R1=4.312: R=4.781 -> {float(rat_4781):.6f}, R=5.0155 -> {float(rat_50155):.6f}, R=5.25 -> {float(rat_525):.6f}")
+    print(f"    Sec. 6 operating box [3.5,4.5]x[4.5,5.6]: ratio in [{box_min:.6f}, {box_max:.6f}], min kappa = {box_min_kap:.6e}")
+    print(f"    Wider compact grid [0.5,5.5]x[R1+0.05,6.20]: ratio in [{wide_min:.6f}, {wide_max:.6f}]")
+    print(f"    Full simplex scan (x,y in [1e-12, 0.9999]): ratio in [{float(simplex_min):.6f}, {float(simplex_max):.6f}] subset (1, 2.5)")
+    return {
+        "ratio_at_15625_3125": round(float(rat_rev), 6),
+        "ratio_sim_box_min": round(box_min, 6),
+        "ratio_sim_box_max": round(box_max, 6),
+        "ratio_wide_grid_min": round(wide_min, 6),
+        "ratio_wide_grid_max": round(wide_max, 6),
+        "ratio_simplex_scan_min": round(float(simplex_min), 6),
+        "ratio_simplex_scan_max": round(float(simplex_max), 6),
+        "ratio_analytic_supremum": 2.5,
+    }
 
 
 def check_theorem3_symbolic():
@@ -252,7 +331,25 @@ def check_theorem3_symbolic():
             rhs = 16.0 * (gs**pv) + 8.0 * (etav ** (-pv))
             need(np.all(lhs <= rhs * (1.0 + 1e-12)), f"Young bound at p={pv}, eta={etav}")
 
-    print("    PASS: Theorem 3 symbolic identities, monotonicity, sharp constant p^3(p+1) verified.")
+    # Verify exact #3584 gap-weighted slope localization identity and X2' identity
+    z_s = sp.Symbol("z", real=True)
+    S_f = sp.Function("S", positive=True)(z_s)
+    H_f = sp.Function("H", positive=True)(z_s)
+    h_f = S_f * H_f
+    slope_diff = sp.simplify(
+        2 * sp.diff(sp.sqrt(h_f), z_s)
+        - (sp.sqrt(S_f) * sp.diff(H_f, z_s) / sp.sqrt(H_f) + sp.diff(S_f, z_s) / sp.sqrt(S_f) * sp.sqrt(H_f))
+    )
+    need(slope_diff == 0, "Exact identity 2 d_z(sqrt(h)) == sqrt(S) H'/sqrt(H) + (S'/sqrt(S)) sqrt(H)")
+    R2_f = S_f - H_f / 2
+    R3_f = S_f + H_f / 2
+    X2_f = (R2_f**2 + R3_f**2) / 4
+    x2_diff = sp.simplify(
+        sp.diff(X2_f, z_s) - ((R2_f * R3_f / S_f) * sp.diff(S_f, z_s) + h_f * sp.diff(h_f, z_s) / (4 * S_f**2))
+    )
+    need(x2_diff == 0, "Exact identity X2' == (R2*R3/S) S' + h h'/(4 S^2)")
+
+    print("    PASS: Theorem 3 symbolic identities, monotonicity, sharp constant p^3(p+1), and #3584 localization identity verified.")
     return {"theorem3_sharp_const_p4": int(sharp_const.subs(p, 4))}
 
 
