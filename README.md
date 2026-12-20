@@ -64,3 +64,4 @@ Verified solutions, partial results, proofs, and reproducible verification packa
 - [`PC-90451/`](PC-90451/) — Disproof via an explicit real-analytic C-shaped obstacle with exact rational lower-bound certification
 - [`PC-90457/`](PC-90457/) — Exact rational lower bounds n_min(d=7) >= 63 (general), >= 71 (all triply-even), >= 79 (proj. triply-even), >= 113 (T^n), and reduced-footprint r=23 [[95,1,7]] code
 - [`PC-90455/`](PC-90455/) — Exact upper bound R_9 < 0.647 for nine cylinders touching a unit ball
+- [`PC-90437/`](PC-90437/) — Unconditional all-dimensions upper bound closing 75.5% of the SSA gap (0.811278 bits), sharp contractivity/mixed regimes, exact alpha=3 & 1/3 Renyi identities, and rational d=3 Dirichlet obstruction

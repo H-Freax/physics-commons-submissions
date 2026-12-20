@@ -1,0 +1,20 @@
+=== Verification Suite: PC-90437 (Hirche-Reeb Conjecture VII.2) ===
+[PASS] 1. Theorem 1 (Resolvent moments, double-IBP, monotonicity, power LB & Holevo-BKM sandwich):
+          series_err=3.943e-05, double_IBP_err=1.585e-08, mono_viol=-2.608e-04, pow_viol=-9.716e-04
+          sandwich_lo_viol=-3.660e-04, sandwich_hi_viol=-6.488e-04, BSC_sat=1.11e-16, BEC_sat=0.00e+00
+[PASS] 2. Theorem 2 (Universal M_2 supermultiplicativity via Weierstrass product):
+          min_Weierstrass_gap=+0.000e+00, max_M2_rel_viol=-1.092e-05, comm_eq_err=1.705e-13
+[PASS] 3. Theorem 3 (Unconditional all-dimensions upper bound beating trivial SSA):
+          s1=s2=0.5 bound=0.8112781245 bits (closes 75.49% of 0.25-bit gap), max_viol=-8.527e-04
+[PASS] 4. Theorems 4 & 5 (Unconditional Conjecture VII.2 in contractivity & mixed direct-sum regimes):
+          kappa_*=0.844272825133 (ratio=11.842974), contractive_max_margin(50 pairs)=-1.121e-07
+          mixed_direct_sum x arb_qudit max_margin=-1.079e-03
+[PASS] 5. Theorem 6 (Exact order-3 sandwiched & order-1/3 Petz Renyi combining identities):
+          alpha=3 check residual=2.554e-15, alpha=1/3 var residual=5.551e-16
+[PASS] 6. Theorem 7 (Exact rational qutrit Dirichlet obstruction, BEC O(eta^4) stability & Level-3):
+          exact rational Phi4_sym(u_maj)=-0.861155 < 0 < Phi4_sym(u_min)=0.288090 (certified PD via Sylvester)
+          BEC O(eta^2) slope err=6.050e-07, O(eta^4) margin coeff=+0.196898
+          Level-3 op identity err=2.250e-07, p=inf min gap=+4.080e-05
+
+ALL 6 VERIFICATION MODULES PASSED in 1.639 s.
+{"valid": true, "problem": "PC-90437", "claim": "partial result / improvement of the published record", "symmetric_half_bound_bits": 0.8112781245, "gap_closed_percent": 75.4888, "kappa_star": 0.844272825133, "alpha3_residual": 2.55351295663786e-15, "alpha_third_residual": 5.551115123125783e-16, "rational_qutrit_Phi4_obstruction": [-0.861155, 0.28809], "elapsed_sec": 1.6392}
