@@ -1,0 +1,62 @@
+=== 1. Dual Plaquette Degree & Rooted Animal Bound (Lemma 2.1) ===
+  d=2: ridges=2, Delta_pl=6, animal_bound_ok=True
+  d=3: ridges=4, Delta_pl=12, animal_bound_ok=True
+  d=4: ridges=6, Delta_pl=18, animal_bound_ok=True
+  d=5: ridges=8, Delta_pl=24, animal_bound_ok=True
+
+=== 2. Z_2-Homology Ridge-Connectedness (Lemma 2.2) ===
+  [2]^3 exhaustive valid=167, [3]^3 random valid=500, failures=0
+
+=== 3. Lexicographic Canonical-Path Cut Width (Lemma 2.4) ===
+  d=3 k=1 M=3 H=1: W_cut=  2 <=   6
+  d=3 k=1 M=3 H=2: W_cut=  6 <=  12
+  d=3 k=1 M=5 H=3: W_cut= 16 <=  30
+  d=3 k=1 M=7 H=2: W_cut= 14 <=  28
+  d=3 k=2 M=5 H=2: W_cut=  4 <=   8
+  d=3 k=2 M=5 H=3: W_cut= 10 <=  18
+  d=4 k=1 M=3 H=2: W_cut= 23 <=  36
+  d=4 k=2 M=4 H=2: W_cut= 19 <=  32
+  d=4 k=3 M=5 H=2: W_cut= 10 <=  16
+
+=== 4. Single-Site Finite-Beta vs Zero-Temp Discrepancy (Theorem 1) ===
+  checked=240, max_abs_error=1.39e-16
+
+=== 5. Explicit Thresholds beta_0(d) and R_0(d,k,H) (Theorems 1-3) ===
+  d=3: beta0_1=2.089027, beta0_2=4.178054, beta0_3=5.808178, R0={'k=1,H=1': 108, 'k=1,H=2': 220, 'k=1,H=4': 466}
+  d=4: beta0_1=2.291759, beta0_2=4.583519, beta0_3=6.483953, R0={'k=1,H=1': 264, 'k=1,H=2': 546, 'k=1,H=4': 1164, 'k=2,H=1': 58, 'k=2,H=2': 220, 'k=2,H=4': 1004}
+  d=5: beta0_1=2.435601, beta0_2=4.871201, beta0_3=6.963423, R0={'k=1,H=1': 498, 'k=1,H=2': 1040, 'k=1,H=4': 2218, 'k=3,H=1': 42, 'k=3,H=2': 300, 'k=3,H=4': 3006}
+
+=== 6. Exact Continuous-Time Mixing Times & Negative Control ===
+  [2,2,2] plus  beta= 0.2: t_mix= 3.4083 (from +1: 0.7671), pi(+1)=0.440223
+  [2,2,2] plus  beta= 0.5: t_mix= 3.9160 (from +1: 0.0000), pi(+1)=0.979915
+  [2,2,2] plus  beta= 1.0: t_mix= 3.7138 (from +1: 0.0000), pi(+1)=0.999951
+  [2,2,2] plus  beta= 2.0: t_mix= 3.6871 (from +1: 0.0000), pi(+1)=1.000000
+  [2,2,2] plus  beta= 5.0: t_mix= 3.6866 (from +1: 0.0000), pi(+1)=1.000000
+  [2,2,2] plus  beta=10.0: t_mix= 3.6866 (from +1: 0.0000), pi(+1)=1.000000
+  [2,2,2] plus  beta= inf: t_mix= 3.6866 (from +1: 0.0000), pi(+1)=1.000000
+  [3,3,1] plus  beta= 0.5: t_mix= 3.9002 (from +1: 0.0000), pi(+1)=0.977493
+  [3,3,1] plus  beta= 1.0: t_mix= 3.7100 (from +1: 0.0000), pi(+1)=0.999945
+  [3,3,1] plus  beta= 2.0: t_mix= 3.6846 (from +1: 0.0000), pi(+1)=1.000000
+  [3,3,1] plus  beta= 5.0: t_mix= 3.6842 (from +1: 0.0000), pi(+1)=1.000000
+  [3,3,1] plus  beta= inf: t_mix= 3.6842 (from +1: 0.0000), pi(+1)=1.000000
+  [2,2,2] free  beta= 0.2: t_mix=  2.704, Cheeger_1/(2Phi)=0.5694
+  [2,2,2] free  beta= 0.4: t_mix= 6.6614, Cheeger_1/(2Phi)=1.4819
+  [2,2,2] free  beta= 0.6: t_mix=26.0338, Cheeger_1/(2Phi)=6.8893
+  [2,2,2] free  beta= 1.0: t_mix=   None, Cheeger_1/(2Phi)=367.4603
+  [2,2,2] free  beta= 1.5: t_mix=   None, Cheeger_1/(2Phi)=61976.0954
+  [2,2,2] free  beta= 2.0: t_mix=   None, Cheeger_1/(2Phi)=9750700.7407
+
+=== 7. Zero-Temperature Absorption Scaling (3D Cubes & Slabs) ===
+  Cube [2,2,2]: mean= 3.1940, q75= 3.8652, mean/L^2=0.7985
+  Cube [3,3,3]: mean= 6.3934, q75= 7.4337, mean/L^2=0.7104
+  Cube [4,4,4]: mean=10.4245, q75=11.8150, mean/L^2=0.6515
+  Cube [5,5,5]: mean=16.9528, q75=18.0956, mean/L^2=0.6781
+  Slab [4,4,1]: mean= 3.6252, q75= 4.1540, mean/L=0.9063
+  Slab [6,6,1]: mean= 5.2717, q75= 6.2590, mean/L=0.8786
+  Slab [8,8,1]: mean= 6.7970, q75= 7.5709, mean/L=0.8496
+  Slab [4,4,2]: mean= 6.3948, q75= 7.6056, mean/L=1.5987
+  Slab [6,6,2]: mean=11.0845, q75=12.2799, mean/L=1.8474
+  Slab [8,8,2]: mean=16.5446, q75=17.7171, mean/L=2.0681
+
+SELF_VERIFIER_JSON:
+{"beta0_d3_thm3": 5.808178, "checks_passed": 7, "checks_total": 7, "elapsed_sec": 3.88, "exact_2x2x2_plus_tmix_inf": 3.6866, "exact_3x3x1_plus_tmix_inf": 3.6842, "neg_control_2x2x2_free_cheeger_ratio_b2_vs_b02": 17124518.34, "problem": "PC-2565", "ridge_connected_verified": 667, "valid": true}
