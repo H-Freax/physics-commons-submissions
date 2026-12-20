@@ -1,0 +1,7 @@
+=== PC-90465 Independent Rigorous Verification ===
+[PASS] Cone K negative control = -1; Hankel quad errs: exp=4.93e-32, lag=4.19e-31
+[PASS] Proposition 1 (Certificate A, 4 terms, exact Sturm over Q, deg 15): V <= 66383/10000 = 6.638300, 5V <= 66383/2000 = 33.191500 (neg-ctrl roots=1, 0.152s)
+[PASS] Theorem 1 (Certificate B, 36 terms, Sturm tail s>=80 + 8th-order iv): V <= 54642673721/10000000000 = 5.4642673721, 5V <= 54642673721/2000000000 = 27.3213368605 (evals=932, max(s^4 Phi+1)<=-1.155e-07, 18.154s)
+[PASS] Theorem 2 (Certificate C, 8 atoms, Lyapunov tail r>=117 + 4th-order iv): V_2pt >= 5.1535380094, 5*V_2pt >= 25.7676900472 (evals=1240, min_circle_slack>=7.679e-06, 9.842s)
+[SUMMARY] 5*V_tri = 22.9826661973, prev upper = 49.5238095238, new certified upper = 27.3213368605 (gap cut by 83.65%), 2-pt LP barrier >= 25.7676900472
+VERIFIER_JSON={"V_tri_ref": 4.5965332395, "five_V_tri_ref": 22.9826661973, "gap_reduction_percent": 83.65, "negative_controls_passed": true, "prev_5V_upper": "1040/21", "problem": "PC-90465", "proposition_1_5V_upper": "66383/2000", "proposition_1_V_upper": "66383/10000", "status": "PASS", "theorem_1_5V_upper": "54642673721/2000000000", "theorem_1_V_upper": "54642673721/10000000000", "theorem_2_5V_2pt_lower": 25.7676900472, "theorem_2_V_2pt_lower": 5.1535380094, "total_seconds": 30.699}
