@@ -1,0 +1,72 @@
+PC-12686 Independent Pure-Stdlib Verification Suite
+================================================================
+
+=== TEST 1: Exact Gaussian Modular-Shift Identity & KMS Detailed Balance ===
+  Max modular-shift identity error = 9.176e-16
+  KMS self-adjointness error       = 0.000e+00
+  Gibbs stationarity ||M|rho^1/2>|| = 4.312e-17
+  Smallest 3 eigenvalues of -L_KMS = [9.975e-17, 0.044745, 0.397957]
+  [PASS] Exact modular-shift identity and KMS detailed balance certified.
+
+=== TEST 2: Challenge #2914 Counterexample & Sharp Admissibility Dichotomy ===
+  delta=0, Z-only: KMS e0,e1,e2 = [-1.73e-16, 4.16e-17, 0.0136]
+  delta=0, Z-only: Dav e0,e1,e2 = [6.26e-18, 8.33e-17, 0.0199]
+  delta=1.0e-01, Z-only (primitive!): KMS gap=2.7253e-03 (gap/d^2=0.2725), Dav gap=1.2037e-02 (gap/d^2=1.2037)
+  delta=3.0e-02, Z-only (primitive!): KMS gap=2.4896e-04 (gap/d^2=0.2766), Dav gap=1.1258e-03 (gap/d^2=1.2508)
+  delta=1.0e-02, Z-only (primitive!): KMS gap=2.7699e-05 (gap/d^2=0.2770), Dav gap=1.2551e-04 (gap/d^2=1.2551)
+  delta=3.0e-03, Z-only (primitive!): KMS gap=2.4933e-06 (gap/d^2=0.2770), Dav gap=1.1300e-05 (gap/d^2=1.2556)
+  delta=0, {X,Z} (locally irreducible):   KMS gap = 0.697973
+  delta=0, {X,Y,Z} (full Pauli basis):    KMS gap = 1.060893
+  [PASS] Challenge #2914 counterexample, Theta(delta^2) collapse, and local irreducibility certified.
+
+=== TEST 3: Convolution Monotonicity (Quasilocal KMS -> Exact Davies, 1D & 2D) ===
+  1D noncommuting chain (n=3, beta=2.0):
+    KMS gaps (kappa=1,2,4): [2.080513e-01, 2.846902e-01, 2.995647e-01]
+    Exact Davies (Gauss):   3.043581e-01  (vs sqrt(2)*gap(1) = 2.942289e-01)
+    Exact Davies (Metrop):  1.662972e+00
+    Exact Davies (Ohmic):   1.962354e+00
+  2D 2x2 TFIM plaquette (n=4, beta=1.0 > 2*beta_c):
+    KMS gaps (kappa=1,4): [1.368616e-02, 1.917955e-02]
+    Exact Davies (Gauss):   1.948865e-02  (vs sqrt(2)*gap(1) = 1.935516e-02)
+    Exact Davies (Metrop):  3.053077e-01
+    Exact Davies (Ohmic):   4.185940e-01
+  [PASS] Convolution monotonicity and Davies rate comparisons certified in 1D & 2D.
+
+=== TEST 4: Macroscopic-Bath Modular Symmetry, T-Monotonicity & Lamb-Shift Stability ===
+  Bath modular symmetry max error = 1.110e-16
+  MB gaps (T/beta = 0.5, 1, 2, 5): [0.820035, 0.94031, 0.945287, 0.945349]
+  Exact Ohmic Davies limit (T=inf): 0.945349
+  Renormalized H_S^* (alpha^2=1e-3) MB gap at T=beta: 0.940312 (unpert: 0.940310)
+  [PASS] Macroscopic-bath modular identity, T-monotonicity, and Lamb-shift stability certified.
+
+=== TEST 5: 2D Low-T Frustration-Free Perturbation Scaling & Gap Stability (Theorem 3) ===
+  Strict locality check ||[a_{0,0}, O_site3]||_F: L=7.712e-16, R=0.000e+00
+  g=0.000: global KMS gap = 1.186392e-02
+  g=0.020: ||a_{g,0} - a_{0,0}||_op = 0.030524 (norm/g=1.5262), global KMS gap = 1.187550e-02
+  g=0.050: ||a_{g,0} - a_{0,0}||_op = 0.077104 (norm/g=1.5421), global KMS gap = 1.193618e-02
+  g=0.150: ||a_{g,0} - a_{0,0}||_op = 0.237433 (norm/g=1.5829), global KMS gap = 1.251105e-02
+  [PASS] Strict locality of A_0, O(g) perturbation norm, and 2D low-T gap stability certified.
+
+=== TEST 6: Doubled-Gibbs Markov-Purification Local-TQO & Symmetry-Breaking Control ===
+  Positive control (h=1.2, SSM at beta=2.0): ker_dim=8, Met_gap=0.213476, TQO_err(Z0)=0.007301, TQO_err(X0*X0)=0.010608, 2*TV_bound=0.023562
+  Negative control (h=0.0, broken Z2 at beta=2.0): ker_dim=8, Met_gap=0.001789, TQO_err(Z0)=0.929349, TQO_err(X0*X0)=0.000000, 2*TV_bound=0.964028
+  [PASS] Doubled-Gibbs Markov-purification Local-TQO bound and symmetry-breaking control certified.
+
+=== TEST 7: Perturbed Commuting Quantum Stabilizer (Toric-Code Plaquette) & Trace Decay ===
+  Perturbed 4-qubit stabilizer (g=0.15, beta=1.0): KMS gap=0.410658, Davies gap=0.605995
+  Worst-case initial chi2(0)=17.6037 (bound p_min^-1/2=17.6321)
+    t= 1.0: ||rho(t)-rho_beta||_1 = 2.8416e-01 <= 1.1675e+01
+    t= 5.0: ||rho(t)-rho_beta||_1 = 1.3051e-02 <= 2.2588e+00
+    t=15.0: ||rho(t)-rho_beta||_1 = 2.0881e-04 <= 3.7188e-02
+    t=30.0: ||rho(t)-rho_beta||_1 = 4.3833e-07 <= 7.8561e-05
+  [PASS] Perturbed commuting stabilizer gap & exact trace-distance decay bound certified.
+
+=== TEST 8: Diagnostic of Naive E_L / D_{rho_beta} Collapse at Large Beta (Theorem 4) ===
+  beta=0.5: E_KMS(O)/||O||^2 = 4.5226e+00, D_rho(O)/||O||^2 = 2.7632e+01, ratio E_KMS/D_rho = 1.6367e-01
+  beta=1.0: E_KMS(O)/||O||^2 = 2.9715e+00, D_rho(O)/||O||^2 = 6.1620e+01, ratio E_KMS/D_rho = 4.8223e-02
+  beta=2.0: E_KMS(O)/||O||^2 = 1.6941e+00, D_rho(O)/||O||^2 = 4.9460e+02, ratio E_KMS/D_rho = 3.4253e-03
+  beta=4.0: E_KMS(O)/||O||^2 = 1.0774e+00, D_rho(O)/||O||^2 = 1.0522e+05, ratio E_KMS/D_rho = 1.0240e-05
+  [PASS] Rapid collapse of E_KMS / D_rho on high-energy eigenstates at large beta confirmed.
+
+================================================================
+ALL 8 VERIFICATION TESTS PASSED in 19.90s.

@@ -1,0 +1,35 @@
+==============================================================================
+PC-4064 VERIFICATION SUITE: Translation Invariance of 1D & 2D Riesz Equilibria
+==============================================================================
+[CHECK 1] 1D short-range Lipschitz cancellation & exact symmetrized cost bounds
+  s=0.00: lim_(delta->0) ratio = 1.0000, max ratio (|delta|<=0.25) = 1.0326 <= C_s = 2.0000  [PASS]
+  s=0.25: lim_(delta->0) ratio = 0.3125, max ratio (|delta|<=0.25) = 0.3250 <= C_s = 0.5970  [PASS]
+  s=0.50: lim_(delta->0) ratio = 0.7500, max ratio (|delta|<=0.25) = 0.7860 <= C_s = 1.5396  [PASS]
+  s=0.75: lim_(delta->0) ratio = 1.3125, max ratio (|delta|<=0.25) = 1.3873 <= C_s = 2.8952  [PASS]
+[CHECK 2] 1D Jacobian identity, O(L^{-s}) decay (0<s<1), and O(1/M) multiscale decay (s=0)
+  1D Riesz (s=0.5) single-scale costs at L=[8.0, 16.0, 32.0, 64.0]: [0.03385, 0.02592, 0.01922, 0.01378], empirical exponent = -0.432 (theory -0.500)  [PASS]
+  1D log (s=0) multiscale costs M=[1, 2, 4, 8]: [11.5453, 6.807, 3.8043, 2.0151], M*cost = [11.545, 13.614, 15.217, 16.121]  [PASS]
+[CHECK 3] 2D incompressible multiscale Hamiltonian flow & w = w^(1) + w^(2) identities
+  max|div v| = 0.00e+00, max|w - (w1+w2)| = 3.10e-17, max|div w1| = 3.81e-11
+  max rel err |div w - Tr((Dv)^2)| = 8.76e-08, log-cutoff quadrupole err = 1.30e-18, det(D Phi_0.5) = 0.9999999999  [PASS]
+[CHECK 4] Exact d^2/dt^2 H = Ani_2(v) + Ani_1(w), KL identity, IBP E[Ani_1(w1)]=0, and 2D O(1/M) decay
+  2D s=1.0: d^2E/dt^2 = -5.315931e-02, Ani_2+Ani_1(w) = -5.315932e-02, rel_err = 2.27e-07  [PASS]
+  2D s=1.5: d^2E/dt^2 = -7.893953e-02, Ani_2+Ani_1(w) = -7.893953e-02, rel_err = 9.47e-08  [PASS]
+  Exact 2-particle Gibbs: |Z_T - Z|/Z = 1.38e-06, D_KL = 0.016361, |KL_direct - (beta E[dH]-E[log J])| = 1.14e-16  [PASS]
+  2D IBP cancellation for div-free vector field: E[d/ds H(Psi_s X)] = -4.34e-10  [PASS]
+  2D s=1.0 multiscale D''(0) bound (M=1,2,4,8,16): [2.0, 1.0163, 0.5125, 0.2573, 0.1289], M*bound = [2.0, 2.033, 2.05, 2.059, 2.063]  [PASS]
+  2D s=1.5 multiscale D''(0) bound (M=1,2,4,8,16): [2.0, 1.0091, 0.5069, 0.254, 0.1272], M*bound = [2.0, 2.018, 2.027, 2.032, 2.035]  [PASS]
+[CHECK 5] Exact i.i.d. uniform Jensen identity E[F(X_N, 1_Omega)] = -(1/(2N)) int int g_s < 0
+  1D N=20, s=0.5: exact E_iid[F] = -5.9628 < 0, MC estimate = -5.9022 (rel err 0.010)  [PASS]
+[CHECK 6] Sharpness & negative controls (d=3 Coulomb, d=1 Coulomb, d=2 compressible, #3502 pinning)
+  Control A (d=3 Coulomb): optimal multiscale cost = [10.0, 8.0, 7.529, 7.5, 7.5] -> floor 7.500 > 0  [PASS]
+  Control B (d=1 Coulomb s=-1): background energy ~ L^1.000 (blows up as L^+1)  [PASS]
+  Control C (d=2 compressible shift, s=1.0): background energy ~ L^1.000 (exact theory L^1.000 -> +inf)  [PASS]
+  Control C (d=2 compressible shift, s=1.5): background energy ~ L^0.500 (exact theory L^0.500 -> +inf)  [PASS]
+  Control D (Challenge #3502): P_Sine2(empty)=0.2818, Z_Q=0.4506, E_Q[X]=0.1419 < int(f)=0.8533 (strictly non-stationary!), macro V_N''=4.93e-04->0  [PASS]
+[CHECK 7] Lemma 4.4 Part 2 angular K_x dyadic iterated-disk telescoping bound
+  Angular K_x (s=1.5, alpha=1.0): max_tele_err=0.00e+00, step_ratio_err=0.071
+  Total L^2 bounds at R=[16.0, 32.0, 64.0]: [0.26634, 0.09856, 0.0356], empirical exp=-1.452 (theory -1.500)  [PASS]
+==============================================================================
+ALL 7 VERIFICATION CHECKS PASSED SUCCESSFULLY.
+==============================================================================
