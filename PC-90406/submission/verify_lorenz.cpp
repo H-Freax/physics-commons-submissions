@@ -171,6 +171,26 @@ static void self_test_ivl() {
     if (!(p2.lo <= 2.0 && 2.0 <= p2.hi && p2.wid() < 1e-13)) std::abort();
 }
 
+// Rigorous outward-rounded decimal printers (independent of libc printf rounding mode)
+static void print_scaled_dec(long long v, long long scale, int prec) {
+    if (v < 0) { putchar('-'); v = -v; }
+    printf("%lld.%0*lld", v / scale, prec, v % scale);
+}
+static void print_dn(double x, int prec) {
+    if (!std::isfinite(x) || prec < 1 || prec > 8 || std::abs(x) > 1e6) std::abort();
+    long long scale = 1;
+    for (int i = 0; i < prec; ++i) scale *= 10;
+    long long v = (long long)std::floor(mul_dn(x, (double)scale));
+    print_scaled_dec(v, scale, prec);
+}
+static void print_up(double x, int prec) {
+    if (!std::isfinite(x) || prec < 1 || prec > 8 || std::abs(x) > 1e6) std::abort();
+    long long scale = 1;
+    for (int i = 0; i < prec; ++i) scale *= 10;
+    long long v = (long long)std::ceil(mul_up(x, (double)scale));
+    print_scaled_dec(v, scale, prec);
+}
+
 // ============================================================
 // 2. Rigorous N_I^+ checks (Immler AFP Result_File_Coarse)
 // ============================================================
@@ -721,13 +741,14 @@ static bool verify_ni_dynamics_and_prop51() {
     if (!check_ret_range(392, +1, 389, 391)) return false;
     if (!check_ret_range(389, +1, 386, 388)) return false;
 
-    // Format lower bounds conservatively (floor to 4 decimal places) despite FE_UPWARD
-    long long f0_1e4  = (long long)std::floor(mul_dn(min_f0_exp, 10000.0));
-    long long exc_1e4 = (long long)std::floor(mul_dn(min_excursion, 10000.0));
-    printf("[Check 1b] N_I area contraction (tau>0.5, det(DR)<=%.6f) & Tucker Prop. 5.1 "
-           "(max_out=%d, F0_exp>=%lld.%04lld, exc_exp>=%lld.%04lld, 4-step l.e.o. chain): PASS\n",
-           det_max.hi, global_max_steps, f0_1e4 / 10000, f0_1e4 % 10000,
-           exc_1e4 / 10000, exc_1e4 % 10000);
+    // Format upper/lower bounds conservatively (outward decimal rounding)
+    printf("[Check 1b] N_I area contraction (tau>0.5, det(DR)<=");
+    print_up(det_max.hi, 6);
+    printf(") & Tucker Prop. 5.1 (max_out=%d, F0_exp>=", global_max_steps);
+    print_dn(min_f0_exp, 4);
+    printf(", exc_exp>=");
+    print_dn(min_excursion, 4);
+    printf(", 4-step l.e.o. chain): PASS\n");
     return true;
 }
 
@@ -797,8 +818,11 @@ static bool certify_q_plus() {
                 if (first) return false;
                 Vec3 tc = std_to_tucker(x_hull);
                 bool inside = strictly_inside_NI_minus_Gamma(tc.v[0], tc.v[1]);
-                printf("[Check 2] q^+ in W^u(0)^+ cap Sigma: X0=[%.6f, %.6f], X1=[%.6f, %.6f] -> inside int(N_I^+\\Gamma): %s\n",
-                       tc.v[0].lo, tc.v[0].hi, tc.v[1].lo, tc.v[1].hi, inside ? "PASS" : "FAIL");
+                printf("[Check 2] q^+ in W^u(0)^+ cap Sigma: X0=[");
+                print_dn(tc.v[0].lo, 6); printf(", "); print_up(tc.v[0].hi, 6);
+                printf("], X1=[");
+                print_dn(tc.v[1].lo, 6); printf(", "); print_up(tc.v[1].hi, 6);
+                printf("] -> inside int(N_I^+\\Gamma): %s\n", inside ? "PASS" : "FAIL");
                 return inside;
             }
         }
@@ -1262,9 +1286,10 @@ int main() {
         }
         min_ratio = std::min(min_ratio, div_dn(lhs.lo, (double)vq[i]));
     }
-    printf("[Check 5] Perron-Frobenius Markov certificate (W=%d, %d active vertices, %d edges, min_ratio=%.6f): "
-           "dim_H(Lambda) >= 4113/2000 = 2.0565: PASS\n",
-           W, n_act_v, act_edges, min_ratio);
+    printf("[Check 5] Perron-Frobenius Markov certificate (W=%d, %d active vertices, %d edges, min_ratio=",
+           W, n_act_v, act_edges);
+    print_dn(min_ratio, 6);
+    printf("): dim_H(Lambda) >= 4113/2000 = 2.0565: PASS\n");
 
     // [Check 6] Rigorous rational enclosure of Leonov's known upper bound:
     // dim_H(Lambda) <= dim_L(Lambda) = 3 - 2*(sigma + beta + 1) / (sigma + 1 + sqrt((sigma - 1)^2 + 4*sigma*rho))
@@ -1272,8 +1297,9 @@ int main() {
     Ivl u_leonov = Ivl(3.0) - (Ivl(82.0) / Ivl(3.0)) / (Ivl(11.0) + TEMP_S);
     Ivl u_rat = Ivl(60033.0) / Ivl(25000.0); // 2.40132
     if (!(u_leonov.hi <= u_rat.lo)) { fprintf(stderr, "[Check 6] FAIL\n"); return 1; }
-    printf("[Check 6] Leonov upper bound enclosure: dim_L in [%.8f, %.8f] <= 60033/25000 = 2.40132: PASS\n",
-           u_leonov.lo, u_leonov.hi);
+    printf("[Check 6] Leonov upper bound enclosure: dim_L in [");
+    print_dn(u_leonov.lo, 8); printf(", "); print_up(u_leonov.hi, 8);
+    printf("] <= 60033/25000 = 2.40132: PASS\n");
 
     auto t2 = std::chrono::steady_clock::now();
     double elapsed = std::chrono::duration<double>(t2 - t0).count();
@@ -1281,7 +1307,9 @@ int main() {
     printf("{\"valid\": true, \"L_rational\": \"4113/2000\", \"L_decimal\": 2.0565, "
            "\"U_rational\": \"60033/25000\", \"U_decimal\": 2.40132, \"width\": 0.34482, "
            "\"milestone\": 1, \"active_vertices\": %d, \"active_edges\": %d, "
-           "\"subboxes_certified\": %lld, \"min_perron_ratio\": %.6f, \"elapsed_sec\": %.2f}\n",
-           n_act_v, act_edges, total_subboxes.load(), min_ratio, elapsed);
+           "\"subboxes_certified\": %lld, \"min_perron_ratio\": ",
+           n_act_v, act_edges, total_subboxes.load());
+    print_dn(min_ratio, 6);
+    printf(", \"elapsed_sec\": %.2f}\n", elapsed);
     return 0;
 }

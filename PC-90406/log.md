@@ -50,3 +50,11 @@
   - Removed the unused `std::vector<bool> edge_ok` and its concurrent write inside `#pragma omp for`, and replaced `std::vector<bool> active` with `std::vector<uint8_t>` so zero `std::vector<bool>` containers remain.
   - Verified zero-warning compilation under `g++ -O2 -fopenmp -frounding-math -fno-fast-math -fno-associative-math -std=c++17 -Wall -Wextra -Werror`.
   - Verified bit-for-bit identical check outputs across `OMP_NUM_THREADS=2` and `OMP_NUM_THREADS=16` runs, and reran `python3 -I verify.py` from an isolated `/tmp/pc-check` directory, confirming all 8 checks pass with the identical certified rational enclosure $\dim_H(\Lambda) \in [4113/2000,\, 60033/25000] = [2.0565,\, 2.40132]$.
+
+## 6. Outward Decimal Endpoint Formatting Fix (2026-12-21)
+- Replaced `printf` floating-point formatting of interval endpoints and bounds in `submission/verify_lorenz.cpp` (`[Check 1b]`, `[Check 2]`, `[Check 5]`, `[Check 6]`, and JSON `min_perron_ratio`) with exact outward-rounded decimal printers (`print_dn` via `floor(mul_dn(x, 10^p))` and `print_up` via `ceil(mul_up(x, 10^p))`, libc-independent while keeping `FE_UPWARD` active throughout).
+- Recompiled cleanly with `g++ -O2 -fopenmp -frounding-math -fno-fast-math -fno-associative-math -std=c++17 -Wall -Wextra -Werror` and reran `python3 -B -I -W error verify.py` from a fresh isolated temporary directory (`check_output.txt`), producing rigorously outward-rounded printed enclosures:
+  - `[Check 2]`: `X0=[-4.343431, -4.340102]`, `X1=[-0.884048, -0.878588]` (strictly inside box `3`).
+  - `[Check 5]`: `min_ratio=1.000274` (`min_perron_ratio: 1.000274`).
+  - `[Check 6]`: `dim_L in [2.40131276, 2.40131277] <= 60033/25000 = 2.40132` (rigorously containing the exact Leonov value `2.40131276358...`).
+- Synchronized `submission/solution.md`, `README.md`, `ISSUE_DRAFT.md` (with all four Confirmation/Credit consent checkboxes ticked), and `REVISION_COMMENT.md` to match `check_output.txt` verbatim.
