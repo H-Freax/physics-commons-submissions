@@ -228,31 +228,57 @@ $$\big\| (\mathcal{L}_\ell^r v)(0) \big\|_2 \le \|\mathcal{L}_\ell^r v\|_\infty 
 
 ---
 
-## 5. Theorem 3: Fourth-Power Chebyshev Zonal Kernel and First Power-Law Convergence Rate
+## 5. Theorem 3: Compactly Supported $C^3$ Zonal Kernel and First Power-Law Convergence Rate
 
 For any unit vector $\hat{u} \in S^2$ and $q \in \mathcal{Q}_r$, set $t_q := \langle e_3, R(q)\cdots R(2^{r-1}q)\hat{u} \rangle = \langle g_r(q) e_1, Q\hat{u} \rangle$ by (2.3). In $\mathcal{H}_\ell(S^2)$, let $v_{\mathbf{y}}(\mathbf{x}) := \sqrt{2\ell+1}\, P_\ell(\langle \mathbf{x}, \mathbf{y}\rangle)$ ($\|v_{\mathbf{y}}\| = 1$). By the spherical harmonic addition theorem, $\langle \pi_\ell(g_r(q)) v_{e_1}, v_{Q\hat{u}} \rangle = P_\ell(\langle g_r(q) e_1, Q\hat{u} \rangle) = P_\ell(t_q)$. Averaging over $q \in \mathcal{Q}_r$ and applying Theorem 2 gives, for every integer $\ell \ge 1$,
 $$\left| \frac{1}{2^r} \sum_{q \in \mathcal{Q}_r} P_\ell(t_q) \right| = \big| \langle (\mathcal{L}_\ell^r v_{e_1})(0), \, v_{Q\hat{u}} \rangle \big| \le C_0 \sqrt{\ell} \, \rho^r. \tag{5.1}$$
 
-**Lemma 5.1 (Fourth-power Chebyshev zonal kernel).** *For any odd integer $m \ge 3$, define on $t = \cos\theta \in [-1, 1]$ the nonnegative even polynomial of degree $4(m-1)$:*
-$$K_m(t) := \frac{1}{Z_m} \left( \frac{U_{m-1}(t)}{m} \right)^4 = \frac{1}{Z_m} \left( \frac{\sin(m\theta)}{m\sin\theta} \right)^4, \qquad Z_m := \frac{1}{2} \int_{-1}^1 \left( \frac{U_{m-1}(t)}{m} \right)^4 dt.$$
+**Lemma 5.1 (Compactly supported $C^3$ zonal kernel).** *For any $\Delta \in (0, 1/4]$, define on $t \in [-1, 1]$ the nonnegative even function*
+$$g_\Delta(t) := \frac{5}{\Delta^5} \big( |t| - (1 - \Delta) \big)_+^4.$$
 *Then:*
-1. *$\frac{1}{2} \int_{-1}^1 K_m(t)\,dt = 1$, and its Legendre expansion $K_m(t) = 1 + \sum_{j=1}^{2(m-1)} c_{m,j} P_{2j}(t)$ satisfies $|c_{m,j}| \le 4j + 1$.*
-2. *For every $t \in [-1, 1]$ with $1 - |t| > \frac{8}{m^2}$, we have $K_m(t) < \frac{1}{4}$.*
+1. *(Exact support and normalization)* $g_\Delta(t) \ge 0$ everywhere, $g_\Delta(t) = 0$ whenever $1 - |t| \ge \Delta$, and $\frac{1}{2}\int_{-1}^1 g_\Delta(t)\,dt = 1$.
+2. *(Legendre expansion and uniform convergence)* The Legendre coefficients $c_{2j}(\Delta) := (4j+1)\,\frac{1}{2}\int_{-1}^1 g_\Delta(t) P_{2j}(t)\,dt$ ($j \ge 1$; odd coefficients vanish by evenness) satisfy
+   $$|c_{2j}(\Delta)| \le (4j+1) \cdot \min\!\left( 1, \, \frac{4850}{\big(2j(2j+1)\big)^2 \Delta^2} \right) \qquad (\forall j \ge 1), \tag{5.2}$$
+   the series $1 + \sum_{j=1}^\infty c_{2j}(\Delta) P_{2j}(t)$ converges absolutely and uniformly on $[-1, 1]$ to $g_\Delta(t)$, and
+   $$\sum_{j=1}^{\infty} |c_{2j}(\Delta)| \sqrt{2j} \le 1633 \, \Delta^{-5/4}. \tag{5.3}$$
 
 *Proof.*
-(1) Since $K_m \ge 0$, $\frac{1}{2}\int_{-1}^1 K_m(t)dt = 1$, and $|P_{2j}(t)| \le 1$, orthogonality gives $|c_{m,j}| = (4j+1)\big|\frac{1}{2}\int_{-1}^1 K_m(t) P_{2j}(t) dt\big| \le 4j+1$.
-(2) On $\theta \in [0, \frac{\pi}{2m}]$, $\frac{\sin(m\theta)}{m\sin\theta} \ge \frac{\sin(m\theta)}{m\theta} \ge \frac{2}{\pi}$ and $\sin\theta \ge \frac{2}{\pi}\theta$. By symmetry around $\theta = \pi/2$,
-$$Z_m = \int_0^{\pi/2} \left(\frac{\sin(m\theta)}{m\sin\theta}\right)^4 \sin\theta\, d\theta \ge \int_0^{\pi/(2m)} \left(\frac{2}{\pi}\right)^5 \theta \, d\theta = \frac{4}{\pi^3 m^2}.$$
-If $1 - |t| > \frac{8}{m^2}$, then writing $\alpha := \min(\theta, \pi - \theta) \in [0, \pi/2]$, we have $\frac{\alpha^2}{2} \ge 1 - \cos\alpha = 1 - |t| > \frac{8}{m^2}$, hence $\alpha > \frac{4}{m}$ and $\sin\theta = \sin\alpha \ge \frac{2}{\pi}\alpha > \frac{8}{\pi m}$. Therefore
-$$K_m(t) \le \frac{\pi^3 m^2}{4} \cdot \frac{1}{m^4 (8/(\pi m))^4} = \frac{\pi^7}{64 \cdot 4^4} < 0.185 < \frac{1}{4}. \qquad \square$$
+(1) Nonnegativity and vanishing for $|t| \le 1 - \Delta$ are immediate from the definition. By evenness and the substitution $s = t - (1 - \Delta) \in [0, \Delta]$,
+$$\frac{1}{2}\int_{-1}^1 g_\Delta(t)\,dt = \int_{1-\Delta}^1 \frac{5}{\Delta^5} \big(t - (1-\Delta)\big)^4 dt = \frac{5}{\Delta^5} \cdot \frac{\Delta^5}{5} = 1.$$
+
+(2) Since $g_\Delta \ge 0$, $\frac{1}{2}\int_{-1}^1 g_\Delta(t)\,dt = 1$, and $|P_{2j}(t)| \le 1$, we immediately have $|c_{2j}(\Delta)| \le 4j + 1$.
+
+For the high-frequency decay bound, set $a := 1 - \Delta \in [3/4, 1)$ and $h(t) := (t - a)_+^4$ on $[0, 1]$, so $g_\Delta(t) = \frac{5}{\Delta^5} h(t)$ on $[0, 1]$. Let $L f := \frac{d}{dt}\big((1-t^2) f'(t)\big)$ denote the zonal spherical Laplacian, which satisfies $L P_\ell = -\ell(\ell+1) P_\ell$. Writing $t = 1 - \Delta + \Delta x$ ($x \in [0, 1]$), direct polynomial differentiation on $[a, 1]$ gives
+$$(L h)(1 - \Delta + \Delta x) = \Delta^3 (-32 x^3 + 24 x^2) + \Delta^4 (-20 x^4 + 32 x^3 - 12 x^2).$$
+Because $h(a) = h'(a) = 0$ and $(Lh)(a) = (Lh)'(a) = 0$, while $1 - t^2 = 0$ at $t = 1$, integrating by parts twice on $[a, 1]$ produces zero boundary terms at both $t = a$ and $t = 1$:
+$$\int_a^1 h(t) P_\ell(t)\,dt = -\frac{1}{\ell(\ell+1)} \int_a^1 (L h)(t) P_\ell(t)\,dt = \frac{1}{(\ell(\ell+1))^2} \int_a^1 (L^2 h)(t) P_\ell(t)\,dt.$$
+Applying $L$ a second time yields the exact polynomial identity on $x \in [0, 1]$:
+$$(L^2 h)(1 - \Delta + \Delta x) = \Delta^2 P_0(x) + \Delta^3 P_1(x) + \Delta^4 P_2(x),$$
+where
+$$P_0(x) = 576 x^2 - 576 x + 96, \qquad P_1(x) = 1024 x^3 - 1776 x^2 + 864 x - 96, \qquad P_2(x) = 400 x^4 - 1024 x^3 + 888 x^2 - 288 x + 24.$$
+Applying the termwise $L^1$ bound $\int_0^1 \big|\sum_k b_k x^k\big| dx \le \sum_k \frac{|b_k|}{k+1}$ gives
+$$\int_0^1 |P_0(x)|\,dx \le 576, \qquad \int_0^1 |P_1(x)|\,dx \le 1376, \qquad \int_0^1 |P_2(x)|\,dx \le 800.$$
+Since $\Delta \in (0, 1/4]$ and $dt = \Delta\,dx$, we obtain
+$$\int_a^1 |(L^2 h)(t)|\,dt \le \Delta^3 \left(576 + \frac{1376}{4} + \frac{800}{16}\right) = 970\,\Delta^3.$$
+Multiplying by $\frac{5}{\Delta^5}$ and $(4j+1)/(\ell(\ell+1))^2$ (with $\ell = 2j$ and $|P_{2j}| \le 1$) gives
+$$|c_{2j}(\Delta)| \le (4j+1) \cdot \frac{5 \cdot 970\,\Delta^3}{\Delta^5 \big(2j(2j+1)\big)^2} = (4j+1) \cdot \frac{4850}{\big(2j(2j+1)\big)^2 \Delta^2},$$
+proving (5.2). Because $|c_{2j}(\Delta)| = O_\Delta(j^{-3})$ and $|P_{2j}(t)| \le 1$, the Legendre series $1 + \sum_{j=1}^\infty c_{2j}(\Delta) P_{2j}(t)$ converges absolutely and uniformly on $[-1, 1]$ to a continuous function; since $g_\Delta \in C([-1, 1])$ and $\{P_\ell\}_{\ell \ge 0}$ is complete in $L^2([-1, 1])$, the series equals $g_\Delta(t)$ pointwise for all $t \in [-1, 1]$.
+
+Finally, to prove (5.3), let $J := \lfloor \Delta^{-1/2} \rfloor$. Since $\Delta \le 1/4$, we have $\Delta^{-1/2} \ge 2$, hence $\frac{1}{2}\Delta^{-1/2} \le J \le \Delta^{-1/2}$ and $J + 1 \le 2\Delta^{-1/2}$. Splitting the sum at $J$:
+- For $1 \le j \le J$: using $(4j+1)\sqrt{2j} \le 5\sqrt{2}\, j^{3/2}$ and $\sum_{j=1}^J j^{3/2} \le \int_0^{J+1} x^{3/2} dx = \frac{2}{5}(J+1)^{5/2}$,
+  $$\sum_{j=1}^{J} |c_{2j}(\Delta)| \sqrt{2j} \le 2\sqrt{2}\,(J+1)^{5/2} \le 2\sqrt{2} \cdot 2^{5/2} \Delta^{-5/4} = 16\,\Delta^{-5/4}.$$
+- For $j \ge J + 1$: since $4j + 1 < 2(2j+1)$ and $2j + 1 > 2j$, we have $\frac{(4j+1)\sqrt{2j}}{(2j(2j+1))^2} < \frac{\sqrt{2}}{4 j^{5/2}}$. Using $\sum_{j=J+1}^\infty j^{-5/2} \le \int_J^\infty x^{-5/2} dx = \frac{2}{3} J^{-3/2} \le \frac{2}{3} \cdot 2^{3/2} \Delta^{3/4} = \frac{4\sqrt{2}}{3}\Delta^{3/4}$,
+  $$\sum_{j=J+1}^{\infty} |c_{2j}(\Delta)| \sqrt{2j} \le \frac{4850}{\Delta^2} \cdot \frac{\sqrt{2}}{4} \cdot \frac{4\sqrt{2}}{3} \Delta^{3/4} = \frac{4850}{3}\,\Delta^{-5/4} < 1617\,\Delta^{-5/4}.$$
+
+Adding the two estimates yields $\sum_{j=1}^\infty |c_{2j}(\Delta)|\sqrt{2j} \le (16 + 1617)\,\Delta^{-5/4} = 1633\,\Delta^{-5/4}$. $\square$
 
 ### Proof of Theorem 3
-Average $K_m(t_q)$ over $q \in \mathcal{Q}_r$ and apply (5.1) and Lemma 5.1(1):
-$$\frac{1}{2^r} \sum_{q \in \mathcal{Q}_r} K_m(t_q) \ge 1 - C_0 \rho^r \sum_{j=1}^{2(m-1)} (4j+1)\sqrt{2j}.$$
-Using $(4j+1)\sqrt{2j} \le 5\sqrt{2}\, j^{3/2}$ and $\sum_{j=1}^{2m-2} j^{3/2} \le \int_0^{2m-1} x^{3/2} dx = \frac{2}{5}(2m-1)^{5/2} < \frac{2^{7/2}}{5} m^{5/2}$, the error sum is at most $16 C_0 m^{5/2} \rho^r$. Choose the largest odd integer $m \le (32 C_0 \rho^r)^{-2/5}$. For all sufficiently large $r$ (so $m \ge 3$), we have $16 C_0 m^{5/2} \rho^r \le \frac{1}{2}$, hence
-$$\max_{q \in \mathcal{Q}_r} K_m(t_q) \ge \frac{1}{2^r} \sum_{q \in \mathcal{Q}_r} K_m(t_q) \ge \frac{1}{2} > \frac{1}{4}.$$
-By Lemma 5.1(2), there exists $q \in \mathcal{Q}_r$ with $1 - |t_q| \le \frac{8}{m^2}$. Since $m \asymp \rho^{-2r/5} = 2^{\frac{2}{5}\log_2(1/\rho)\cdot r}$, this proves
-$$d_{p, r}(\lambda) \le C_\lambda \cdot \frac{8}{m^2} \le C_1(\lambda) \, 2^{-\beta r}, \qquad \beta := \frac{4}{5}\log_2(1/\rho) \ge 1.473178 \times 10^{-11}.$$
+For any $\Delta \in (0, 1/4]$, averaging the pointwise-convergent Legendre expansion $g_\Delta(t_q) = 1 + \sum_{j=1}^\infty c_{2j}(\Delta) P_{2j}(t_q)$ over the finite set $q \in \mathcal{Q}_r$ and applying (5.1) and (5.3) gives
+$$\frac{1}{2^r} \sum_{q \in \mathcal{Q}_r} g_\Delta(t_q) = 1 + \sum_{j=1}^{\infty} c_{2j}(\Delta) \left( \frac{1}{2^r} \sum_{q \in \mathcal{Q}_r} P_{2j}(t_q) \right) \ge 1 - C_0 \rho^r \sum_{j=1}^{\infty} |c_{2j}(\Delta)| \sqrt{2j} \ge 1 - 1633 \, C_0 \, \Delta^{-5/4} \rho^r.$$
+Choose $\Delta_r := (3266 \, C_0 \, \rho^r)^{4/5}$. For all sufficiently large $r$ (specifically once $3266 \, C_0 \, \rho^r \le 4^{-5/4}$, so $\Delta_r \le 1/4$), we have $1633 \, C_0 \, \Delta_r^{-5/4} \rho^r = \frac{1}{2}$, hence
+$$\frac{1}{2^r} \sum_{q \in \mathcal{Q}_r} g_{\Delta_r}(t_q) \ge \frac{1}{2} > 0.$$
+By Lemma 5.1(1), $g_{\Delta_r}(t) = 0$ whenever $1 - |t| \ge \Delta_r$, so there must exist $q \in \mathcal{Q}_r$ with $1 - |t_q| < \Delta_r$. Since $\Delta_r = (3266 \, C_0)^{4/5} 2^{-\beta r}$, this proves
+$$d_{p, r}(\lambda) \le C_\lambda \, \Delta_r \le C_1(\lambda) \, 2^{-\beta r}, \qquad \beta := \frac{4}{5}\log_2(1/\rho) \ge 1.473178 \times 10^{-11}.$$
 Finally, substituting $r = \lfloor m / (1 + \beta) \rfloor \le m - 7$ (for large $m$) into the proposer's reduction $C_\lambda - B_m(\lambda) \asymp \min_{0 \le r \le m-7} (2^{r-m}\lambda + d_{p, r}(\lambda))$ yields
 $$C_\lambda - B_m(\lambda) \le C_2(\lambda) \, 2^{-\frac{\beta}{1+\beta} m} = C_2(\lambda) \, K^{-\gamma}, \qquad \gamma := \frac{\beta}{1 + \beta} \ge 1.473178 \times 10^{-11}. \qquad \square$$
 

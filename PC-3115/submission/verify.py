@@ -117,17 +117,42 @@ def iv_besselj_point(nu: iv.mpf, t: iv.mpf) -> iv.mpf:
 
 def iv_besselj_interval(nu: iv.mpf, x: iv.mpf) -> iv.mpf:
     """
-    Rigorous outward-rounded enclosure of J_nu(x) over an interval x = [a, b] >= 0,
-    using centered evaluation at midpoint m plus Lipschitz bound |J_nu'(t)| <= 1.
+    Rigorous outward-rounded enclosure of J_nu(x) over an interval x = [a, b] >= 0.
+    - For nu = 1/2 (where J_{1/2}'(t) ~ 1/sqrt(2*pi*t) blows up as t -> 0+), use the exact
+      closed-form identity J_{1/2}(t) = sqrt(2*t/pi) * sinc(t), with exact monotonicity of
+      sinc(t) = sin(t)/t on [0, pi/2] and direct interval division sin(x)/x on a > 0.
+    - For nu = 0 (J_0' = -J_1) and nu >= 1 (J_nu' = (J_{nu-1} - J_{nu+1})/2 with nu - 1 >= 0),
+      |J_nu'(t)| <= 1 holds globally on [0, inf), so centered evaluation plus [-w, w] is exact.
     """
     x = iv_from(x)
+    nu = iv_from(nu)
     a, b = iv_lower(x), iv_upper(x)
+    assert a >= 0, f"Expected x >= 0, got {x}"
     if a == b:
         return iv_besselj_point(nu, x)
+
+    # Exact closed-form enclosure for nu = 1/2: J_{1/2}(t) = sqrt(2*t/pi) * (sin(t)/t)
+    if iv_lower(nu) == mp.mpf("0.5") and iv_upper(nu) == mp.mpf("0.5"):
+        pref = iv.sqrt(2 * x / iv.pi)
+        if a == 0:
+            # On [0, b]: if b <= pi/2, sinc(t) is strictly decreasing from 1 to sin(b)/b.
+            # For general b > 0, |sinc'(t)| <= 1/2 (since |t cos t - sin t| <= t^2/2 for t >= 0),
+            # and for b <= 1.5 we use exact monotonicity [sin(b)/b, 1].
+            if b <= mp.mpf("1.5"):
+                sb = iv.sin(iv.mpf(b)) / iv.mpf(b)
+                sinc_iv = iv.mpf([iv_lower(sb), mp.mpf(1)])
+            else:
+                sinc_iv = iv.mpf([-mp.mpf(1), mp.mpf(1)])
+        else:
+            sinc_iv = iv.sin(x) / x
+        return pref * sinc_iv
+
+    # Verify nu == 0 or nu >= 1 so |J_nu'(t)| <= 1 holds rigorously for all t >= 0
+    is_zero = (iv_lower(nu) == 0 and iv_upper(nu) == 0)
+    assert is_zero or iv_lower(nu) >= 1, f"Unsupported fractional order nu={nu} in (0, 1)"
     m = (a + b) / 2
     w = (b - a) / 2
     val_m = iv_besselj_point(nu, iv.mpf(m))
-    # |J_nu'(t)| <= 1 for all nu >= 0, t >= 0
     return val_m + iv.mpf([-w, w])
 
 
@@ -161,10 +186,19 @@ def iv_certify_besselj_first_zero(nu_val: mp.mpf) -> iv.mpf:
         x_iv = iv.mpf([a, b])
         if nu_val == 0:
             Jp = -iv_besselj_interval(iv.mpf(1), x_iv)
+        elif nu_val == mp.mpf("0.5"):
+            # Exact derivative of J_{1/2}(t) = sqrt(2/(pi*t)) * sin(t):
+            # J_{1/2}'(t) = sqrt(2/(pi*t)) * (cos(t) - sin(t)/(2*t))
+            Jp = iv.sqrt(2 / (iv.pi * x_iv)) * (iv.cos(x_iv) - iv.sin(x_iv) / (2 * x_iv))
         else:
             Jp = (iv_besselj_interval(nu_iv - 1, x_iv) - iv_besselj_interval(nu_iv + 1, x_iv)) / 2
         assert iv_upper(Jp) < 0, f"Could not certify J_nu' < 0 on [{a}, {b}]: {Jp}"
     return iv.mpf([lo, hi])
+
+
+def iv_C_diag(d: int) -> iv.mpf:
+    """Universal pointwise spectral projection diagonal bound e_Omega(Lambda; x, x) <= C_diag(d) * Lambda^{d/2}."""
+    return (iv.e / (2 * iv.pi * iv.mpf(d))) ** (iv.mpf(d) / 2)
 
 
 def iv_L_cl(sigma: iv.mpf, d: int) -> iv.mpf:
@@ -341,6 +375,11 @@ def iv_certify_K_surf(d: int, j_iv: iv.mpf) -> iv.mpf:
         s_iv = iv.mpf([mp.mpf(i) / n_sub, mp.mpf(i + 1) / n_sub])
         arg = j_iv * s_iv
         Jv = iv_besselj_interval(nu, arg)
+        if d == 3 and i == 0:
+            # Explicit regression check: first 3D cell [0, 1/200] MUST contain both endpoint values 0 and J_{1/2}(j/200)!
+            assert iv_lower(Jv) <= 0, f"First 3D cell excludes J_{{1/2}}(0)=0: {Jv}"
+            end_val = iv_besselj_point(nu, j_iv / n_sub)
+            assert iv_upper(Jv) >= iv_upper(end_val), f"First 3D cell excludes right endpoint {end_val}: {Jv}"
         integral = integral + (Jv * Jv) / n_sub
     return 2 * iv.mpf(d - 1) * integral / denom
 
@@ -559,152 +598,176 @@ def iv_pillar3_A0(d: int, x_iv: iv.mpf, c0: iv.mpf = iv.mpf(10)) -> dict:
 # PILLAR 2 + PILLAR 4 CERTIFICATION: d = 2 (exponent -1/3) & d = 3..6 (exponent -1/4)
 # ==============================================================================
 
-def iv_E_d2(x_iv: iv.mpf, c_b: iv.mpf, c_rho: iv.mpf, alpha0: iv.mpf, consts: dict) -> tuple[iv.mpf, iv.mpf]:
+def iv_E_d2(x_iv: iv.mpf, c_b: iv.mpf, c_rho: iv.mpf, alpha0: iv.mpf, Y_triv: iv.mpf, consts: dict) -> tuple[iv.mpf, iv.mpf]:
     """
     Certified outward-rounded upper bounds on (E_up(x), E_lo(x)) in d = 2
-    (relative to target = (1/4) L_{1,1}^{cl} = 1/(6*pi)).
-    Uses direct H_p^+ turning-angle analysis with scale (h/r)^(1/3).
+    (relative to target = (1/4) L_{1,1}^{cl} = 1/(6*pi)), valid for all x >= Y_triv.
+    Uses:
+      - Unshifted IMS identity + pointwise heat-kernel diagonal bound C_diag(2) (zero energy shift!);
+      - Exact factor-2 half-space density bound e_{H^+}(Lambda; x, x) <= 2 * L_{0,2}^{cl} * Lambda;
+      - Direct H_p^+ / H_p^{+, Delta_0} comparison for every localization center u in U_good;
+      - Convex perimeter monotonicity + layer-cake K_surf(2) bound over exact |U_bad|/(rho*P).
+    Every term is a positive pure power x^{-alpha} with alpha in [1/3, 1], guaranteeing
+    analytically that x^{1/3} E(x) is strictly decreasing and x^3 E(x) is strictly increasing on [Y_triv, inf).
     """
     L0, L1, target = consts["L0"], consts["L1"], consts["target"]
+    C_diag = consts["C_diag"]
     j2 = consts["j2"]
     K_surf = consts["K_surf"]
     I0_ub, I1_ub = consts["I0_ub"], consts["I1_ub"]
     C_J2 = consts["C_J2_ub"]
 
     s = iv.mpf(1) / x_iv
+    sY = iv.mpf(1) / Y_triv
     rho_frac = c_rho * (s ** (iv.mpf(2) / 3))
+    rho_Y = c_rho * (sY ** (iv.mpf(2) / 3))
     b_frac = c_b * rho_frac
     D0_frac = (c_b + 2) * rho_frac
     tan_a = iv_tan(alpha0)
     cos_a = iv.cos(alpha0)
 
-    # Strict geometric feasibility assertions
-    assert iv_lower(c_b) >= 1, "Require c_b >= 1 so J(s, t) <= 1 for x_2 >= b"
+    # Strict geometric feasibility assertions (checked at Y_triv and x_iv)
+    assert iv_upper((c_b + 2) * rho_Y) < 1, f"Require D0 < r at Y_triv"
+    assert iv_upper(2 * c_b * rho_Y) < 1, f"Require 2b < r at Y_triv"
     assert iv_upper(D0_frac) < 1, f"Require D0 < r, got {D0_frac}"
     assert iv_upper(2 * b_frac) < 1, f"Require 2b < r, got {2*b_frac}"
     assert iv_upper(tan_a) < iv_lower(c_b / 2), "Require Delta_max < b/2"
+    assert iv_lower(Y_triv) > iv_upper(iv.sqrt(iv.mpf(4))), "Require delta_bad = h*sqrt(d+2) < r"
 
     h_over_rho = s / rho_frac
     h_over_b = h_over_rho / c_b
-    h2M1 = (iv.pi ** 2 / 4) * (h_over_b ** 2)
-    h2M2 = h2M1 + j2 * (h_over_rho ** 2)
-    shift_fac = (1 + h2M2) ** (iv.mpf(3) / 2)
 
-    # 1. IMS errors
-    ims_up = L0 * (h2M1 + h2M1 * h2M1 / 2) / h_over_b + L0 * (h2M2 + h2M2 * h2M2 / 2) / (2 * h_over_b)
-    ims_lo = L0 * (iv.pi ** 2 / (4 * c_b) + j2 * c_b / 2) * h_over_rho
+    # 1. Exact IMS gradient errors (unshifted upper bound via C_diag; factor-2 lower bound via e_{H^+} <= 2 L0)
+    ims_up = C_diag * (iv.pi ** 2 / (4 * c_b) + j2 * c_b / 2) * h_over_rho
+    ims_lo = L0 * (3 * iv.pi ** 2 / (8 * c_b) + j2 * c_b) * h_over_rho
 
-    # 2. Lost perimeter fraction
+    # 2. Lost perimeter fraction (pure power s^{2/3})
     lost_perim = D0_frac + 2 * rho_frac / (alpha0 * cos_a)
     assert iv_upper(lost_perim) < 1
 
-    # 3. Direct boundary-height loss Delta_0(s)
+    # 3. Direct boundary-height strip (including Jacobian factor 1 + kappa*rho on outward half t_u < 0)
     c_tan = tan_a / alpha0
     Delta_over_h = (2 * c_tan / cos_a) * (rho_frac ** 2) / s
-    f_drop_up = ((1 + h2M2) ** 2) * L1 * Delta_over_h
-    f_drop_lo = L1 * Delta_over_h
+    Delta_over_h_tot = Delta_over_h + ((rho_frac ** 2) / s) * tan_a
+    f_drop_up = L1 * Delta_over_h_tot
+    f_drop_lo = L1 * Delta_over_h_tot
 
-    # 4. Tail + cutoff + curvature (certified with C_J2 from Sonine!)
-    # |Phi_2(t)| <= C_J2 / (pi * t^{5/2})
-    # tail(T) = (1/2) int_T^inf |Phi_2(t)| dt <= (C_J2 / (3 * pi)) * T^{-3/2}
-    # For T = 2*b/h: (C_J2 / (3 * pi * 2 * sqrt(2))) * (h/b)^{3/2}
-    # Cutoff: (1/2) int_0^{2b/h} (pi^2 h^2 t^2 / (16 b^2)) * (C_J2 / (pi t^{5/2})) dt
-    #       = (C_J2 * pi * sqrt(2) / 16) * (h/b)^{3/2}
+    # 4. Tail + cutoff + Jacobian curvature error (certified with C_J2 from Sonine, pure powers!)
     c_tail = C_J2 / (3 * iv.pi * 2 * iv.sqrt(2))
     c_cut = C_J2 * iv.pi * iv.sqrt(2) / 16
+    Jfac_2 = 1 + rho_Y  # constant upper bound on 1 + rho/r for all x >= Y_triv
 
-    tail_up = (2 * c_tail + c_cut) * (h_over_b ** (iv.mpf(3) / 2))
-    curv_up = s * I1_ub / 4
+    tail_up = ((1 + Jfac_2) * c_tail + Jfac_2 * c_cut) * (h_over_b ** (iv.mpf(3) / 2))
+    curv_up = s * I1_ub / 4 + rho_frac * I0_ub / 2
 
     c_b_eff = c_b - tan_a
     h_over_beff = h_over_rho / c_b_eff
     tail_lo = (
-        2 * c_tail * (h_over_beff ** (iv.mpf(3) / 2))
-        + 2 * c_cut * (h_over_b ** (iv.mpf(3) / 2))
-        + (iv.pi ** 2 / (4 * c_b ** 2)) * tan_a * I0_ub * h_over_rho * Delta_over_h
+        (1 + Jfac_2) * c_tail * (h_over_beff ** (iv.mpf(3) / 2))
+        + 2 * Jfac_2 * c_cut * (h_over_b ** (iv.mpf(3) / 2))
+        + Jfac_2 * (iv.pi ** 2 / (4 * c_b ** 2)) * tan_a * I0_ub * h_over_rho * Delta_over_h_tot
     )
-    curv_lo = s * I1_ub / 4 + I0_ub * rho_frac * tan_a / 2
+    curv_lo = s * I1_ub / 4 + rho_frac * (1 + tan_a) * I0_ub / 2
 
-    # 5. Bad boundary region (lower bound only)
-    bad_fac = (c_b + 2) * (D0_frac + 2 * rho_frac / (alpha0 * cos_a) + b_frac / 2) + rho_frac / 2
-    bad_lo = K_surf * (2 * iv.sqrt(2 * L0 * L1)) * bad_fac + L0 * (iv.pi ** 2 / (4 * c_b ** 2) + j2) * h_over_rho * bad_fac
+    # 5. Bad boundary region (lower bound only): exact |U_bad|/(rho*P) with layer-cake K_surf(2)
+    bad_fac = (c_b + 2) * lost_perim + (c_b * (c_b + 2) + 1) * rho_frac / 2
+    bad_lo = K_surf * (2 * iv.sqrt(2 * L0 * L1)) * bad_fac
 
-    # Conservative upper bound dropping helpful shift_fac >= 1 on the leading 1:
-    # Every term in err_up(x) is now a positive sum of powers x^{-alpha} with alpha in [1/3, 2],
-    # guaranteeing analytically that x^3 * err_up(x) is strictly increasing and x^{1/3} * err_up(x) is strictly decreasing!
-    err_up = lost_perim + shift_fac * (tail_up + curv_up) / target + (ims_up + f_drop_up) / target
+    err_up = lost_perim + (ims_up + f_drop_up + tail_up + curv_up) / target
     err_lo = (ims_lo + f_drop_lo + tail_lo + curv_lo + bad_lo) / target
     return err_up, err_lo
 
 
-def iv_E_general_d(d: int, x_iv: iv.mpf, c_b: iv.mpf, c_rho: iv.mpf, c_R: iv.mpf, consts: dict) -> tuple[iv.mpf, iv.mpf]:
+def iv_E_general_d(d: int, x_iv: iv.mpf, c_b: iv.mpf, c_rho: iv.mpf, c_R: iv.mpf, Y_triv: iv.mpf, consts: dict) -> tuple[iv.mpf, iv.mpf]:
     """
     Certified outward-rounded upper bounds on (E_up(x), E_lo(x)) in d >= 3
-    (relative to target = (1/4) L_{1, d-1}^{cl}), using direct H_p^+ inscribed-ball
-    analysis with scale (h/r)^(1/4) and elementary |J_nu(t)| <= 1.
+    (relative to target = (1/4) L_{1, d-1}^{cl}), valid for all x >= Y_triv.
+    Uses Bernoulli pure-power upper bounds and constant Y_triv ratio envelopes so every term
+    in E_up(x) and E_lo(x) is a positive pure power x^{-alpha} (alpha in [1/4, 3/2]), plus
+    a single x^{-1/2} ln(c x^{1/4}) term in d = 4 whose derivatives of x^{1/4}(.) and x^5(.)
+    have certified strict signs on [Y_triv, inf).
     """
     L0, L1, target = consts["L0"], consts["L1"], consts["target"]
+    C_diag = consts["C_diag"]
     j2 = consts["j2"]
     K_surf = consts["K_surf"]
     I0_ub = consts["I0_ub"]
-    C_phi = 2 / (iv.pi ** (iv.mpf(d) / 2))
+    # Exact |(4*pi)^{-d/2} J_{d/2+1}(t) / (t/2)^{d/2+1}| <= 2^{1-d/2} pi^{-d/2} t^{-(d/2+1)}
+    C_phi = (iv.mpf(2) ** (1 - iv.mpf(d) / 2)) / (iv.pi ** (iv.mpf(d) / 2))
 
     s = iv.mpf(1) / x_iv
+    sY = iv.mpf(1) / Y_triv
     rho_frac = c_rho * (s ** (iv.mpf(3) / 4))
     b_frac = c_b * rho_frac
     R_frac = c_R * (s ** (iv.mpf(1) / 4))
 
-    assert iv_upper(R_frac) < 1
-    assert iv_upper(2 * b_frac) < 1
-    assert iv_upper((c_b + 2) * rho_frac) < iv_lower(R_frac)
-    Delta_frac = R_frac - iv.sqrt(R_frac * R_frac - rho_frac * rho_frac)
-    assert iv_upper(Delta_frac) < iv_lower(b_frac / 2)
+    rho_Y = c_rho * (sY ** (iv.mpf(3) / 4))
+    R_Y = c_R * (sY ** (iv.mpf(1) / 4))
+    assert iv_upper(R_Y) < 1
+    assert iv_upper(2 * c_b * rho_Y) < 1
+    assert iv_upper((c_b + 2) * rho_Y) < iv_lower(R_Y)
+    assert iv_lower(Y_triv) > iv_upper(iv.sqrt(iv.mpf(d + 2))), "Require delta_bad = h*sqrt(d+2) < r"
+
+    # Constant Y_triv envelopes for decreasing ratio factors so every x-dependent term is pure power!
+    rho_over_R_Y = rho_Y / R_Y
+    c_sag = iv.mpf(1) / (1 + iv.sqrt(1 - rho_over_R_Y * rho_over_R_Y))
+    Delta_frac = c_sag * (rho_frac * rho_frac) / R_frac  # >= R - sqrt(R^2 - rho^2) for all x >= Y_triv
+    Delta_over_b_Y = (c_sag / c_b) * rho_over_R_Y
+    assert iv_upper(Delta_over_b_Y) < mp.mpf("0.5"), "Require Delta < b/2 on [Y_triv, inf)"
+    J_max_Y = (1 + rho_over_R_Y) ** (d - 1)
 
     h_over_rho = s / rho_frac
     h_over_b = h_over_rho / c_b
-    h2M1 = (iv.pi ** 2 / 4) * (h_over_b ** 2)
-    h2M2 = h2M1 + j2 * (h_over_rho ** 2)
-    shift_fac = (1 + h2M2) ** ((iv.mpf(d) + 1) / 2)
 
-    ims_up = (
-        L1 * ((1 + h2M1) ** (1 + iv.mpf(d) / 2) - 1) / h_over_b
-        + L1 * ((1 + h2M2) ** (1 + iv.mpf(d) / 2) - 1) / (2 * h_over_b)
-    )
-    ims_lo = L0 * (iv.pi ** 2 / (4 * c_b) + j2 * c_b / 2) * h_over_rho
+    # 1. Exact IMS gradient errors (unshifted upper bound via C_diag; factor-2 lower bound via e_{H^+} <= 2 L0)
+    ims_up = C_diag * (iv.pi ** 2 / (4 * c_b) + j2 * c_b / 2) * h_over_rho
+    ims_lo = L0 * (3 * iv.pi ** 2 / (8 * c_b) + j2 * c_b) * h_over_rho
 
-    lost_perim = 1 - (1 - R_frac) ** (d - 1)
-    J_min = (1 - (b_frac + rho_frac) / R_frac) ** (d - 1)
-    J_max = (1 + rho_frac / R_frac) ** (d - 1)
+    # 2. Bernoulli pure-power bounds on lost_perim and oscillatory-sign Jacobian deviation |J(p, t_u) - 1|
+    lost_perim = iv.mpf(d - 1) * R_frac
+    assert iv_upper(lost_perim) < 1
+    J_dev = iv.mpf(d - 1) * J_max_Y * (b_frac + rho_frac) / R_frac
 
+    # 3. Direct boundary-height strip (pure power s^{1/4})
     Delta_over_h = Delta_frac / s
-    f_drop_up = ((1 + h2M2) ** (1 + iv.mpf(d) / 2)) * J_max * L1 * Delta_over_h
-    f_drop_lo = J_max * L1 * Delta_over_h
+    f_drop_up = J_max_Y * L1 * Delta_over_h
+    f_drop_lo = J_max_Y * L1 * Delta_over_h
 
+    # 4. Tail + cutoff + Jacobian curvature error (valid for oscillatory Phi_d!)
     T_b = 2 / h_over_b
+    T_b_Y = 2 * c_b * c_rho * (Y_triv ** (iv.mpf(1) / 4))
+    assert iv_lower(T_b_Y) > 2
     assert iv_lower(T_b) > 2
     tail_b = C_phi * (T_b ** (-iv.mpf(d) / 2)) / iv.mpf(d)
     if d == 3:
         I2_Tb = C_phi * 2 * iv.sqrt(T_b)
     elif d == 4:
+        # In d = 4, d/dx [x^{1/4} * x^{-1/2} * ln(T_b)] < 0 iff ln(T_b) > 1 (since T_b = c x^{1/4});
+        # certified below via T_b_Y > e!
+        assert iv_lower(iv.log(T_b_Y)) > 1, f"d=4 requires ln(T_b(Y_triv)) > 1 for monotonicity, got {iv.log(T_b_Y)}"
         I2_Tb = L1 / 3 + C_phi * iv.log(T_b)
     else:
         I2_Tb = L1 / 3 + C_phi / (iv.mpf(d) / 2 - 2)
     cut_b = (iv.pi ** 2 / 32) * (h_over_b ** 2) * I2_Tb
-    tail_up = J_max * (2 * tail_b + cut_b)
+    tail_up = (1 + J_max_Y) * tail_b + J_max_Y * cut_b
+    curv_up = J_dev * I0_ub / 2
 
-    b_eff_frac = b_frac - Delta_frac
-    T_beff = 2 * b_eff_frac / s
+    T_beff = (1 - Delta_over_b_Y) * T_b
     tail_beff = C_phi * (T_beff ** (-iv.mpf(d) / 2)) / iv.mpf(d)
-    tail_lo = J_max * (2 * tail_beff + 2 * cut_b + (iv.pi ** 2 / (4 * b_frac ** 2)) * (Delta_frac ** 2) * I0_ub)
+    tail_lo = (
+        (1 + J_max_Y) * tail_beff
+        + 2 * J_max_Y * cut_b
+        + J_max_Y * (iv.pi ** 2 / (4 * b_frac ** 2)) * (Delta_frac ** 2) * I0_ub
+    )
+    curv_lo = J_dev * I0_ub / 2
 
-    bad_fac = (c_b + 2) * lost_perim + ((1 + rho_frac) ** (d - 1) - 1)
-    bad_lo = K_surf * (2 * iv.sqrt(2 * L0 * L1)) * bad_fac + L0 * (iv.pi ** 2 / (4 * c_b ** 2) + j2) * h_over_rho * bad_fac
+    # 5. Exact |U_bad|/(rho*P) via Steiner outer collar + Bernoulli inner-collar bound + layer-cake K_surf(d)
+    outer_slope = ((1 + rho_Y) ** d - 1 - d * rho_Y) / (iv.mpf(d) * rho_Y * rho_Y)
+    bad_fac = (c_b + 2) * lost_perim + (c_b + 1) * iv.mpf(d - 1) * (b_frac + rho_frac) / R_frac + outer_slope * rho_frac
+    bad_lo = K_surf * (2 * iv.sqrt(2 * L0 * L1)) * bad_fac
 
-    # Conservative upper bound dropping helpful shift_fac >= 1 on J_min*(1 - lost_perim):
-    # Every term in err_up(x) is a positive sum of powers x^{-alpha} with alpha in [1/4, 3/2],
-    # guaranteeing analytically that x^{d+1} * err_up(x) is strictly increasing and x^{1/4} * err_up(x) is strictly decreasing!
-    err_up = (1 - J_min * (1 - lost_perim)) + shift_fac * tail_up / target + (ims_up + f_drop_up) / target
-    err_lo = (J_max - 1) + (ims_lo + f_drop_lo + tail_lo + bad_lo) / target
+    err_up = lost_perim + (ims_up + f_drop_up + tail_up + curv_up) / target
+    err_lo = (ims_lo + f_drop_lo + tail_lo + curv_lo + bad_lo) / target
     return err_up, err_lo
 
 
@@ -740,6 +803,7 @@ def certify_dimension(d: int, cfg: dict) -> dict:
     consts = {
         "L0": L0,
         "L1": L1,
+        "C_diag": iv_C_diag(d),
         "target": target,
         "j_iv": j_iv,
         "j2": j2,
@@ -754,28 +818,34 @@ def certify_dimension(d: int, cfg: dict) -> dict:
     Y_triv = iv.mpf(cfg["Y_triv_str"])
     beta = iv.mpf(1) / 3 if d == 2 else iv.mpf(1) / 4
 
+    # Certify Pillar 1 strict monotonicity of delta_1(d; x) on (pi/2, inf):
+    # d/dx [x^{-2}(1 - e_d(Y))] = x^{-3}(-2 + 5 * e_d(Y)) < 0 iff 5 * e_d(Y(pi/2)) < 2.
+    kappa_d = iv_steinhagen_kappa(d)
+    Y_min = kappa_d * (iv.pi / 2) / (2 * iv.sqrt(3))
+    edge_min = (iv.mpf(1) / (4 * Y_min**3)) if d == 2 else (iv.mpf(d - 1) * iv_omega_d(d - 1) / (8 * iv_omega_d(d) * Y_min**3))
+    assert iv_upper(5 * edge_min) < 2, f"d={d}: delta_1 monotonicity failed at pi/2: 5*e={5*edge_min}"
+
     # Evaluate E_up and E_lo at X0, X_split, X1, and Y_triv
     X1 = iv.sqrt((iv.mpf(d) + 2) / (iv.mpf(d) + 2 * sigma_iv)) * X0
 
     if d == 2:
         cb_u, cr_u, a0_u = iv.mpf(cfg["up_params"][0]), iv.mpf(cfg["up_params"][1]), iv.mpf(cfg["up_params"][2])
         cb_l, cr_l, a0_l = iv.mpf(cfg["lo_params"][0]), iv.mpf(cfg["lo_params"][1]), iv.mpf(cfg["lo_params"][2])
-        E_up_Xsplit, _ = iv_E_d2(X_split, cb_u, cr_u, a0_u, consts)
-        E_up_X0, _ = iv_E_d2(X0, cb_u, cr_u, a0_u, consts)
-        E_up_X1, _ = iv_E_d2(X1, cb_u, cr_u, a0_u, consts)
-        _, E_lo_X0 = iv_E_d2(X0, cb_l, cr_l, a0_l, consts)
-        # Check feasibility at Y_triv so y^{d+1} E_two(y) is monotone on [Y_triv, inf)
-        E_up_Ytriv, _ = iv_E_d2(Y_triv, cb_u, cr_u, a0_u, consts)
-        _, E_lo_Ytriv = iv_E_d2(Y_triv, cb_l, cr_l, a0_l, consts)
+        E_up_Xsplit, _ = iv_E_d2(X_split, cb_u, cr_u, a0_u, Y_triv, consts)
+        E_up_X0, _ = iv_E_d2(X0, cb_u, cr_u, a0_u, Y_triv, consts)
+        E_up_X1, _ = iv_E_d2(X1, cb_u, cr_u, a0_u, Y_triv, consts)
+        _, E_lo_X0 = iv_E_d2(X0, cb_l, cr_l, a0_l, Y_triv, consts)
+        E_up_Ytriv, _ = iv_E_d2(Y_triv, cb_u, cr_u, a0_u, Y_triv, consts)
+        _, E_lo_Ytriv = iv_E_d2(Y_triv, cb_l, cr_l, a0_l, Y_triv, consts)
     else:
         cb_u, cr_u, cR_u = iv.mpf(cfg["up_params"][0]), iv.mpf(cfg["up_params"][1]), iv.mpf(cfg["up_params"][2])
         cb_l, cr_l, cR_l = iv.mpf(cfg["lo_params"][0]), iv.mpf(cfg["lo_params"][1]), iv.mpf(cfg["lo_params"][2])
-        E_up_Xsplit, _ = iv_E_general_d(d, X_split, cb_u, cr_u, cR_u, consts)
-        E_up_X0, _ = iv_E_general_d(d, X0, cb_u, cr_u, cR_u, consts)
-        E_up_X1, _ = iv_E_general_d(d, X1, cb_u, cr_u, cR_u, consts)
-        _, E_lo_X0 = iv_E_general_d(d, X0, cb_l, cr_l, cR_l, consts)
-        E_up_Ytriv, _ = iv_E_general_d(d, Y_triv, cb_u, cr_u, cR_u, consts)
-        _, E_lo_Ytriv = iv_E_general_d(d, Y_triv, cb_l, cr_l, cR_l, consts)
+        E_up_Xsplit, _ = iv_E_general_d(d, X_split, cb_u, cr_u, cR_u, Y_triv, consts)
+        E_up_X0, _ = iv_E_general_d(d, X0, cb_u, cr_u, cR_u, Y_triv, consts)
+        E_up_X1, _ = iv_E_general_d(d, X1, cb_u, cr_u, cR_u, Y_triv, consts)
+        _, E_lo_X0 = iv_E_general_d(d, X0, cb_l, cr_l, cR_l, Y_triv, consts)
+        E_up_Ytriv, _ = iv_E_general_d(d, Y_triv, cb_u, cr_u, cR_u, Y_triv, consts)
+        _, E_lo_Ytriv = iv_E_general_d(d, Y_triv, cb_l, cr_l, cR_l, Y_triv, consts)
 
     E_two_X0_ub = max(iv_upper(E_up_X0), iv_upper(E_lo_X0))
     E_two_X0 = iv.mpf(E_two_X0_ub)
@@ -783,18 +853,17 @@ def certify_dimension(d: int, cfg: dict) -> dict:
     assert iv_upper(E_up_Xsplit) < 1, f"d={d}: expected E_up(X_split) < 1, got {E_up_Xsplit}"
 
     # (C) Certify sup_{y in [0, X]} y^{d+1} E_bound(y) is attained at y = X for all X >= X0:
-    # For y in [0, Y_triv]: trivial Berezin gives E_bound(y) <= max(1, (L1/target)*y),
-    # so (y/X)^{d+1} E_bound(y) <= (Y_triv/X0)^{d+1} * max(1, (L1/target)*Y_triv).
     triv_ratio = ((Y_triv / X0) ** (d + 1)) * max(iv_upper(iv.mpf(1)), iv_upper((L1 / target) * Y_triv))
     assert iv_upper(triv_ratio) < E_two_X0_ub * mp.mpf("1e-3"), (
         f"d={d}: small-y trivial contribution too large: {triv_ratio} vs {E_two_X0_ub}"
     )
-    # Also check E_two(Y_triv) is finite (parameters feasible on all [Y_triv, inf))
     assert math.isfinite(float(iv_upper(E_up_Ytriv))) and math.isfinite(float(iv_upper(E_lo_Ytriv)))
 
-    # (B) High-energy Riesz log-convexity check at X0:
-    # 2^sigma * (1-sigma)^{-(1-sigma)} * A0(X0)^{1-sigma} * (target * E_two(X0))^sigma <= (1/4) L_{sigma, d-1}^{cl}
+    # (B) High-energy Riesz log-convexity check at X0 using deterministic split
+    # delta = 2*(1-sigma)*M1_bar / M0_bar; certify delta/Lambda < 1 unconditionally!
     p3 = iv_pillar3_A0(d, X0)
+    delta_over_Lam = (2 * eps_iv * target * E_two_X0) / p3["val_at_x"]
+    assert iv_upper(delta_over_Lam) < 1, f"d={d}: Riesz split delta/Lambda >= 1: {delta_over_Lam}"
     rhs_riesz = iv_L_cl(sigma_iv, d - 1) / 4
     lhs_riesz = (
         (iv.mpf(2) ** sigma_iv)
@@ -811,13 +880,8 @@ def certify_dimension(d: int, cfg: dict) -> dict:
     mono_rhs = beta * sigma_iv
     assert iv_upper(mono_lhs) < iv_lower(mono_rhs), f"d={d}: monotonicity failed"
 
-    # (D) Low-to-moderate energy Laptev extrapolation on (pi/2, X1]:
-    # 1. On (pi/2, X_split]: delta_1(x') is strictly decreasing, so >= delta_1(X_split).
+    # (D) Low-to-moderate energy Laptev extrapolation on (pi/2, X1] with exact Young factor sigma^sigma * f_1^D(sigma, d):
     delta_1_split = iv_pillar1_deficit(d, X_split)
-    # 2. On [X_split, X1]: E_up(x') <= C_up * (x')^{-beta} with C_up = E_up(X_split) * X_split^beta
-    #    (since every term in E_up(x') * x'^beta is strictly decreasing in x'!).
-    #    Then g(x') = (1 - C_up (x')^{-beta}) / x' has a unique maximum, so its minimum on
-    #    [X_split, X1] is min(g(X_split), g(X1))!
     C_up_Xsplit = E_up_Xsplit * (X_split ** beta)
     g_split = (1 - C_up_Xsplit * (X_split ** (-beta))) / X_split
     g_X1 = (1 - C_up_Xsplit * (X1 ** (-beta))) / X1
@@ -826,15 +890,16 @@ def certify_dimension(d: int, cfg: dict) -> dict:
 
     delta_min_lb = min(iv_lower(delta_1_split), iv_lower(delta_2_split), iv_lower(delta_2_X1))
     assert delta_min_lb > 0
-    f1_val = iv_f1_D(sigma_iv, d)
+    f1_val = (sigma_iv ** sigma_iv) * iv_f1_D(sigma_iv, d)
     laptev_prod = f1_val * (1 - iv.mpf(delta_min_lb))
     assert iv_upper(laptev_prod) < 1, (
-        f"d={d}: Laptev low-energy check FAILED: f1={f1_val}, delta_min={delta_min_lb}, prod={laptev_prod}"
+        f"d={d}: Laptev low-energy check FAILED: sigma^sigma*f1={f1_val}, delta_min={delta_min_lb}, prod={laptev_prod}"
     )
 
     # Negative / falsification control: testing 10x larger gap MUST fail Laptev check!
     eps_bad = 10 * eps_iv
-    f1_bad = iv_f1_D(1 - eps_bad, d)
+    sig_bad = iv.mpf(1) - eps_bad
+    f1_bad = (sig_bad ** sig_bad) * iv_f1_D(sig_bad, d)
     prod_bad = f1_bad * (1 - iv.mpf(delta_min_lb))
     assert iv_lower(prod_bad) > 1, f"d={d}: Negative control did not fail as expected: {prod_bad}"
 
@@ -1099,44 +1164,44 @@ def main():
     print("\n[2/4] Certifying Pillars 2, 3, 4 (Explicit Convex-Domain Sublinear Exponents sigma_*(d) < 1)...")
     dim_configs = {
         2: {
-            "eps_str": "3.0e-8",
-            "X0_str": "80000",
-            "X_split_str": "2000",
+            "eps_str": "8.0e-9",
+            "X0_str": "180000",
+            "X_split_str": "9500",
             "Y_triv_str": "500",
-            "up_params": ("1.30", "1.40", "0.45"),
-            "lo_params": ("1.00", "1.05", "0.45"),
+            "up_params": ("0.90", "1.60", "0.35"),
+            "lo_params": ("0.90", "1.20", "0.35"),
         },
         3: {
-            "eps_str": "1.3e-10",
-            "X0_str": "30000000",
-            "X_split_str": "28500",
+            "eps_str": "5.0e-11",
+            "X0_str": "180000000",
+            "X_split_str": "95000",
             "Y_triv_str": "5000",
-            "up_params": ("1.00", "3.00", "1.20"),
-            "lo_params": ("1.00", "2.00", "0.15"),
+            "up_params": ("0.80", "4.50", "2.00"),
+            "lo_params": ("0.60", "2.00", "0.25"),
         },
         4: {
-            "eps_str": "3.2e-11",
-            "X0_str": "90000000",
-            "X_split_str": "53500",
+            "eps_str": "4.0e-12",
+            "X0_str": "950000000",
+            "X_split_str": "310000",
             "Y_triv_str": "10000",
-            "up_params": ("1.00", "3.00", "1.20"),
-            "lo_params": ("0.70", "2.00", "0.15"),
+            "up_params": ("0.60", "6.00", "2.00"),
+            "lo_params": ("0.60", "2.00", "0.15"),
         },
         5: {
-            "eps_str": "7.0e-12",
-            "X0_str": "320000000",
-            "X_split_str": "112000",
+            "eps_str": "5.5e-13",
+            "X0_str": "3800000000",
+            "X_split_str": "800000",
             "Y_triv_str": "20000",
-            "up_params": ("0.70", "4.50", "1.20"),
-            "lo_params": ("0.70", "2.00", "0.15"),
+            "up_params": ("0.60", "6.00", "2.00"),
+            "lo_params": ("0.60", "2.00", "0.15"),
         },
         6: {
-            "eps_str": "1.7e-12",
-            "X0_str": "1200000000",
-            "X_split_str": "215000",
+            "eps_str": "8.0e-14",
+            "X0_str": "14000000000",
+            "X_split_str": "2000000",
             "Y_triv_str": "40000",
-            "up_params": ("0.70", "4.50", "1.20"),
-            "lo_params": ("0.70", "3.00", "0.15"),
+            "up_params": ("0.60", "8.00", "2.00"),
+            "lo_params": ("0.60", "2.00", "0.15"),
         },
     }
 

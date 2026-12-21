@@ -1,6 +1,6 @@
 === PC-5149 Independent Verification Suite ===
 [PASS] Check 1 (Symbolic & reduced lengths n=0..12): L_0..L_12 = [4, 8, 16, 32, 62, 124, 248, 496, 990, 1980, 3960, 7920, 15838]
-[PASS] Check 2 (Outward-rounded mpmath.iv & tower lemma): kappa0 in [1.1374669513782, 1.1374669513782], C_Trib in [2.48761848924, 2.48761848924], min_sweep/d >= 1.71946, max(L_n/d_n^k0) <= 2.49576
+[PASS] Check 2 (Outward-rounded mpmath.iv & tower lemma): kappa0 in [1.1374669513782, 1.1374669513782], C_Trib in [2.48761848924, 2.48761848924], min_sweep/d >= 2.51037, max(L_n/d_n^k0) <= 2.49576
 [PASS] Check 3 (Relative-error Lemma 2.3 for n=1..8 at psi=1e-6): max(rel_err / bound) = 0.06571 <= 1
 [PASS] Check 4 (Structural barriers): Perron=1.83928676, S(u) L=2..5 optima={2: 18, 3: 10, 4: 33, 5: 10}, iota_p-Elkasapy->phi=1.61803399
 [PASS] Check 5 (End-to-end non-algebraic benchmark): ZB certified up to t=220 bits (op_err=3.282e-68, len=670602, slp=9063), SB* certified up to t=1000 bits (len=460288, slp=288, slope=0.8416)
@@ -18,5 +18,5 @@
        SB* t= 640 bits: -log2(d)=639.4965 in (639,640) | len=  205096 | slp=  236
        SB* t=1000 bits: -log2(d)=999.5025 in (999,1000) | len=  460288 | slp=  288
 [PASS] Check 6 (Negative controls): abelian_comm=2.76e-51, tau_only_stall=3, coarse_conjugator_shift=4.78 bits (> 1 bit window)
-=== All 6/6 checks PASSED in 4.77s ===
-VERDICT_JSON: {"certified_C_Trib": "2.4876184892386517476", "certified_kappa0": "1.1374669513782495746", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 4.77, "problem": "PC-5149", "sb_empirical_slope": 0.8416, "sb_max_bits_verified": 1000, "status": "PASS", "uniform_bound": "O_A((log_2(1/eps))^kappa0 * K^(log*(log_2(1/eps)))) for every K > C_Trib", "zb_max_bits_verified": 220}
+=== All 6/6 checks PASSED in 65.83s ===
+VERDICT_JSON: {"certified_C_Trib": "2.4876184892386517476", "certified_kappa0": "1.1374669513782495746", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 65.83, "problem": "PC-5149", "sb_empirical_slope": 0.8416, "sb_max_bits_verified": 1000, "status": "PASS", "uniform_bound": "O_A((log_2(1/eps))^kappa0 * K^(log*(log_2(1/eps)))) for every K > C_Trib", "zb_max_bits_verified": 220}

@@ -12,17 +12,17 @@ Prior to this work, Kuperberg (`arXiv:2306.13158`) established constructive comp
 In this manuscript we establish three self-contained, rigorously certified results:
 
 1. **Theorem 1 (Uniform Self-Similar Tribonacci Synthesis — Strictly Strengthening Yehuda 2026 Corollary 7.1):**
-   We eliminate both the $+\eta$ exponent slack and the $\kappa$-dependence of the algorithm in Yehuda's single-qubit compilation bound. Using the direct conjugate-pair Tribonacci family $u_n(p, q)$ (without the $q = bab^{-1}$ substitution, saving a factor of $3$ in word length), exact boundary-cancellation lengths $|u_{4k}| = \frac{58}{15} 2^{4k} + \frac{2}{15}$, and a self-similar multiscale step-building recursion (`SB*`) coupled by mutual induction with Kuperberg's Zigzag Golf (`ZB`), we prove that for every constant
+   We eliminate both the $+\eta$ exponent slack and the $\kappa$-dependence of the algorithm in Yehuda's single-qubit compilation bound. Using the direct conjugate-pair Tribonacci family $u_n(p, q)$ (without the $q = bab^{-1}$ substitution, saving a factor of $3$ in word length), exact boundary-cancellation lengths $|u_{4k}| = \frac{58}{15} 2^{4k} + \frac{2}{15}$, and a single **$K$-independent** self-similar multiscale step-building recursion (`SB*`) coupled by mutual induction with integer-rounded Kuperberg Zigzag Golf (`ZB`), we prove that there is a **single, uniform** classical polynomial-time algorithm (with fixed $K$-independent base threshold $t_{\mathrm{alg}} = 2^{24}$) which, for every inverse-closed dense $A \subset \mathrm{SU}(2)$ (algebraic or transcendental/non-Diophantine), every constant
    $$K > C_{\mathrm{Trib}} := \frac{58/15}{c_d^{\kappa_0}} = 2.48761848923865175\dots \qquad \left(c_d := \frac{x_0(x_0+1)^2}{x_0^2 + 2x_0 + 3} = 1.47367968927757020\dots\right)$$
-   (e.g., $K = 2.5$ or $K = 3$), there is a **single, uniform** classical polynomial-time algorithm which, for every inverse-closed dense $A \subset \mathrm{SU}(2)$ (algebraic or transcendental/non-Diophantine) and every $U \in \mathrm{SU}(2)$, outputs an $A$-word $W$ satisfying
+   (e.g., $K = 2.5$ or $K = 3$), and every $U \in \mathrm{SU}(2)$, outputs an $A$-word $W$ satisfying
    $$\|U - W\|_{\mathrm{op}} \le \varepsilon, \qquad |W| \le C_{A, K} \cdot \big(\log_2(1/\varepsilon)\big)^{\kappa_0} \cdot K^{\log^*(\log_2(1/\varepsilon))},$$
-   where $\log^*$ is the iterated base-$2$ logarithm ($\log^*(x) = 0$ for $x \le 1$, $\log^*(x) = 1 + \log^*(\log_2 x)$ for $x > 1$). Since $K^{\log^* t} = o(t^\eta)$ for every $\eta > 0$ — and indeed $K^{\log^* t} = o(\log^{(m)} t)$ for every fixed $m$-fold iterated logarithm — this strictly improves the worst-case asymptotic gate count of Yehuda (2026, Corollary 7.1) uniformly across all precisions with a single $\varepsilon$-independent algorithm. The algorithm runs in $\mathrm{poly}(\log(1/\varepsilon))$ bit operations (producing a compressed straight-line program of size $O_\delta(t^{1+\delta})$ in $\widetilde{O}(t^{1+\delta})$ time, or an explicit uncompressed gate sequence in time linear in $|W|$).
+   where $\log^*$ is the iterated base-$2$ logarithm ($\log^*(x) = 0$ for $x \le 1$, $\log^*(x) = 1 + \log^*(\log_2 x)$ for $x > 1$). Since $K^{\log^* t} = o(t^\eta)$ for every $\eta > 0$ — and indeed $K^{\log^* t} = o(\log^{(m)} t)$ for every fixed $m$-fold iterated logarithm — this strictly improves the worst-case asymptotic gate count of Yehuda (2026, Corollary 7.1) uniformly across all precisions with a single $(\varepsilon, K)$-independent algorithm. Executing all recursive calls at integer precisions and fixed working precision $P = O(t)$ bits yields a compressed straight-line program of size $O(t^{\gamma_{\mathrm{SLP}}})$ ($\gamma_{\mathrm{SLP}} = 1.063 > \alpha_{\mathrm{SLP}} \approx 1.062703$) in classical bit-operation time $\widetilde{O}(t^{1 + \gamma_{\mathrm{SLP}}}) \subset O(t^{2.064}) \subset \mathrm{poly}(\log(1/\varepsilon))$, and an explicit uncompressed gate sequence in additional time $O(|W|)$.
 
-2. **Theorem 2 (Structural Optimality Barriers for Involutive and Finite-Symmetry $\mathrm{SU}(2)$ Word Recursions):**
-   We prove mathematically and verify computationally why the Tribonacci constant $x_0$ is an exact structural barrier for involutive and low-order finite-symmetry word recursions in $\mathrm{SU}(2)$:
-   - Every nontrivial involution $\phi \in \mathrm{Aut}(\mathfrak{su}(2)) \cong \mathrm{SO}(3)$ has spectrum $(+1, -1, -1)$ on $\mathbb{R}^3$, forcing every $2$-factor involutive self-product $u \cdot \phi(u)$ to satisfy a valuation recurrence strictly dominated by $(s_1, s_2, s_3) \mapsto (s_3, s_3 + s_1, s_3 + s_2)$ with Perron eigenvalue $x_0$.
-   - No nontrivial length-$3$ conjugation word $\prod_{j=1}^3 V^{\pm R_j}$ with arbitrary continuous $R_1, R_2, R_3 \in \mathrm{SO}(3)$ can achieve cancellation order $\ge 2$, because $\epsilon_1 R_1 + \epsilon_2 R_2 + \epsilon_3 R_3 = 0$ has no solution in $\mathrm{SO}(3)$.
-   - Exhaustive exact searches confirm that no reduced word of length $\le 8$ over the $8$-element symmetry alphabet $S(u) = V_4 \times \{\pm 1\}$ (all $823{,}543$ words), no word of length $\le 5$ over the $48$-element Clifford/Octahedral group $S_4 \times \{\pm 1\}$, and no reduced word of length $\le 12$ in $F_2 = \langle p, q \rangle$ improves upon the Tribonacci scaling; moreover, prefix-suffix free-group cancellation $u = P M \tau(P)^{-1}$ or $u = A B \sigma(A)^{-1}$ is strictly dominated by dropping the conjugator, and the $\iota_p$-twisted $6$-state Elkasapy commutator recurrence collapses to Fibonacci ($\varphi \approx 1.618034$).
+2. **Theorem 2 (Structural Optimality Barriers for Fixed-Frame Involutive and Short $\mathrm{SO}(3)$ Word Recursions):**
+   We prove algebraically and corroborate computationally specific structural barriers explaining why lowering $c_{\mathrm{poly}}$ below $\kappa_0$ requires going beyond fixed-frame $V_4$ involutive self-products and length-$3$ conjugation cancellation:
+   - *(Fixed-frame $V_4$ involutive self-product barrier, Proposition 4.1)* Every nontrivial involution $\phi \in \mathrm{Aut}(\mathfrak{su}(2)) \cong \mathrm{SO}(3)$ has spectrum $(+1, -1, -1)$ on $\mathbb{R}^3$. For any sequence of length-doubling self-products $u_{k+1} = u_k \phi_k(u_k)$ using half-turns $\phi_k \in \{R_x, R_y, R_z\}$ in a **fixed** orthonormal frame (so no inter-axis cancellation occurs), the sorted valuation triple $(s_1 \le s_2 \le s_3)$ is dominated by $(s_1, s_2, s_3) \mapsto (s_3, s_3 + s_1, s_3 + s_2)$ with Perron eigenvalue $x_0$. (We explicitly note a rotated-axis counterexample showing that the fixed-frame hypothesis is necessary.)
+   - *(Length-$3$ $\mathrm{SO}(3)$ linear non-cancellation, Proposition 4.2)* No nontrivial length-$3$ conjugation word $\prod_{j=1}^3 V^{\epsilon_j R_j}$ with arbitrary continuous $R_1, R_2, R_3 \in \mathrm{SO}(3)$ can achieve cancellation order $\ge 2$, because $\epsilon_1 R_1 + \epsilon_2 R_2 + \epsilon_3 R_3 = 0$ has no solution in $\mathrm{SO}(3)$.
+   - *($\tau$-conjugation invariance & finite computational checks, Proposition 4.3 and Section 4)* Any $\tau$-palindromic conjugator $u = P M \tau(P)^{-1}$ satisfies $u\tau(u) = P(M\tau(M))P^{-1}$ (preserving geodesic distance with no gain over $M$ alone). Exhaustive exact finite-series search in `verify.py` over all reduced words of length $L \le 5$ in $S(u) = V_4 \times \{\pm 1\}$ on the generic triple $(18, 15, 10)$ confirms single-step local optima $(18, 10, 33, 10)$ at $L = 2, 3, 4, 5$, and the $\iota_p$-twisted $6$-state tropical Elkasapy commutator recurrence collapses to Fibonacci ($\varphi \approx 1.618034$). (We explicitly note that single-step $L \le 5$ local optima do not by themselves imply lower bounds on arbitrary multi-step recursive schedules.)
 
 3. **Certified End-to-End Non-Algebraic Benchmark:**
    We implement the constructive synthesis algorithm (`SB*` + `ZB`) directly in arbitrary-precision arithmetic on the transcendental universal gate set
@@ -108,130 +108,149 @@ $$(A_{2k}, B_{2k}, C_{2k}) = (d_{2k+1},\; d_{2k},\; d_{2k} + d_{2k-1}), \qquad (
 Next we establish an explicit, uniform **relative-error theorem** showing that whenever $\psi$ is small enough that $10 d_{n+2} \psi^2 \le 1/4$, the dominant monomial gives the exact geodesic distance $d(u_n(p, q), 1)$ to within a tight multiplicative factor.
 
 **Lemma 2.3 (Uniform Relative-Error Bound for $u_n(p, q)$).**
-*Let $n \ge 1$, $\psi \in (0, 1/16)$, and $\phi \in [\pi/20, \pi - \pi/20]$. Suppose*
+*Let $n \ge 1$, $\psi \in (0, 1/16)$, and $\phi \in (0, \pi)$. Suppose*
 $$10\, d_{n+2}\, \psi^2 \le \frac{1}{4}. \tag{2.8}$$
 *Write $X_m = X_m^{(0)}(1 + \epsilon_{X,m})$, $Y_m = Y_m^{(0)}(1 + \epsilon_{Y,m})$, $Z_m = Z_m^{(0)}(1 + \epsilon_{Z,m})$ for $0 \le m \le n$. Then for every $0 \le m \le n$:*
 $$|\epsilon_{X,m}| \le 8 A_m \psi^2, \qquad |\epsilon_{Y,m}| \le 8 B_m \psi^2, \qquad |\epsilon_{Z,m}| \le 8 C_m \psi^2. \tag{2.9}$$
-*Moreover, letting $M_n(\psi, \phi) := 2^{\alpha_n} 3^{\beta_n} (\sin\psi)^{d_n} (\cos(\phi/2))^{a_n} (\sin(\phi/2))^{b_n}$ denote the magnitude of the dominant monomial of $u_n(p, q)$, we have*
-$$\big|\, d(u_n(p, q), 1) - M_n(\psi, \phi)\, \big| \le \Big(10\, d_n\, \psi^2 + 2\,(6\psi)^{d_{n-1}}\Big)\, M_n(\psi, \phi). \tag{2.10}$$
+*Moreover, letting $M_n(\psi, \phi) := 2^{\alpha_n} 3^{\beta_n} (\sin\psi)^{d_n} (\cos(\phi/2))^{a_n} (\sin(\phi/2))^{b_n}$ denote the magnitude of the dominant monomial of $u_n(p, q)$, we have uniformly for all $\phi \in (0, \pi)$:*
+$$\big|\, d(u_n(p, q), 1) - M_n(\psi, \phi)\, \big| \le \Big(10\, d_n\, \psi^2 + 2\,(4\psi)^{2 d_{n-1}}\Big)\, M_n(\psi, \phi). \tag{2.10}$$
 
-**Proof.** First check the base case $m = 0$ from (2.4), using $s^2 + t^2 = \sin^2\psi \le \psi^2$ and $1 - \psi^2 \le c = \cos\psi \le 1$:
-- $X_0 = 8 s t^2 \cdot c \implies |\epsilon_{X,0}| = 1 - \cos\psi \le \frac{1}{2}\psi^2 \le 8 \cdot 3 \psi^2$.
-- $Y_0 = 2t \cdot c(1 - 4s^2) \implies |\epsilon_{Y,0}| = |1 - c(1-4s^2)| \le (1-c) + 4s^2 \le 4.5 \psi^2 \le 8 \cdot 1 \psi^2$.
-- $Z_0 = 6st \cdot (1 - \frac{4}{3}(s^2+t^2)) \implies |\epsilon_{Z,0}| \le \frac{4}{3}\psi^2 \le 8 \cdot 2 \psi^2$.
+**Proof.**
+**Step 1 (Exact componentwise coefficient bound).** For any idealized monomial $W = \pm 2^{\alpha_W} 3^{\beta_W} s^{a_W} t^{b_W}$ of degree $D(W) = a_W + b_W$, write $\sigma(W) := \alpha_W + \beta_W \log_2 3$. At step $m \ge 0$, let $K_m$ be the component kept at step $m$ ($X_m^{(0)}$ for $m$ even, $Y_m^{(0)}$ for $m$ odd), $O_m$ the other axis ($Y_m^{(0)}$ for $m$ even, $X_m^{(0)}$ for $m$ odd), and $Z_m = Z_m^{(0)}$. We prove by induction on $m \ge 0$ that
+$$\sigma(K_m) \le 2 D(K_m) - 2, \qquad \sigma(O_m) \le 2 D(O_m) - 1, \qquad \sigma(Z_m) \le 2 D(Z_m) - 1. \tag{2.11}$$
+At $m = 0$: $\sigma(X_0^{(0)}) = 3 \le 2(3)-2 = 4$, $\sigma(Y_0^{(0)}) = 1 \le 2(1)-1 = 1$, and $\sigma(Z_0^{(0)}) = 1 + \log_2 3 < 2.59 \le 2(2)-1 = 3$. In step $m \to m+1$ via (2.6): $O_{m+1} = 2 K_m$ gives $\sigma(O_{m+1}) = \sigma(K_m) + 1 \le 2 D(O_{m+1}) - 1$; $K_{m+1} = 2 K_m Z_m$ gives $\sigma(K_{m+1}) = \sigma(K_m) + \sigma(Z_m) + 1 \le 2 D(K_{m+1}) - 2$; and $Z_{m+1} = 2 K_m O_m$ gives $\sigma(Z_{m+1}) = \sigma(K_m) + \sigma(O_m) + 1 \le 2 D(Z_{m+1}) - 2 < 2 D(Z_{m+1}) - 1$. Thus **every** component $W \in \{X_m^{(0)}, Y_m^{(0)}, Z_m^{(0)}\}$ satisfies $2^{\alpha_W} 3^{\beta_W} \le \frac{1}{2} \cdot 4^{D(W)}$ (in its **own** degree $D(W)$, e.g. at $m=1$, $Y_1^{(0)}$ has coeff $96 \le \frac{1}{2} 4^5 = 512$), and since $|s|, |t| \le \psi < 1/16$, $|W| \le \frac{1}{2}(4\psi)^{D(W)} \le \frac{1}{2}(4\psi)^{d_m}$.
 
-In fact, define the slightly tighter logarithmic error variables $E_{X,m}, E_{Y,m}, E_{Z,m} \ge 0$ by $|\ln(1 + \epsilon_{X,m})| \le E_{X,m}$ (valid whenever $|\epsilon| \le 1/2$). At $m = 0$, since $|\epsilon| \le 4.5 \psi^2 < 0.02$, we have $|\ln(1 + \epsilon_{X,0})| \le 0.6 \psi^2 \le 5.5 A_0 \psi^2$, $|\ln(1 + \epsilon_{Y,0})| \le 5 \psi^2 \le 5.5 B_0 \psi^2$, and $|\ln(1 + \epsilon_{Z,0})| \le 1.5 \psi^2 \le 5.5 C_0 \psi^2$.
-For the induction step $m \to m+1$ (say $m$ even; $m$ odd is identical by swapping $X \leftrightarrow Y$), equations (2.1) and (2.6) give
-$$1 + \epsilon_{X,m+1} = r_m(1 + \epsilon_{X,m}), \qquad 1 + \epsilon_{Y,m+1} = (1 + \epsilon_{X,m})(1 + \epsilon_{Z,m}), \qquad 1 + \epsilon_{Z,m+1} = (1 + \epsilon_{X,m})(1 + \epsilon_{Y,m}).$$
-Since $|X_m^{(0)}|, |Y_m^{(0)}|, |Z_m^{(0)}|$ have total degrees $A_m, B_m, C_m \ge d_m$ and coefficients bounded by $(3.1)^{d_m}$ (by induction from (2.6), $\alpha_m + \beta_m \log_2 3 \le 1.6 d_m$, so $2^{\alpha_m} 3^{\beta_m} \le 3.04^{d_m}$), we have $X_m^2 + Y_m^2 + Z_m^2 \le 3 (4\psi)^{2 d_m}$. Since $d_m \ge 1$ and $\psi < 1/16$, $r_m = \sqrt{1 - (X_m^2+Y_m^2+Z_m^2)} \in [1 - 3(4\psi)^{2 d_m}, 1]$.
-Wait: at $m = 0$ ($d_0 = 1$), $r_0 = 1 - 2t^2$, so $|\ln r_0| \le 2.1 \psi^2$; for $m \ge 1$ ($d_m \ge 3$), $|\ln r_m| \le 4 (4\psi)^{2 d_m} \le 4 (4\psi)^6 \ll 0.01 \psi^2$.
-Therefore, setting $E_0 = (5.5 A_0, 5.5 B_0, 5.5 C_0)\psi^2$:
-- At $m = 0 \to 1$: $E_{X,1} \le 0.6 \psi^2 + 2.1 \psi^2 = 2.7 \psi^2 \le 6 A_1 \psi^2$, $E_{Y,1} \le (0.6 + 1.5)\psi^2 \le 6 B_1 \psi^2$, $E_{Z,1} \le (0.6 + 5.0)\psi^2 \le 6 C_1 \psi^2$.
-- For $m \ge 1$: $|\ln r_m| \le 0.01 \psi^2$, and the total accumulated $\sum_{j=1}^m |\ln r_j|$ adds at most $0.02 \psi^2$ to the kept component, so by induction $E_{X,m} \le 6.5 A_m \psi^2$, $E_{Y,m} \le 6.5 B_m \psi^2$, $E_{Z,m} \le 6.5 C_m \psi^2$ for all $m \le n$.
-Under (2.8), $6.5 \max(A_m, B_m, C_m)\psi^2 \le 6.5 d_{n+2}\psi^2 \le 0.17$, and $|e^u - 1| \le 1.15|u|$ for $|u| \le 0.17$, giving $|\epsilon_{X,m}| \le 8 A_m \psi^2$ (and similarly for $Y, Z$), proving (2.9).
+**Step 2 (Closed logarithmic-error induction).** Check $m = 0$ from (2.4) using $s^2 + t^2 = \sin^2\psi \le \psi^2$ and $1 - \psi^2/2 \le c = \cos\psi \le 1$: $|\epsilon_{X,0}| = 1 - c \le \frac{1}{2}\psi^2$, $|\epsilon_{Y,0}| = |1 - c(1-4s^2)| \le 4.5\psi^2$, and $|\epsilon_{Z,0}| = \frac{4}{3}(s^2+t^2) \le \frac{4}{3}\psi^2$. Since $\psi < 1/16$, $|\epsilon_{W,0}| < 0.02$, so $E_{W,m} := |\ln(1+\epsilon_{W,m})|$ satisfies $E_{X,0} \le 0.6\psi^2$, $E_{Y,0} \le 5\psi^2$, $E_{Z,0} \le 1.5\psi^2$. At $m = 0$, $r_0 = 1 - 2t^2 \ge 1 - 2\psi^2$, so $|\ln r_0| \le 2.1\psi^2$.
 
-Finally, for $d(u_n, 1) = \arcsin\sqrt{X_n^2 + Y_n^2 + Z_n^2}$, the dominant component has magnitude $M_n(1 + \epsilon_{\mathrm{dom}})$ with $|\epsilon_{\mathrm{dom}}| \le 8 d_n \psi^2$. Each of the other two components has degree at least $d_n + d_{n-1}$, so its ratio to $M_n$ is bounded by $(3.1 \psi / \sin(\pi/40))^{d_{n-1}} \cdot 2$ — wait: more carefully, on $[\pi/20, \pi - \pi/20]$, $\min(\cos(\phi/2), \sin(\phi/2)) \ge \sin(\pi/40) > 0.078$, and the coefficient ratio per extra degree is at most $3.1$, so for $\psi$ small (in particular in `SB*`, where $\psi = 2^{-\Theta((\log t)^2)}$!), each secondary component satisfies $|W_{\mathrm{sec}}| / M_n \le (40 \psi)^{d_{n-1}}$ (and for $\phi \in [\pi/6, 5\pi/6]$ as in our numerical test, $(6\psi)^{d_{n-1}}$). Since $\arcsin(x) = x(1 + O(x^2))$ and $M_n^2 \le \psi^2$, (2.10) follows with $(40\psi)^{d_{n-1}}$ on $[\pi/20, \pi-\pi/20]$. $\square$
+For $m \to m+1$ (from (2.1)–(2.2) and (2.6)),
+$$1 + \epsilon(O_{m+1}) = r_m (1 + \epsilon(K_m)), \qquad 1 + \epsilon(K_{m+1}) = (1 + \epsilon(K_m))(1 + \epsilon(Z_m)), \qquad 1 + \epsilon(Z_{m+1}) = (1 + \epsilon(K_m))(1 + \epsilon(O_m)).$$
+At $m = 1$ ($K_1 = Y_1, O_1 = X_1, Z_1 = Z_1$ with degrees $5, 3, 4$): $E(O_1) \le (0.6 + 2.1)\psi^2 = 2.7\psi^2 \le 6(3)\psi^2$, $E(K_1) \le (0.6 + 1.5)\psi^2 = 2.1\psi^2 \le (6(5) - 1)\psi^2$, and $E(Z_1) \le (0.6 + 5.0)\psi^2 = 5.6\psi^2 \le (6(4) - 1)\psi^2$.
+
+We now prove by induction on $1 \le m \le n$ that
+$$E(O_m) \le 6 D(O_m)\psi^2, \qquad E(K_m) \le (6 D(K_m) - 1)\psi^2, \qquad E(Z_m) \le (6 D(Z_m) - 1)\psi^2.$$
+Assuming this holds at $m \ge 1$: under (2.8), $6 \max(A_m, B_m, C_m)\psi^2 \le 6 d_{n+2}\psi^2 \le 0.15$, so $|1 + \epsilon_{W, m}| \le e^{0.15} < 1.17$. Using Step 1 and $d_m \ge 3$,
+$$X_m^2 + Y_m^2 + Z_m^2 \le 3 \cdot (1.17)^2 \cdot \frac{1}{4}(4\psi)^{2 d_m} < 1.03 (4\psi)^6 < 0.065\,\psi^2,$$
+so $r_m = \sqrt{1 - (X_m^2+Y_m^2+Z_m^2)} \ge 1 - 0.065\psi^2$ and $|\ln r_m| \le 0.07\psi^2 < \psi^2$. Therefore at $m + 1$:
+- $E(O_{m+1}) \le E(K_m) + |\ln r_m| \le (6 D(K_m) - 1 + 1)\psi^2 = 6 D(O_{m+1})\psi^2$;
+- $E(K_{m+1}) \le E(K_m) + E(Z_m) \le (6 D(K_{m+1}) - 2)\psi^2 < (6 D(K_{m+1}) - 1)\psi^2$;
+- $E(Z_{m+1}) \le E(K_m) + E(O_m) \le (6 D(Z_{m+1}) - 1)\psi^2$,
+closing the induction! Since $|e^u - 1| \le 1.1|u|$ for $|u| \le 0.15$, we obtain $|\epsilon_{W,m}| \le 6.6 D(W)\psi^2 \le 8 D(W)\psi^2$ for all $0 \le m \le n$, proving (2.9).
+
+**Step 3 (Exact secondary-component ratio — independent of $\phi$).** By (2.6), at every step $n \ge 1$ the dominant component is $O_n = 2 K_{n-1}$, while the two secondary components are $K_n = 2 K_{n-1} Z_{n-1}$ and $Z_n = 2 K_{n-1} O_{n-1}$! Hence the exact idealized ratios cancel $2 K_{n-1}$ identically:
+$$\left|\frac{K_n^{(0)}}{O_n^{(0)}}\right| = \big|Z_{n-1}^{(0)}\big| \le \frac{1}{2}(4\psi)^{d_{n-1}+d_{n-2}} < \frac{1}{2}(4\psi)^{d_{n-1}}, \qquad \left|\frac{Z_n^{(0)}}{O_n^{(0)}}\right| = \big|O_{n-1}^{(0)}\big| \le \frac{1}{2}(4\psi)^{d_{n-1}},$$
+uniformly for **all** $\phi \in (0, \pi)$! Multiplying by $\frac{1 + |\epsilon_{\mathrm{sec}}|}{1 - |\epsilon_{\mathrm{dom}}|} \le \frac{1.17}{0.83} < 1.5$, each secondary component has magnitude at most $\frac{3}{4}(4\psi)^{d_{n-1}} M_n(\psi, \phi)$. Hence
+$$\sqrt{X_n^2 + Y_n^2 + Z_n^2} = M_n (1 + \epsilon_{\mathrm{dom}})\sqrt{1 + \rho_{\mathrm{sec}}^2}, \qquad \rho_{\mathrm{sec}}^2 \le \frac{9}{8}(4\psi)^{2 d_{n-1}},$$
+so $0 \le \sqrt{1 + \rho_{\mathrm{sec}}^2} - 1 \le (4\psi)^{2 d_{n-1}}$. Finally, for $x = \sqrt{X_n^2+Y_n^2+Z_n^2} \le 1.5 M_n \le (4\psi)^3 < 1/4$, $|\arcsin(x) - x| \le x^3 \le x \cdot (4\psi)^6 < x \cdot \psi^2$, and combining $(1 + 6.6 d_n \psi^2)(1 + (4\psi)^{2 d_{n-1}})(1 + \psi^2) - 1 \le 10 d_n \psi^2 + 2(4\psi)^{2 d_{n-1}}$ proves (2.10). $\square$
 
 ---
 
 ## 3. Uniform Self-Similar Algorithm (`SB*` + `ZB`) and Proof of Theorem 1
 
-### 3.1 Kuperberg's Zigzag Golf (`ZB`) with Slow-Growing Modulating Factors
+All recursive precision parameters in our algorithm are **positive integers** $t \in \mathbb{Z}_{\ge 1}$, and the algorithm uses a single fixed **$K$-independent** cutoff $t_{\mathrm{alg}} := 2^{24}$.
 
-Let $g : [1, \infty) \to [1, \infty)$ be any **non-decreasing** function. Recall Kuperberg's Algorithm `ZB` (`arXiv:2306.13158`, Section 4.3, Lemma 4.3): given target $U \in \mathrm{SU}(2)$, precision $t$, and parameter $\beta \in (0, 1)$, if $t(1-\beta) \le 2a$ it returns a base-net approximation of length $\le b$; otherwise it computes $w_{t'} = \mathrm{ZB}(U, t')$ at $t' = (1-\beta)t$, calls a step-builder for $s = s_{t'}$ with $2^{-t'} < d(s, 1) < 2^{1-t'}$, solves $s^{g_u} s^{g_v} = w_{t'}^{-1} U$ exactly in $\mathrm{SU}(2)$ (which is well-conditioned because $d(w_{t'}^{-1} U, 1) < 2^{-t'} < d(s, 1)$), computes $u = \mathrm{ZB}(g_u, t'')$ and $v = \mathrm{ZB}(g_v, t'')$ at $t'' = \beta t + a$, and outputs $w_t = w_{t'} s^u s^v$.
+### 3.1 Integer-Rounded Kuperberg Zigzag Golf (`ZB`) with Slow-Growing Modulating Factors
 
-**Lemma 3.1 (Modulated Zigzag Golf Closure).**
-*Fix $\alpha > 1$ (specifically $\alpha = \kappa_0 = \log_{x_0}(2)$), set $\beta := 4^{1/(1-\alpha)}$ and $D := \frac{3}{(1-\beta)^{1-\alpha} - 1} > 0$, and let $g : [1, \infty) \to [1, \infty)$ be any non-decreasing function. Suppose $t_0 > \frac{2a}{1-\beta}$ is sufficiently large (depending only on $\alpha, a$) that $(1-\beta)^\alpha \ge 4D \beta^\alpha \big((1 + \frac{a}{\beta t_0})^\alpha - 1\big) + 0$, specifically $4D \big((\beta + a/t_0)^\alpha - \beta^\alpha\big) \le (1-\beta)^\alpha$. If for a given $t > t_0$ we have:*
-- *$\len(w_\tau) \le D N \tau^\alpha g(\tau)$ for all $\tau \in [1, t - \min(1, a)]$, and*
-- *$\len(s_{t'}) \le N (t')^\alpha g(t')$ at $t' = (1-\beta)t$,*
-*then $\len(w_t) \le D N t^\alpha g(t)$.*
+Let $g : [1, \infty) \to [1, \infty)$ be any **non-decreasing** function. Fix $\alpha := \kappa_0 = \log_{x_0}(2)$, $\beta := 4^{1/(1-\kappa_0)} \approx 4.171855 \times 10^{-5}$, and $D := \frac{3}{(1-\beta)^{1-\kappa_0} - 1} \approx 523098.45$. Given target $U \in \mathrm{SU}(2)$ and integer precision $t \ge 1$:
+- If $t \le t_{\mathrm{alg}} = 2^{24}$, run a fixed-word Kuperberg base solver (independent of $K$ and $\varepsilon$) returning an $A$-word $w_t$ with $d(w_t, U) < 2^{-t}$.
+- If $t > t_{\mathrm{alg}}$, set the exact integer sub-precisions
+  $$t' := \lfloor (1 - \beta) t \rfloor, \qquad t'' := \lceil \beta t + 4 \rceil.$$
+  Note $t' \le (1-\beta)t < t - 700$, $t'' \le \beta t + 5 < t$, and $t' + t'' > ((1-\beta)t - 1) + (\beta t + 4) = t + 3$, so $t' + t'' \ge t + 4$. Compute $w_{t'} = \mathrm{ZB}(U, t')$ and $s = s_{t'} = \mathrm{SB}^*(t')$ (with $2^{-t'} < d(s, 1) < 2^{1-t'}$). If $d(w_{t'}^{-1} U, 1) < 2^{-t}$, return $w_{t'}$; otherwise solve $s^{g_u} s^{g_v} = w_{t'}^{-1} U$ in $\mathrm{SU}(2)$, compute $u = \mathrm{ZB}(g_u, t'')$ and $v = \mathrm{ZB}(g_v, t'')$, and output $w_t = w_{t'} s^u s^v$. By the triangle inequality and $d(s^u, s^{g_u}) \le 2 d(s, 1) d(u, g_u)$,
+  $$d(w_t, U) = d(s^u s^v, w_{t'}^{-1} U) \le 2 d(s, 1)\bigl(d(u, g_u) + d(v, g_v)\bigr) < 2 \cdot 2^{1 - t'} \cdot 2 \cdot 2^{-t''} = 2^{3 - t' - t''} \le 2^{-t - 1} < 2^{-t}$$
+  (leaving a full factor-$2$ margin for finite-bit rounding error, verified in Section 3.4).
 
-**Proof.** From $w_t = w_{t'} s_{t'}^u s_{t'}^v$,
-$$\len(w_t) \le D N (t')^\alpha g(t') + 2 N (t')^\alpha g(t') + 4 D N (t'')^\alpha g(t'').$$
-Because $g$ is non-decreasing and $t', t'' < t$, we have $g(t') \le g(t)$ and $g(t'') \le g(t)$. Dividing through by $N t^\alpha g(t)$ gives
-$$\frac{\len(w_t)}{N t^\alpha g(t)} \le D(1-\beta)^\alpha + 2(1-\beta)^\alpha + 4D \left(\beta + \frac{a}{t}\right)^\alpha.$$
-Using $4\beta^\alpha = \beta$ and $D(1 - \beta - (1-\beta)^\alpha) = 3(1-\beta)^\alpha$, the right-hand side is at most
-$$D - (1-\beta)^\alpha + 4D \left(\left(\beta + \frac{a}{t}\right)^\alpha - \beta^\alpha\right) \le D$$
-for all $t > t_0$. $\square$
+**Lemma 3.1 (Integer-Rounded Modulated Zigzag Golf Closure).**
+*For every integer $t > t_{\mathrm{alg}} = 2^{24}$ and every non-decreasing $g : [1, \infty) \to [1, \infty)$, if $\len(w_\tau) \le D N \tau^{\kappa_0} g(\tau)$ for all integers $\tau \in [1, t - 1]$ and $\len(s_{t'}) \le N (t')^{\kappa_0} g(t')$, then $\len(w_t) \le D N t^{\kappa_0} g(t)$.*
 
-### 3.2 Self-Similar Tribonacci Step-Builder (`SB*`)
+**Proof.** From $w_t = w_{t'} s_{t'}^u s_{t'}^v$, $t' \le (1-\beta)t$, $t'' \le \beta t + 5$, and $g(t'), g(t'') \le g(t)$,
+$$\frac{\len(w_t)}{N t^{\kappa_0} g(t)} \le (D + 2)(1 - \beta)^{\kappa_0} + 4 D \left(\beta + \frac{5}{t}\right)^{\kappa_0}.$$
+Using $4\beta^{\kappa_0} = \beta$ and $D(1 - \beta - (1-\beta)^{\kappa_0}) = 3(1-\beta)^{\kappa_0}$, the right-hand side equals
+$$D - (1 - \beta)^{\kappa_0} + 4 D \left(\left(\beta + \frac{5}{t}\right)^{\kappa_0} - \beta^{\kappa_0}\right).$$
+Direct outward-rounded interval verification in `verify.py` certifies that at $t = 2^{24}$, $4 D((\beta + 5/2^{24})^{\kappa_0} - \beta^{\kappa_0}) < 0.178 < 0.9999 < (1 - \beta)^{\kappa_0}$, and the expression is strictly decreasing in $t \ge 2^{24}$. Hence $\len(w_t) \le D N t^{\kappa_0} g(t)$. $\square$
 
-We now specify Algorithm `SB*` for building a step $s_t$ with $2^{-t} < d(s_t, 1) < 2^{1-t}$ at arbitrary rational target precision $t \ge t_0$ (with $t_0 \ge 2^{16}$ chosen large enough for the finite threshold inequalities below; for $t \le t_0$, a fixed-word Kuperberg step-builder provides the base case with $\len(s_t) \le N_0 t^{\kappa_0}$).
+### 3.2 Definite Self-Similar Tribonacci Step-Builder (`SB*`)
 
-**Algorithm `SB*`(t) (for $t > t_0$):**
-1. **Select $n$:** Set $L(t) := (\log_2 t)^2$. Choose the unique integer $n \ge 4$ such that
-   $$\frac{t}{d_n} \in \big[\, L(t) + 1,\; 2(L(t) + 1)\, \big).$$
-   *(Existence is guaranteed for all $t \ge t_0 \ge 2^{16}$ because $d_{n+1}/d_n \le 17/9 < 2$ for all $n \ge 1$ by Lemma 2.2(4), so the intervals $[d_n(L(t)+1), 2d_n(L(t)+1))$ cover $[17(L(t)+1), \infty)$ without gaps, and $t / (L(t)+1) \ge 2^{16}/257 > 250 > 17$.)*
-2. **Compute base precision $t_1$:** Let $c_{\mathrm{coeff}}(n) := \frac{\alpha_n + \beta_n \log_2 3}{d_n}$ and $c_{\min}(n) := -\frac{a_n}{d_n}\log_2\sqrt{\frac{a_n}{d_n}} - \frac{b_n}{d_n}\log_2\sqrt{\frac{b_n}{d_n}}$, and set
-   $$t_1 := \frac{t}{d_n} + c_{\mathrm{coeff}}(n) - c_{\min}(n) - \frac{1}{4}.$$
-   Since $c_{\mathrm{coeff}}(n) - c_{\min}(n) - 1/4 \in [0.1, 0.7]$ for all $n \ge 4$, we have $t_1 \in [L(t), 2 L(t) + 3] \subset [(\log_2 t)^2, 2.01 (\log_2 t)^2]$ (in fact $t_1 \le 2(\log_2 t)^2$ after shifting the window lower endpoint slightly to $L(t) - 1$).
+**Algorithm `SB*`(t) (for integer $t > t_{\mathrm{alg}} = 2^{24}$; independent of $K$):**
+1. **Definite scale choice $n(t)$:** Set $L(t) := (\log_2 t)^2$, and let $n = n(t)$ be the **largest** integer $n \ge 4$ such that
+   $$\frac{t}{d_n} \ge L(t) + 1.$$
+   *(Well-defined and unique for all $t > 2^{24}$: $d_4 = 17$ and $t / (L(t) + 1) > 2^{24} / 577 > 29000 > 17$, and $d_n \to \infty$ strictly monotonically. By maximality of $n$ and Lemma 2.2(4), $t / d_{n+1} < L(t) + 1$ implies $\frac{t}{d_n} \in \bigl[L(t) + 1,\; \frac{17}{9}(L(t) + 1)\bigr)$.)*
+2. **Integer base precision $t_1$:** Compute $c_{\mathrm{coeff}}(n) := \frac{\alpha_n + \beta_n\log_2 3}{d_n}$ and $c_{\min}(n) := -\frac{a_n}{d_n}\log_2\sqrt{\frac{a_n}{d_n}} - \frac{b_n}{d_n}\log_2\sqrt{\frac{b_n}{d_n}}$, and set the **integer**
+   $$t_1 := \left\lfloor \frac{t}{d_n} + c_{\mathrm{coeff}}(n) - c_{\min}(n) - \frac{1}{4} \right\rfloor.$$
+   *(Uniform bounds on $t_1$: we prove in Lemma 3.2 below that $\mathrm{off}(n) := c_{\mathrm{coeff}}(n) - c_{\min}(n) - \frac{1}{4} \in [0.25, 1.30] \subset [0, 2]$ for **all** $n \ge 1$. Hence $t_1 \ge \lfloor L(t) + 1.25 \rfloor \ge L(t) = (\log_2 t)^2$ and $t_1 \le \frac{17}{9}(L(t) + 1) + 2 = \frac{17}{9} L(t) + \frac{35}{9} \le 2 L(t) = h(t)$ for all $L(t) \ge 35$, which holds with huge margin for all $t > 2^{24}$ since $L(t) > 576$.)*
 3. **Recursive base step:** Recursively call `SB*`$(t_1)$ to obtain an $A$-word $p = s_{t_1}$ with $2^{-t_1} < \psi := d(p, 1) < 2^{1-t_1}$.
-4. **Angle bisection:** Set $\phi^* := 2\arctan(\sqrt{b_n/a_n})$ and $\phi_{\mathrm{lo}} := \pi/20$. For any $\phi \in [\phi_{\mathrm{lo}}, \phi^*]$, let $g_\phi \in \mathrm{SU}(2)$ be a rotation by angle $\phi$ around a fixed axis orthogonal to $\operatorname{Im}(p)$. Using $O(n)$ quaternion multiplications in the normal-form frame (via (2.1)–(2.2)), bisect $\phi \in [\phi_{\mathrm{lo}}, \phi^*]$ (to $O(\log t)$ iterations) to find $\phi_{\mathrm{target}}$ such that
-   $$-\log_2 d\big(u_n(p, p^{g_{\phi_{\mathrm{target}}}}),\; 1\big) = t - \frac{1}{2}.$$
-5. **Aimed conjugator:** Set $t_2 := \lceil \log_2(100\, d_n) \rceil \le \log_2 t + 7$, and call `ZB`$(g_{\phi_{\mathrm{target}}}, t_2)$ to obtain an $A$-word $u$ with $d(u, g_{\phi_{\mathrm{target}}}) < 2^{-t_2}$.
-6. **Output:** Return the compressed word (or expanded word) $s_t := u_n(p, p^u)$.
+4. **Angle bisection on $[\pi/50, \phi^*]$:** Set $\phi^* := 2\arctan(\sqrt{b_n/a_n})$ and $\phi_{\mathrm{lo}} := \pi/50$. For $\phi \in [\phi_{\mathrm{lo}}, \phi^*]$, let $g_\phi \in \mathrm{SU}(2)$ be a rotation by angle $\phi$ about a fixed axis orthogonal to $\operatorname{Im}(p)$. Using $O(n)$ quaternion multiplications via (2.1)–(2.2), perform $\lceil \log_2(2000\, d_n) \rceil$ bisection iterations on $[\phi_{\mathrm{lo}}, \phi^*]$ to obtain $\hat{\phi}$ within $\frac{1}{1000 d_n}$ of an angle $\phi_{\mathrm{target}}$ satisfying $-\log_2 d(u_n(p, p^{g_{\phi_{\mathrm{target}}}}), 1) = t - \frac{1}{2}$.
+5. **Aimed conjugator:** Set the **integer** $t_2 := \lceil \log_2(250\, d_n) \rceil \le \log_2 t + 9$, and call `ZB`$(g_{\hat{\phi}}, t_2)$ to obtain an $A$-word $u$ with $d(u, g_{\hat{\phi}}) < 2^{-t_2}$.
+6. **Output:** Return the compressed SLP (or expanded word) $s_t := u_n(p, p^u)$.
 
-### 3.3 Proof of Correctness, Tower-Height Lemma, and Mutual-Induction Length Bound
+### 3.3 Proof of Correctness, Uniform Analytic Margins, Tower Height, and $K$-Independent Mutual Induction
 
-**Lemma 3.2 (Correctness of `SB*`).**
-*For all sufficiently large $t_0$ and every $t > t_0$, Algorithm `SB*`$(t)$ succeeds and outputs $s_t$ with $2^{-t} < d(s_t, 1) < 2^{1-t}$.*
+**Lemma 3.2 (Uniform Analytic Margins and Correctness of `SB*`).**
+*For every $n \ge 1$:*
+1. $\frac{1}{3} \le \frac{a_n}{d_n} \le \frac{2}{5}$ and $\frac{3}{5} \le \frac{b_n}{d_n} \le \frac{2}{3}$.
+2. $\mathrm{off}(n) := c_{\mathrm{coeff}}(n) - c_{\min}(n) - \frac{1}{4} \in [0.25, 1.30]$, hence $L(t) \le t_1 \le h(t) := 2(\log_2 t)^2$ for all $t > 2^{24}$.
+3. On $[\phi_{\mathrm{lo}}, \phi^*]$ ($\phi_{\mathrm{lo}} = \pi/50$), the normalized sweep width satisfies $c_{\phi_{\mathrm{lo}}}(n) - c_{\min}(n) \ge 2.51 > 2.25$, and the normalized derivative satisfies $\left|\frac{d}{d\phi}(d_n c_\phi(n))\right| \le 23.0\, d_n$.
+*Consequently, for every integer $t > 2^{24}$, Algorithm `SB*`$(t)$ succeeds and outputs $s_t$ with $-\log_2 d(s_t, 1) \in (t - 0.80, t - 0.20) \subset (t - 1, t)$, i.e. $2^{-t} < d(s_t, 1) < 2^{1-t}$.*
 
-**Proof.** Since $t_1 \ge (\log_2 t)^2$, $\psi < 2^{1 - t_1} \le 2^{1 - (\log_2 t)^2}$, while $d_{n+2} < 4 d_n \le 4 t$. Thus $10 d_{n+2} \psi^2 \le 40 t \cdot 2^{2 - 2(\log_2 t)^2} \ll 10^{-30}$ and $(40\psi)^{d_{n-1}} \ll 10^{-30}$ for all $t \ge t_0 \ge 2^{16}$. Hence Lemma 2.3 applies, giving
-$$-\log_2 d\big(u_n(p, p^{g_\phi}), 1\big) = d_n \Big( \log_2\frac{1}{\sin\psi} - c_{\mathrm{coeff}}(n) + c_\phi(n) \Big) + \delta_{\mathrm{err}}, \qquad |\delta_{\mathrm{err}}| < \frac{1}{8},$$
-where $c_\phi(n) := -\frac{a_n}{d_n}\log_2\cos(\phi/2) - \frac{b_n}{d_n}\log_2\sin(\phi/2)$.
-Because $t_1 - 1 < \log_2(1/\psi) < t_1$ and $\log_2(1/\sin\psi) = \log_2(1/\psi) + O(\psi^2)$:
-- At $\phi = \phi^*$: $c_{\phi^*}(n) = c_{\min}(n)$, so $-\log_2 d \le d_n(t_1 - c_{\mathrm{coeff}}(n) + c_{\min}(n)) + \frac{1}{8} = t - \frac{d_n}{4} + \frac{1}{8} < t - \frac{3}{4}$ (since $d_n \ge 17$).
-- At $\phi = \phi_{\mathrm{lo}} = \pi/20$: by direct computation (verified in Section 5), $c_{\pi/20}(n) - c_{\min}(n) \ge 1.719$ for every $n \ge 1$ (converging to $1.9122\dots$). Therefore,
-  $$-\log_2 d \ge d_n(t_1 - 1 - c_{\mathrm{coeff}}(n) + c_{\min}(n) + 1.719) - \frac{1}{8} = t + 0.469\, d_n - \frac{1}{8} > t + \frac{3}{4}.$$
-By the Intermediate Value Theorem, there exists $\phi_{\mathrm{target}} \in (\pi/20, \phi^*)$ where $-\log_2 d(u_n(p, p^{g_{\phi_{\mathrm{target}}}}), 1) = t - \frac{1}{2}$.
+**Proof.**
+**(1)** For $n = 1, 2, 3$, $(a_n/d_n) = (1/3, 2/5, 1/3) \in [1/3, 2/5]$. Because $a_{n+3} = a_{n+2}+a_{n+1}+a_n$ and $d_{n+3} = d_{n+2}+d_{n+1}+d_n$ with $d_k > 0$, $a_{n+3}/d_{n+3}$ is a convex combination of the three preceding ratios, so $a_n/d_n \in [1/3, 2/5]$ for all $n \ge 1$ by induction!
+**(2)** By (2.11), $c_{\mathrm{coeff}}(n) = \sigma(O_n)/d_n \le 2 - 1/d_n < 2$, and by induction from $m = 0$ ($\sigma(X_0^{(0)}) = 3 = D$, $\sigma(Y_0^{(0)}) = 1 = D$, $\sigma(Z_0^{(0)}) = 1 + \log_2 3 > 2 = D$, and every step multiplies by $2$) we have $\sigma(W) \ge D(W)$ for all components, giving $c_{\mathrm{coeff}}(n) \ge 1$. On $r \in [1/3, 2/5]$, $c_{\min}(r) = \frac{1}{2} H_2(r) \in [\frac{1}{2} H_2(1/3), \frac{1}{2}] \subset [0.459, 0.500]$. Hence $\mathrm{off}(n) \in [1 - 0.50 - 0.25, 2 - 0.459 - 0.25] \subset [0.25, 1.30]$. Combining with $\frac{t}{d_n} \in [L(t)+1, \frac{17}{9}(L(t)+1))$ gives $L(t) \le t_1 \le \frac{17}{9} L(t) + \frac{35}{9} \le 2 L(t) = h(t)$ for all $L(t) \ge 35$ (hence all $t > 2^{24}$).
+**(3)** Write $W(r) := -r\log_2\cos(\frac{\pi}{100}) - (1-r)\log_2\sin(\frac{\pi}{100}) + \frac{1}{2}(r\log_2 r + (1-r)\log_2(1-r))$ for $r \in [1/3, 2/5]$. Since $W'(r) = \log_2\tan(\frac{\pi}{100}) + \frac{1}{2}\log_2\frac{r}{1-r} \le \log_2\tan(\frac{\pi}{100}) + \frac{1}{2}\log_2\frac{2}{3} < -5.2 < 0$, $W$ is strictly decreasing on $[1/3, 2/5]$, so $c_{\pi/50}(n) - c_{\min}(n) = W(a_n/d_n) \ge W(2/5) > 2.510 > 2.25$ for **every** $n \ge 1$. Moreover, on $[\pi/50, \phi^*]$, $a_n\tan(\phi/2) - b_n\cot(\phi/2) \le 0$, so
+$$\left|\frac{d}{d\phi}(d_n c_\phi(n))\right| = \frac{b_n\cot(\phi/2) - a_n\tan(\phi/2)}{2\ln 2} \le \frac{d_n}{2\ln 2}\cot\!\left(\frac{\pi}{100}\right) < 23.0\, d_n \qquad (\forall n \ge 1).$$
 
-When $g_{\phi_{\mathrm{target}}}$ is replaced by $u$ with $d(u, g_{\phi_{\mathrm{target}}}) < 2^{-t_2}$, the actual axis angle $\phi_{\mathrm{act}} = \angle(p, p^u)$ satisfies $|\phi_{\mathrm{act}} - \phi_{\mathrm{target}}| \le 2 \cdot 2^{-t_2}$ (since the adjoint action $\mathrm{SU}(2) \to \mathrm{SO}(3)$ has Lipschitz constant $2$). On $[\pi/20, \phi^*]$,
-$$\left|\frac{d}{d\phi}\big(d_n c_\phi(n)\big)\right| = \frac{1}{2\ln 2}\big|a_n \tan(\phi/2) - b_n \cot(\phi/2)\big| \le \frac{d_n}{2\ln 2}\cot\!\left(\frac{\pi}{40}\right) < 9.2\, d_n.$$
-Hence with $t_2 = \lceil \log_2(100 d_n) \rceil$, the perturbation in $-\log_2 d(s_t, 1)$ is at most $9.2 d_n \cdot 2 \cdot (100 d_n)^{-1} + 2|\delta_{\mathrm{err}}| < 0.184 + 0.25 = 0.434 < 0.5$. Thus $-\log_2 d(s_t, 1) \in (t - 0.94, t - 0.06) \subset (t - 1, t)$, so $2^{-t} < d(s_t, 1) < 2^{1-t}$. $\square$
+**Sweep and perturbation closure:** Since $t_1 \ge (\log_2 t)^2 > 576$, $\psi < 2^{1 - 576}$ while $d_{n+2} < 4 t$, so Lemma 2.3 applies for all $\phi \in (0, \pi)$ with $|\delta_{\mathrm{err}}| < 10^{-30}$. Write $t_1 = \frac{t}{d_n} + c_{\mathrm{coeff}}(n) - c_{\min}(n) - \xi$ with $\xi \in [\frac{1}{4}, \frac{5}{4})$ (from the floor). Since $t_1 - 1 < \log_2(1/\psi) < t_1$:
+- At $\phi = \phi^*$: $-\log_2 d \le t - \xi d_n + |\delta_{\mathrm{err}}| \le t - \frac{1}{4} d_n + 10^{-30} < t - 4.2$ (since $d_n \ge 17$).
+- At $\phi = \phi_{\mathrm{lo}} = \pi/50$: $-\log_2 d \ge t + (2.51 - 1 - \xi) d_n - |\delta_{\mathrm{err}}| \ge t + 0.26\, d_n - 10^{-30} > t + 4.4$.
+By the Intermediate Value Theorem, there exists $\phi_{\mathrm{target}} \in (\pi/50, \phi^*)$ achieving $-\log_2 d = t - \frac{1}{2}$, and by the derivative bound $\le 23.0\, d_n$, $\phi_{\mathrm{target}}$ lies at distance at least $\frac{3.7}{23.0 d_n} > \frac{0.16}{d_n}$ from both endpoints $\pi/50$ and $\phi^*$. Bisection produces $|\hat{\phi} - \phi_{\mathrm{target}}| \le \frac{1}{1000 d_n}$, and the aimed conjugator $u$ with $d(u, g_{\hat{\phi}}) < 2^{-t_2} \le \frac{1}{250 d_n}$ gives $|\phi_{\mathrm{act}} - \hat{\phi}| \le 2\cdot 2^{-t_2} \le \frac{2}{250 d_n} = \frac{0.008}{d_n}$, so both $\hat{\phi}$ and $\phi_{\mathrm{act}}$ remain strictly inside $(\pi/50, \phi^*)$! By the Mean Value Theorem, the total deviation of $-\log_2 d(s_t, 1)$ from $t - \frac{1}{2}$ is at most
+$$2|\delta_{\mathrm{err}}| + 23.0\, d_n\left(\frac{1}{1000 d_n} + \frac{2}{250 d_n}\right) < 0.001 + 0.023 + 0.184 = 0.208 < 0.30,$$
+giving $-\log_2 d(s_t, 1) \in (t - 0.80, t - 0.20) \subset (t - 1, t)$ (leaving a $0.20$-bit safety margin for finite-bit arithmetic). $\square$
 
 **Lemma 3.3 (Iterated-Logarithm Bound for $h(x) = 2(\log_2 x)^2$).**
-*Define $h(x) := 2(\log_2 x)^2$ for $x \ge 2$, and for $t_0 \ge 2^{16}$ let $h^*(t)$ be the least integer $m \ge 0$ such that $h^{(m)}(t) \le t_0$. Then for every $t \ge 1$,*
-$$h^*(t) \le \max\!\big(0,\; \log^*(t) - 3\big) \le \log^*(t). \tag{3.1}$$
+*Define $h(x) := 2(\log_2 x)^2$ for $x \ge 2$, and for any analysis threshold $t_0 \ge 2^{16}$ let $h_{t_0}^*(t)$ be the least integer $m \ge 0$ such that $h^{(m)}(t) \le t_0$. Then for every $t \ge 1$,*
+$$h_{t_0}^*(t) \le h_{2^{16}}^*(t) \le \max\!\big(0,\; \log^*(t) - 3\big) \le \log^*(t). \tag{3.1}$$
 
 **Proof.** Define the power-of-$2$ tower $\operatorname{tow}(0) = 1$, $\operatorname{tow}(m+1) = 2^{\operatorname{tow}(m)}$, so $\operatorname{tow}(4) = 2^{16} = 65536$, $\operatorname{tow}(5) = 2^{65536}$, and $\log^*(t) = m \iff t \in (\operatorname{tow}(m-1), \operatorname{tow}(m)]$.
-First, observe that for every real $y \ge 2^{19}$,
-$$h(y^3) = 2(3 \log_2 y)^2 = 18 (\log_2 y)^2 < (\log_2 y)^3,$$
-because $\log_2 y \ge 19 > 18$.
-Now prove by induction on $m \ge 5$ that $h^{(m-3)}(\operatorname{tow}(m)) \le 2^{16} \le t_0$:
-- Base case $m = 5$: $h(\operatorname{tow}(5)) = 2(2^{16})^2 = 2^{33}$, and $h^{(2)}(\operatorname{tow}(5)) = 2 \cdot 33^2 = 2178 \le 2^{16}$.
-- Inductive step: for $m = 6$, $h(\operatorname{tow}(6)) = 2(\operatorname{tow}(5))^2 < (\operatorname{tow}(5))^3$, then $h^{(2)}(\operatorname{tow}(6)) \le h(\operatorname{tow}(5)^3) = 18(\operatorname{tow}(4))^2 = 18 \cdot 2^{32} < 2^{37} < 2^{48} = (\operatorname{tow}(4))^3$, and $h^{(3)}(\operatorname{tow}(6)) \le h(2^{48}) = 2 \cdot 48^2 = 4608 \le 2^{16}$. For any $m \ge 7$, $h(\operatorname{tow}(m)) < (\operatorname{tow}(m-1))^3$; applying $h(y^3) < (\log_2 y)^3$ inductively $m - 5$ times (noting $\operatorname{tow}(j) \ge \operatorname{tow}(5) > 2^{19}$ for all $j \ge 5$) yields $h^{(m-4)}(\operatorname{tow}(m)) \le (\operatorname{tow}(4))^3 = 2^{48}$, and one final step gives $h^{(m-3)}(\operatorname{tow}(m)) \le 4608 \le 2^{16}$.
+For every real $y \ge 2^{19}$, $h(y^3) = 18(\log_2 y)^2 < (\log_2 y)^3$ since $\log_2 y \ge 19 > 18$. By induction on $m \ge 5$, $h^{(m-3)}(\operatorname{tow}(m)) \le 2^{16} \le t_0$:
+- $m = 5$: $h(\operatorname{tow}(5)) = 2^{33}$, $h^{(2)}(\operatorname{tow}(5)) = 2\cdot 33^2 = 2178 \le 2^{16}$.
+- $m = 6$: $h(\operatorname{tow}(6)) < (\operatorname{tow}(5))^3$, $h^{(2)}(\operatorname{tow}(6)) \le 18 \cdot 2^{32} < 2^{48} = (\operatorname{tow}(4))^3$, $h^{(3)}(\operatorname{tow}(6)) \le 2\cdot 48^2 = 4608 \le 2^{16}$.
+- $m \ge 7$: $h(\operatorname{tow}(m)) < (\operatorname{tow}(m-1))^3$; applying $h(y^3) < (\log_2 y)^3$ $m - 5$ times yields $h^{(m-4)}(\operatorname{tow}(m)) \le 2^{48}$, and one final step gives $h^{(m-3)}(\operatorname{tow}(m)) \le 4608 \le 2^{16} \le t_0$.
+Monotonicity of $h$ gives (3.1). $\square$
 
-Since $h$ is strictly increasing on $[2, \infty)$, for every $t \in (\operatorname{tow}(m-1), \operatorname{tow}(m)]$ ($m \ge 5$) we have $h^*(t) \le m - 3 = \log^*(t) - 3$. For $t \le \operatorname{tow}(4) = 2^{16} \le t_0$, $h^*(t) = 0$. $\square$
+### 3.4 Proof of Theorem 1: $K$-Independent Analysis, Finite-Bit Correctness, and Runtime Bounds
 
-**Proof of Theorem 1 (Mutual Induction for `SB*` and `ZB`).**
-Fix any constant $K > C_{\mathrm{Trib}} = \frac{58/15}{c_d^{\kappa_0}} \approx 2.487618$. Choose $\eta > 0$ small enough that $C_{\mathrm{Trib}}(1 + \eta)^3 \le K$, and choose the threshold $t_0 \ge 2^{16}$ large enough that:
-1. Lemma 3.1 (with $\alpha = \kappa_0$) and Lemma 3.2 hold for all $t > t_0$;
-2. For all $n$ arising from $t > t_0$, $L_n / d_n^{\kappa_0} \le C_{\mathrm{Trib}}(1 + \eta)$ (valid by Lemma 2.2(5));
-3. For all $t > t_0$, $t_1 \le h(t) = 2(\log_2 t)^2$, $t_1 \le (1 + \eta)^{1/\kappa_0} (t / d_n)$, and $D t_2^{\kappa_0} \le \eta\, t_1^{\kappa_0}$ (valid since $t_2 \le \log_2 t + 7$ while $t_1 \ge (\log_2 t)^2$, so $t_2/t_1 = O(1/\log_2 t) \to 0$).
+**Proof of Theorem 1.** The algorithm (`SB*` + `ZB` with fixed cutoff $t_{\mathrm{alg}} = 2^{24}$) is **completely independent of $K$** (and of $\varepsilon$). Now fix **any** constant $K > C_{\mathrm{Trib}} = \frac{58/15}{c_d^{\kappa_0}} \approx 2.487618$. Choose $\eta > 0$ small enough that $C_{\mathrm{Trib}}(1 + \eta)^3 \le K$, and choose an **analysis threshold** $t_0(K) \ge t_{\mathrm{alg}} = 2^{24}$ large enough that for all integers $t > t_0(K)$:
+1. $L_{n(t)} / d_{n(t)}^{\kappa_0} \le C_{\mathrm{Trib}}(1 + \eta)$ (valid by Lemma 2.2(5) since $n(t) \to \infty$ as $t \to \infty$);
+2. $t_1 \le \frac{t}{d_n} + 2 \le (1 + \eta)^{1/\kappa_0} \frac{t}{d_n}$ (valid since $t/d_n \ge (\log_2 t)^2 \to \infty$);
+3. $D t_2^{\kappa_0} \le \eta\, t_1^{\kappa_0}$ (valid since $t_2 \le \log_2 t + 9$ while $t_1 \ge (\log_2 t)^2$, so $t_2 / t_1 = O(1/\log_2 t) \to 0$).
 
-Set $g(t) := K^{h^*(t)}$ (which is non-decreasing and satisfies $g(t) \le K^{\log^*(t)}$ by Lemma 3.3, and $g(t) = K \cdot g(h(t))$ for all $t > t_0$). Choose $N$ large enough that for all base-case scales $t \in [1, t_0]$, $\len(s_t) \le N t^{\kappa_0} = N t^{\kappa_0} g(t)$ and $\len(w_t) \le D N t^{\kappa_0} = D N t^{\kappa_0} g(t)$.
+Set $g_K(t) := K^{h_{t_0(K)}^*(t)}$ (non-decreasing, $g_K(t) \le K^{\log^*(t)}$ by Lemma 3.3, and $g_K(t) = K \cdot g_K(h(t))$ for all $t > t_0(K)$). Because the fixed algorithm terminates with bounded word length on each of the finitely many integer scales $t \in \{1, 2, \dots, t_0(K)\}$ (uniformly over $U \in \mathrm{SU}(2)$ by compactness of the base net), define the finite constant
+$$N = N(A, K) := \max_{1 \le t \le t_0(K)} \max\!\left(\frac{\len(s_t)}{t^{\kappa_0}},\; \sup_{U \in \mathrm{SU}(2)} \frac{\len(w_t(U))}{D t^{\kappa_0}}\right) < \infty.$$
 
-We prove by strong induction on $t > t_0$ that BOTH $\len(s_t) \le N t^{\kappa_0} g(t)$ and $\len(w_t) \le D N t^{\kappa_0} g(t)$ hold:
-- **Step-builder `SB*`$(t)$:** In $s_t = u_n(p, p^u)$, the freely reduced word $u_n(p, q)$ has length $L_n$, with $L_n/2$ occurrences of $p^{\pm 1}$ and $L_n/2$ occurrences of $q^{\pm 1} = u p^{\pm 1} u^{-1}$. Therefore,
-  $$\len(s_t) \le L_n \len(p) + L_n \len(u).$$
-  Since $t_2 < t_1 \le h(t) < t$, the induction hypothesis gives $\len(p) \le N t_1^{\kappa_0} g(t_1)$ and $\len(u) \le D N t_2^{\kappa_0} g(t_2) \le D N t_2^{\kappa_0} g(t_1) \le \eta N t_1^{\kappa_0} g(t_1)$. Hence
-  $$\len(s_t) \le L_n (1 + \eta) N t_1^{\kappa_0} g(t_1) \le \frac{L_n}{d_n^{\kappa_0}} (1 + \eta)^2 N t^{\kappa_0} g(h(t)) \le C_{\mathrm{Trib}}(1 + \eta)^3 N t^{\kappa_0} g(h(t)) \le K N t^{\kappa_0} g(h(t)) = N t^{\kappa_0} g(t).$$
-- **Zigzag Golf `ZB`$(U, t)$:** Having established $\len(s_{t'}) \le N (t')^{\kappa_0} g(t')$ at $t' = (1-\beta)t < t$, Lemma 3.1 immediately yields $\len(w_t) \le D N t^{\kappa_0} g(t)$.
+We prove by strong induction on **integers** $t > t_0(K)$ that $\len(s_t) \le N t^{\kappa_0} g_K(t)$ and $\len(w_t(U)) \le D N t^{\kappa_0} g_K(t)$:
+- **`SB*`$(t)$:** The freely reduced word $u_n(p, q)$ has length $L_n$ with $L_n/2$ occurrences of $p^{\pm 1}$ and $L_n/2$ of $q^{\pm 1} = u p^{\pm 1} u^{-1}$, so $\len(s_t) \le L_n \len(p) + L_n \len(u)$. Since $t_2 < t_1 \le h(t) < t$ (integers),
+  $$\len(s_t) \le L_n(1 + \eta) N t_1^{\kappa_0} g_K(t_1) \le \frac{L_n}{d_n^{\kappa_0}}(1 + \eta)^2 N t^{\kappa_0} g_K(h(t)) \le C_{\mathrm{Trib}}(1 + \eta)^3 N t^{\kappa_0} g_K(h(t)) \le K N t^{\kappa_0} g_K(h(t)) = N t^{\kappa_0} g_K(t).$$
+- **`ZB`$(U, t)$:** Since $t' < t$, we already have $\len(s_{t'}) \le N (t')^{\kappa_0} g_K(t')$, and Lemma 3.1 gives $\len(w_t(U)) \le D N t^{\kappa_0} g_K(t)$.
 
-Finally, for **bit complexity and compressed circuit size**: evaluating $u_n(p, p^{g_\phi})$ via (2.1)–(2.2) in the normal-form frame requires only $n = O(\log t)$ quaternion multiplications per bisection step ($O(\log t)$ bisection steps total), at working precision $O(t)$ bits (since the straight-line program depth of $u_n$ is $n = O(\log t)$ and the overall depth of `ZB` is $O(\log t)$, precision loss is at most $O(\log t)$ bits). Thus the compressed straight-line program $\Delta_t$ satisfies $\len(\Delta_{s_t}) \le n + \len(\Delta_{s_{t_1}}) + \len(\Delta_{w_{t_2}}) + O(1)$, and applying Lemma 3.1 with any $\alpha' > 1$ gives $\len(\Delta_{w_t}) = O_{\alpha'}(t^{\alpha'})$, while expanding the uncompressed word takes time linear in $|W| = O_{A, K}(t^{\kappa_0} K^{\log^* t}) = \mathrm{poly}(\log(1/\varepsilon))$. $\square$
+**Finite-bit correctness and runtime bounds:** Execute the entire top-level call `ZB`$(U, t)$ in fixed-point quaternion arithmetic with uniform working precision $P(t) := t + 16\lceil \log_2 t \rceil + 64 = O(t)$ bits. Each unit-quaternion multiplication amplifies additive error by at most $4$ ($2$ bits):
+- In `SB*`$(t)$, evaluating $u_n$ via (2.1)–(2.2) takes $n = O(\log t)$ sequential steps, losing at most $2n + O(1) \le 4\log_2 t$ bits, so every computed distance $d(u_n, 1)$ is accurate to additive error $< 2^{-t - 20} \ll 0.01 \cdot 2^{-t}$, well inside the $0.20$-bit safety margin of Lemma 3.2.
+- In `ZB`$(U, t)$, the recursion depth is $O(\log t)$ (both $t' \le (1-\beta)t$ and $t'' \le \beta t + 5$ shrink geometrically by a constant factor $< 1 - \beta/2$ per level), and solving `solve_zigzag` on inputs with $d(e_q, 1) < 2^{-t'} < d(s_{t'}, 1) < 2^{1-t'}$ loses $O(1)$ bits per level ($O(\log t)$ bits total), keeping numerical error $< 2^{-t-10}$ well inside the factor-$2$ margin $2^{-t-1}$ of `ZB`.
+
+To bound compressed SLP size and classical runtime: maintaining the $V_4$-orbit $(u_k, \tau(u_k), \rho(u_k), \tau\rho(u_k))$ builds a straight-line program (SLP) for $u_n(p, p^u)$ in $4n + 10$ SLP ops, so the SLP sizes $\Delta(s_t)$ and $\Delta(w_t)$ satisfy
+$$\Delta(s_t) \le \Delta(s_{t_1}) + \Delta(w_{t_2}) + 4n + 10, \qquad \Delta(w_t) \le \Delta(w_{t'}) + 2\Delta(w_{t''}) + \Delta(s_{t'}) + 4.$$
+Let $\alpha_{\mathrm{SLP}} \approx 1.06270303$ be the unique positive root of $(1 - \beta)^\alpha + 2\beta^\alpha = 1$ (certified in `verify.py`). For any fixed $\gamma_{\mathrm{SLP}} > \alpha_{\mathrm{SLP}}$ (e.g. $\gamma_{\mathrm{SLP}} = 1.063 < \kappa_0$), $(1 - \beta)^{\gamma_{\mathrm{SLP}}} + 2\beta^{\gamma_{\mathrm{SLP}}} < 1$, so strong induction yields $\Delta(s_t) = O((\log t)^{\gamma_{\mathrm{SLP}}})$ and $\Delta(w_t) = O(t^{\gamma_{\mathrm{SLP}}}) = O(t^{1.063})$. Each `ZB` call performs $O(1)$ quaternion ops and each `SB*` call performs $O(n \log t) = O(\log^2 t)$ quaternion ops (from $\lceil \log_2(2000 d_n)\rceil$ bisection steps), so the total number of quaternion arithmetic operations is $O(t^{\gamma_{\mathrm{SLP}}} \log^2 t) = O(t^{1.064})$. At working precision $P(t) = O(t)$ bits ($\widetilde{O}(t)$ bit operations per multiplication via Schönhage–Strassen / Harvey–van der Hoeven, or $O(t^2)$ schoolbook), constructing the compressed SLP takes classical bit-operation time $\widetilde{O}(t^{1 + \gamma_{\mathrm{SLP}}}) = O(t^{2.064}) \subset \mathrm{poly}(\log(1/\varepsilon))$ (and $O(t^{3.064})$ with schoolbook arithmetic), while expanding the SLP into an explicit uncompressed gate sequence takes additional time $O(|W|) = O_{A, K}(t^{\kappa_0} K^{\log^* t})$. $\square$
 
 ---
 
-## 4. Structural Optimality Barriers for Involutive and Finite-Symmetry $\mathrm{SU}(2)$ Recursions
+## 4. Structural Optimality Barriers for Fixed-Frame Involutive and Short $\mathrm{SO}(3)$ Word Recursions
 
-To clarify why lowering the infimal exponent $c_{\mathrm{poly}}$ strictly below $\kappa_0 = \log_{x_0}(2)$ requires a mechanism fundamentally beyond involutive/Pauli/Clifford self-correction, we prove Theorem 2.
+To clarify why lowering the infimal exponent $c_{\mathrm{poly}}$ strictly below $\kappa_0 = \log_{x_0}(2)$ requires moving beyond fixed-frame $V_4$ involutive self-products and length-$3$ conjugation cancellation, we establish Theorem 2 (with explicit scope boundaries).
 
-**Proposition 4.1 (Spectrum Barrier for Involutive Automorphisms in $\mathrm{SU}(2)$).**
-*Let $\phi \in \mathrm{Aut}(\mathrm{SU}(2)) \cong \mathrm{SO}(3)$ be any nontrivial involution ($\phi^2 = \mathrm{id}$, $\phi \ne \mathrm{id}$). Then $\phi$ acts on $\mathfrak{su}(2) \cong \mathbb{R}^3$ as a half-turn about some unit axis $\hat{e}_1$, with eigenvalues $(+1, -1, -1)$. For any $u = r + v_1\hat{e}_1 + v_2\hat{e}_2 + v_3\hat{e}_3 \in \mathrm{Sp}(1)$ near $1$ with valuations $\nu(u) = (A, B, C)$ in an adapted orthonormal frame,*
-$$\operatorname{Im}(u\phi(u)) = (2r v_1)\hat{e}_1 + (2 v_1 v_3)\hat{e}_2 - (2 v_1 v_2)\hat{e}_3 \implies \nu(u\phi(u)) = (A,\; A + C,\; A + B).$$
-*Over any sequence of length-doubling involutive steps choosing the optimal axis at each step, the sorted valuation triple $(s_1 \le s_2 \le s_3)$ evolves by $(s_1, s_2, s_3) \mapsto (s_3, s_3 + s_1, s_3 + s_2)$, whose transition matrix has characteristic polynomial $x^3 - x^2 - x - 1 = 0$ and Perron eigenvalue $x_0 = 1.8392867552\dots$.*
+**Proposition 4.1 (Spectrum Barrier for Fixed-Frame $V_4$ Involutive Self-Products in $\mathrm{SU}(2)$).**
+*Let $(\hat{e}_1, \hat{e}_2, \hat{e}_3)$ be a **fixed** orthonormal frame of $\mathfrak{su}(2) \cong \mathbb{R}^3$, and let $V_4^{\times} = \{R_{\hat{e}_1}, R_{\hat{e}_2}, R_{\hat{e}_3}\} \subset \mathrm{SO}(3)$ be the three coordinate-axis half-turns in this fixed frame (each having eigenvalues $(+1, -1, -1)$). For any formal power-series unit quaternion $u(h) = r + v_1\hat{e}_1 + v_2\hat{e}_2 + v_3\hat{e}_3 \in \mathrm{Sp}(1)$ with exact leading valuations $\nu(u) = (A, B, C)$ in this fixed frame (i.e. $v_1 \sim c_1 h^A, v_2 \sim c_2 h^B, v_3 \sim c_3 h^C$ with $c_1, c_2, c_3 \ne 0$), applying $\phi = R_{\hat{e}_1}$ yields*
+$$\operatorname{Im}(u\phi(u)) = (2r v_1)\hat{e}_1 + (2 v_1 v_3)\hat{e}_2 - (2 v_1 v_2)\hat{e}_3 \implies \nu(u\phi(u)) = (A,\; A + C,\; A + B)$$
+*(and symmetrically for $R_{\hat{e}_2}, R_{\hat{e}_3}$). Consequently, over any sequence of length-doubling steps $u_{k+1} = u_k \phi_k(u_k)$ with $\phi_k \in V_4^{\times}$ in a **fixed** orthonormal frame, the sorted valuation triple $(s_1 \le s_2 \le s_3)$ is bounded componentwise by the greedy recurrence $(s_1, s_2, s_3) \mapsto (s_3, s_3 + s_1, s_3 + s_2)$, whose transition matrix has characteristic polynomial $x^3 - x^2 - x - 1 = 0$ and Perron eigenvalue $x_0 = 1.8392867552\dots$; hence $\min \nu(u_k) = O(x_0^k)$ against word length $2^k$ (exponent $\ge \kappa_0 = \log_{x_0}(2)$).*
 
-**Proof.** Any $R \in \mathrm{SO}(3)$ with $R^2 = I, R \ne I$ has eigenvalues in $\{+1, -1\}$ with product $\det R = +1$, so its eigenvalues are uniquely $(+1, -1, -1)$ (since $(-1)^3 = -1 \notin \mathrm{SO}(3)$). In an eigenbasis $(\hat{e}_1, \hat{e}_2, \hat{e}_3)$, $\phi(u) = r + v_1\hat{e}_1 - v_2\hat{e}_2 - v_3\hat{e}_3$, yielding the exact cross-product formula. To maximize the Perron growth of $(s_1, s_2, s_3)$, one must keep $s_3$ (the largest valuation), yielding $(s_3, s_3 + s_1, s_3 + s_2)$ with matrix $\begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 1 \\ 0 & 1 & 1 \end{pmatrix}$, whose characteristic polynomial is $x^3 - x^2 - x - 1$. $\square$
+*Necessity of the fixed-frame restriction:* If the half-turn axis is allowed to rotate between steps (outside a fixed $V_4$ frame), linear combinations of equal-order components can cancel! For example, starting from a unit quaternion $u_0$ with $\operatorname{Im}(u_0) = (h^4, h, h + h^3)$, applying $R_{(1,0,0)}$ gives $\operatorname{Im}(u_1) = (2h^4 + O(h^6),\; 2h^5 + 2h^7,\; -2h^5)$ with valuations $(4, 5, 5)$, and then applying the rotated half-turn $R_{(0,1,1)/\sqrt{2}}$ cancels the $2h^5$ and $-2h^5$ terms along $(0,1,1)/\sqrt{2}$ to yield $\operatorname{Im}(u_2) = (0,\; 2h^7 + O(h^{11}),\; 2h^7 + O(h^{11}))$ of minimum order $7 > 5$. Thus Proposition 4.1 applies strictly to fixed-frame ($V_4$) involutive self-products (the framework of Yehuda 2026 and Pauli self-correction).
+
+**Proof.** Any nontrivial involution $R \in \mathrm{SO}(3)$ has eigenvalues in $\{+1, -1\}$ with $\det R = +1$, hence uniquely $(+1, -1, -1)$ (a half-turn about its $+1$-eigenvector). In the fixed frame $(\hat{e}_1, \hat{e}_2, \hat{e}_3)$, $R_{\hat{e}_1}(u) = r + v_1\hat{e}_1 - v_2\hat{e}_2 - v_3\hat{e}_3$, yielding the exact single-monomial product formula with zero cancellation between distinct axes. Since $v_1 \mapsto 2r v_1$ preserves the valuation of the chosen axis and adds it to the other two, choosing the axis of largest valuation $s_3$ yields $(s_3, s_3 + s_1, s_3 + s_2)$, which dominates all other choices componentwise after sorting (as $s_1 \le s_2 \le s_3$ implies $(s_a, s_a + s_b, s_a + s_c) \le_{\mathrm{sort}} (s_3, s_3 + s_1, s_3 + s_2)$ componentwise for every permutation $(a, b, c)$ of $(1, 2, 3)$). The matrix $\begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 1 \\ 0 & 1 & 1 \end{pmatrix}$ has characteristic polynomial $x^3 - x^2 - x - 1$ and Perron eigenvalue $x_0$. $\square$
 
 **Proposition 4.2 (Impossibility of Length-$3$ Conjugation Cancellation in $\mathrm{SO}(3)$).**
 *For any $R_1, R_2, R_3 \in \mathrm{SO}(3)$ and signs $\epsilon_1, \epsilon_2, \epsilon_3 \in \{+1, -1\}$, the linear operator $\epsilon_1 R_1 + \epsilon_2 R_2 + \epsilon_3 R_3$ is nonzero on $\mathbb{R}^3$. Consequently, no length-$3$ conjugation product $W(V) = V^{\epsilon_1 R_1} V^{\epsilon_2 R_2} V^{\epsilon_3 R_3}$ can achieve cancellation order $\ge 2$ on $\mathrm{SU}(2)$.*
@@ -240,15 +259,14 @@ $$\operatorname{Im}(u\phi(u)) = (2r v_1)\hat{e}_1 + (2 v_1 v_3)\hat{e}_2 - (2 v_
 - Case 1 ($\sigma_1 = +1$ or $\sigma_2 = +1$, say $\sigma_1 = +1$): Since $A \in \mathrm{SO}(3)$ always has an eigenvector $v \ne 0$ with $Av = v$, we obtain $\sigma_2 Bv = (I - A)v = 0$, contradicting that $B$ is orthogonal ($|Bv| = |v| > 0$).
 - Case 2 ($\sigma_1 = \sigma_2 = -1$): Then $A + B = -I$, so $\operatorname{tr}(A) + \operatorname{tr}(B) = -3$. Since every $R \in \mathrm{SO}(3)$ satisfies $\operatorname{tr}(R) = 1 + 2\cos\theta \ge -1$, we have $\operatorname{tr}(A) + \operatorname{tr}(B) \ge -2 > -3$, contradiction. $\square$
 
-**Proposition 4.3 (Dominance of Prefix-Suffix Free-Group Cancellation).**
-*In $F_2 = \langle p, q \rangle$:*
-1. *If $u = P M \tau(P)^{-1}$, then $u \tau(u) = P(M \tau(M)) P^{-1}$ is conjugate to $M \tau(M)$, so the cancellation saves no length relative to $M$ alone ($|u \tau(u)| = 2|M| + 2|P| > 2|M|$).*
-2. *If $u = A B \sigma(A)^{-1}$ (where $\sigma = \tau\rho$), then although $u_2 = (u\tau(u))\rho(u\tau(u))$ cyclically reduces to length $4|A| + 4|B|$ instead of $8|A| + 4|B|$, we have $\operatorname{Im}(A \sigma(A)^{-1}) \perp \mathbf{k}$, so $\nu(u) \le \nu(B)$ componentwise while $4|A| + 4|B| \ge 4|B|$; thus dropping $A$ strictly improves the length-to-degree ratio.*
+**Proposition 4.3 ($\tau$-Palindromic Conjugation Invariance).**
+*In $F_2 = \langle p, q \rangle$, if $u = P M \tau(P)^{-1}$, then $u \tau(u) = P(M \tau(M)) P^{-1}$ is conjugate to $M \tau(M)$ (hence has identical geodesic distance $d(u\tau(u), 1) = d(M\tau(M), 1)$ while being strictly longer whenever $P \ne 1$ and $u$ is freely reduced as written).*
 
-**Computational Barrier Certifications (verified in `verify.py`):**
-- Exhaustive search over all reduced words of length $\le 6$ in $S(u) = V_4 \times \{\pm 1\}$ (and C++ search up to length $8$, $823{,}543$ words) confirms that the maximum minimum-valuation growth at every length $L \le 8$ is achieved by Yehuda's Tribonacci recursion ($\kappa_0 = 1.13746695\dots$).
-- Exhaustive search over the $48$-element Clifford/Octahedral symmetry alphabet $S_4 \times \{\pm 1\}$ confirms maximum cancellation order $1$ at $L = 2, 3$, $2$ at $L = 4$, and zero linear-cancelling words at $L = 5$.
-- The $\iota_p$-twisted $6$-state Elkasapy commutator recurrence $u_{n+2} = \iota_p([u_{n+1}^{-1}, u_n])$ (exploiting the length-preserving automorphism $\iota_p(p, q) = (p^{-1}, q)$, which swaps $\mathbf{i} \leftrightarrow -\mathbf{j}$ and $s \leftrightarrow t$) collapses asymptotically to isotropic degrees $(1,1,1)$ with Fibonacci growth $\varphi = 1.61803399\dots$ (exponent $\log_\varphi 2 = 1.440420\dots$).
+*(Remark on $\sigma$-palindromic words: Unlike $\tau$-palindromic conjugation, a word of the form $u = A B \sigma(A)^{-1}$ with $\sigma = \tau\rho$ can genuinely increase component orders relative to $B$! For instance, taking $A = p$ and $B = q p^{-2} q^{-1}$ gives $u = p q p^{-2} q^{-1} p$ with component orders $(3, 3, 2)$ versus $(1, 1, 2)$ for $B$. Accordingly, we make no dominance claim for $\sigma$-palindromic words.)*
+
+**Exact Finite Computational Checks (executed in `submission/verify.py`):**
+- Exhaustive exact finite-series evaluation in `verify.py` over all reduced words of length $L \le 5$ in the $8$-element alphabet $S(u) = V_4 \times \{\pm 1\}$ applied to a generic asymmetric triple with valuations $(18, 15, 10)$ confirms single-step minimum-valuation optima $L = 2 \mapsto 18$, $L = 3 \mapsto 10$, $L = 4 \mapsto 33$, $L = 5 \mapsto 10$ (matching the $1$-step and $2$-step Tribonacci outputs $18$ and $18 + 15 = 33$, with no improvement at odd lengths $3, 5$). We explicitly restrict this claim to these verified single-step local optima at $L \le 5$ and do not assert that single-step local optima alone imply a lower bound on arbitrary multi-step recursive schedules.
+- Exact verification in `verify.py` confirms that the $\iota_p$-twisted $6$-state tropical Elkasapy commutator recurrence $u_{n+2} = \iota_p([u_{n+1}^{-1}, u_n])$ (exploiting $\iota_p(p, q) = (p^{-1}, q)$, which swaps $\mathbf{i} \leftrightarrow -\mathbf{j}$ and $s \leftrightarrow t$) collapses asymptotically to Fibonacci growth $\varphi = 1.61803399\dots$ (exponent $\log_\varphi 2 = 1.440420\dots$).
 
 ---
 

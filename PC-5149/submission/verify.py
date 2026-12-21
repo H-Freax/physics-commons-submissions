@@ -8,8 +8,9 @@ Verifies:
   1. Exact symbolic quaternion identities, normal form, and periodic reduced lengths
      |u_{4k}| = (58/15)*2^{4k} + 2/15.
   2. Outward-rounded mpmath.iv certification of x0, delta, kappa0, c_d, C_Trib,
-     consecutive degree ratio d_{n+1}/d_n <= 17/9 < 2, angle-sweep width >= 1.719*d_n,
-     derivative bound <= 9.2*d_n, and tower-height lemma h*(t, 2^16) <= max(0, log*(t) - 3).
+     consecutive degree ratio d_{n+1}/d_n <= 17/9 < 2, exact convex-combination
+     angle-sweep width >= 2.51*d_n, derivative bound <= 23.0*d_n, SLP exponent
+     alpha_SLP ~ 1.062703, and tower-height lemma h*(t, 2^16) <= max(0, log*(t) - 3).
   3. Exact leading-monomial relative-error certification for u_n(p, q) (n = 1..8)
      at 120-digit precision down to distance ~1e-1111.
   4. Structural optimality barrier certifications:
@@ -139,7 +140,8 @@ def check_2_interval_constants_and_tower():
     assert mp.mpf("2.4876184892386517") < ctrib_iv.a and ctrib_iv.b < mp.mpf("2.4876184892386519")
     assert ctrib_iv.b < mp.mpf("2.5")
 
-    # Verify d_n, a_n, b_n, ratios, sweep widths, and L_n / d_n^kappa0 for n = 1..50
+    # Verify d_n, a_n, b_n, ratios, analytic sweep width at phi_lo = pi/50, derivative bound,
+    # ZB integer-rounding threshold at t_alg = 2^24, SLP exponent alpha_SLP, and L_n / d_n^kappa0
     X = (3, 0, 1, 2)
     Y = (1, 0, 0, 1)
     Z = (1, 1, 1, 1)
@@ -147,15 +149,39 @@ def check_2_interval_constants_and_tower():
     min_sweep_iv = mp.mpf("100")
     max_ratio = mp.mpf("0")
     max_L_ratio = mp.mpf("0")
-    phi_lo_iv = mp.iv.pi / 20
+    phi_lo_iv = mp.iv.pi / 50
     cot_bound_iv = mp.iv.cot(phi_lo_iv / 2) / (2 * mp.iv.log(2))
-    assert cot_bound_iv.b < mp.mpf("9.2"), f"Derivative bound exceeded: {cot_bound_iv.b}"
+    assert cot_bound_iv.b < mp.mpf("23.0"), f"Derivative bound exceeded: {cot_bound_iv.b}"
+    # Analytic sweep minimum W(2/5) over ALL n >= 1 (since a_n/d_n in [1/3, 2/5] and W'(r) < 0):
+    r_max_iv = mp.iv.mpf(2) / 5
+    q_min_iv = mp.iv.mpf(3) / 5
+    W_analytic_min_iv = (
+        -r_max_iv * mp.iv.log(mp.iv.cos(phi_lo_iv / 2)) / mp.iv.log(2)
+        - q_min_iv * mp.iv.log(mp.iv.sin(phi_lo_iv / 2)) / mp.iv.log(2)
+        + (r_max_iv * mp.iv.log(r_max_iv) + q_min_iv * mp.iv.log(q_min_iv)) / (2 * mp.iv.log(2))
+    )
+    assert W_analytic_min_iv.a > mp.mpf("2.51"), f"Analytic sweep min W(2/5) too small: {W_analytic_min_iv}"
+    # Verify Lemma 3.1 integer-rounded ZB threshold at K-independent cutoff t_alg = 2^24
+    beta_iv = mp.iv.mpf(4) ** (1 / (1 - kappa0_iv))
+    D_iv = 3 / ((1 - beta_iv) ** (1 - kappa0_iv) - 1)
+    t_alg_iv = mp.iv.mpf(2**24)
+    zb_lhs_iv = 4 * D_iv * ((beta_iv + 5 / t_alg_iv) ** kappa0_iv - beta_iv ** kappa0_iv)
+    zb_rhs_iv = (1 - beta_iv) ** kappa0_iv
+    assert zb_lhs_iv.b < zb_rhs_iv.a, f"ZB integer-rounded threshold failed at 2^24: {zb_lhs_iv} vs {zb_rhs_iv}"
+    # Verify compressed SLP exponent alpha_SLP < 1.063 < kappa0: (1 - beta)^1.063 + 2 * beta^1.063 < 1
+    slp_test_iv = (1 - beta_iv) ** mp.iv.mpf("1.063") + 2 * (beta_iv ** mp.iv.mpf("1.063"))
+    assert slp_test_iv.b < 1, f"SLP exponent 1.063 failed: {slp_test_iv}"
 
     for n in range(50):
         dom = min([X, Y, Z], key=lambda v: v[2] + v[3])
         p2, p3, a, b = dom
         d_n = a + b
         d_list.append(d_n)
+        # Verify exact componentwise coefficient invariant (2.11): sigma(W) <= 2*D(W) - 1 (and -2 for kept)
+        for comp in (X, Y, Z):
+            deg_c = comp[2] + comp[3]
+            sig_c = comp[0] + comp[1] * mp.log(3) / mp.log(2)
+            assert sig_c <= 2 * deg_c - 1 + mp.mpf("1e-50"), f"Coeff invariant violated at n={n}"
         if n >= 2:
             r_cur = mp.mpf(d_n) / mp.mpf(d_list[-2])
             if r_cur > max_ratio:
@@ -163,8 +189,12 @@ def check_2_interval_constants_and_tower():
         if n >= 1:
             rp = mp.iv.mpf(a) / d_n
             rq = mp.iv.mpf(b) / d_n
+            assert rp.a >= mp.mpf(1) / 3 - mp.mpf("1e-50") and rp.b <= mp.mpf(2) / 5 + mp.mpf("1e-50")
             c_min_iv = -(rp * mp.iv.log(mp.iv.sqrt(rp)) + rq * mp.iv.log(mp.iv.sqrt(rq))) / mp.iv.log(2)
             c_lo_iv = -(rp * mp.iv.log(mp.iv.cos(phi_lo_iv / 2)) + rq * mp.iv.log(mp.iv.sin(phi_lo_iv / 2))) / mp.iv.log(2)
+            c_coeff_iv = (mp.iv.mpf(p2) + mp.iv.mpf(p3) * mp.iv.log(3) / mp.iv.log(2)) / d_n
+            off_iv = c_coeff_iv - c_min_iv - mp.iv.mpf(1) / 4
+            assert mp.mpf("0.25") < off_iv.a and off_iv.b < mp.mpf("1.30"), f"Offset out of [0.25, 1.30] at n={n}: {off_iv}"
             sw_lo = (c_lo_iv - c_min_iv).a
             if sw_lo < min_sweep_iv:
                 min_sweep_iv = sw_lo
@@ -189,7 +219,7 @@ def check_2_interval_constants_and_tower():
             )
 
     assert max_ratio <= mp.mpf(17) / 9
-    assert min_sweep_iv > mp.mpf("1.719")
+    assert min_sweep_iv > mp.mpf("2.51")
     assert max_L_ratio < mp.mpf("2.50")
 
     # Verify tower-height lemma (Lemma 3.3): h(x) = 2*(log2 x)^2
@@ -285,7 +315,8 @@ def check_3_relative_error_lemma():
         t_v = mp.sin(psi) * mp.sin(phi / 2)
         lead = (mp.mpf(2) ** p2) * (mp.mpf(3) ** p3) * (s_v**a) * (t_v**b)
         rel_err = abs(dist - lead) / lead
-        bound = 10 * (a + b) * psi**2
+        d_prev = mons[n - 1][2] + mons[n - 1][3]
+        bound = 10 * (a + b) * psi**2 + 2 * (4 * psi) ** (2 * d_prev)
         assert rel_err <= bound, f"Relative error bound violated at n={n}"
         ratio = rel_err / bound
         if ratio > max_ratio_to_bound:

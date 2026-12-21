@@ -418,15 +418,124 @@ def certify_dolgopyat_theorems(n=16, A_rat=(11, 10), cbar_rat=(199, 200), delta_
     # Prefactor C_0 = sqrt(2*pi*e*A) / sqrt(1 - gamma)
     C0 = iv.sqrt(2 * iv.pi * iv.e * A) / iv.sqrt(1 - gamma)
 
-    # Theorem 3 (Chebyshev-4th-power zonal kernel): beta = (4/5) * log2(1/rho), gamma_rate = beta/(1+beta)
+    # Theorem 3 (compactly supported C^3 zonal kernel g_Delta(t) = (5/Delta^5)(|t|-(1-Delta))_+^4):
+    # Verify exact polynomial identities for L(h) and L^2(h) where h(t) = (t - (1-D))^4 on [1-D, 1]
+    # and L f = ((1-t^2) f')', plus the termwise L^1 and Legendre-sum bounds in Lemma 5.1.
+    # Represent bivariate polynomials in (x, D) as dicts {(deg_x, deg_D): int} with t = 1 - D + x*D.
+    def bv_add(A, B):
+        R = dict(A)
+        for k, v in B.items():
+            R[k] = R.get(k, 0) + v
+            if R[k] == 0:
+                del R[k]
+        return R
+
+    def bv_mul(A, B):
+        R = {}
+        for (i1, j1), v1 in A.items():
+            for (i2, j2), v2 in B.items():
+                k = (i1 + i2, j1 + j2)
+                R[k] = R.get(k, 0) + v1 * v2
+                if R[k] == 0:
+                    del R[k]
+        return R
+
+    def bv_dt(A):
+        # d/dt = (1/D) d/dx
+        R = {}
+        for (i, j), v in A.items():
+            if i > 0:
+                R[(i - 1, j - 1)] = v * i
+        return R
+
+    t_bv = {(0, 0): 1, (0, 1): -1, (1, 1): 1}
+    one_minus_t2 = bv_add({(0, 0): 1}, bv_mul({(0, 0): -1}, bv_mul(t_bv, t_bv)))
+    h_bv = {(4, 4): 1}
+    Lh_bv = bv_dt(bv_mul(one_minus_t2, bv_dt(h_bv)))
+    L2h_bv = bv_dt(bv_mul(one_minus_t2, bv_dt(Lh_bv)))
+
+    # Verify exact closed-form polynomials L(h) and L^2(h) and vanishing of (Lh)(a), (Lh)'(a) at x = 0
+    expected_Lh = {(2, 3): 24, (3, 3): -32, (2, 4): -12, (3, 4): 32, (4, 4): -20}
+    expected_L2h = {
+        (0, 2): 96, (1, 2): -576, (2, 2): 576,
+        (0, 3): -96, (1, 3): 864, (2, 3): -1776, (3, 3): 1024,
+        (0, 4): 24, (1, 4): -288, (2, 4): 888, (3, 4): -1024, (4, 4): 400,
+    }
+    require(Lh_bv == expected_Lh, f"L(h) polynomial mismatch: {Lh_bv}")
+    require(L2h_bv == expected_L2h, f"L^2(h) polynomial mismatch: {L2h_bv}")
+    require(all(i >= 2 for (i, _) in Lh_bv), "(Lh)(a) and (Lh)'(a) must vanish identically at x=0")
+
+    # Verify termwise L^1 bounds on [0, 1] for P0, P1, P2 and combined bound for Delta in (0, 1/4]
+    l1_by_D = {}
+    for deg_D in (2, 3, 4):
+        l1_by_D[deg_D] = sum(iv.mpf(abs(v)) / (i + 1) for (i, j), v in L2h_bv.items() if j == deg_D)
+    require(l1_by_D[2].b <= 576, "L1(P0) <= 576")
+    require(l1_by_D[3].b <= 1376, "L1(P1) <= 1376")
+    require(l1_by_D[4].b <= 800, "L1(P2) <= 800")
+    l1_total = l1_by_D[2] + l1_by_D[3] / 4 + l1_by_D[4] / 16
+    require(l1_total.b <= 970, f"combined L1(L^2 h)/D^3 bound {l1_total.b} > 970")
+    c_high = 5 * l1_total
+    require(c_high.b <= 4850, f"5 * L1 bound {c_high.b} > 4850")
+    # High-frequency + low-frequency sum constants in Lemma 5.1(2):
+    # low: 2*sqrt(2) * 2^(5/2) = 16; high: 4850 * (sqrt(2)/4) * (4*sqrt(2)/3) = 4850/3 < 1617
+    sum_const = iv.mpf(16) + c_high / 3
+    require(sum_const.b <= 1633, f"Lemma 5.1 sum constant {sum_const.b} > 1633")
+
+    # Direct exact quadrature check (Gauss-Legendre is exact for polynomials of degree <= 2*n-1)
+    # of |c_{2j}(Delta)| <= (4j+1)*min(1, 4850/((2j(2j+1))^2 * Delta^2))
+    old_mp_dps = mp.mp.dps
+    mp.mp.dps = 35
+    try:
+        # Exact polynomial integration via 20-point Gauss-Legendre on [0, 1] (exact up to degree 39)
+        gl_nodes, gl_weights = mp.quadts if False else (None, None)
+        # Compute exact integral by expanding P_{2j}(t) via 3-term recurrence and integrating monomials
+        # or via Clenshaw-Curtis / exact Legendre moments on [1-D, 1] using (2l+1) P_l = P'_{l+1} - P'_{l-1}.
+        # Even cleaner: exact polynomial representation in s in [0, 1]!
+        def poly_mul_mp(a, b):
+            r = [mp.mpf(0)] * (len(a) + len(b) - 1)
+            for i, ai in enumerate(a):
+                for k, bk in enumerate(b):
+                    r[i + k] += ai * bk
+            return r
+
+        def poly_add_mp(a, b):
+            r = [mp.mpf(0)] * max(len(a), len(b))
+            for i, ai in enumerate(a):
+                r[i] += ai
+            for i, bi in enumerate(b):
+                r[i] += bi
+            return r
+
+        for D_num in (mp.mpf("0.25"), mp.mpf("0.05")):
+            # Build P_n(1 - D + D*s) as exact polynomials in s up to n = 24
+            P_polys = [[mp.mpf(1)], [1 - D_num, D_num]]
+            lin = [1 - D_num, D_num]
+            for n_deg in range(2, 25):
+                p_prev1 = P_polys[-1]
+                p_prev2 = P_polys[-2]
+                term1 = [c * (2 * n_deg - 1) / n_deg for c in poly_mul_mp(lin, p_prev1)]
+                term2 = [-c * (n_deg - 1) / n_deg for c in p_prev2]
+                P_polys.append(poly_add_mp(term1, term2))
+            for j in (1, 2, 5, 12):
+                ell = 2 * j
+                # int_0^1 5 * s^4 * P_ell(1 - D + D*s) ds = sum_k 5 * coeff_k / (k + 5)
+                c_val = (2 * ell + 1) * sum(
+                    mp.mpf(5) * coeff / (k + 5) for k, coeff in enumerate(P_polys[ell])
+                )
+                bnd = (2 * ell + 1) * min(mp.mpf(1), mp.mpf(4850) / ((ell * (ell + 1)) ** 2 * D_num ** 2))
+                require(abs(c_val) <= bnd, f"Lemma 5.1(2) bound violated at D={D_num}, j={j}")
+    finally:
+        mp.mp.dps = old_mp_dps
+
+    # Theorem 3 rates: beta = (4/5) * log2(1/rho), gamma_rate = beta/(1+beta)
     beta = (iv.mpf(4) / 5) * log2_inv_rho
     gamma_rate = beta / (1 + beta)
 
     # Theorem 4 (Equatorial band Borel-Cantelli): delta_0 = (2/5) * log2(1/rho)
     delta0 = (iv.mpf(2) / 5) * log2_inv_rho
-    # Verify Chebyshev-4th kernel tail constant: pi^7 / 64 / 4^4 <= 1/4
-    tail_const = (iv.pi ** 7) / (64 * (4 ** 4))
-    require(tail_const.b < iv.mpf(1) / 4, f"Chebyshev-4th tail const {tail_const.b} >= 1/4")
+    # Verify Theorem 4 equatorial band constant (pi^4 / 16) * (pi^5 / 48) * (3 / 2) <= pi^9 / 384
+    eq_const = (iv.pi ** 4 / 16) * (iv.pi ** 5 / 48) * (iv.mpf(3) / 2)
+    require(eq_const.b <= (iv.pi ** 9 / 384).a, "Equatorial band constant bound")
 
     return {
         "n": n,
@@ -444,7 +553,7 @@ def certify_dolgopyat_theorems(n=16, A_rat=(11, 10), cbar_rat=(199, 200), delta_
         "beta_lo": float(beta.a),
         "gamma_rate_lo": float(gamma_rate.a),
         "delta0_lo": float(delta0.a),
-        "cheb_tail_hi": float(tail_const.b),
+        "c3_kernel_sum_const_hi": float(sum_const.b),
     }
 
 
@@ -466,7 +575,7 @@ def check_theorems_2_3_4():
     print(f"  Certified beta       >= {c['beta_lo']:.6e}  (Theorem 3: d_{{p,r}} = O(2^{{-beta r}}))")
     print(f"  Certified gamma_rate >= {c['gamma_rate_lo']:.6e}  (Theorem 3: C - B_m = O(K^{{-gamma_rate}}))")
     print(f"  Certified delta_0    >= {c['delta0_lo']:.6e}  (Theorem 4: a.e. lambda lower bound)")
-    print(f"  Certified Chebyshev-4th tail bound pi^7 / (64 * 4^4) <= {c['cheb_tail_hi']:.6f} < 0.25")
+    print(f"  Certified Lemma 5.1 C^3 zonal kernel sum constant <= {c['c3_kernel_sum_const_hi']:.6f} <= 1633 (with exact L(h), L^2(h), and quadrature checks)")
     return c
 
 

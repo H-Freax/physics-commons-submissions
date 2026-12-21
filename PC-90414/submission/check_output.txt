@@ -1,0 +1,59 @@
+=== [1] Interval Certification of Anchors, Limits, and Neighborhood Lambda_0 ===
+  C(1)   in [2.084698861269652019657, 2.084698861269652019657]
+  C(6/5) in [2.084677094518302054446, 2.084677094518302054446]
+  v0/u0(1)   in [0.409988860632, 0.409988860632]
+  v0/u0(6/5) in [0.41229741719, 0.41229741719] (strictly separated)
+  Lambda_0 = [1-1e-6, 1+1e-6]: all anchor inequalities & off-center sweep certified
+    sweep (11001 samples, step=0.01827): max_endpoint=2.079172, interp_err=0.001738, total=2.080911 < 2.082
+
+=== [2] Exact SO(3) Reduction Equivalence & Reversal Identity ===
+  Verified 1022 dyadic paths (r=0..8, both parities): U(2) == SO(3) (max enclosure width 1.41e-23)
+  Verified u_1 = -R_W u_0 and exact reversal identity Q R(q)^T Q = R(q)
+
+=== [3] Theorem 1: Exact Martingale Covariance 1024*Sigma_4^{all}(theta) & Sylvester Bound ===
+  Verified 1024*F(th)^T Sigma_4^{all}(th) F(th) == [[9, -c, 7s], [-c, 66, 0], [7s, 0, 9]] across all [0, 2*pi]
+  Verified Sylvester minors D1=7, D2>=447, D3=3129*cos^2(th/2)>=0 => Sigma_n^{all} >= (1/512) I_3
+  Verified strict Loewner monotonicity Sigma_5^{all}(th) > Sigma_4^{all}(th) at test angles
+
+=== [4] 200-bit Interval Certification of Theorems 2, 3, and 4 ===
+  Parameters: n=16, A=11/10, c_bar=199/200, delta=3/50, tau=1/50
+  Certified eps0       >= 7.631120e-04
+  Certified J_ell      >= 1.753504e-04
+  Certified gamma_step >= 4.084517e-10
+  Certified C_0        <= 4.334445
+  Certified log2(1/rho)>= 1.841473e-11
+  Certified beta       >= 1.473178e-11  (Theorem 3: d_{p,r} = O(2^{-beta r}))
+  Certified gamma_rate >= 1.473178e-11  (Theorem 3: C - B_m = O(K^{-gamma_rate}))
+  Certified delta_0    >= 7.365891e-12  (Theorem 4: a.e. lambda lower bound)
+  Certified Lemma 5.1 C^3 zonal kernel sum constant <= 1632.666667 <= 1633 (with exact L(h), L^2(h), and quadrature checks)
+
+=== [5] Direct Check of Theorem 2 on Rodgers's Operators S_ell (ell=1,2,4,6,8) ===
+  ell=1: verified ||(S_ell^r e_0)(1)||_2 <= C_0*sqrt(ell)*rho^r for r=1..20 (max ratio 0.2307)
+  ell=2: verified ||(S_ell^r e_0)(1)||_2 <= C_0*sqrt(ell)*rho^r for r=1..20 (max ratio 0.1631)
+  ell=4: verified ||(S_ell^r e_0)(1)||_2 <= C_0*sqrt(ell)*rho^r for r=1..20 (max ratio 0.1154)
+  ell=6: verified ||(S_ell^r e_0)(1)||_2 <= C_0*sqrt(ell)*rho^r for r=1..20 (max ratio 0.0942)
+  ell=8: verified ||(S_ell^r e_0)(1)||_2 <= C_0*sqrt(ell)*rho^r for r=1..20 (max ratio 0.0816)
+
+=== [6] 200-bit Interval Certification of Deep-Depth Witnesses (r=0..32) ===
+  r= 3 p=0 j=         3: d in [5.437753244759e-5, 5.437753244759e-5]  -log2(d)/r=4.7222
+  r= 3 p=1 j=         1: d in [5.437753244759e-5, 5.437753244759e-5]  -log2(d)/r=4.7222
+  r=20 p=0 j=     40997: d in [6.745866691404e-7, 6.745866691404e-7]  -log2(d)/r=1.0250
+  r=20 p=1 j=    124531: d in [2.026205920176e-6, 2.026205920176e-6]  -log2(d)/r=0.9456
+  r=28 p=0 j=  31009521: d in [5.68323984636e-8, 5.683239846369e-8]  -log2(d)/r=0.8596
+  r=28 p=1 j=  25535655: d in [1.400750764579e-8, 1.400750764597e-8]  -log2(d)/r=0.9318
+  r=30 p=0 j= 445416241: d in [1.152258098501e-8, 1.152258098522e-8]  -log2(d)/r=0.8790
+  r=30 p=1 j= 253636619: d in [1.549920767114e-10, 1.549920768564e-10]  -log2(d)/r=1.0862
+  r=31 p=0 j= 317381343: d in [6.447265601644e-9, 6.44726560228e-9]  -log2(d)/r=0.8777
+  r=31 p=1 j= 983320949: d in [1.073602687779e-10, 1.073602692676e-10]  -log2(d)/r=1.0683
+  r=32 p=0 j=1075256437: d in [4.479376158163e-10, 4.479376160917e-10]  -log2(d)/r=0.9705
+  r=32 p=1 j=1966641898: d in [1.073602685331e-10, 1.073602695124e-10]  -log2(d)/r=1.0349
+  Certified all 22 witnesses (strictly positive, bracket width < 1e-18)
+
+=== [7] Negative / Falsification Controls ===
+  Control A passed: n=3 degeneracy confirmed at theta=pi (det(Sigma_3(pi)) = 0; n>=4 is sharp)
+  Control B passed: 4 malformed witness addresses rejected
+  Control C passed: 3 falsely small candidate bounds excluded (r=20, 31, 32)
+  Control D passed: invalid Dolgopyat step count n=5 rejected
+
+All 7 verification suites passed in 172.26s.
+VERDICT_JSON: {"C_lambda_1_bracket": ["2.084698861269652019657", "2.084698861269652019657"], "claim": "partial result", "deep_witness_d0_32_upper_bound": 4.4793761609168173e-10, "deep_witness_d1_31_upper_bound": 1.0736026926755786e-10, "elapsed_seconds": 172.26, "negative_controls_passed": 4, "neighborhood_certified": [0.999999, 1.000001], "problem": "PC-90414", "so3_paths_verified": 1022, "status": "PASS", "theorem1_sigma4_min_eigenvalue": "1/512", "theorem2_log2_inv_rho_lower_bound": 1.841472790296343e-11, "theorem2_prefactor_C0_upper_bound": 4.334445212199088, "theorem3_beta_lower_bound": 1.4731782322370743e-11, "theorem3_gamma_rate_lower_bound": 1.4731782322153718e-11, "theorem4_delta0_lower_bound": 7.365891161185371e-12}

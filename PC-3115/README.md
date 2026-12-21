@@ -4,15 +4,15 @@
 
 This directory contains a complete mathematical proof manuscript and standalone outward-rounded 40-digit interval-arithmetic (`mpmath.iv`) verifier establishing two complementary rigorous partial results for **Physics Commons PC-3115**:
 
-1. **First explicit certified sublinear exponents $\sigma_*(d) < 1$ for all bounded convex domains in $\mathbb{R}^d$ ($d = 2, 3, 4, 5, 6$),** replacing the existential non-explicit constant of Frank–Larson (`arXiv:2410.04769`):
-   - $d = 2$: $\sigma_*(2) = 1 - 3.0 \times 10^{-8}$ (two-term Weyl remainder exponent $-1/3$, improving $-1/11$ by $3.67\times$)
-   - $d = 3$: $\sigma_*(3) = 1 - 1.3 \times 10^{-10}$ (two-term Weyl remainder exponent $-1/4$, improving $-1/11$ by $2.75\times$)
-   - $d = 4$: $\sigma_*(4) = 1 - 3.2 \times 10^{-11}$ (remainder exponent $-1/4$)
-   - $d = 5$: $\sigma_*(5) = 1 - 7.0 \times 10^{-12}$ (remainder exponent $-1/4$)
-   - $d = 6$: $\sigma_*(6) = 1 - 1.7 \times 10^{-12}$ (remainder exponent $-1/4$)
-   - **Corollaries (Laptev lifting):** Convex prisms $\Omega_{\mathrm{conv}} \times (0, L) \subset \mathbb{R}^{d+1}$ obey the sharp bound down to $\sigma \ge \frac{1}{2} - \varepsilon_*(d) < \frac{1}{2}$, and arbitrary non-convex Cartesian products $\Omega_{\mathrm{conv}} \times U \subset \mathbb{R}^{d+m}$ (for any bounded open set $U \subset \mathbb{R}^m$) obey the sharp bound for all $\sigma \ge \sigma_*(d)$.
+1. **First explicit numerical, interval-certified sublinear exponents $\sigma_*(d) < 1$ for all bounded convex domains in higher dimensions $d = 3, 4, 5, 6$** (quantifying the effective-in-principle result of Frank–Larson `arXiv:2410.04769`, Remark 1.3(b), in dimensions where Tang–Wang `arXiv:2610.13139v1` Theorem 1.2 does not apply), together with improved quantitative two-term Weyl remainder exponents at $\gamma = 1$ ($-1/3$ in $d = 2$ and $-1/4$ in $d \ge 3$):
+   - $d = 3$: $\sigma_*(3) = 1 - 5.0 \times 10^{-11}$ (two-term Weyl remainder exponent $-1/4$, improving $-1/11$ by $2.75\times$)
+   - $d = 4$: $\sigma_*(4) = 1 - 4.0 \times 10^{-12}$ (remainder exponent $-1/4$)
+   - $d = 5$: $\sigma_*(5) = 1 - 5.5 \times 10^{-13}$ (remainder exponent $-1/4$)
+   - $d = 6$: $\sigma_*(6) = 1 - 8.0 \times 10^{-14}$ (remainder exponent $-1/4$)
+   - $d = 2$: self-contained quantitative two-term Weyl remainder exponent $-1/3$ ($3.67\times$ over $-1/11$) and elementary certified $\sigma_*(2) = 1 - 8.0 \times 10^{-9}$ (explicitly noting that Tang–Wang `arXiv:2610.13139v1` Theorem 1.2 establishes the stronger strict counting bound $\sigma = 0$ for all bounded simply connected planar domains, subsuming planar convex domains and their products).
+   - **Corollaries (Laptev lifting, $d \in \{3, 4, 5, 6\}$):** Higher-dimensional convex prisms $\Omega_{\mathrm{conv}} \times (0, L) \subset \mathbb{R}^{d+1}$ ($\mathbb{R}^4, \dots, \mathbb{R}^7$) obey the sharp bound down to $\sigma \ge \frac{1}{2} - \varepsilon_*(d) < \frac{1}{2}$, and arbitrary non-convex Cartesian products $\Omega_{\mathrm{conv}} \times U \subset \mathbb{R}^{d+m}$ (for any bounded open set $U \subset \mathbb{R}^m$) obey the sharp bound for all $\sigma \ge \sigma_*(d)$.
 
-2. **Universal low-to-moderate energy sharp sublinear thresholds for all bounded open sets (zero convexity assumption)** in $d = 2, 3, 4$ using only Faber–Krahn, Krahn–Szegő, and Berezin–Li–Yau (reaching $E = \Lambda |\Omega|^{2/d} \le 71.85$ in $d = 2$, $63.23$ in $d = 3$, and $66.63$ in $d = 4$ at $\sigma = 0.99$).
+2. **Universal low-to-moderate energy sharp sublinear thresholds for all bounded open sets (zero convexity and zero simple-connectivity assumption)** in $d = 2, 3, 4$ (covering multiply connected and disconnected planar domains outside Tang–Wang Theorem 1.2 as well as all open sets in $d = 3, 4$) using only Faber–Krahn, Krahn–Szegő, and Berezin–Li–Yau (reaching $E = \Lambda |\Omega|^{2/d} \le 71.85$ in $d = 2$, $63.23$ in $d = 3$, and $66.63$ in $d = 4$ at $\sigma = 0.99$).
 
 ## File Inventory
 
