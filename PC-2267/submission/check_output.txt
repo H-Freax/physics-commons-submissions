@@ -1,0 +1,115 @@
+{
+  "problem": "PC-2267",
+  "scope": "Full Skorokhod J1 / C-tightness in d in {2, 3, 4} (true dynamics, exact centering) and pasted d >= 2",
+  "grr_check": {
+    "gamma": "7/3",
+    "geom_step_factor": 0.695247,
+    "c_grr_exact": "56*sqrt(2)",
+    "c_grr_numeric": 79.195959,
+    "trials": 500,
+    "max_lhs_over_rhs": 0.013844,
+    "passed": true
+  },
+  "simplex_identities": {
+    "one_merger_exact_a_range": [
+      1,
+      8
+    ],
+    "two_merger_exact_a_range": [
+      2,
+      7
+    ],
+    "passed": true
+  },
+  "reverse_mergers_and_involution": {
+    "max_involution_error": 4.440892098500626e-15,
+    "graph_trials": 2000,
+    "passed": true
+  },
+  "dimension_exponents_and_tubes": {
+    "grr_and_micro_exponents": {
+      "gamma_grr": "7/3",
+      "beta_micro": "7/3",
+      "exp_B_term2_mu": "-2/9",
+      "exp_case1_mu": "-4/3",
+      "exp_case2_disc_mu": "-1/3",
+      "exp_center_micro_mu": "-11/6"
+    },
+    "dimensions_2_3_4": {
+      "2": {
+        "upsilon": "1/27",
+        "alpha": "9/10",
+        "gamma_v": "4/5",
+        "primitive_pair_exp": "3/2",
+        "centering_threshold": "1/2",
+        "cutoff_margin_eta": "1/2",
+        "delta_gain": "1/54",
+        "holder_p_min": 3,
+        "holder_net_exp": "1/6",
+        "remainder_P0": 16,
+        "init_shift_eps_exp": "1/2"
+      },
+      "3": {
+        "upsilon": "1/81",
+        "alpha": "9/10",
+        "gamma_v": "4/5",
+        "primitive_pair_exp": "13/10",
+        "centering_threshold": "1",
+        "cutoff_margin_eta": "3/20",
+        "delta_gain": "1/162",
+        "holder_p_min": 8,
+        "holder_net_exp": "1/160",
+        "remainder_P0": 22,
+        "init_shift_eps_exp": "0"
+      },
+      "4": {
+        "upsilon": "1/243",
+        "alpha": "19/20",
+        "gamma_v": "9/10",
+        "primitive_pair_exp": "31/20",
+        "centering_threshold": "3/2",
+        "cutoff_margin_eta": "1/40",
+        "delta_gain": "1/486",
+        "holder_p_min": 62,
+        "holder_net_exp": "1/2480",
+        "remainder_P0": 28,
+        "init_shift_eps_exp": "-1/2"
+      }
+    },
+    "d2_hyperplane_tube_constant_upper": 2.247321,
+    "d_ge_5_barrier_verified": true,
+    "passed": true
+  },
+  "fourth_moment_cumulant_identity": {
+    "kappa2_exact": "39697/18000",
+    "kappa4_exact": "57147937/64800000",
+    "m4_exact": "89523127/283500000",
+    "passed": true
+  },
+  "hard_sphere_simulation_sanity": {
+    "d=2": {
+      "N": 31,
+      "eps": 0.08,
+      "mu": 12.5,
+      "collisions": 3,
+      "max_single_jump_zeta": 0.110864,
+      "deterministic_jump_bound": 1.131371,
+      "energy_err": 0.0,
+      "momentum_err": 0.0,
+      "immediate_2body_repeat": false
+    },
+    "d=3": {
+      "N": 45,
+      "eps": 0.14,
+      "mu": 51.0204,
+      "collisions": 2,
+      "max_single_jump_zeta": 0.007503,
+      "deterministic_jump_bound": 0.56,
+      "energy_err": 0.0,
+      "momentum_err": 0.0,
+      "immediate_2body_repeat": false
+    },
+    "passed": true
+  }
+}
+{"valid": true, "milestone": "d=2,3,4_J1_and_d=3_oscillation", "all_checks_passed": true}
