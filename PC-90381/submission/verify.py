@@ -6,7 +6,13 @@ Checks:
    as h = s3 - s2 -> 0, exact m2-independence, the exact orthogonal inner/outer
    annulus decomposition, the closed-form contact Schur complement
        kappa(R1, R) = (alpha / (alpha*gamma - beta^2) + Delta^2 / I1)^(-1),
-   and the exact two-layer interfacial velocity identity V(X, 0) = -w(R).
+   the exact pre-limit flux/drift coupling identities
+       F = -A P - (5/4) h (H''' + D) b,
+       V_flux = b^t A^(-1) F = -b^t P - (5/4) h (H''' + D) (b^t A^(-1) b),
+   with strict positivity b(X0,0)^t A(X0,0)^(-1) b(X0,0) = gamma - kappa > 0,
+   the compatible two-layer drive identity for R2'/R2^2 + R3'/R3^2, and direct
+   radial integration of the coalesced two-layer Stokes flow verifying
+   F^(0) = -A(X0,0) P^(0) and -b(X0,0)^t P^(0) = b(X0,0)^t A(X0,0)^(-1) F^(0) = -w(R).
 2. Rigorous two-sided global equivalence 1 < kappa(R1, R)/kappa_lb(R1, R) < 5/2
    across the open ordered simplex 0 < R1 < R < a (with sharp infimum 1 and sharp
    supremum 3/2 + 2*m1/m3 = 5/2), explicit 50-digit mpmath checks at (1.5625, 3.125)
@@ -22,9 +28,11 @@ Checks:
    quadratic form, sharp threshold p = 1/2, and positive eigenvalues at p = 1/4.
 5. Numerical quadrature verification of all integration-by-parts identities in
    Theorems 1, 3, and 4 on smooth periodic test functions to ~1e-13 accuracy.
-6. Reproducible nonlinear PDE cross-check: verifies exact 15*pi-periodicity
-   preservation (Theorem 1), linear growth rate at j=2, and finite-difference
-   resolution convergence (FD4 on N=128 vs N=256 on L=15*pi up to t=200) in <15s.
+6. Self-contained reproducible PDE verification: computes the linearized j=2 growth
+   rate and runs fourth-order co-moving central finite differences (FD4, c0 = 4.2,
+   BDF rtol=1e-9, atol=1e-11) on L=15*pi (N=128, 256) and L=30*pi (N=256) over
+   t in [0, 200], verifying 15*pi-periodicity preservation (Theorem 1), area
+   conservation, mesh convergence, and all reported Section 6.1 table values in <15s.
 
 Outputs a final JSON verdict line summarizing all checks.
 """
@@ -112,12 +120,79 @@ def check_theorem2_symbolic():
     )
     need(sp.simplify(kappa_direct - kappa_closed) == 0, "Closed-form kappa identity")
 
-    # Exact two-layer velocity identity V(X, 0) = -w(R)
-    P1, P2 = sp.symbols("P1 P2")
+    # Exact pre-limit flux/drift identities for h > 0:
+    # B^{-t} (d - e1) = (d1 - 1, d2 + d3, (d3 - d2)/2)^t = (P1, P2, p)^t
+    d1_s, d2_s, d3_s, P1, P2, p_s = sp.symbols("d1 d2 d3 P1 P2 p_s")
+    B_inv_T = B.inv().T
+    drive_tr = B_inv_T * sp.Matrix([d1_s - 1, d2_s, d3_s])
+    need(
+        drive_tr == sp.Matrix([d1_s - 1, d2_s + d3_s, (d3_s - d2_s) / 2]),
+        "B^(-T)(d - e1) transformed drive vector",
+    )
+    a11, a12, a22, b1_s, b2_s, d0_s = sp.symbols("a11 a12 a22 b1 b2 d0")
+    A_gen = sp.Matrix([[a11, a12], [a12, a22]])
+    b_gen = sp.Matrix([b1_s, b2_s])
     P_vec = sp.Matrix([P1, P2])
+    F_gen = -A_gen * P_vec - h * p_s * b_gen
+    V_flux_gen = sp.simplify((b_gen.T * A_gen.inv() * F_gen)[0])
+    V_flux_expected = sp.simplify(-(b_gen.T * P_vec)[0] - h * p_s * (b_gen.T * A_gen.inv() * b_gen)[0])
+    need(sp.simplify(V_flux_gen - V_flux_expected) == 0, "Pre-limit V_flux = -b^t P - h p (b^t A^-1 b)")
+
+    # Exact identity supporting compatible two-layer drive convergence (H1):
+    S_s, H_s, Sp_s, Hp_s = sp.symbols("S H Sp Hp", real=True)
+    R2_s, R3_s = S_s - H_s / 2, S_s + H_s / 2
+    R2p_s, R3p_s = Sp_s - Hp_s / 2, Sp_s + Hp_s / 2
+    drive_sum_diff = sp.simplify(
+        (R2p_s / R2_s**2 + R3p_s / R3_s**2)
+        - (2 * Sp_s * (S_s**2 + H_s**2 / 4) - H_s * S_s * Hp_s) / (S_s**2 - H_s**2 / 4) ** 2
+    )
+    need(drive_sum_diff == 0, "Exact identity for R2'/R2^2 + R3'/R3^2")
+
+    # Strict positivity of b(X0,0)^t A(X0,0)^(-1) b(X0,0) = gamma - kappa > 0
+    I1_sym, al_sym, be_sym, ga_sym, Dl_sym = sp.symbols("I1_s al_s be_s ga_s Dl_s", real=True)
+    A_sym = sp.Matrix(
+        [
+            [I1_sym + al_sym - 2 * Dl_sym * be_sym + Dl_sym**2 * ga_sym, al_sym - Dl_sym * be_sym],
+            [al_sym - Dl_sym * be_sym, al_sym],
+        ]
+    )
+    b_sym = sp.Matrix([be_sym - Dl_sym * ga_sym, be_sym])
+    bt_Ainv_b = sp.cancel((b_sym.T * A_sym.inv() * b_sym)[0])
+    bt_Ainv_b_closed = sp.cancel(
+        (I1_sym * be_sym**2 + Dl_sym**2 * ga_sym * (al_sym * ga_sym - be_sym**2))
+        / (I1_sym * al_sym + Dl_sym**2 * (al_sym * ga_sym - be_sym**2))
+    )
+    kappa_sym = I1_sym * (al_sym * ga_sym - be_sym**2) / (I1_sym * al_sym + Dl_sym**2 * (al_sym * ga_sym - be_sym**2))
+    need(sp.simplify(bt_Ainv_b - bt_Ainv_b_closed) == 0, "Closed-form b^t A^-1 b identity")
+    need(sp.simplify(bt_Ainv_b - (ga_sym - kappa_sym)) == 0, "b^t A^-1 b == gamma - kappa")
+
+    # Direct radial integration of coalesced two-layer Stokes flow:
+    # Verifies F^(0) = -A(X0, 0) P^(0) and w(R) = b(X0, 0)^t P^(0), so -b^t P^(0) = b^t A^-1 F^(0) = -w(R).
+    r_v, u_v, R1_v, R_v, a_v_s = sp.symbols("r_v u_v R1_v R_v a_v_s", positive=True)
+    Delta_v = (R_v**2 - R1_v**2) / 2
+    inner_in = -P1 * (u_v**2 - R1_v**2) / 2
+    inner_out = -P1 * Delta_v - (P1 + P2) * (u_v**2 - R_v**2) / 2
+    w_out = sp.integrate((m3 / u_v) * inner_out, (u_v, r_v, a_v_s))
+    w_R_direct = sp.simplify(w_out.subs(r_v, R_v))
+    w_in = w_R_direct + sp.integrate((m1 / u_v) * inner_in, (u_v, r_v, R_v))
+    F2_direct = sp.simplify(sp.integrate(r_v * w_out, (r_v, R_v, a_v_s)))
+    F1_direct = sp.simplify(sp.integrate(r_v * w_in, (r_v, R1_v, R_v)) + F2_direct)
+
+    subs_rad = {
+        x: R1_v**2,
+        R2: R_v**2,
+        w: a_v_s**2,
+        L1: sp.log(R_v / R1_v),
+        L3: sp.log(a_v_s / R_v),
+    }
+    F_from_A = (-A_lim * P_vec).subs(subs_rad)
+    w_R_from_b = (b_lim.T * P_vec)[0].subs(subs_rad)
+    need(sp.simplify(F1_direct - F_from_A[0]) == 0, "Two-layer cumulative flux F1^(0) == -(A P^(0))_1")
+    need(sp.simplify(F2_direct - F_from_A[1]) == 0, "Two-layer cumulative flux F2^(0) == -(A P^(0))_2")
+    need(sp.simplify(w_R_direct - w_R_from_b) == 0, "Two-layer interfacial velocity w(R) == b(X0,0)^t P^(0)")
     w_R = (P1 + P2) * beta - P1 * Delta * gamma
     V_lim = -(b_lim.T * P_vec)[0]
-    need(sp.expand(V_lim + w_R) == 0, "V(X, 0) = -w(R) identity")
+    need(sp.expand(V_lim + w_R) == 0, "V^(0) = -b(X0,0)^t P^(0) = -w(R) identity")
 
     # High-precision evaluation with mpmath
     mp.mp.dps = 50
@@ -142,7 +217,9 @@ def check_theorem2_symbolic():
     k_ref_mid = kappa_mp("4.312", "5.0155")
     k_ref_4781 = kappa_mp("4.312", "4.781")
     need(abs(k_ref_525 - mp.mpf("0.01826802029")) < mp.mpf("1e-9"), "kappa(4.312, 5.25) value")
-    print(f"    PASS: m2-independent contact mobility verified symbolically.")
+    print(
+        "    PASS: m2-independent contact mobility, pre-limit flux/drift coupling, and two-layer Stokes identities verified symbolically."
+    )
     print(f"    kappa(4.312, 4.781)  = {mp.nstr(k_ref_4781, 15)}")
     print(f"    kappa(4.312, 5.0155) = {mp.nstr(k_ref_mid, 15)}")
     print(f"    kappa(4.312, 5.25)   = {mp.nstr(k_ref_525, 15)}")
@@ -225,7 +302,7 @@ def check_theorem2_lower_bound():
                 simplex_max = rv
     need(simplex_min < mp.mpf("1.0001") and simplex_max > mp.mpf("2.47"), "Sharpness near endpoints 1 and 2.5")
 
-    # Dense float64 checks on Section 6 operating box and wider compact grid
+    # Dense float64 checks on benchmark compact box and wider compact grid
     a_v, m1v, m3v = 6.25, 0.5, 1.0
 
     def kap_ratio_f64(r1, r):
@@ -250,10 +327,10 @@ def check_theorem2_lower_bound():
             wide_max = max(wide_max, rat)
 
     box_min, box_max, box_min_kap = 1e9, 0.0, 1e9
-    for r1 in np.linspace(3.5, 4.5, 50):
-        for r in np.linspace(max(4.5, r1 + 0.05), 5.6, 50):
+    for r1 in np.linspace(3.5, 4.7, 50):
+        for r in np.linspace(max(4.75, r1 + 0.05), 5.6, 50):
             kap_ex, kap_lb, rat = kap_ratio_f64(r1, r)
-            need(1.0 < rat < 2.5, f"Sim-box bound violated at ({r1}, {r})")
+            need(1.0 < rat < 2.5, f"Benchmark-box bound violated at ({r1}, {r})")
             box_min = min(box_min, rat)
             box_max = max(box_max, rat)
             box_min_kap = min(box_min_kap, kap_ex)
@@ -261,13 +338,13 @@ def check_theorem2_lower_bound():
     print("    PASS: Sharp global two-sided equivalence 1 < kappa/kappa_lb < 3/2 + 2*m1/m3 = 5/2 verified.")
     print(f"    At (1.5625, 3.125): kappa = {mp.nstr(k_ex_rev, 15)}, kappa_lb = {mp.nstr(k_lb_rev, 6)}, ratio = {mp.nstr(rat_rev, 10)}")
     print(f"    Ref contact ratios at R1=4.312: R=4.781 -> {float(rat_4781):.6f}, R=5.0155 -> {float(rat_50155):.6f}, R=5.25 -> {float(rat_525):.6f}")
-    print(f"    Sec. 6 operating box [3.5,4.5]x[4.5,5.6]: ratio in [{box_min:.6f}, {box_max:.6f}], min kappa = {box_min_kap:.6e}")
+    print(f"    Benchmark compact box [3.5,4.7]x[4.75,5.6]: ratio in [{box_min:.6f}, {box_max:.6f}], min kappa = {box_min_kap:.6e}")
     print(f"    Wider compact grid [0.5,5.5]x[R1+0.05,6.20]: ratio in [{wide_min:.6f}, {wide_max:.6f}]")
     print(f"    Full simplex scan (x,y in [1e-12, 0.9999]): ratio in [{float(simplex_min):.6f}, {float(simplex_max):.6f}] subset (1, 2.5)")
     return {
         "ratio_at_15625_3125": round(float(rat_rev), 6),
-        "ratio_sim_box_min": round(box_min, 6),
-        "ratio_sim_box_max": round(box_max, 6),
+        "ratio_benchmark_box_min": round(box_min, 6),
+        "ratio_benchmark_box_max": round(box_max, 6),
         "ratio_wide_grid_min": round(wide_min, 6),
         "ratio_wide_grid_max": round(wide_max, 6),
         "ratio_simplex_scan_min": round(float(simplex_min), 6),
@@ -449,7 +526,7 @@ def check_ibp_identities_numerically():
 
 
 def check_pde_reproducibility():
-    print("[6/6] Fast nonlinear PDE cross-check (15*pi symmetry, conservation, FD4 convergence t=0..200)...")
+    print("[6/6] Reproducible nonlinear PDE verification (j=2 linear rate, 15*pi symmetry, FD4 t=0..200)...")
     a = 6.25
     m_vals = (0.5, 2.0, 1.0)
     c_vals = np.array([25.0, 2.5, 2.5])
@@ -471,8 +548,30 @@ def check_pde_reproducibility():
                         M[k, i] += v
         return M
 
+    # Exact linearized dispersion check for mode j=2 (k = 2/15) around R_bar = (4.312, 4.781, 5.25)
+    R_bar = np.array([4.312, 4.781, 5.25])
+    M0 = compute_M(R_bar[:, None])[:, :, 0]
+    eps = 1e-7
+    A_adv = np.zeros((3, 3))
+    for j in range(3):
+        Rp, Rm = R_bar.copy(), R_bar.copy()
+        Rp[j] += eps
+        Rm[j] -= eps
+        dQ_dRj = (compute_M(Rp[:, None])[:, 0, 0] - compute_M(Rm[:, None])[:, 0, 0]) / (2.0 * eps)
+        A_adv[:, j] = dQ_dRj / R_bar[j]
+    k2 = 2.0 / 15.0
+    D_cap = np.diag(c_vals * (1.0 / R_bar**2 - k2**2) / R_bar)
+    L_mat = 1j * k2 * A_adv + (k2**2) * (M0 @ D_cap)
+    eigs_j2 = sorted(np.linalg.eigvals(L_mat), key=lambda v: -v.real)
+    lam2 = float(eigs_j2[0].real)
+    c_lin2 = float(-eigs_j2[0].imag / k2)
+    need(abs(lam2 - 0.04326505) < 1e-6, f"Linear mode j=2 growth rate mismatch: {lam2}")
+
     def d1_4(f, dz):
         return (-np.roll(f, -2, axis=1) + 8 * np.roll(f, -1, axis=1) - 8 * np.roll(f, 1, axis=1) + np.roll(f, 2, axis=1)) / (12 * dz)
+
+    def d2_4(f, dz):
+        return (-np.roll(f, -2, axis=1) + 16 * np.roll(f, -1, axis=1) - 30 * f + 16 * np.roll(f, 1, axis=1) - np.roll(f, 2, axis=1)) / (12 * dz**2)
 
     def d3_4(f, dz):
         return (
@@ -484,7 +583,28 @@ def check_pde_reproducibility():
             + 0.125 * np.roll(f, 3, axis=1)
         ) / (dz**3)
 
-    def solve_fd4(L, N, t_end=200.0, c0=4.2):
+    def snapshot_stats(R, dz):
+        H1 = R[1] - R[0]
+        H2 = R[2] - R[1]
+        H3 = a - R[2]
+        S = 0.5 * (R[1] + R[2])
+        R1pp = d2_4(R[0:1], dz)[0]
+        Spp = d2_4(S[None, :], dz)[0]
+        H2pp = d2_4(H2[None, :], dz)[0]
+        return {
+            "R1_min": float(np.min(R[0])),
+            "R1_max": float(np.max(R[0])),
+            "S_min": float(np.min(S)),
+            "S_max": float(np.max(S)),
+            "H1_min": float(np.min(H1)),
+            "H2_min": float(np.min(H2)),
+            "H3_min": float(np.min(H3)),
+            "max_abs_R1pp": float(np.max(np.abs(R1pp))),
+            "max_abs_Spp": float(np.max(np.abs(Spp))),
+            "max_abs_H2pp": float(np.max(np.abs(H2pp))),
+        }
+
+    def solve_fd4(L, N, t_eval=(0.0, 100.0, 200.0), c0=4.2):
         dz = L / N
         z = np.linspace(0, L, N, endpoint=False)
 
@@ -510,33 +630,67 @@ def check_pde_reproducibility():
             5.250 + 0.01 * np.cos(2.0 * z / 15.0),
         ])
         s0 = 0.5 * R0**2
-        sol = solve_ivp(rhs, [0.0, t_end], s0.ravel(), method="BDF", rtol=1e-9, atol=1e-11, jac_sparsity=sp_mat.tocsc())
-        need(sol.status == 0, f"BDF failed on N={N}")
-        s_end = sol.y[:, -1].reshape(3, N)
-        R_end = np.sqrt(2.0 * s_end)
-        mass_err = float(np.max(np.abs(np.mean(s_end, axis=1) - np.mean(s0, axis=1))))
-        return R_end, mass_err
+        sol = solve_ivp(
+            rhs,
+            [0.0, t_eval[-1]],
+            s0.ravel(),
+            t_eval=t_eval,
+            method="BDF",
+            rtol=1e-9,
+            atol=1e-11,
+            jac_sparsity=sp_mat.tocsc(),
+        )
+        need(sol.status == 0, f"BDF failed on L={L/np.pi:.0f}pi N={N}")
+        snaps = {}
+        max_mass_err = 0.0
+        for idx, tv in enumerate(t_eval):
+            s_t = sol.y[:, idx].reshape(3, N)
+            R_t = np.sqrt(2.0 * s_t)
+            merr = float(np.max(np.abs(np.mean(s_t, axis=1) - np.mean(s0, axis=1))))
+            max_mass_err = max(max_mass_err, merr)
+            snaps[int(tv)] = (R_t, snapshot_stats(R_t, dz))
+        return snaps, max_mass_err
 
-    R128, merr128 = solve_fd4(15.0 * np.pi, 128, t_end=200.0)
-    R256, merr256 = solve_fd4(15.0 * np.pi, 256, t_end=200.0)
-    # Also check full 30*pi domain at N=256 preserves 15*pi periodicity to near machine precision up to t=200
-    Rfull, merr_full = solve_fd4(30.0 * np.pi, 256, t_end=200.0)
-    sym_err = float(np.max(np.abs(Rfull[:, :128] - Rfull[:, 128:])))
+    snaps128, merr128 = solve_fd4(15.0 * np.pi, 128)
+    snaps256, merr256 = solve_fd4(15.0 * np.pi, 256)
+    snaps_full, merr_full = solve_fd4(30.0 * np.pi, 256)
 
-    h2_128 = float(np.min(R128[2] - R128[1]))
-    h2_256 = float(np.min(R256[2] - R256[1]))
-    h2_full = float(np.min(Rfull[2] - Rfull[1]))
-    need(abs(h2_128 - h2_256) < 2e-5, f"FD4 convergence mismatch: {h2_128} vs {h2_256}")
-    need(abs(h2_128 - h2_full) < 1e-6, f"Half vs full domain mismatch: {h2_128} vs {h2_full}")
-    need(sym_err < 1e-7, f"15*pi symmetry not preserved: {sym_err}")
+    sym_err_100 = float(np.max(np.abs(snaps_full[100][0][:, :128] - snaps_full[100][0][:, 128:])))
+    sym_err_200 = float(np.max(np.abs(snaps_full[200][0][:, :128] - snaps_full[200][0][:, 128:])))
+
+    h2_100_128 = snaps128[100][1]["H2_min"]
+    h2_100_256 = snaps256[100][1]["H2_min"]
+    h2_200_128 = snaps128[200][1]["H2_min"]
+    h2_200_256 = snaps256[200][1]["H2_min"]
+    h2_200_full = snaps_full[200][1]["H2_min"]
+
+    need(abs(h2_100_128 - h2_100_256) < 1e-5, f"FD4 t=100 convergence mismatch: {h2_100_128} vs {h2_100_256}")
+    need(abs(h2_200_128 - h2_200_256) < 2e-5, f"FD4 t=200 convergence mismatch: {h2_200_128} vs {h2_200_256}")
+    need(abs(h2_200_128 - h2_200_full) < 1e-6, f"Half vs full domain mismatch: {h2_200_128} vs {h2_200_full}")
+    need(sym_err_200 < 1e-7, f"15*pi symmetry not preserved: {sym_err_200}")
     need(max(merr128, merr256, merr_full) < 1e-10, "Area conservation violated")
 
-    print(f"    PASS: t=200 H2min: N128(15pi)={h2_128:.7f}, N256(15pi)={h2_256:.7f}, N256(30pi)={h2_full:.7f}")
-    print(f"    PASS: 15*pi symmetry err on 30*pi = {sym_err:.2e}; max area conservation err = {max(merr128, merr256):.2e}")
+    print(f"    PASS: Linear j=2 growth rate lambda_2 = {lam2:.8f}, phase speed c_lin = {c_lin2:.6f}")
+    for tv in (0, 100, 200):
+        st = snaps256[tv][1]
+        print(
+            f"    FD4 N=256 (15pi) t={tv:3d}: R1=[{st['R1_min']:.4f},{st['R1_max']:.4f}], S=[{st['S_min']:.4f},{st['S_max']:.4f}], "
+            f"H1min={st['H1_min']:.4f}, H2min={st['H2_min']:.7f}, H3min={st['H3_min']:.4f}, "
+            f"max|R1''|={st['max_abs_R1pp']:.4f}, max|S''|={st['max_abs_Spp']:.4f}, max|H2''|={st['max_abs_H2pp']:.4f}"
+        )
+    print(f"    PASS: t=100 H2min: N128(15pi)={h2_100_128:.7f}, N256(15pi)={h2_100_256:.7f}, |diff|={abs(h2_100_128 - h2_100_256):.2e}")
+    print(f"    PASS: t=200 H2min: N128(15pi)={h2_200_128:.7f}, N256(15pi)={h2_200_256:.7f}, N256(30pi)={h2_200_full:.7f}, |diff_N|={abs(h2_200_128 - h2_200_256):.2e}")
+    print(f"    PASS: 15*pi symmetry err on 30*pi: t=100 -> {sym_err_100:.2e}, t=200 -> {sym_err_200:.2e}; max area err = {max(merr128, merr256, merr_full):.2e}")
     return {
-        "t200_H2min_N128": round(h2_128, 7),
-        "t200_H2min_N256": round(h2_256, 7),
-        "t200_symmetry_err_30pi": sym_err,
+        "linear_j2_growth_rate": round(lam2, 8),
+        "linear_j2_phase_speed": round(c_lin2, 6),
+        "t100_H2min_N128": round(h2_100_128, 7),
+        "t100_H2min_N256": round(h2_100_256, 7),
+        "t200_H2min_N128": round(h2_200_128, 7),
+        "t200_H2min_N256": round(h2_200_256, 7),
+        "t200_H2min_N256_30pi": round(h2_200_full, 7),
+        "t100_symmetry_err_30pi": sym_err_100,
+        "t200_symmetry_err_30pi": sym_err_200,
         "mass_conservation_err": max(merr128, merr256, merr_full),
     }
 

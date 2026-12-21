@@ -1,5 +1,5 @@
 [1/6] Symbolic verification of Theorem 2 (contact mobility & two-layer reduction)...
-    PASS: m2-independent contact mobility verified symbolically.
+    PASS: m2-independent contact mobility, pre-limit flux/drift coupling, and two-layer Stokes identities verified symbolically.
     kappa(4.312, 4.781)  = 0.0134590901806378
     kappa(4.312, 5.0155) = 0.0169018883315604
     kappa(4.312, 5.25)   = 0.0182680203431256
@@ -7,7 +7,7 @@
     PASS: Sharp global two-sided equivalence 1 < kappa/kappa_lb < 3/2 + 2*m1/m3 = 5/2 verified.
     At (1.5625, 3.125): kappa = 0.0602255147482435, kappa_lb = 0.0375, ratio = 1.606013727
     Ref contact ratios at R1=4.312: R=4.781 -> 1.125229, R=5.0155 -> 1.157317, R=5.25 -> 1.170072
-    Sec. 6 operating box [3.5,4.5]x[4.5,5.6]: ratio in [1.016635, 1.265838], min kappa = 1.796057e-03
+    Benchmark compact box [3.5,4.7]x[4.75,5.6]: ratio in [1.015836, 1.265832], min kappa = 1.716068e-03
     Wider compact grid [0.5,5.5]x[R1+0.05,6.20]: ratio in [1.013046, 1.968065]
     Full simplex scan (x,y in [1e-12, 0.9999]): ratio in [1.000045, 2.475851] subset (1, 2.5)
 [3/6] Symbolic verification of Theorem 3 (localized cutoff entropy for p >= 4)...
@@ -15,10 +15,15 @@
 [4/6] Symbolic verification of Theorem 4 (sub-critical alpha-entropy 0 < p < 1/2)...
     PASS: Optimal det(-Q) = (p+1)(1-2p)/9 > 0 iff 0 < p < 1/2; min eig at p=1/4 is 0.058631.
 [5/6] High-precision Fourier quadrature verification of all IBP identities...
-    PASS: IBP relative errors: adv=8.22e-13, cap=2.62e-09, thm4=3.86e-16, log=0.00e+00
-[6/6] Fast nonlinear PDE cross-check (15*pi symmetry, conservation, FD4 convergence t=0..200)...
-    PASS: t=200 H2min: N128(15pi)=0.3662788, N256(15pi)=0.3662776, N256(30pi)=0.3662788
-    PASS: 15*pi symmetry err on 30*pi = 1.21e-08; max area conservation err = 2.70e-13
+    PASS: IBP relative errors: adv=8.18e-13, cap=2.62e-09, thm4=1.93e-16, log=1.09e-15
+[6/6] Reproducible nonlinear PDE verification (j=2 linear rate, 15*pi symmetry, FD4 t=0..200)...
+    PASS: Linear j=2 growth rate lambda_2 = 0.04326505, phase speed c_lin = 3.859255
+    FD4 N=256 (15pi) t=  0: R1=[4.3020,4.3220], S=[5.0055,5.0255], H1min=0.4690, H2min=0.4690000, H3min=0.9900, max|R1''|=0.0002, max|S''|=0.0002, max|H2''|=0.0000
+    FD4 N=256 (15pi) t=100: R1=[3.9118,4.6070], S=[4.9223,5.1202], H1min=0.3218, H2min=0.3826015, H3min=0.9384, max|R1''|=0.0177, max|S''|=0.0066, max|H2''|=0.0055
+    FD4 N=256 (15pi) t=200: R1=[3.6810,4.6764], S=[4.8678,5.1504], H1min=0.2908, H2min=0.3662777, H3min=0.9165, max|R1''|=0.0295, max|S''|=0.0115, max|H2''|=0.0089
+    PASS: t=100 H2min: N128(15pi)=0.3826018, N256(15pi)=0.3826015, |diff|=2.75e-07
+    PASS: t=200 H2min: N128(15pi)=0.3662788, N256(15pi)=0.3662777, N256(30pi)=0.3662787, |diff_N|=1.17e-06
+    PASS: 15*pi symmetry err on 30*pi: t=100 -> 1.31e-09, t=200 -> 3.07e-09; max area err = 4.30e-13
 
 ALL CHECKS PASSED.
-{"claim": "partial result", "elapsed_sec": 9.82, "ibp_err_log": 0.0, "ibp_err_thm4": 3.862517892800582e-16, "kappa_4312_4781": "0.0134590901806378", "kappa_4312_50155": "0.0169018883315604", "kappa_4312_525": "0.0182680203431256", "mass_conservation_err": 2.7000623958883807e-13, "problem": "PC-90381", "ratio_analytic_supremum": 2.5, "ratio_at_15625_3125": 1.606014, "ratio_sim_box_max": 1.265838, "ratio_sim_box_min": 1.016635, "ratio_simplex_scan_max": 2.475851, "ratio_simplex_scan_min": 1.000045, "ratio_wide_grid_max": 1.968065, "ratio_wide_grid_min": 1.013046, "t200_H2min_N128": 0.3662788, "t200_H2min_N256": 0.3662776, "t200_symmetry_err_30pi": 1.2098505308699714e-08, "theorem3_sharp_const_p4": 320, "theorem4_p025_min_eig": 0.058631, "valid": true}
+{"claim": "partial result", "elapsed_sec": 19.46, "ibp_err_log": 1.09025290325974e-15, "ibp_err_thm4": 1.931258946400291e-16, "kappa_4312_4781": "0.0134590901806378", "kappa_4312_50155": "0.0169018883315604", "kappa_4312_525": "0.0182680203431256", "linear_j2_growth_rate": 0.04326505, "linear_j2_phase_speed": 3.859255, "mass_conservation_err": 4.298783551348606e-13, "problem": "PC-90381", "ratio_analytic_supremum": 2.5, "ratio_at_15625_3125": 1.606014, "ratio_benchmark_box_max": 1.265832, "ratio_benchmark_box_min": 1.015836, "ratio_simplex_scan_max": 2.475851, "ratio_simplex_scan_min": 1.000045, "ratio_wide_grid_max": 1.968065, "ratio_wide_grid_min": 1.013046, "t100_H2min_N128": 0.3826018, "t100_H2min_N256": 0.3826015, "t100_symmetry_err_30pi": 1.3068595094978264e-09, "t200_H2min_N128": 0.3662788, "t200_H2min_N256": 0.3662777, "t200_H2min_N256_30pi": 0.3662787, "t200_symmetry_err_30pi": 3.0695215258447206e-09, "theorem3_sharp_const_p4": 320, "theorem4_p025_min_eig": 0.058631, "valid": true}

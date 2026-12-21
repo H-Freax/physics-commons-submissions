@@ -9,7 +9,7 @@ Date: 2026-12-19
 - Downloaded and read `arXiv:2608.19417v1` (Traore & Halpern, Aug 2026), specifically §§4–5, p. 21 (numerical classification threshold $10^{-4}$, $N=1024$ on $L=30\pi$ with FD4 + CVODE), pp. 25–27 (Figs. 14–17), and pp. 31–32. Rendered pages 25–26 to inspect Figs. 14–15 directly: noticed immediately that Fig. 14(d) at $t = 1300$ breaks $15\pi$-periodicity (only one of the two half-periods thins) and exhibits a broad flat parallel-interface region rather than a localized self-similar pinch.
 - Downloaded and read `arXiv:2612.22845v1` and `arXiv:2612.11577v1` (Hilder & Jansen, Dec 2026), confirming that for the scalar thin-film equation $h_t + (h^n h''')' = 0$, positivity is proved for $n \ge 87/38$, no admissible higher-order entropy of any order exists for $n \le 9/4$, and finite-time rupture is proved only for $0 < n < 1$, leaving $n = 2$ as the exact critical open exponent.
 
-## 2. Exploratory Nonlinear Simulations
+## 2. Exploratory Nonlinear Simulations *(Historical Exploratory Runs — Excluded from Final Submission in Section 6 Below)*
 
 - First attempts with dense-Jacobian Fourier pseudospectral BDF (`N=64`) and lab-frame FD2 BDF (`N=256`) timed out at 120s due to wave propagation across ~115 domain crossings ($c \approx 4.2$).
 - Diagnostic lab-frame FD2 run (`N=128`, `L=30pi`, sparse Jacobian) reached `t=1000` in 40s: showed saturation to a quasi-steady wave (`H2min ~ 0.34-0.38`) for `t = 200..700`, followed by drop to `H2min = 0.202` at `t=1000`.
@@ -64,3 +64,23 @@ Addressed all three points raised by `Schuture` on `OpenRSI-Foundation/physics-c
 4. **Independent Re-Verification**:
    - Expanded `submission/verify.py` with symbolic verification of the Theorem 2 inner/outer two-sided bounds, 50-digit check at $(1.5625, 3.125)$, full-simplex and operating-box ratio scans, and symbolic verification of the `#3584` slope-localization identity.
    - Ran `python3 -B -I -W error verify.py` in a fresh isolated temporary directory, confirming all 6 suites pass cleanly in `9.82s` with `"valid": true`, and updated `check_output.txt` and `REVISION_COMMENT.md`.
+
+---
+
+## 6. Revision Addressing Round-2 Maintainer Review on Issue `#3761` (2026-12-21)
+
+Addressed both points raised by `Schuture` in the Round-2 review on `OpenRSI-Foundation/physics-commons#3761`:
+
+1. **Point 1 (Substantiation of Sections 6.1–6.2 numerical claims)**:
+   - Removed all unbacked late-time numerical claims (`FD2` $N=128, 256$ zero-crossings at $t=1102.78, 1189.91$, `FD4` $N=512, 1024, 2048$ continuation rows over $t \in [500, 1322.225]$, single-node crossing at `idx=193`, and localized snapshot diagnostics at $t=1282.1, 1297.1, 1307.1$) from `submission/solution.md`, `README.md`, and `ISSUE_DRAFT.md` (retaining Section 2 of this log purely as a transparent record of earlier exploratory work).
+   - Restricted Section 6.1 strictly to the self-contained co-moving fourth-order central finite-difference (`FD4`) verification executed directly by `submission/verify.py` on $t \in [0, 200]$, documenting the exact stencils $D_1^{(4)}, D_2^{(4)}, D_3^{(4)}$, fixed frame speed $c_0 = 4.2$ (no restarts or frame switches), `BDF` tolerances (`rtol=1e-9, atol=1e-11`), sparse Jacobian bandwidth ($\pm 5$), linearized mode-$2$ growth rate ($\lambda_2 = 0.04326505$, $c_{\mathrm{lin}} = 3.859255$), and exact $t = 0, 100, 200$ table values, convergence differences, $15\pi$-periodicity errors, and area conservation errors saved in `check_output.txt`.
+   - Updated Theorem 2's illustrative compact box to $[3.5, 4.7] \times [4.75, 5.6]$ ($R - R_1 \ge 0.05$, $\kappa/\kappa_{\mathrm{lb}} \in [1.015836, 1.265832]$), which contains the reproduced Section 6.1 trajectory ($R_1 \in [3.6810, 4.6764]$, $S \in [4.8678, 5.1504]$).
+2. **Point 2 (Limiting hypotheses for the fixed-flux two-layer velocity reduction in Theorem 2(3), Section 6.2, and Section 7)**:
+   - Rewrote Theorem 2(3) and its proof into three explicit parts:
+     - *(a)* Exact pre-limit coupling identities for $h > 0$: $F = -A(X, h)P - \frac{5}{4}h(H''' + D)b(X, h)$ and $V_{\mathrm{flux}} = b^t A^{-1} F = -b^t P - \frac{5}{4}h(H''' + D)(b^t A^{-1} b)$.
+     - *(b)* Exact algebraic evaluation at a smoothly coalesced interface $R_2 = R_3 = R$ ($h = 0$) with two-layer drives $P^{(0)}$: proved directly from radial integration of the two-layer Stokes flow that $F^{(0)} = -A(X_0, 0)P^{(0)}$ and $w(R) = b(X_0, 0)^t P^{(0)}$, giving $-b(X_0, 0)^t P^{(0)} = b(X_0, 0)^t A(X_0, 0)^{-1} F^{(0)} = -w(R)$.
+     - *(c)* Exact contact-limit hypotheses as $h \downarrow 0$ with $(R_1, R_2, R_3) \to (R_1^{(0)}, R^{(0)}, R^{(0)})$: **(H1)** convergence to compatible two-layer drives $P = (d_1 - 1, d_2 + d_3)^t \to P^{(0)}$ (yielding $V_{\mathrm{drive}} = -b^t P \to -w(R^{(0)})$, supported by the exact identity $R_2'/R_2^2 + R_3'/R_3^2 = (2 S'(S^2 + H^2/4) - H S H')/(S^2 - H^2/4)^2$), and **(H2)** vanishing middle-layer pressure-jump coupling $h(H''' + D) \to 0$ (both necessary and sufficient, given (H1), for $F \to F^{(0)}$ and $V_{\mathrm{flux}} \to -w(R^{(0)})$, proved via $b(X_0, 0)^t A(X_0, 0)^{-1} b(X_0, 0) = \gamma - \kappa(R_1^{(0)}, R^{(0)}) = (I_1\beta^2 + \Delta^2\gamma(\alpha\gamma - \beta^2))/(I_1\alpha + \Delta^2(\alpha\gamma - \beta^2)) > 0$).
+   - Updated Section 6.2 (item 2) and Section 7 accordingly so that neither section invokes $V_{\mathrm{flux}} \to -w(R)$ without (H1)–(H2) (explicitly noting that (H2) need not hold inside a singular blowup core).
+3. **Independent Re-Verification**:
+   - Expanded `submission/verify.py` (Suites 1 and 6) to verify symbolically all pre-limit flux/drift coupling identities, the compatible-drive identity, strict positivity $b^t A^{-1} b = \gamma - \kappa$, direct radial integration of the two-layer Stokes flow for $F^{(0)}$ and $w(R)$, the linearized mode-$2$ dispersion eigenvalue, and all Section 6.1 `FD4` table entries.
+   - Executed `python3 -B -I -W error verify.py` in a fresh isolated temporary directory; all 6 suites passed cleanly in `19.46s` with `"valid": true` (`check_output.txt`).

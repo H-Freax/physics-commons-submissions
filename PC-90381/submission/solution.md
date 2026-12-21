@@ -1,7 +1,7 @@
 # PC-90381: Exact Subharmonic Invariance, Closed-Form Contact Mobility, Localized Cutoff-Entropy Non-Contact Criteria, and Sub-Critical $\alpha$-Entropy Dissipation for Three-Layer Draining Cylindrical Films
 
 **Problem**: `PC-90381` — *Does only the middle liquid layer rupture in finite time in a draining tube benchmark?* ([OpenRSI Physics Commons](https://openrsi.foundation/openrsi-physics/#commons/p/PC-90381), Issue [#3401](https://github.com/OpenRSI-Foundation/physics-commons/issues/3401))  
-**Claim**: **Partial result** (four rigorous analytical theorems complementing the proposer baseline in `#3401` and accepted concurrent submission `#3584`, plus high-resolution co-moving finite-grid numerical diagnostics whose observed zero-crossings provide finite-grid evidence consistent with under-resolved capillary-shock undershoot; the full continuum yes/no decision for all finite $T > 0$ remains open due to the critical $n = 2$ thin-film mobility barrier).
+**Claim**: **Partial result** (four rigorous analytical theorems complementing the proposer baseline in `#3401` and accepted concurrent submission `#3584`, plus a self-contained reproducible fourth-order co-moving finite-difference verification on $t \in [0, 200]$ corroborating $15\pi$-periodicity preservation, area conservation, and mesh convergence; the full continuum yes/no decision for all finite $T > 0$ remains open due to the critical $n = 2$ thin-film mobility barrier).
 
 ---
 
@@ -36,7 +36,7 @@ isolated finite-time middle-layer contact $\liminf_{t \uparrow T} \min_z H(z, t)
 
 We establish four rigorous analytical advances complementing `#3401` and accepted concurrent submission `#3584`, all verified symbolically and numerically by `submission/verify.py`:
 
-1. **Theorem 1 (Uniqueness and Exact $15\pi$-Periodicity Reduction)**: Any smooth $30\pi$-periodic strictly ordered solution on $[0, T)$ with the PC-90381 initial data is unique on $[0, T)$ and satisfies $R(z + 15\pi, t) = R(z, t)$ identically for all $t \in [0, T)$. All odd harmonics $j \in 2\mathbb{Z}+1$ (including five of the ten linearly unstable modes, $j = 1, 3, 5, 7, 9$) vanish identically on any smooth strictly ordered continuum trajectory. Under the continuum hypotheses that the exact PC-90381 PDE admits a smooth strictly ordered solution up to the simulation time and that the numerical scheme targets the same PDE and $15\pi$-periodic initial data (see Section 6.3), any single-trough asymmetric profile such as Traore & Halpern's Fig. 14 (`arXiv:2608.19417v1`, p. 25) must have departed from the exact continuum manifold via symmetry breaking (or reflects a different equation/perturbation).
+1. **Theorem 1 (Uniqueness and Exact $15\pi$-Periodicity Reduction)**: Any smooth $30\pi$-periodic strictly ordered solution on $[0, T)$ with the PC-90381 initial data is unique on $[0, T)$ and satisfies $R(z + 15\pi, t) = R(z, t)$ identically for all $t \in [0, T)$. All odd harmonics $j \in 2\mathbb{Z}+1$ (including five of the ten linearly unstable modes, $j = 1, 3, 5, 7, 9$) vanish identically on any smooth strictly ordered continuum trajectory. Under the continuum hypotheses that the exact PC-90381 PDE admits a smooth strictly ordered solution up to the simulation time and that the numerical scheme targets the same PDE and $15\pi$-periodic initial data (see Section 6.2), any single-trough asymmetric profile such as Traore & Halpern's Fig. 14 (`arXiv:2608.19417v1`, p. 25) must have departed from the exact continuum manifold via symmetry breaking (or reflects a different equation/perturbation).
 2. **Theorem 2 (Exact Closed-Form Contact Mobility, $m_2$-Independence, Global Two-Sided Analytic Equivalence, and Two-Layer Identification)**: At contact $R_2 = R_3 = R$, the normalized mobility matrix admits an exact inner/outer orthogonal decomposition yielding the closed-form Schur complement
    $$
    \kappa(R_1, R) = \left(\frac{\alpha}{\alpha\gamma - \beta^2} + \frac{\Delta^2}{I_1}\right)^{-1},
@@ -45,7 +45,7 @@ We establish four rigorous analytical advances complementing `#3401` and accepte
    $$
    \kappa_{\mathrm{lb}}(R_1, R) < \kappa(R_1, R) < \left(\frac{3}{2} + \frac{2 m_1}{m_3}\right)\kappa_{\mathrm{lb}}(R_1, R) = \frac{5}{2}\,\kappa_{\mathrm{lb}}(R_1, R), \qquad \kappa_{\mathrm{lb}}(R_1, R) := \left(\frac{4a^2}{m_3 D_{\mathrm{out}}} + \frac{3R^2}{m_1 \Delta}\right)^{-1},
    $$
-   with sharp global infimum $1$ (attained as $R_1 \uparrow R \uparrow a$) and sharp global supremum $\frac{5}{2}$ (attained as $R_1/R \to 0^+, R/a \to 0^+$). At $(R_1, R) = (1.5625, 3.125)$, $\kappa/\kappa_{\mathrm{lb}} = 1.606014$; at the benchmark reference contact radii $(4.312, 4.781\text{--}5.25)$, $\kappa/\kappa_{\mathrm{lb}} \in [1.1252, 1.1701]$; and on the observed Section 6 operating box ($R_1 \in [3.5, 4.5]$, $R \in [4.5, 5.6]$, $R - R_1 \ge 0.05$), $\kappa/\kappa_{\mathrm{lb}} \in [1.0166, 1.2658]$. Moreover, the limiting drift velocity $V(X, 0) = b^t A^{-1} F = -w(R)$ coincides identically with minus the interfacial velocity of the reduced two-layer system with viscosities $(m_1, m_3) = (1/2, 1)$ and combined interface tension $c_2 + c_3 = 5$.
+   with sharp global infimum $1$ (attained as $R_1 \uparrow R \uparrow a$) and sharp global supremum $\frac{5}{2}$ (attained as $R_1/R \to 0^+, R/a \to 0^+$). At $(R_1, R) = (1.5625, 3.125)$, $\kappa/\kappa_{\mathrm{lb}} = 1.606014$; at the benchmark reference contact radii $(4.312, 4.781\text{--}5.25)$, $\kappa/\kappa_{\mathrm{lb}} \in [1.1252, 1.1701]$; and on the benchmark compact box ($R_1 \in [3.5, 4.7]$, $R \in [4.75, 5.6]$, $R - R_1 \ge 0.05$, containing the reproduced Section 6.1 trajectory), $\kappa/\kappa_{\mathrm{lb}} \in [1.0158, 1.2658]$. Moreover, for every $h > 0$, the outer flux and fixed-flux drift satisfy the exact coupling identities $F = -A(X, h) P - \frac{5}{4} h(H''' + D) b(X, h)$ and $V_{\mathrm{flux}} = b^t A^{-1} F = -b^t P - \frac{5}{4} h(H''' + D)(b^t A^{-1} b)$. Evaluated algebraically at a smoothly coalesced interface $R_2 = R_3 = R$ ($h = 0$) with two-layer drives $P^{(0)}$, the reduced two-layer system with viscosities $(m_1, m_3) = (1/2, 1)$ and combined interface tension $c_2 + c_3 = 5$ has cumulative flux $F^{(0)} = -A(X_0, 0) P^{(0)}$ and interfacial velocity $w(R) = b(X_0, 0)^t P^{(0)}$, giving $-b(X_0, 0)^t P^{(0)} = b(X_0, 0)^t A(X_0, 0)^{-1} F^{(0)} = -w(R)$. In a contact limit $h \downarrow 0$ with $(R_1, R_2, R_3) \to (R_1^{(0)}, R^{(0)}, R^{(0)})$, $V_{\mathrm{drive}} = -b^t P \to -w(R^{(0)})$ holds under convergence to compatible two-layer drives $P \to P^{(0)}$ (H1), whereas $F \to F^{(0)}$ and $V_{\mathrm{flux}} \to -w(R^{(0)})$ hold if and only if $h(H''' + D) \to 0$ (H2) also holds (since $b(X_0, 0)^t A(X_0, 0)^{-1} b(X_0, 0) = \gamma - \kappa > 0$).
 3. **Theorem 3 (Localized Cutoff-Entropy and First-Order Fisher Non-Contact Criterion)**: For every threshold $\eta > 0$ and every $p \ge 4$, the cutoff entropy $Y_{\eta, p}(t) = \int_{\mathbb{T}_L} (\frac{1}{h} - \frac{1}{\eta})_+^p\,dz$ satisfies an exact cancellation identity (with sharp dimensionless constant $p^3(p+1)$) giving a differential inequality supported **exclusively on the thin set** $\Omega_\eta(t) = \{z : h(z, t) < \eta\}$:
    $$
    \frac{d Y_{\eta, p}}{dt} + c_0 \int_{\Omega_\eta(t)} \Psi_p(h)(h'')^2\,dz \le C_{\eta, p}\,\mathcal{M}_\eta(t)\,(1 + Y_{\eta, p}(t)),
@@ -53,7 +53,7 @@ We establish four rigorous analytical advances complementing `#3401` and accepte
    where $\mathcal{M}_\eta(t) = 1 + \|(-V')_+\|_{L^\infty(\Omega_\eta)} + \|\partial_z\sqrt{h}\|_{L^\infty(\Omega_\eta)}^4 + \|X'\|_{L^\infty(\Omega_\eta)}^4 + \|S''\|_{L^\infty(\Omega_\eta)}^2 + \|S'''\|_{L^\infty(\Omega_\eta)}^{4/3}$. Section 4.1 gives an explicit apples-to-apples comparison with `#3401` and `#3584`: Theorem 3 is not a blanket strict strengthening of either result, because `#3401` Version 1 avoids $S'''$ and both versions of `#3401` (as well as `#3584`) yield full intermittent non-contact $\inf H > 0$ without an extra localized $H^1$/Fisher energy assumption (via global energy/dissipation functionals), and `#3584` eliminates $V', S'', S'''$ entirely with a quantitative logarithmic obstruction. Conversely, Theorem 3 spatially localizes all hypotheses strictly to $\Omega_\eta(t) = \{h < \eta\}$—localizing `#3584`'s gap-weighted slope $\|H'/\sqrt{H}\|_\infty$ via $2\partial_z\sqrt{h} = \sqrt{S}(H'/\sqrt{H}) + (S'/\sqrt{S})\sqrt{H}$—uses only the one-sided compressive part $(-V')_+$, eliminates $H''$ in favor of $\|\partial_z\sqrt{h}\|_{L^\infty(\Omega_\eta)}^4$, and from $\int_0^T \mathcal{M}_\eta(t)\,dt < \infty$ alone yields $\int_0^T m_*(t)^{-q}\,dt < \infty$ for every $q > 0$ (excluding continuous power-law thinning $H_{\min}(t) \le C(T-t)^\alpha$ without any global energy bound), plus full pointwise non-contact $\inf_{z, t<T} H > 0$ whenever localized $H^1$ or Fisher energy $\sup_{t<T} (\|h'\|_{L^2(\Omega_\eta)} \text{ or } \|\partial_z\sqrt{h}\|_{L^2(\Omega_\eta)}) < \infty$ holds.
 4. **Theorem 4 (Sub-Critical Bernis–Friedman $\alpha$-Entropy Dissipation for $p \in [0, 1/2)$ and Exclusion of Broad-Film Finite-Time Collapse)**: By an optimal weighted integration-by-parts quadratic form (positive definite precisely for $0 < p < 1/2$, with optimal determinant $\frac{(p+1)(1-2p)}{9}$ matching the classical scalar $n=2$ threshold $\alpha = -3/2$), the fourth-order capillary operator is strictly dissipative without **any** $L^\infty$ derivative bound on $h$. Under (M), finiteness of $\int_0^T (\|(-V')_+\|_\infty + \|h'\|_{L^2}^6 + \|X'\|_{L^4}^4 + \|S''\|_{L^2}^2 + \|S'''\|_{L^{4/3}}^{4/3})\,dt$ implies $\sup_{t<T} \int h^{-p}\,dz < \infty$ and $\int_0^T (\|h''\|_{L^2}^2 + \|(\sqrt{h})'\|_{L^4}^4)\,dt < \infty$ for all $p \in (0, 1/2)$, and hence the uniform measure bound $|\{z : h(z, t) \le \epsilon\}| \le C_p \epsilon^p$, ruling out uniform finite-time drainage of a broad flat precursor film without blowup of those lower-order norms.
 
-Finally, Section 6 reports high-resolution co-moving finite-grid simulations ($N = 128$ to $2048$ on $L = 15\pi$) showing that the $15\pi$-periodic discrete trajectory forms thick middle-layer bulges separated by a broad, ultra-flat draining precursor film ($>34\%$ of the domain with $H_2 < 0.01$ and discrete curvature $H_2'' \approx 0.002$ at the minimum) whose minimum decays slowly with oscillations ($4.8\times 10^{-2} \to 1.6\times 10^{-3}$ over $t = 1225 \to 1319$). All observed finite-time zero-crossings ($N=128$ at $t=1102.78$, $N=256$ at $t=1189.91$, $N=1024$ at $t=1322.225$) occur at a single mesh node near the moving Landau–Levich capillary dimple (width $\ell \sim h^{2/3}$) with mesh-dependent onset times and bounded discrete $H_2''$, providing finite-grid evidence consistent with dispersive undershoot; Section 6.3 states explicitly the continuum hypotheses required to invoke the symmetry and non-contact theorems when interpreting these simulations.
+Finally, Section 6.1 documents the self-contained fourth-order co-moving finite-difference (`FD4`) BDF verification executed directly by `submission/verify.py` on $t \in [0, 200]$ (reproducing the linear mode-$2$ growth rate $\lambda_2 = 0.04326505$, area conservation to $4.30 \times 10^{-13}$, mesh convergence between $N=128$ and $N=256$ on $L=15\pi$ to $1.17 \times 10^{-6}$, and $15\pi$-periodicity preservation on $L=30\pi$ to $3.07 \times 10^{-9}$). Numerical claims in this submission are strictly restricted to this reproducible $t \in [0, 200]$ suite; Section 6.2 enumerates explicitly all continuum hypotheses required to invoke Theorems 1–4 when interpreting any finite-grid simulation.
 
 ---
 
@@ -151,11 +151,37 @@ Finally, since the PDE is autonomous and translation-invariant in $z$, $\tilde{R
    1 < \frac{\kappa(R_1, R)}{\kappa_{\mathrm{lb}}(R_1, R)} < \frac{3}{2} + \frac{2 m_1}{m_3} \qquad \left(= \frac{5}{2} \text{ for } m_1 = \tfrac{1}{2},\; m_3 = 1\right),
    $$
    with exact infimum $1$ (attained as $R_1 \uparrow R \uparrow a$) and exact supremum $\frac{3}{2} + \frac{2 m_1}{m_3}$ (attained as $R_1/R \to 0^+$ and $R/a \to 0^+$).
-3. *(Exact two-layer interfacial velocity identity)* In the contact limit, $F = -A(X, 0) P$ is the cumulative flux of the two-layer cylindrical film system with viscosities $(m_1, m_3) = (1/2, 1)$ and combined interface tension $c_2 + c_3 = 5$ at $r = R$, and the drift coefficient $V(X, 0) = b^t A^{-1} F = -b^t P$ satisfies identically
-   $$
-   V(X, 0) = -w(R),
-   $$
-   where $w(R)$ is the axial fluid velocity at the coalesced interface $r = R$.
+3. *(Pre-limit flux/drift coupling, algebraic two-layer evaluation at a coalesced interface, and explicit contact-limit hypotheses)*
+   - *(a) Pre-limit identities for $h > 0$*: On the strictly ordered region $0 < R_1 < R_2 < R_3 < a$, with outer drives $P = (d_1 - 1,\, d_2 + d_3)^t$, middle-layer pressure jump $p = (d_3 - d_2)/2 = \frac{5}{4}(H''' + D)$, and outer flux $F = (B Q)_{1:2}$, the fixed-drive drift $V_{\mathrm{drive}} := -b(X, h)^t P$ and fixed-flux drift $V_{\mathrm{flux}} := b(X, h)^t A(X, h)^{-1} F$ satisfy the exact identities
+     $$
+     F = -A(X, h) P - \frac{5}{4}\, h(H''' + D)\, b(X, h),
+     $$
+     $$
+     V_{\mathrm{flux}} = -b(X, h)^t P - \frac{5}{4}\, h(H''' + D)\,\left(b(X, h)^t A(X, h)^{-1} b(X, h)\right).
+     $$
+   - *(b) Algebraic evaluation at a smoothly coalesced interface ($h = 0$)*: For any smooth two-layer radial profile $(R_1, R)$ with $0 < R_1 < R < a$, $X_0 = (R_1^2/2, R^2/2)^t$, viscosities $(m_1, m_3) = (1/2, 1)$, and combined interface tension $c_2 + c_3 = 5$ at $r = R$, define the compatible two-layer drive vector
+     $$
+     P^{(0)} := \begin{pmatrix} c_1\!\left(\frac{R_1'}{R_1^2} + R_1'''\right) - 1 \\ (c_2 + c_3)\!\left(\frac{R'}{R^2} + R'''\right) \end{pmatrix}.
+     $$
+     Then the reduced two-layer Stokes flow with piecewise drives $b_1 = -P_1^{(0)}$ on $(R_1, R)$ and $b_3 = -(P_1^{(0)} + P_2^{(0)})$ on $(R, a)$ has cumulative volumetric fluxes $F^{(0)} = (\int_{R_1}^a r w\,dr,\, \int_R^a r w\,dr)^t = -A(X_0, 0) P^{(0)}$ and interfacial axial velocity $w(R) = b(X_0, 0)^t P^{(0)}$, whence the algebraic evaluation at $h = 0$ satisfies identically
+     $$
+     -b(X_0, 0)^t P^{(0)} = b(X_0, 0)^t A(X_0, 0)^{-1} F^{(0)} = -w(R).
+     $$
+   - *(c) Contact limit $h \downarrow 0$*: Along any family (or trajectory limit) of smooth strictly ordered three-layer states with $(R_1, R_2, R_3) \to (R_1^{(0)}, R^{(0)}, R^{(0)})$ where $0 < R_1^{(0)} < R^{(0)} < a$ ($X \to X_0$, $h \downarrow 0$):
+     - If the outer drives converge to the compatible two-layer drives of a smooth coalesced profile $(R_1^{(0)}, R^{(0)})$,
+       $$
+       P = (d_1 - 1,\, d_2 + d_3)^t \longrightarrow P^{(0)}, \tag{H1}
+       $$
+       then $V_{\mathrm{drive}} = -b(X, h)^t P \to -w(R^{(0)})$. (Since $R_2''' + R_3''' = 2 S'''$ and $R_2'/R_2^2 + R_3'/R_3^2 = (2 S'(S^2 + H^2/4) - H S H')/(S^2 - H^2/4)^2$, (H1) holds whenever $R_1', R_1''', S', S'''$ converge to $(R_1^{(0)})', (R_1^{(0)})''', (R^{(0)})', (R^{(0)})'''$ and $H H' \to 0$.)
+     - If in addition the middle-layer pressure-jump coupling vanishes,
+       $$
+       h(H''' + D) \longrightarrow 0, \tag{H2}
+       $$
+       then the outer flux and fixed-flux drift velocity both reduce to the two-layer values:
+       $$
+       F \longrightarrow F^{(0)} = -A(X_0, 0) P^{(0)}, \qquad V_{\mathrm{flux}} = b(X, h)^t A(X, h)^{-1} F \longrightarrow -w(R^{(0)}).
+       $$
+       Moreover, because $b(X_0, 0)^t A(X_0, 0)^{-1} b(X_0, 0) = \gamma - \kappa(R_1^{(0)}, R^{(0)}) = \frac{I_1 \beta^2 + \Delta^2\gamma(\alpha\gamma - \beta^2)}{I_1\alpha + \Delta^2(\alpha\gamma - \beta^2)} > 0$ on the entire open simplex $0 < R_1^{(0)} < R^{(0)} < a$, once (H1) holds, condition (H2) is **both necessary and sufficient** for $F \to F^{(0)}$ and for $V_{\mathrm{flux}} \to -w(R^{(0)})$.
 
 **Proof.**
 *(1)* As $h \downarrow 0$ with $R_2, R_3 \to R$, the three basis functions $\phi_1 = \psi_1$, $\phi_2 = (\psi_2 + \psi_3)/2$, $\phi_3 = (\psi_3 - \psi_2)/h$ converge pointwise almost everywhere (and boundedly on $[R_1, a]$) to
@@ -199,20 +225,39 @@ T_{\mathrm{out}} + T_{\mathrm{in}} < L_{\mathrm{out}} + L_{\mathrm{in}} < T_{\ma
 $$
 proving $1 < \kappa/\kappa_{\mathrm{lb}} < \frac{3}{2} + \frac{2 m_1}{m_3}$. Both endpoints are sharp: as $R_1 \uparrow R \uparrow a$ ($x, y := (R/a)^2 \to 1^-$), $L_{\mathrm{in}}/T_{\mathrm{in}} \to 1$ and $L_{\mathrm{out}}/T_{\mathrm{out}} \to 1$, so $\kappa/\kappa_{\mathrm{lb}} \to 1^+$; as $x \to 0^+$ and $y \to 0^+$, $\gamma - \beta^2/\alpha \sim \frac{1}{2}m_3\ln(1/y) \to \infty$ gives $T_{\mathrm{out}} \to 0$, while $L_{\mathrm{out}} \to 8/m_3$, $L_{\mathrm{in}} \to 6/m_1$, and $T_{\mathrm{in}} \to 4/m_1$, so $\kappa/\kappa_{\mathrm{lb}} \to (8/m_3 + 6/m_1)/(4/m_1) = \frac{3}{2} + \frac{2 m_1}{m_3}$.
 
-*(3)* At $R_2 = R_3 = R$, the piecewise axial drives in the Stokes momentum equation $(r w_r/m_j)_r = -r b_j$ are $b_1 = 1 - d_1 = -P_1$ on $(R_1, R)$ and $b_3 = 1 - d_1 - (d_2 + d_3) = -P_1 - P_2$ on $(R, a)$, where $d_2 + d_3 = (c_2 + c_3)(R'/R^2 + R''') = 5(R'/R^2 + R''')$. By the velocity representation $w(r) = \int_r^a \frac{m(u)}{u} \int_{R_1}^u v b(v)\,dv\,du$, for $u \in (R, a)$ the inner integral is
+*(3)* For *(a)*, since $B^{-t} = \begin{pmatrix} 1 & 0 & 0 \\ 0 & 1 & 1 \\ 0 & -1/2 & 1/2 \end{pmatrix}$ and $c_2 = c_3 = 5/2$, we have
 $$
-\int_{R_1}^R v(-P_1)\,dv + \int_R^u v(-P_1 - P_2)\,dv = -P_1 \Delta - (P_1 + P_2)\psi_*(u).
+B^{-t}(d - e_1) = \begin{pmatrix} d_1 - 1 \\ d_2 + d_3 \\ (d_3 - d_2)/2 \end{pmatrix} = \begin{pmatrix} P \\ p \end{pmatrix}, \qquad p = \frac{5}{4}(H''' + D).
 $$
-Multiplying by $m_3/u$ and integrating from $R$ to $a$ gives
+Expanding the transformed flux relation $B Q = -(B M B^t) B^{-t}(d - e_1)$ using $B M B^t = \begin{pmatrix} A & h b \\ h b^t & h^2 d_0 \end{pmatrix}$ yields $F = (B Q)_{1:2} = -A(X, h) P - h b(X, h) p = -A(X, h) P - \frac{5}{4} h(H''' + D) b(X, h)$. Left-multiplying by $b(X, h)^t A(X, h)^{-1}$ gives immediately
 $$
-w(R) = -P_1 \Delta \gamma + (P_1 + P_2)\beta = P_1(\beta - \Delta\gamma) + P_2 \beta = b(X, 0)^t P.
+V_{\mathrm{flux}} = b(X, h)^t A(X, h)^{-1} F = -b(X, h)^t P - \frac{5}{4}\, h(H''' + D)\,\left(b(X, h)^t A(X, h)^{-1} b(X, h)\right).
 $$
-Since $F = -A(X, 0) P$, we obtain $V(X, 0) = b(X, 0)^t A(X, 0)^{-1} F = -b(X, 0)^t P = -w(R)$. $\square$
+
+For *(b)*, at a smoothly coalesced interface $R_2 = R_3 = R \in (R_1, a)$ ($X_0 = (R_1^2/2, R^2/2)^t$), the piecewise axial drives in the two-layer Stokes momentum equation $(r w_r/m_j)_r = -r b_j$ ($w_r(R_1) = 0$, $w(a) = 0$) are $b_1 = -P_1^{(0)}$ on $(R_1, R)$ and $b_3 = -(P_1^{(0)} + P_2^{(0)})$ on $(R, a)$. Integrating $(r w_r/m_j)_r = -r b_j$ from $R_1$ to $u$ yields $\int_{R_1}^u v b(v)\,dv = -P_1^{(0)} \phi_1^{(0)}(u) - P_2^{(0)} \phi_2^{(0)}(u)$ for all $u \in (R_1, a)$, since on $(R, a)$ we have $\phi_1^{(0)}(u) = \Delta + \psi_*(u)$ and $\phi_2^{(0)}(u) = \psi_*(u)$, giving
+$$
+\int_{R_1}^R v(-P_1^{(0)})\,dv + \int_R^u v(-P_1^{(0)} - P_2^{(0)})\,dv = -P_1^{(0)} \Delta - (P_1^{(0)} + P_2^{(0)})\psi_*(u).
+$$
+From the velocity representation $w(r) = \int_r^a \frac{m(u)}{u} \int_{R_1}^u v b(v)\,dv\,du$, applying Fubini's theorem to $F_1^{(0)} = \int_{R_1}^a r w(r)\,dr$ and $F_2^{(0)} = \int_R^a r w(r)\,dr$ yields
+$$
+F_i^{(0)} = \int_{R_1}^a \phi_i^{(0)}(u)\frac{m(u)}{u}\left(-P_1^{(0)}\phi_1^{(0)}(u) - P_2^{(0)}\phi_2^{(0)}(u)\right) du = -\sum_{j=1}^2 A_{ij}(X_0, 0) P_j^{(0)} \qquad (i = 1, 2),
+$$
+so $F^{(0)} = -A(X_0, 0) P^{(0)}$. Evaluating $w(r)$ at $r = R$ gives
+$$
+w(R) = \int_R^a \frac{m_3}{u}\left(-P_1^{(0)} \Delta - (P_1^{(0)} + P_2^{(0)})\psi_*(u)\right) du = -P_1^{(0)} \Delta \gamma + (P_1^{(0)} + P_2^{(0)})\beta = b(X_0, 0)^t P^{(0)}.
+$$
+Combining $F^{(0)} = -A(X_0, 0) P^{(0)}$ and $w(R) = b(X_0, 0)^t P^{(0)}$ yields $-b(X_0, 0)^t P^{(0)} = b(X_0, 0)^t A(X_0, 0)^{-1} F^{(0)} = -w(R)$ identically.
+
+For *(c)*, as $(R_1, R_2, R_3) \to (R_1^{(0)}, R^{(0)}, R^{(0)})$ with $0 < R_1^{(0)} < R^{(0)} < a$, part (1) gives $A(X, h) \to A(X_0, 0)$ (symmetric positive definite) and $b(X, h) \to b(X_0, 0)$ smoothly. Hence under (H1) ($P \to P^{(0)}$), $V_{\mathrm{drive}} = -b(X, h)^t P \to -b(X_0, 0)^t P^{(0)} = -w(R^{(0)})$ immediately (and substituting $R_2 = S - H/2$, $R_3 = S + H/2$ gives the exact identities $R_2''' + R_3''' = 2 S'''$ and $R_2'/R_2^2 + R_3'/R_3^2 = (2 S'(S^2 + H^2/4) - H S H')/(S^2 - H^2/4)^2$). From the pre-limit identities in *(a)*, under both (H1) and (H2) ($h(H''' + D) \to 0$) we obtain $F \to -A(X_0, 0) P^{(0)} = F^{(0)}$ and $V_{\mathrm{flux}} \to -b(X_0, 0)^t P^{(0)} = -w(R^{(0)})$. Conversely, since $d_0(X_0, 0) = \gamma$, the Schur-complement identity gives
+$$
+b(X_0, 0)^t A(X_0, 0)^{-1} b(X_0, 0) = \gamma - \kappa(R_1^{(0)}, R^{(0)}) = \frac{I_1 \beta^2 + \Delta^2\gamma(\alpha\gamma - \beta^2)}{I_1\alpha + \Delta^2(\alpha\gamma - \beta^2)} > 0
+$$
+(strictly positive because $I_1 > 0$, $\beta = -\int_{R^{(0)}}^a \psi_*(u)\frac{m_3}{u}\,du < 0$, $\gamma > 0$, $\Delta > 0$, and $\alpha\gamma - \beta^2 > 0$). Thus $b(X_0, 0) \neq 0$ and $b(X_0, 0)^t A(X_0, 0)^{-1} b(X_0, 0) > 0$, so once (H1) holds, (H2) is both necessary and sufficient for $F \to F^{(0)}$ and for $V_{\mathrm{flux}} \to -w(R^{(0)})$. $\square$
 
 *Numerical check (`verify.py`, 50-digit `mpmath`)*:
 - At the reference contact points $(R_1, R) = (4.312, 4.781)$, $(4.312, 5.0155)$, and $(4.312, 5.25)$: $\kappa = 0.013459090180638$ ($\kappa/\kappa_{\mathrm{lb}} = 1.125229$), $0.016901888331560$ ($\kappa/\kappa_{\mathrm{lb}} = 1.157317$), and $0.018268020343126$ ($\kappa/\kappa_{\mathrm{lb}} = 1.170072$), matching the $H = 10^{-5}$ quadrature cross-check $0.01827$ in `#3401`.
 - At $(R_1, R) = (1.5625, 3.125)$ (where $x = (R_1/R)^2 = 1/4$ and $y = (R/a)^2 = 1/4$): $\kappa = 0.0602255147482435$, $\kappa_{\mathrm{lb}} = 3/80 = 0.0375$, and $\kappa/\kappa_{\mathrm{lb}} = 1.6060137266$.
-- On the observed Section 6 operating box ($R_1 \in [3.5, 4.5]$, $R \in [4.5, 5.6]$, $R - R_1 \ge 0.05$): $\kappa/\kappa_{\mathrm{lb}} \in [1.016635, 1.265838]$ (within $26.6\%$); on the wider compact grid ($0.5 \le R_1 < R \le 6.20$, $R - R_1 \ge 0.05$): $\kappa/\kappa_{\mathrm{lb}} \in [1.013046, 1.968065]$ (note that $1.013046$ is the *minimum* ratio on that grid, attained near the thin-gap corner $(5.5, 5.55)$, not the maximum).
+- On the benchmark compact box ($R_1 \in [3.5, 4.7]$, $R \in [4.75, 5.6]$, $R - R_1 \ge 0.05$, which contains the reproduced Section 6.1 trajectory): $\kappa/\kappa_{\mathrm{lb}} \in [1.015836, 1.265832]$ (within $26.6\%$, $\min\kappa = 1.716068 \times 10^{-3}$); on the wider compact grid ($0.5 \le R_1 < R \le 6.20$, $R - R_1 \ge 0.05$): $\kappa/\kappa_{\mathrm{lb}} \in [1.013046, 1.968065]$ (note that $1.013046$ is the *minimum* ratio on that grid, attained near the thin-gap corner $(5.5, 5.55)$, not the maximum).
 - Over the full simplex boundary scan ($x, y \in [10^{-12}, 1 - 10^{-4}]$): $1 < \kappa/\kappa_{\mathrm{lb}} < 2.5$ everywhere, approaching $1.000045$ at $(x, y) = (0.9999, 0.9999)$ and $2.475851$ at $(x, y) = (10^{-12}, 10^{-12})$ (and $2.485892$ at $(10^{-12}, 10^{-20})$), confirming the sharp analytic supremum $5/2$.
 
 ---
@@ -427,58 +472,65 @@ This yields (T4). The $p = 0$ logarithmic estimate follows identically using $\i
 
 ---
 
-## 6. High-Resolution Co-Moving Numerical Diagnostics (Non-Certifying Physical Insight)
+## 6. Reproducible Co-Moving Finite-Difference Verification and Continuum Interpretation
 
-To explore the nonlinear dynamics of the PC-90381 initial condition on finite grids (without claiming any numerical simulation as a continuum proof), we integrated the PDE in a co-moving frame $\xi = z - c_0 t$ ($s_t = \partial_\xi(Q + c_0 s)$) using periodic central finite differences (`FD2` for exploratory coarse runs $N=128, 256$ and fourth-order `FD4` for $N = 256, 512, 1024, 2048$) with adaptive BDF (`rtol=1e-9, atol=1e-11`, sparse Jacobian) on the $15\pi$-periodic half-domain.
+To ensure that every numerical figure reported in this submission is 100% independently reproducible from the accompanying script `submission/verify.py` (with full discretization, parameters, and outputs recorded in `check_output.txt`), we restrict all numerical claims in this section strictly to the self-contained fourth-order co-moving finite-difference (`FD4`) verification over $t \in [0, 200]$. We make **no** numerical claims regarding late-time thinning, zero-crossings, or finite-time contact beyond $t = 200$.
 
-### 6.1 Finite-Grid Dynamical Regimes on the $15\pi$-Periodic Half-Domain
-1. **Linear growth and quasi-steady $15\pi$ plateau ($t \in [0, 800]$)**: Mode $j=2$ grows at the certified linear rate $\lambda_2 \approx 0.043265$, saturating near a $15\pi$-periodic traveling wave ($c \approx 4.2$, $H_{2,\min} \approx 0.365\text{--}0.392$, $R_{1,\min} \approx 3.63$, $H_{1,\min} \approx 0.28$, $H_{3,\min} \approx 0.88$). Up to $t = 500$, `FD4` $N=256$ and $N=512$ agree to 5–6 significant digits (`H2min = 0.3758582` at $t = 500$) with high-frequency spectral tails $< 10^{-12}$.
-2. **Secondary phase-drift instability and precursor-film formation ($t \in [800, 1319]$)**: Relative phase drift between $R_1$ and $(R_2, R_3)$ drives layer 2 into thick bulges ($H_2 \approx 0.8\text{--}1.2$) separated by a **broad, ultra-flat draining precursor film** (at $t = 1282.1$, $34.3\%$ of the grid has $H_2 < 0.01$, and at the global minimum $H_{2,\min} = 3.219\times 10^{-3}$ the discrete curvature is $H_2'' = +0.002$).
-3. **Slow oscillatory thinning over the observed window**: Each passage of the faster $R_1$ wave ($c \approx 4.2$) over the slower precursor film ($c \approx 1.4\text{--}1.9$, beat period $\Delta t \approx 18$) produces a dip and partial rebound of $H_{2,\min}$, with the thinning rate slowing down over $t \in [1225, 1319]$ rather than showing accelerating collapse on that interval:
+### 6.1 Explicit FD4 Discretization, Parameters, and Reproduced $t \in [0, 200]$ Diagnostics
+We discretize the periodic PC-90381 PDE $s_t = \partial_z Q$ ($s_i = R_i^2/2$, $Q = M(R)(e_1 - d(R))$) in the fixed co-moving frame $\xi = z - c_0 t$ with constant shift speed $c_0 = 4.2$,
+$$
+s_t = \partial_\xi(Q + c_0 s),
+$$
+on a uniform periodic grid $\xi_j = j\Delta z$ ($j = 0, \dots, N-1$, $\Delta z = L/N$) with **no** grid restarts, **no** frame-speed switches, and **no** numerical filtering. Spatial derivatives are approximated by the standard periodic fourth-order central finite-difference stencils:
+$$
+(D_1^{(4)} f)_j = \frac{-f_{j+2} + 8 f_{j+1} - 8 f_{j-1} + f_{j-2}}{12\,\Delta z},
+$$
+$$
+(D_2^{(4)} f)_j = \frac{-f_{j+2} + 16 f_{j+1} - 30 f_j + 16 f_{j-1} - f_{j-2}}{12\,\Delta z^2},
+$$
+$$
+(D_3^{(4)} f)_j = \frac{-\tfrac{1}{8} f_{j+3} + f_{j+2} - \tfrac{13}{8} f_{j+1} + \tfrac{13}{8} f_{j-1} - f_{j-2} + \tfrac{1}{8} f_{j-3}}{\Delta z^3},
+$$
+where $d_i = c_i(D_1^{(4)} R_i / R_i^2 + D_3^{(4)} R_i)$, $Q = M(R)(e_1 - d)$, and $s_t = D_1^{(4)}(Q + c_0 s)$ (and $D_2^{(4)}$ is used strictly to compute the post-processed discrete curvature diagnostics $\max|R_1''|, \max|S''|, \max|H_2''|$). Time integration uses `scipy.integrate.solve_ivp(..., method="BDF", rtol=1e-9, atol=1e-11)` with the exact periodic sparse Jacobian pattern of stencil half-width $5$ (connecting each node $j$ to $(j + \mathrm{off}) \bmod N$ for $\mathrm{off} \in \{-5, \dots, 5\}$ across all 3 components).
 
-| Time $t$ | Grid ($L=15\pi$) | $R_{1,\min}$ | $H_{1,\min}$ | $H_{2,\min}$ | $H_{3,\min}$ | $\max|R_1''|$ | $\max|S''|$ | $\max|H_2''|$ |
+Running `python3 -B -I -W error submission/verify.py` (Suite 6) directly reproduces the following quantities (saved verbatim in `check_output.txt`):
+1. **Linearized mode-$2$ dispersion check**: Linearizing $s_t = \partial_z Q$ about the uniform state $\bar{R} = (4.312, 4.781, 5.25)$ at wavenumber $k_2 = 2/15$ ($j = 2$ on $L = 30\pi$) gives dominant growth rate $\lambda_2 = 0.04326505$ and linear phase speed $c_{\mathrm{lin}} = -\mathrm{Im}(\sigma_2)/k_2 = 3.859255$, matching the certified linear growth rate in `#3401`.
+2. **Nonlinear $t \in [0, 200]$ trajectory diagnostics (`FD4`, $N = 256$ on $L = 15\pi$)**:
+
+| Time $t$ | $R_1$ range | $S = \frac{R_2+R_3}{2}$ range | $H_{1,\min}$ | $H_{2,\min}$ | $H_{3,\min}$ | $\max|R_1''|$ | $\max|S''|$ | $\max|H_2''|$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | FD4 $N=512$ | 3.9118 | 0.3218 | $3.826 \times 10^{-1}$ | 0.9384 | 0.018 | 0.007 | 0.006 |
-| 500 | FD4 $N=512$ | 3.6352 | 0.2799 | $3.759 \times 10^{-1}$ | 0.8985 | 0.032 | 0.011 | 0.009 |
-| 1150 | FD4 $N=256$ | 3.6496 | 0.2705 | $1.833 \times 10^{-1}$ | 0.8955 | 0.029 | 0.068 | 0.208 |
-| 1225 | FD4 $N=256$ | 3.68 | 0.21 | $\sim 4.8 \times 10^{-2}$ | 0.84 | 0.03 | 0.10 | 0.44 |
-| 1243.0 | FD4 $N=512$ | 3.6990 | 0.1555 | $1.667 \times 10^{-2}$ | 0.7779 | 0.04 | 0.11 | 1.38 |
-| 1261.1 | FD4 $N=512$ | 3.620 | 0.133 | $6.203 \times 10^{-3}$ | 0.690 | 0.04 | 0.12 | 2.15 |
-| 1280.1 | FD4 $N=1024$ | 3.5717 | 0.0949 | $3.201 \times 10^{-3}$ | 0.6830 | 0.052 | 0.110 | 3.06 |
-| 1307.1 | FD4 $N=1024$ | 3.5916 | 0.0796 | $1.570 \times 10^{-3}$ | 0.6453 | 0.049 | 0.198 | 5.36 |
-| 1317.1 | FD4 $N=1024$ | 3.8545 | 0.0927 | $1.807 \times 10^{-3}$ | 0.6850 | 0.042 | 0.182 | 6.07 |
-| 1319.0 | FD4 $N=2048$ | 3.659 | 0.0812 | $1.626 \times 10^{-3}$ | 0.6814 | 0.049 | 0.160 | 5.05 |
+| 0 | $[4.3020,\, 4.3220]$ | $[5.0055,\, 5.0255]$ | 0.4690 | 0.4690000 | 0.9900 | 0.0002 | 0.0002 | 0.0000 |
+| 100 | $[3.9118,\, 4.6070]$ | $[4.9223,\, 5.1202]$ | 0.3218 | 0.3826015 | 0.9384 | 0.0177 | 0.0066 | 0.0055 |
+| 200 | $[3.6810,\, 4.6764]$ | $[4.8678,\, 5.1504]$ | 0.2908 | 0.3662777 | 0.9165 | 0.0295 | 0.0115 | 0.0089 |
 
-### 6.2 Finite-Grid Zero-Crossings Consistent with Capillary-Shock Undershoot and Localized Diagnostics
-At the leading foot of each thick bulge ($H_2 \sim 0.8$) advancing into the thin precursor film ($H_2 \sim h_{\min}$), a formal Landau–Levich/Bretherton balance $\Delta V h \sim h^2 W H'''$ suggests a capillary dimple of width $\ell \sim h^{2/3}$ and curvature $H_2'' \sim h/\ell^2 \sim h^{-1/3}$ (discrete $\max|H_2''| \approx 3.6$ at $t=1282$, $\approx 6.2$ at $t=1317$). Across our sequence of meshes, zero-crossings occur at progressively later times as $\Delta z$ is refined, each at a **single grid point** right at the shock foot when $\Delta z$ becomes comparable to or larger than $\ell$, while discrete finite-difference curvature $\max|H_2''|$ remains moderate:
-- `FD2` $N = 128$ ($\Delta z = 0.368$): zero crossing at $t = 1102.78$ with discrete $\max|H_2''| = 0.52$;
-- `FD2` $N = 256$ ($\Delta z = 0.184$): zero crossing at $t = 1189.91$ with discrete $\max|H_2''| = 0.33$;
-- `FD4` $N = 1024$ ($\Delta z = 0.046$): zero crossing at $t = 1322.225$ at a single node (`idx=193`, flanked by neighbors $2.66\times 10^{-3}$ and $1.17\times 10^{-3}$) with discrete $\max|H_2''| = 4.93$ (whereas `FD4` $N=2048$ at $t = 1319.0$ remains strictly positive with $H_{2,\min} = 1.626\times 10^{-3}$ and reduces the high-frequency spectral tail by $80\times$ to $3.7\times 10^{-8}$).
+3. **Mesh convergence, $15\pi$-periodicity preservation (Theorem 1 cross-check), and area conservation**:
+   - At $t = 100$: $H_{2,\min} = 0.3826018$ (`FD4` $N = 128$, $L = 15\pi$) vs. $0.3826015$ (`FD4` $N = 256$, $L = 15\pi$), difference $2.75 \times 10^{-7}$.
+   - At $t = 200$: $H_{2,\min} = 0.3662788$ (`FD4` $N = 128$, $L = 15\pi$), $0.3662777$ (`FD4` $N = 256$, $L = 15\pi$), and $0.3662787$ (`FD4` $N = 256$, $L = 30\pi$, identical mesh spacing $\Delta z = 15\pi/128$), giving $|H_{2,\min}(N=128) - H_{2,\min}(N=256)| = 1.17 \times 10^{-6}$.
+   - On the full $L = 30\pi$ domain (`FD4` $N = 256$), the half-domain symmetry discrepancy $\max_{i,j}|R_i(\xi_j) - R_i(\xi_j + 15\pi)|$ remains $1.31 \times 10^{-9}$ at $t = 100$ and $3.07 \times 10^{-9}$ at $t = 200$, numerically corroborating Theorem 1 on $[0, 200]$.
+   - Across all three runs, the discrete area-conservation error $\max_i |\langle s_i(t)\rangle - \langle s_i(0)\rangle|$ stays bounded by $4.30 \times 10^{-13}$.
 
-These finite-grid diagnostics provide **numerical evidence consistent with dispersive capillary-shock undershoot** on meshes that under-resolve the capillary dimple width $\ell \sim h^{2/3}$. They do **not** by themselves prove continuum non-contact (nor rule out a genuine continuum singularity near or after $t \approx 1322$). Likewise, because Traore & Halpern's simulation (`arXiv:2608.19417v1`, §5.2.2) used $N = 1024$ on $L = 30\pi$ ($\Delta z = 0.092$, twice as coarse as our $N=1024$ on $15\pi$) and displayed single-trough asymmetry (Fig. 14), their reported $t \approx 1300$ threshold crossing cannot certify finite-time continuum contact.
-
-Evaluating discrete counterparts of Theorem 3's localized Fisher density $\|\partial_z\sqrt{h}\|_{L^\infty(\Omega_\eta)}^4$ versus global $\|H_2''\|_\infty^2$ on the $N=1024$ snapshots illustrates the scale separation between localized thin-film quantities and global ridge curvatures on the finite mesh:
-- At $t = 1282.1$: discrete global $\|H_2''\|_\infty^2 = 12.93$, while on $\{h < 0.025\}$ ($15\%$ of the grid) discrete $\|\partial_z\sqrt{h}\|_\infty^4 = 5.35 \times 10^{-6}$ ($2.4 \times 10^6$ times smaller).
-- At $t = 1297.1$: discrete global $\|H_2''\|_\infty^2 = 27.70$, while on $\{h < 0.015\}$ ($8\%$ of the grid) discrete $\|\partial_z\sqrt{h}\|_\infty^4 = 3.08 \times 10^{-7}$ ($9.0 \times 10^7$ times smaller).
-- At $t = 1307.1$: discrete global $\|H_2''\|_\infty^2 = 28.71$, while on $\{h < 0.015\}$ ($6\%$ of the grid) discrete $\|\partial_z\sqrt{h}\|_\infty^4 = 5.06 \times 10^{-3}$ ($5.7 \times 10^3$ times smaller).
-
-### 6.3 Continuum Hypotheses Required to Interpret the Simulations via the Analytical Theorems
-To avoid any conflation of finite-grid observations with continuum statements, we state explicitly the continuum hypotheses needed to invoke each analytical result when interpreting either our Section 6 runs or Traore & Halpern's Fig. 14:
+### 6.2 Continuum Hypotheses Required to Invoke Theorems 1–4 when Interpreting Simulations
+To avoid any conflation of finite-grid computations with continuum proofs, we state explicitly the continuum hypotheses required to apply each analytical theorem when interpreting either the Section 6.1 verification runs or external simulations such as Traore & Halpern's Fig. 14 (`arXiv:2608.19417v1`, p. 25):
 1. **To apply Theorem 1 (Symmetry & $15\pi$-Periodicity)**: One must assume (a) that the exact continuum PC-90381 PDE admits a smooth, strictly ordered $30\pi$-periodic solution $R \in C^\infty(\mathbb{T}_{30\pi} \times [0, T); \mathbb{R}^3)$ over the time interval $[0, T)$ of the simulation (with no prior contact or loss of smoothness), (b) that the discrete code solves the exact same PDE with the nonlinear pressure-jump sign convention fixed in `#3401` §2 (recall `#3401` notes the sign discrepancy in Eqs. (4.40)–(4.41) of `arXiv:2608.19417v1` and makes no claim about the authors' code), and (c) that the initial data are exact $15\pi$-periodic data with zero odd-harmonic perturbation. Only under (a)–(c) does any nonzero odd harmonic at $t < T$ (such as the single-trough asymmetry in Fig. 14) certify departure from the exact continuum trajectory.
-2. **To apply Theorem 2 (Contact mobility $\kappa(R_1, R)$ & two-layer reduction)**: One must assume strict radial ordering $0 < R_1 < R_2 < R_3 < a$ and uniform positive core/wall margins $R_1, R_2 - R_1, a - R_3 \ge \delta > 0$ so that $(R_1, R)$ remains in a compact subset of the ordered simplex.
-3. **To apply the continuum non-contact criteria (`#3401`, `#3584`, and Theorem 3)**: Boundedness of discrete finite-difference quotients (such as discrete $\max|H_2''|$ or discrete $\|\partial_z\sqrt{h}\|_{L^\infty(\Omega_\eta)}^4$) on a finite mesh does **not** verify any continuum hypothesis. To rule out continuum contact on $[0, T)$ one must have a smooth strictly ordered continuum solution satisfying the uniform margins (M) together with the full continuum integrability hypothesis of the chosen criterion:
+2. **To apply Theorem 2 (Contact mobility $\kappa(R_1, R)$ & two-layer velocity reduction)**:
+   - For the contact mobility factorization, closed-form Schur complement $\kappa(R_1, R)$, and global two-sided equivalence $1 < \kappa/\kappa_{\mathrm{lb}} < 5/2$ (parts 1–2), one must assume strict radial ordering $0 < R_1 < R_2 < R_3 < a$ and uniform positive core/wall margins $R_1, R_2 - R_1, a - R_3 \ge \delta > 0$ so that $(R_1, R)$ stays in a compact subset of the open ordered simplex.
+   - For the **two-layer velocity reduction** (part 3): at a smoothly coalesced interface $h = 0$ with two-layer drives $P^{(0)}$, $-b(X_0, 0)^t P^{(0)} = b(X_0, 0)^t A(X_0, 0)^{-1} F^{(0)} = -w(R)$ is an exact algebraic identity. To apply this reduction in a **contact limit** $h \downarrow 0$ along a three-layer trajectory with $(R_1, R_2, R_3) \to (R_1^{(0)}, R^{(0)}, R^{(0)})$, one must additionally verify:
+     - **(H1)** convergence to compatible two-layer drives $P = (d_1 - 1, d_2 + d_3)^t \to P^{(0)}$ (sufficient for the fixed-drive velocity $V_{\mathrm{drive}} = -b^t P \to -w(R^{(0)})$), and
+     - **(H2)** vanishing of the middle-layer pressure-jump coupling $h(H''' + D) \to 0$ (both necessary and sufficient, given (H1), for the outer flux $F \to F^{(0)} = -A(X_0, 0) P^{(0)}$ and fixed-flux drift velocity $V_{\mathrm{flux}} = b^t A^{-1} F \to -w(R^{(0)})$).
+     In any near-contact regime where $H'''$ diverges at rate $\gtrsim h^{-1}$, (H2) can fail and $V_{\mathrm{flux}}$ retains the nonzero correction $-\frac{5}{4} h(H''' + D)(b^t A^{-1} b)$.
+3. **To apply the continuum non-contact criteria (`#3401`, `#3584`, and Theorem 3)**: Boundedness of discrete finite-difference quotients on a finite mesh does **not** verify any continuum hypothesis. To rule out continuum contact on $[0, T)$ one must have a smooth strictly ordered continuum solution satisfying the uniform margins (M) together with the full continuum integrability hypothesis of the chosen criterion:
    - for `#3401`: $\int_0^T (K^2 + \|\partial_t X\|_\infty)\,dt < \infty$ (Version 1) or $\int_0^T (K^2 + \|R_1''''\|_\infty + \|S''''\|_\infty)\,dt < \infty$ (Version 2);
    - for `#3584`: sub-logarithmic growth (in particular finiteness) of $\int_0^t (1 + \|Y'\|_\infty + \|H'/\sqrt{H}\|_\infty)^4\,ds$ (or finiteness of $\mathcal{J}(T-)$);
    - for Theorem 3: continuum integrability $\int_0^T \mathcal{M}_\eta(t)\,dt < \infty$ of **all** localized terms on $\Omega_\eta(t) = \{h < \eta\}$ ($\|(-V')_+\|$, $\|\partial_z\sqrt{h}\|^4$, $\|X'\|^4$, $\|S''\|^2$, $\|S'''\|^{4/3}$) to rule out continuous power-law thinning via $\int_0^T m_*^{-q}\,dt < \infty$, **plus** uniform localized gradient control $\sup_{t<T} \|\partial_z\sqrt{h}\|_{L^2(\Omega_\eta)} < \infty$ or $\sup_{t<T} \|h'\|_{L^2(\Omega_\eta)} < \infty$ to conclude full pointwise non-contact $\inf_{z,\,t<T} H > 0$.
 4. **To apply Theorem 4 (Sub-critical $\alpha$-entropy measure bound)**: One must assume a smooth strictly ordered continuum solution on $[0, T)$ obeying (M) and continuum time-integrability of $\|(-V')_+\|_\infty + \|h'\|_{L^2}^6 + \|X'\|_{L^4}^4 + \|S''\|_{L^2}^2 + \|S'''\|_{L^{4/3}}^{4/3}$.
 
-Because no finite-grid simulation certifies these continuum hypotheses, the Section 6 simulations remain non-certifying physical diagnostics; the continuum yes/no question of `PC-90381` remains open.
+Because no finite-grid simulation certifies these continuum hypotheses, the continuum yes/no question of `PC-90381` remains open.
 
 ---
 
 ## 7. What Remains Open
 
-The full yes/no continuum decision of `PC-90381` for all finite $T > 0$ remains open. Theorem 2 confirms that the middle-layer mobility exponent is exactly $n = 2$, which lies precisely at the critical threshold of the scalar thin-film equation $u_t + (u^n u''')' = 0$: as proved by Hilder and Jansen (`arXiv:2612.22845v1`, Theorem 4.2), no higher-order entropy of any order can establish unconditional positivity for $n \le 9/4$, while finite-time rupture has been proved only for $0 < n < 1$ (`arXiv:2612.11577v1`). Resolving `PC-90381` therefore requires either (a) a non-entropy mechanism proving unconditional positivity at $n = 2$ (or uniform control of the localized Fisher density $\mathcal{M}_\eta$ in Theorem 3 on the specific $15\pi$-periodic trajectory), or (b) a rigorous self-similar/computer-assisted blowup construction at $n = 2$ coupled to the two-layer drift $V(X, 0) = -w(R)$ (for which our simulations up to $t \approx 1319$ show no evidence of accelerating finite-time collapse).
+The full yes/no continuum decision of `PC-90381` for all finite $T > 0$ remains open. Theorem 2 confirms that the middle-layer mobility exponent is exactly $n = 2$, which lies precisely at the critical threshold of the scalar thin-film equation $u_t + (u^n u''')' = 0$: as proved by Hilder and Jansen (`arXiv:2612.22845v1`, Theorem 4.2), no higher-order entropy of any order can establish unconditional positivity for $n \le 9/4$, while finite-time rupture has been proved only for $0 < n < 1$ (`arXiv:2612.11577v1`). Resolving `PC-90381` therefore requires either (a) a non-entropy mechanism proving unconditional positivity at $n = 2$ (or uniform control of the localized Fisher density $\mathcal{M}_\eta$ in Theorem 3 on the specific $15\pi$-periodic trajectory), or (b) a rigorous self-similar/computer-assisted blowup construction at $n = 2$ accounting for the full three-layer drift coupling $V_{\mathrm{flux}} = b^t A^{-1} F = -b^t P - \frac{5}{4}h(H''' + D)(b^t A^{-1} b)$ (which by Theorem 2(3) reduces to the coalesced two-layer interfacial velocity $-w(R)$ only where compatible two-layer drives (H1) hold and—in the fixed-flux formulation—where $h(H''' + D) \to 0$ (H2), a condition that need not hold inside a singular blowup core).
 
 ---
 
