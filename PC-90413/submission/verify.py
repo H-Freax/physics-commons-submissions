@@ -268,8 +268,8 @@ def stage3_theorem1_cyclotomic():
 
 
 def stage4_upper_bound_theorems():
-    print("\n=== Stage 4: Theorems 3 & 4 (Prime-Power Exponential & Multiplicative Subgroup) ===")
-    # Check prime-power exponential construction strictly beats McConnell-Gross on examples
+    print("\n=== Stage 4: Literature Construction Checks (MG Props. 8 & 10 + RS Props. IV.3 & IV.4) ===")
+    # Check MG Props. 8 & 10 applied to RS Prop. IV.3 (prime-power exponential) vs odd-prime MG baseline
     def least_odd_prime_ge(x):
         p = max(3, x | 1)
         while not is_prime(p):
@@ -291,7 +291,7 @@ def stage4_upper_bound_theorems():
         ours = mult * q
         assert ours < mg, f"expected {ours} < {mg} at d={d}"
         pp_wins.append((d, mg, ours, q))
-    print(f"  Theorem 3 (Prime-power exponential) strict improvements over MG: {pp_wins}")
+    print(f"  MG Props. 8 & 10 + RS Prop. IV.3 (prime-power q) vs odd-prime MG baseline: {pp_wins}")
 
     # Spot-check even prime power q = 16 (d=13 odd -> 2*16=32; d=14 even -> 3*16=48)
     # F_16 = F_2[x]/(x^4 + x + 1), generator x
@@ -314,7 +314,7 @@ def stage4_upper_bound_theorems():
     check_map({"A": [14], "B": [3, 2, 2, 2, 2], "f": [[1 if i >= 7 else 0] + pows16[i] for i in range(14)]})
     print("  PASS even prime-power F_16 spot checks: d=13 -> 32, d=14 -> 48")
 
-    # Check Theorem 4 (2d+1 prime power beats MG) on open dimensions <= 100
+    # Check Roy-Scott Prop. IV.4 (q = 2d + 1 prime power, already published for d=35,39,44) on d <= 100
     sub_wins = []
     for d in range(14, 101):
         if is_prime_power(d) or is_prime_power(d + 1):
@@ -325,8 +325,8 @@ def stage4_upper_bound_theorems():
             mg = (2 if d % 2 else 3) * p
             assert q < mg
             sub_wins.append((d, mg, q))
-    print(f"  Theorem 4 (q=2d+1 prime power) strict improvements over MG (d<=100): {sub_wins}")
-    return {"pp_wins": len(pp_wins), "subgroup_wins_le_100": len(sub_wins)}
+    print(f"  Roy-Scott Prop. IV.4 (q=2d+1 prime power) verified instances (d<=100): {sub_wins}")
+    return {"pp_instances": len(pp_wins), "rs_prop_iv4_instances_le_100": len(sub_wins)}
 
 
 def stage5_exclude_20_24():
@@ -451,26 +451,28 @@ def main():
         "problem": "PC-90413",
         "status": "PASS",
         "elapsed_sec": elapsed,
-        "N20_lower_bound": 25 if not args.controls_only else None,
+        "independent_N20_lower_confirmed": 25 if not args.controls_only else None,
         "witnesses_verified": len(w),
-        "new_records": {
-            "N(20)_lower": 25,
-            "N(34)_upper": 75,
-            "N(38)_upper": 93,
-            "N(35)_upper": 71,
-            "N(39)_upper": 79,
-            "N(44)_interval": [47, 89],
-            "N(60)_upper": 121,
-            "N(62)_upper": 125,
-            "N(115)_upper": 242,
-            "N(118)_upper": 363,
+        "cyclic_target_witnesses": {
+            "Z34_to_Z75": 75,
+            "Z38_to_Z93": 93,
+            "Z2xZ6_min_cyclic_Z19": 19,
+        },
+        "literature_construction_witnesses_verified": {
+            "RS_Prop_IV_4_d35_Z71": 71,
+            "RS_Prop_IV_4_d39_Z79": 79,
+            "RS_Prop_IV_4_d44_Z89": 89,
+            "RS_Prop_IV_4_d60_F121": 121,
+            "RS_Prop_IV_4_d62_F125": 125,
+            "MG_Props_8_10_RS_IV_3_d115_Z2xF121": 242,
+            "MG_Props_8_10_RS_IV_3_d118_Z3xF121": 363,
         },
         "theorem1_ruled_out_even_le_200": th1["ruled_out_count"],
         "negative_controls_rejected": neg_cnt,
         "exclude_20_24": ex24,
         "exclude_20_23": ex23,
     }
-    print("\nSUMMARY: N(20) >= 25 | N(34) <= 75 | N(38) <= 93 | N(35) <= 71 | N(39) <= 79 | 47 <= N(44) <= 89")
+    print("\nSUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Cyclic targets: 34->Z_75, 38->Z_93, Z2xZ6->Z_19 (none <=18) | Literature witnesses verified")
     print("VERDICT_JSON:", json.dumps(verdict, sort_keys=True))
     return 0
 

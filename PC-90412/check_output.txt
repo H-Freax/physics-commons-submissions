@@ -2,12 +2,13 @@
 [PASS] Check 1 — Rains ((7, 24, 2))_2 exact integer verification: {'K': 24, 'exact_gram_err': 0, 'exact_kl_err': 0, 'num_weight1_paulis': 21}
 [PASS] Check 2 — Analytic impure Bloch-norm ceiling: K=25: sum r_j^2 <= 5/59 (r_max <= 0.291111); K=26: sum r_j^2 <= 1/31
 [PASS] Check 3 — Pure K = 26 nonexistence (36 PSD blocks, exact zero residual): dual_val = 1.230320e-04 > 0
-[PASS] Check 4 — Pure K = 51553/2000 (25.7765) nonexistence (36 PSD blocks, exact zero residual): dual_val = 3.276115e-08 > 0
+[PASS] Check 4a — Pure K = 51553/2000 (25.7765) nonexistence (36 PSD blocks, exact zero residual): dual_val = 3.276115e-08 > 0
+[PASS] Check 4b — Theorem 2b continuous-parameter factoring at s0 = 24894/51553: R0/(s-s0) >= 492/10^9 (min 4.983334e-07), Rw/((s-s0)Nw) >= (1235-198w)/10^9 (w=2..7), 42 non-2-copy orbits === 0, K*(25024-743*K) > 0 on (51553/2000, 32)
 [PASS] Check 5a — Pure K = 25 bound A_7(P) >= 181761/128 = 1420.0078125 > 1420 (rules out Rains-LP A_7 = 1350)
 [PASS] Check 5b — Pure K = 25 bound A_6(P) <= 725759/640 = 1133.9984375 < 1134 (rules out Rains-LP A_6 = 1225)
 [PASS] Check 5c — Pure K = 25 bound S_0(P) <= 14/5 = 2.800000 (rules out Rains-LP S_0 = 125/32 = 3.90625)
 [PASS] Check 6 — Primal K = 25 3-copy barrier witness: 15 eqs, 27 LP rows, 163 PSD blocks across 9 families ALL passed exact Fraction LDL^T!
 [PASS] Check 7 — Negative controls: {'tampered_residual_rejected': True, 'non_psd_block_rejected': True, 'status': 'PASS'}
 
-ALL CHECKS PASSED in 0.677s.
-VERDICT_JSON: {"claim": "improvement of the published record", "elapsed_seconds": 0.677, "exact_rational_arithmetic": true, "impure_K25_sum_r2_upper_bound": "5/59", "negative_controls_passed": true, "primal_K25_barrier_blocks_certified": 163, "primal_K25_barrier_lp_rows_certified": 27, "problem": "PC-90412", "pure_K25_A6_upper_bound": "725759/640", "pure_K25_A7_lower_bound": "181761/128", "pure_K25_S0_upper_bound": "14/5", "pure_K26_excluded": true, "pure_upper_bound_certified": "51553/2000 (25.7765)", "verdict": "PASS"}
+ALL CHECKS PASSED in 15.739s.
+VERDICT_JSON: {"claim": "partial result", "elapsed_seconds": 15.739, "exact_rational_arithmetic": true, "impure_K25_sum_r2_upper_bound": "5/59", "negative_controls_passed": true, "primal_K25_barrier_blocks_certified": 163, "primal_K25_barrier_lp_rows_certified": 27, "problem": "PC-90412", "pure_K25_A6_upper_bound": "725759/640", "pure_K25_A7_lower_bound": "181761/128", "pure_K25_S0_upper_bound": "14/5", "pure_K26_excluded": true, "pure_upper_bound_certified": "51553/2000 (25.7765)", "theorem2b_continuous_parameter_verified": true, "verdict": "PASS"}

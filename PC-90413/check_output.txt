@@ -23,10 +23,10 @@
   Open even dimensions d <= 200: 44
   Analytically proved N(d) >= d+3 via Theorem 1: 22 ([20, 44, 56, 68, 76, 84, 92, 104, 114, 116, 132, 140, 152, 154, 160, 164, 176, 182, 184, 186, 188, 200])
 
-=== Stage 4: Theorems 3 & 4 (Prime-Power Exponential & Multiplicative Subgroup) ===
-  Theorem 3 (Prime-power exponential) strict improvements over MG: [(115, 254, 242, 121), (117, 254, 242, 121), (118, 381, 363, 121), (119, 254, 242, 121), (122, 381, 375, 125), (123, 254, 250, 125), (2045, 4106, 4096, 2048), (2046, 6159, 6144, 2048)]
+=== Stage 4: Literature Construction Checks (MG Props. 8 & 10 + RS Props. IV.3 & IV.4) ===
+  MG Props. 8 & 10 + RS Prop. IV.3 (prime-power q) vs odd-prime MG baseline: [(115, 254, 242, 121), (117, 254, 242, 121), (118, 381, 363, 121), (119, 254, 242, 121), (122, 381, 375, 125), (123, 254, 250, 125), (2045, 4106, 4096, 2048), (2046, 6159, 6144, 2048)]
   PASS even prime-power F_16 spot checks: d=13 -> 32, d=14 -> 48
-  Theorem 4 (q=2d+1 prime power) strict improvements over MG (d<=100): [(14, 39, 29), (20, 57, 41), (21, 46, 43), (33, 74, 67), (35, 74, 71), (39, 82, 79), (44, 129, 89), (50, 159, 101), (51, 106, 103), (54, 159, 109), (56, 177, 113), (62, 183, 125), (65, 134, 131), (68, 201, 137), (69, 142, 139), (74, 219, 149), (75, 158, 151), (84, 249, 169), (86, 267, 173), (90, 267, 181), (95, 194, 191), (98, 291, 197), (99, 202, 199)]
+  Roy-Scott Prop. IV.4 (q=2d+1 prime power) verified instances (d<=100): [(14, 39, 29), (20, 57, 41), (21, 46, 43), (33, 74, 67), (35, 74, 71), (39, 82, 79), (44, 129, 89), (50, 159, 101), (51, 106, 103), (54, 159, 109), (56, 177, 113), (62, 183, 125), (65, 134, 131), (68, 201, 137), (69, 142, 139), (74, 219, 149), (75, 158, 151), (84, 249, 169), (86, 267, 173), (90, 267, 181), (95, 194, 191), (98, 291, 197), (99, 202, 199)]
 
 === Stage 5: Exact Exclusion of d=20 -> |B|=24 (All 3 Targets, Both Domains) ===
   PASS analytic exclusion: Z_3 x Z_2^3 has |B[2]|=8 => |B| >= 28 > 24
@@ -35,21 +35,21 @@
   EXCLUDE24 A=Z2xZ10 raw_bin=8323 canon=37 lifts4_C8=74 lifts4_C4xC2=4 lifts8_C8=0 lifts8_C4xC2=0 pos_ctrl_cap4=1
 
 === Stage 6: Exact Exclusion of d=20 -> Z_23 (Both Domains) & Controls ===
-  CTRL Z12->Z13 thresh=18 found=1 nodes=236 time=0.0192359s
-  CTRL Z2xZ6->Z13 thresh=18 found=0 nodes=476 time=0.00527577s
-  CTRL Z2xZ6->Z14 thresh=29 found=0 nodes=1090 time=0.00521418s
-  CTRL Z2xZ6->Z15 thresh=38 found=0 nodes=5118 time=0.0107658s
-  CTRL Z2xZ6->Z16 thresh=40 found=0 nodes=8372 time=0.00971525s
-  CTRL Z2xZ6->Z17 thresh=32 found=0 nodes=29559 time=0.0157213s
-  CTRL Z2xZ6->Z18 thresh=56 found=0 nodes=60277 time=0.0168336s
-  CTRL Z2xZ6->Z19 thresh=40 found=1 nodes=712 time=0.0105867s
-  CTRL Z14->Z15 thresh=76 found=0 nodes=26046 time=0.0136581s
-  CTRL Z14->Z17 thresh=63 found=0 nodes=63814 time=0.0394549s
-  CTRL Z14->Z19 thresh=80 found=0 nodes=238199 time=0.136563s
-  CTRL Z14->Z20 thresh=142 found=1 nodes=3174 time=0.010976s
+  CTRL Z12->Z13 thresh=18 found=1 nodes=559 time=0.197673s
+  CTRL Z2xZ6->Z13 thresh=18 found=0 nodes=476 time=0.171827s
+  CTRL Z2xZ6->Z14 thresh=29 found=0 nodes=1090 time=0.201651s
+  CTRL Z2xZ6->Z15 thresh=38 found=0 nodes=5118 time=0.211698s
+  CTRL Z2xZ6->Z16 thresh=40 found=0 nodes=8372 time=0.226188s
+  CTRL Z2xZ6->Z17 thresh=32 found=0 nodes=29559 time=0.398113s
+  CTRL Z2xZ6->Z18 thresh=56 found=0 nodes=60277 time=0.397656s
+  CTRL Z2xZ6->Z19 thresh=40 found=1 nodes=123 time=0.263705s
+  CTRL Z14->Z15 thresh=76 found=0 nodes=26046 time=0.157924s
+  CTRL Z14->Z17 thresh=63 found=0 nodes=63814 time=0.751338s
+  CTRL Z14->Z19 thresh=80 found=0 nodes=238199 time=3.02766s
+  CTRL Z14->Z20 thresh=142 found=1 nodes=14754 time=0.304031s
   CTRL Z20->Z31_trace best_z=89 accepted=1
-  EXCLUDE23 A=Z2xZ10 thresh=60 found=0 nodes=64603754 time=51.4976s
-  EXCLUDE23 A=Z20 thresh=60 found=0 nodes=94415570 time=59.9076s
+  EXCLUDE23 A=Z2xZ10 thresh=60 found=0 nodes=64603754 time=483.139s
+  EXCLUDE23 A=Z20 thresh=60 found=0 nodes=94415570 time=528.568s
 
-SUMMARY: N(20) >= 25 | N(34) <= 75 | N(38) <= 93 | N(35) <= 71 | N(39) <= 79 | 47 <= N(44) <= 89
-VERDICT_JSON: {"N20_lower_bound": 25, "elapsed_sec": 115.36, "exclude_20_23": {"Z20_Z23_nodes": 94415570, "Z2xZ10_Z23_nodes": 64603754, "controls_only": false}, "exclude_20_24": {"Z20_lifts8": 0, "Z2xZ10_lifts8": 0, "Z2xZ10_raw_bin_py": 8323}, "negative_controls_rejected": 7, "new_records": {"N(115)_upper": 242, "N(118)_upper": 363, "N(20)_lower": 25, "N(34)_upper": 75, "N(35)_upper": 71, "N(38)_upper": 93, "N(39)_upper": 79, "N(44)_interval": [47, 89], "N(60)_upper": 121, "N(62)_upper": 125}, "problem": "PC-90413", "status": "PASS", "theorem1_ruled_out_even_le_200": 22, "witnesses_verified": 10}
+SUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Cyclic targets: 34->Z_75, 38->Z_93, Z2xZ6->Z_19 (none <=18) | Literature witnesses verified
+VERDICT_JSON: {"cyclic_target_witnesses": {"Z2xZ6_min_cyclic_Z19": 19, "Z34_to_Z75": 75, "Z38_to_Z93": 93}, "elapsed_sec": 1084.61, "exclude_20_23": {"Z20_Z23_nodes": 94415570, "Z2xZ10_Z23_nodes": 64603754, "controls_only": false}, "exclude_20_24": {"Z20_lifts8": 0, "Z2xZ10_lifts8": 0, "Z2xZ10_raw_bin_py": 8323}, "independent_N20_lower_confirmed": 25, "literature_construction_witnesses_verified": {"MG_Props_8_10_RS_IV_3_d115_Z2xF121": 242, "MG_Props_8_10_RS_IV_3_d118_Z3xF121": 363, "RS_Prop_IV_4_d35_Z71": 71, "RS_Prop_IV_4_d39_Z79": 79, "RS_Prop_IV_4_d44_Z89": 89, "RS_Prop_IV_4_d60_F121": 121, "RS_Prop_IV_4_d62_F125": 125}, "negative_controls_rejected": 7, "problem": "PC-90413", "status": "PASS", "theorem1_ruled_out_even_le_200": 22, "witnesses_verified": 10}

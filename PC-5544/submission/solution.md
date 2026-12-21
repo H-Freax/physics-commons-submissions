@@ -4,36 +4,41 @@
 
 For even $d \ge 2$, let $\rho_p = p\rho + (1-p)\frac{I}{d^2}$ on $\mathbb{C}^d \otimes \mathbb{C}^d$, and let $p_{\mathrm{corr}}(d)$ denote the largest visibility $p \in [0,1]$ such that for every bipartite state $\rho$ and every finite family of balanced dichotomic observables $A_x, B_y \in \mathcal{B}_d := \{X = X^\dagger : X^2 = I_d,\ \operatorname{Tr}(X) = 0\}$, the correlation table $E_{xy} = \operatorname{Tr}[\rho_p (A_x \otimes B_y)]$ admits a local hidden-variable (LHV) model.
 
-We establish three rigorous improvements on the finite-$d$ structure and certified bounds of PC-5544, each verified independently from first principles by `verify.py` (exact algebraic/interval arithmetic via `mpmath.iv` and fresh-compiled exact C++ branch-and-bound):
+We establish three rigorous results on the finite-$d$ structure and certified bounds of PC-5544, each verified independently from first principles by `verify.py` (exact algebraic/interval arithmetic via `mpmath.iv` and fresh-compiled exact C++ branch-and-bound):
 
-1. **Theorem 1 (Universal finite-$d$ lower bound and exact two-qubit threshold):** For every even $d \ge 2$ and every bipartite state $\rho$ on $\mathbb{C}^d \otimes \mathbb{C}^d$,
-   $$p_{\mathrm{corr}}(d) \ge \frac{1}{K_G(d^2 - 1)},$$
-   strictly improving Acín–Gisin–Toner (2006, Theorem 4), which established $p_{\mathrm{corr}}(d) \ge 1/K_G(2d^2)$ for general states and $1/K_G(d^2-1)$ only for maximally entangled states. In particular, for $d = 2$ this yields the exact identity for *all* two-qubit states (resolving the gap in Acín–Gisin–Toner 2006, Corollary 2, which gave $p_{\mathrm{corr}}(2) \ge 1/K_G(8) \approx 0.6009$):
-   $$p_{\mathrm{corr}}(2) = \frac{1}{K_G(3)} \in \left[\frac{1}{1.4546},\; \frac{1}{1.438746}\right] \approx [0.687474,\; 0.695050].$$
-   More generally, for any pure state of Schmidt rank $r \le d$, $p_c(\rho) \ge 1/K_G(\min(d^2 - 1, r^2))$.
+1. **Theorem 1 (Schmidt-rank finite-$d$ lower bound and uniform two-qubit threshold):** For every even $d \ge 2$ and every pure state $|\psi\rangle \in \mathbb{C}^d \otimes \mathbb{C}^d$ of Schmidt rank $r \le d$, the symmetric Schmidt–Hermitian embedding $\Phi_S(A) = S^{1/2} A S^{1/2}$ proves
+   $$p_c(|\psi\rangle\langle\psi|) \ge \frac{1}{K_G(\min(d^2 - 1, r^2))},$$
+   and hence by convexity for every bipartite state $\rho$ on $\mathbb{C}^d \otimes \mathbb{C}^d$ the uniform threshold satisfies
+   $$p_{\mathrm{corr}}(d) := \inf_{\rho \in \mathcal{D}(\mathbb{C}^d \otimes \mathbb{C}^d)} p_c(\rho) \ge \frac{1}{K_G(d^2 - 1)}.$$
+   This all-state $d^2 - 1$ bound overlaps with the earlier accepted Physics Commons submission **#3984** (Qian & Yu, who obtained $p_{\mathrm{corr}}(d) \ge 1/K_G(d^2 - 1)$ by projecting Bob's vectors onto the real span of Alice's $(A \otimes I)|\psi\rangle$) and the related concurrent submission **#4037** (Huang, using $H \mapsto \Lambda^{1/4} H \Lambda^{1/4}$ and crediting `#3984`); our specific contribution in Theorem 1 is the symmetric AM–GM contraction in the Schmidt basis yielding the explicit Schmidt-rank refinement $\min(d^2 - 1, r^2)$ (e.g., recovering $p_c(|\psi\rangle\langle\psi|) = 1/K_G(1) = 1$ for every product state $r = 1$). For $d = 2$, this determines the **uniform (worst-case over all two-qubit states)** threshold
+   $$p_{\mathrm{corr}}(2) = \inf_{\rho \in \mathcal{D}(\mathbb{C}^2 \otimes \mathbb{C}^2)} p_c(\rho) = \frac{1}{K_G(3)},$$
+   attained by the two-qubit singlet $|\psi^-\rangle$ (Acín–Gisin–Toner 2006, Theorem 1), whereas individual non-maximally-entangled two-qubit states have strictly larger thresholds (e.g., $p_c(\rho) = 1$ for product states).
 
-2. **Theorem 2 (Certified Grassmannian Davie–Reeds upper bound for $d = 6$, breaking the logarithmic Clifford barrier):** By analyzing the continuous Davie–Reeds kernel on the nonlinear balanced Grassmannian $\mathcal{B}_d = U(d)/(U(d/2)\times U(d/2)) \subset S^{d^2-2}$ with $|\Phi_d^+\rangle$, applying Duistermaat–Heckman localization together with a quadratic-error convex-radial simplex bound, and certifying the resulting exact integer cone bisection tree in outward-rounded `mpmath.iv` interval arithmetic, we prove:
-   $$p_{\mathrm{corr}}(6) \le \frac{1295}{1997} = 0.648472709\ldots \qquad \left(\frac{1}{p_{\mathrm{corr}}(6)} \ge \frac{1997}{1295} = 1.542084942\ldots\right),$$
-   verified over $5{,}300$ leaf simplices ($762$ unique vertices) at $110$-digit interval precision in $10.8\text{ s}$.
-   - **Comparison with published record:** Acín–Gisin–Toner (2006, Theorem 4) gave the Clifford upper bound $p_{\mathrm{corr}}(6) \le 1/K_G(5)$, whose strongest published certified realization is $1/1.498904 \approx 0.667154$ (Márton et al., Nov 2026, `arXiv:2611.22893`, requiring $110\text{ h}$ on 64 cores). Our certified Grassmannian bound improves the upper bound on $p_{\mathrm{corr}}(6)$ by **$-0.018681$**, and its reciprocal $1.542085$ even exceeds the best published finite-matrix certified lower bound on $K_G(7)$ ($1.499667$ in `arXiv:2611.22893`).
-   - We likewise certify the $d = 4$ Grassmannian Davie–Reeds bound $p_{\mathrm{corr}}(4) \le \frac{1068}{1595} = 0.669592476\ldots$ ($55$ leaves, $42$ unique vertices, $0.21\text{ s}$).
+2. **Theorem 2 (Certified Grassmannian Davie–Reeds upper bound for the full maximally entangled state $|\Phi_6^+\rangle$):** By analyzing the continuous Davie–Reeds kernel on the nonlinear balanced Grassmannian $\mathcal{B}_d = U(d)/(U(d/2)\times U(d/2)) \subset S^{d^2-2}$ with the full maximally entangled state $|\Phi_d^+\rangle$, applying Duistermaat–Heckman localization together with a quadratic-error convex-radial simplex bound, and certifying the resulting exact integer cone bisection tree in outward-rounded `mpmath.iv` interval arithmetic, we prove:
+   $$p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6) \le \frac{1295}{1997} = 0.648472709\ldots \qquad \left(\frac{1}{p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6)} \ge \frac{1997}{1295} = 1.542084942\ldots\right),$$
+   verified over $5{,}300$ leaf simplices ($762$ unique vertices) at $110$-digit interval precision in $\sim 11\text{ s}$ (and likewise $p_{\mathrm{corr}}^{|\Phi_4^+\rangle}(4) \le \frac{1068}{1595} = 0.669592476\ldots$ over $55$ leaves, $42$ unique vertices, in $0.21\text{ s}$).
+   - **Comparison with unrestricted $d = 6$ bounds and concurrent work:** For *unrestricted* states in $\mathbb{C}^6 \otimes \mathbb{C}^6$, the concurrent preprint of **Bene and Vértesi** (`https://hexagonmath.org/2612.03114v1`, Theorem 1, Eq. (1.9)) proves $K_G(5) \ge 704/455 \approx 1.547253$, which yields the strictly stronger unrestricted bound $p_{\mathrm{corr}}(6) \le 1/K_G(5) \le 455/704 \approx 0.646307$ via a four-dimensional Clifford state $|\Phi_4^+\rangle$ embedded in $\mathbb{C}^6 \otimes \mathbb{C}^6$ with balanced two-dimensional padding (Acín–Gisin–Toner 2006, Theorem 4, Eq. (15); see also `#3984`). Thus $1295/1997 \approx 0.648473$ is presented specifically as a certified upper bound on the **full six-dimensional maximally entangled state $|\Phi_6^+\rangle$** (improving over both the earlier finite-matrix Clifford bound $1/1.498904 \approx 0.667154$ of `arXiv:2611.22893` and concurrent `#4037`'s linear-kernel $|\Phi_6^+\rangle$ bound $p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6) \le 0.686846$).
 
-3. **Theorem 3 (New certified record lower bound on $K_G(4)$):** We construct an explicit $H_4$-symmetric $60 \times 720$ integer Bell correlation matrix $M_{60\times 720}$ (rows: $60$ projective lines of the regular $600$-cell; columns: $60$ vertices, $300$ vertices of the dual $120$-cell, and $360$ edge midpoints of the $600$-cell; specified completely by $16$ nonnegative integer orbit weights $\le 1236$). Using machine-verified $24$-cell symmetry reduction ($10$ signed-permutation generators reducing $2^{12} = 4096$ top-row sign states to $12$ exact orbits, a $341.3\times$ reduction) and exact overflow-checked `int16_t` branch-and-bound (`max_col_l1 = 29,672 <= 32,766`), we certify:
+3. **Theorem 3 (Verified feasible-vector lower bound on $K_G(4)$ for an explicit $60 \times 720$ integer matrix):** We construct an explicit $H_4$-symmetric $60 \times 720$ integer Bell correlation matrix $M_{60\times 720}$ (rows: $60$ projective lines of the regular $600$-cell; columns: $60$ vertices, $300$ vertices of the dual $120$-cell, and $360$ edge midpoints of the $600$-cell; specified completely by $16$ nonnegative integer orbit weights $\le 1236$). Using machine-verified $24$-cell symmetry reduction ($10$ signed-permutation generators reducing $2^{12} = 4096$ top-row sign states to $12$ exact orbits, a $341.3\times$ reduction) and exact overflow-checked `int16_t` branch-and-bound (`max_col_l1 = 29,672 <= 32,766`), we certify:
    $$L(M_{60\times 720}) = 1{,}596{,}464 \quad \text{(exact, verified in } 11\text{ s on 16 cores)},$$
-   and via exact outward-rounded `mpmath.iv` arithmetic ($50$ digits) on the $600$-cell/$120$-cell/edge-midpoint unit vectors in $\mathbb{R}^4$ (realized explicitly on $|\Phi_4^+\rangle$ via $\mathrm{Cl}_4$):
-   $$Q_4(M_{60\times 720}) \ge 2{,}372{,}646.914484834729\ldots \implies K_G(4) \ge \frac{Q_4(M_{60\times 720})}{1{,}596{,}464} > \mathbf{1.4861887987},$$
-   strictly improving the published certified record $K_G(4) \ge 1.486092$ of Márton et al. (Nov 2026, `arXiv:2611.22893`, $M_{72\times 360}$, $2\text{ h }20\text{ m}$ on 64 cores) by **$+0.0000968$** while using only $60$ Alice settings instead of $72$.
+   and via exact outward-rounded `mpmath.iv` arithmetic ($50$ digits) evaluated on the explicit $600$-cell/$120$-cell/edge-midpoint unit vectors $u_i, v_j \in S^3 \subset \mathbb{R}^4$ (realized on $|\Phi_4^+\rangle$ via $\mathrm{Cl}_4$):
+   $$S_{M_{60\times 720}}(u, v) \ge 2{,}372{,}646.914484834729\ldots \implies K_G(4) \ge \frac{Q_4(M_{60\times 720})}{1{,}596{,}464} \ge \frac{S_{M_{60\times 720}}(u, v)}{1{,}596{,}464} > \mathbf{1.4861887987}.$$
+   While this explicit $60\times 720$ matrix improves upon the earlier $72\times 360$ finite-matrix benchmark $1.486092$ of Márton et al. (`arXiv:2611.22893`, $2\text{ h }20\text{ m}$ on 64 cores) using fewer Alice settings ($60$ vs. $72$) and an exact $11\text{ s}$ verification, **it is not a world record for $K_G(4)$**: the stronger concurrent result of **Marseille Team Maths** (`https://hexagonmath.org/2612.01243v2`, Theorem 1.1 and Corollary 7.7) proves $K_G(4) \ge \frac{9{,}624{,}375\pi^2}{63{,}093{,}368} > 1.5055270762$ and establishes the existence of a $7{,}984 \times 7{,}984$ integer matrix of rank at most $20$ achieving $Q_4(A)/Q_1(A) > 1.501166$.
 
 4. **Large-$d$ limit:** By Acín–Gisin–Toner (2006, Corollary 1) together with the 2026 certified bounds $1.773 \le K_G^{\mathbb{R}} < 44496791/25000000 = 1.77987164$ (Heilman–Jones–Malavolta, `arXiv:2610.10477`; Bo Peng, `arXiv:2610.24417`),
    $$\frac{25000000}{44496791} \approx 0.5618382683 < p_{\mathrm{corr}}(\infty) = \frac{1}{K_G^{\mathbb{R}}} \le \frac{1000}{1773} \approx 0.5640157924.$$
 
 ---
 
-## 1. Proof of Theorem 1: Universal $d^2 - 1$ Lower Bound
+## 1. Proof of Theorem 1: Schmidt-Rank Lower Bound and Uniform Two-Qubit Threshold
 
-**Theorem 1.** *Let $d \ge 2$ be even. For every bipartite state $\rho$ on $\mathbb{C}^d \otimes \mathbb{C}^d$,*
-$$p_{\mathrm{corr}}(d) \ge \frac{1}{K_G(d^2 - 1)}.$$
-*More specifically, for any pure state $|\psi\rangle \in \mathbb{C}^d \otimes \mathbb{C}^d$ of Schmidt rank $r \le d$, $p_c(|\psi\rangle\langle\psi|) \ge 1/K_G(\min(d^2 - 1, r^2))$. In particular, $p_{\mathrm{corr}}(2) = 1/K_G(3)$.*
+**Theorem 1.** *Let $d \ge 2$ be even. For every pure state $|\psi\rangle \in \mathbb{C}^d \otimes \mathbb{C}^d$ of Schmidt rank $r \le d$,*
+$$p_c(|\psi\rangle\langle\psi|) \ge \frac{1}{K_G(\min(d^2 - 1, r^2))}.$$
+*Consequently, the uniform (worst-case over all bipartite states $\rho$ on $\mathbb{C}^d \otimes \mathbb{C}^d$) white-noise threshold satisfies*
+$$p_{\mathrm{corr}}(d) := \inf_{\rho \in \mathcal{D}(\mathbb{C}^d \otimes \mathbb{C}^d)} p_c(\rho) \ge \frac{1}{K_G(d^2 - 1)}.$$
+*In particular, for $d = 2$ the uniform threshold over all two-qubit states is $p_{\mathrm{corr}}(2) = 1/K_G(3)$ (attained by the two-qubit singlet $|\psi^-\rangle$, whereas individual non-maximally-entangled states have strictly larger thresholds, e.g., $p_c(\rho) = 1$ for product states).*
+
+**Overlap with accepted #3984 and concurrent #4037, and specific contribution of the Schmidt-rank argument.** The all-state dimension reduction $p_{\mathrm{corr}}(d) \ge 1/K_G(d^2 - 1)$ overlaps with the earlier accepted submission **#3984** (Qian & Yu), which proves the same uniform bound by observing that Alice's vectors $(A \otimes I)|\psi\rangle$ lie in a real subspace of dimension at most $d^2 - 1$ by traceless Hermiticity and orthogonally projecting Bob's vectors into that subspace; it also overlaps with the concurrent submission **#4037** (Huang, which credits `#3984` and notes the related map $H \mapsto \Lambda^{1/4} H \Lambda^{1/4}$). Our Schmidt-basis embedding $\Phi_S(A) = S^{1/2} A S^{1/2}$ is fully symmetric between Alice and Bob, requires no asymmetric projection, and directly yields the sharper state-dependent **Schmidt-rank bound** $p_c(|\psi\rangle\langle\psi|) \ge 1/K_G(\min(d^2 - 1, r^2))$ for every pure state of Schmidt rank $r \le d$ (recovering $p_c = 1/K_G(1) = 1$ for $r = 1$ product states and $1/K_G(r^2)$ for intermediate Schmidt ranks $r < d$).
 
 **Proof.**
 1. *Reduction to pure states.* Write $\rho = \sum_\alpha q_\alpha |\psi_\alpha\rangle\langle\psi_\alpha|$ as a convex combination of pure states. For any balanced observables $A_x, B_y \in \mathcal{B}_d$, $\operatorname{Tr}(A_x) = \operatorname{Tr}(B_y) = 0$ implies
@@ -62,7 +67,7 @@ $$p_{\mathrm{corr}}(d) \ge \frac{1}{K_G(d^2 - 1)}.$$
    $$\left|\sum_{x,y} M_{xy} \langle \Phi_S(A_x), \Phi_S(B_y^T) \rangle_{\mathrm{HS}}\right| \le K_G(n)\, L(M) \le K_G(d^2 - 1)\, L(M).$$
    By hyperplane separation (Farkas's lemma), $E_{xy}$ admits a local model for all $p \le 1/K_G(d^2 - 1)$.
 
-6. *Two qubits ($d = 2$).* We have $d^2 - 1 = 3$, giving $p_{\mathrm{corr}}(2) \ge 1/K_G(3)$, while the singlet $|\psi^-\rangle$ achieves $p_c(|\psi^-\rangle\langle\psi^-|) = 1/K_G(3)$ (Acín–Gisin–Toner 2006, Theorem 1). Hence $p_{\mathrm{corr}}(2) = 1/K_G(3)$ identically. $\square$
+6. *Two qubits ($d = 2$).* We have $d^2 - 1 = 3$, giving $p_c(\rho) \ge 1/K_G(3)$ for every two-qubit state $\rho$ (and hence $p_{\mathrm{corr}}(2) = \inf_\rho p_c(\rho) \ge 1/K_G(3)$), while the singlet $|\psi^-\rangle$ achieves $p_c(|\psi^-\rangle\langle\psi^-|) = 1/K_G(3)$ (Acín–Gisin–Toner 2006, Theorem 1). Hence the uniform two-qubit threshold is $p_{\mathrm{corr}}(2) = 1/K_G(3)$ (while individual product states have $r = 1$ and $p_c(\rho) = 1$). $\square$
 
 ---
 
@@ -78,11 +83,11 @@ $$\mathbb{E}_{A \sim \mu_d}[\langle X, A \rangle \langle Y, A \rangle] = \frac{1
 For $\rho \in (0,1)$, consider the Davie–Reeds functional on measurable sign functions $a, b : \mathcal{B}_d \to \{-1,+1\}$:
 $$\mathcal{M}_\rho(a, b) := N \iint_{\mathcal{B}_d \times \mathcal{B}_d} \langle A, B \rangle\, a(A) b(B)\, d\mu_d(A)\, d\mu_d(B) - \rho \int_{\mathcal{B}_d} a(A) b(A)\, d\mu_d(A).$$
 
-**Lemma 2.1 (Finite-setting transfer).** *Let $L(M_\rho) := \sup_{a,b} |\mathcal{M}_\rho(a,b)| = \sup_{a,b} \mathcal{M}_\rho(a,b)$. Then $p_{\mathrm{corr}}(d) \le \frac{L(M_\rho)}{1 - \rho}$.*
+**Lemma 2.1 (Finite-setting transfer on $|\Phi_d^+\rangle$).** *Let $L(M_\rho) := \sup_{a,b} |\mathcal{M}_\rho(a,b)| = \sup_{a,b} \mathcal{M}_\rho(a,b)$. Then $p_{\mathrm{corr}}(d) \le p_{\mathrm{corr}}^{|\Phi_d^+\rangle}(d) \le \frac{L(M_\rho)}{1 - \rho}$.*
 
 *Proof.* Partition $\mathcal{B}_d$ into finitely many measurable cells $\{E_1, \dots, E_m\}$ of diameter at most $\varepsilon > 0$, pick representatives $A_i \in E_i$, and define the $m \times m$ real matrix $M_{ij} = N \int_{E_i}\int_{E_j} \langle A, B \rangle\, d\mu_d(A)\, d\mu_d(B) - \rho\,\mu_d(E_i)\delta_{ij}$. Every finite sign vector $(a_i, b_j) \in \{\pm 1\}^m \times \{\pm 1\}^m$ lifts to piecewise-constant sign functions $\tilde a, \tilde b$ on $\mathcal{B}_d$, giving $L(M) \le L(M_\rho)$ exactly. On $|\Phi_d^+\rangle$ with observables $A_i$ and $B_j = A_j^T$, $|\langle A, B \rangle - \langle A_i, A_j \rangle| \le 2\varepsilon$ on $E_i \times E_j$ yields
 $$\sum_{i,j=1}^m M_{ij} \langle A_i, A_j \rangle \ge N \iint \langle A, B \rangle^2 d\mu_d d\mu_d - \rho - 2N\varepsilon = 1 - \rho - 2N\varepsilon.$$
-Letting $\varepsilon \to 0$ gives $p_{\mathrm{corr}}(d) \le L(M_\rho)/(1 - \rho)$. $\square$
+Letting $\varepsilon \to 0$ gives $p_{\mathrm{corr}}(d) \le p_{\mathrm{corr}}^{|\Phi_d^+\rangle}(d) \le L(M_\rho)/(1 - \rho)$. $\square$
 
 **Lemma 2.2 (Exact dual reduction to traceless spectra).** *Let $x = \int a(A) A\, d\mu_d(A)$ and $y = \int b(B) B\, d\mu_d(B)$. Then*
 $$L(M_\rho) \le \sup_{v \in \Omega_d} F_d(v, \rho), \qquad F_d(v, \rho) := \max_{t \in [0, 1]} \left( -t^2 + \rho + 2\,\Phi_{t,\rho}(v) \right),$$
@@ -114,16 +119,18 @@ For each vertex $v_j$, $g(t) := 2\Phi_{t,\rho}(v_j)$ is convex in $t$, so on any
 
 The exact cone bisection certificates in `grassmann_bisection_cert.json` start from the integer fundamental-weight rays $w_1, \dots, w_{d-2}, w_1 + w_{d-1}$ and bisect edges via exact positive integer combinations $p_a r_a + p_b r_b$ ($p_a, p_b \in \mathbb{Z}_{>0}$), guaranteeing exact topological partition of the cone with zero rounding error. Outward-rounded `mpmath.iv` verification in `verify.py` certifies:
 
-| $d$ | Exact $\rho$ | Exact $U$ | `iv.dps` | Leaves | Unique vertices | Max leaf UB | Certified $p_{\mathrm{corr}}(d) \le$ | Certified $1/p_{\mathrm{corr}}(d) \ge$ | Best published Clifford upper bound |
+| $d$ | Exact $\rho$ | Exact $U$ | `iv.dps` | Leaves | Unique vertices | Max leaf UB | Certified $p_{\mathrm{corr}}^{|\Phi_d^+\rangle}(d) \le$ | Certified $1/p_{\mathrm{corr}}^{|\Phi_d^+\rangle}(d) \ge$ | Unrestricted $1/K_G(5)$ bound (Bene–Vértesi `2612.03114v1`) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| $4$ | $81/400$ | $267/500$ | $60$ | $55$ | $42$ | $0.53397529 < 0.534$ | $1068/1595 \approx 0.669592$ | $1595/1068 \approx 1.493446$ | $1/1.498904 \approx 0.667154$ (`2611.22893`) |
-| $6$ | $503/2500$ | $518/1000$ | $110$ | $5{,}300$ | $762$ | $0.51799694 < 0.518$ | **$1295/1997 \approx 0.648473$** | **$1997/1295 \approx 1.542085$** | $1/1.498904 \approx 0.667154$ (`2611.22893`) |
+| $4$ | $81/400$ | $267/500$ | $60$ | $55$ | $42$ | $0.53397529 < 0.534$ | $1068/1595 \approx 0.669592$ | $1595/1068 \approx 1.493446$ | $455/704 \approx 0.646307$ (via $\mathrm{Cl}_5$ on $|\Phi_4^+\rangle$) |
+| $6$ | $503/2500$ | $518/1000$ | $110$ | $5{,}300$ | $762$ | $0.51799694 < 0.518$ | **$1295/1997 \approx 0.648473$** | **$1997/1295 \approx 1.542085$** | $455/704 \approx 0.646307$ (via 4D Clifford state + 2D balanced padding) |
+
+*Comparison with unrestricted $d = 6$ bounds.* Because Bene and Vértesi (`https://hexagonmath.org/2612.03114v1`, Theorem 1, Eq. (1.9)) prove $K_G(5) \ge 704/455 \approx 1.547253$, embedding the four-dimensional Clifford state $|\Phi_4^+\rangle$ in $\mathbb{C}^6 \otimes \mathbb{C}^6$ with balanced two-dimensional padding gives the strictly tighter unrestricted bound $p_{\mathrm{corr}}(6) \le 455/704 \approx 0.646307$. Our certified Grassmannian Davie–Reeds bound $1295/1997 \approx 0.648473$ is specifically an upper bound for the **full six-dimensional maximally entangled state $|\Phi_6^+\rangle$** (improving substantially over concurrent `#4037`'s linear-kernel $|\Phi_6^+\rangle$ bound $p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6) \le 0.686846$ and over the earlier finite-matrix Clifford bound $1/1.498904 \approx 0.667154$ of `arXiv:2611.22893`).
 
 *Remark (rank-1 spike limit).* At the rank-1 spike $v_{\mathrm{spike}} = (\sqrt{d-1}, -1/\sqrt{d-1}, \dots, -1/\sqrt{d-1})$, $X_{v_{\mathrm{spike}}} = \sqrt{d+1}\,A_{11}$ where $(A_{11} + 1)/2 \sim \mathrm{Beta}(d/2, d/2)$, matching the exact marginal distribution of a coordinate on $S^d \subset \mathbb{R}^{d+1}$. Thus the spike achieves the exact $(d+1)$-dimensional Davie–Reeds value $\mathrm{DR}(d+1)$ ($1.494108$ for $d=4$, $1.543722$ for $d=6$, $1.572212$ for $d=8$). Our $d = 6$ certificate ($1.542085$) lies within $0.00164$ of $\mathrm{DR}(7)$.
 
 ---
 
-## 3. Proof of Theorem 3: Certified World-Record Lower Bound $K_G(4) \ge 1.4861887987$
+## 3. Proof of Theorem 3: Verified Feasible-Vector Lower Bound $K_G(4) \ge 1.4861887987$ on an Explicit $60 \times 720$ Matrix
 
 ### 3.1 Explicit $H_4$-Symmetric Construction $M_{60\times 720}$
 
@@ -145,11 +152,11 @@ Take Alice's $60$ unit vectors $u_1, \dots, u_{60} \in H_{\mathrm{vert}}$ and Bo
 1. **Symmetry-verified exact classical bound (`ibb_exact.cpp`):** The $12$ lines of the inscribed $24$-cell (rows $0,\dots,11$: the $4$ coordinate axes and $8$ half-integer lines) are preserved as a set by $10$ explicit orthogonal symmetries of $M_{60\times 720}$: the $4$ coordinate sign flips $\operatorname{diag}(\pm 1, \pm 1, \pm 1, \pm 1)$, two generators of $A_4$ on coordinates, and the $4$ Householder reflections across $(\pm 1, \pm 1, \pm 1, \pm 1)/2$ with an odd number of minus signs. Before branching, `ibb_exact.cpp` independently verifies all $10$ signed row/column permutations directly on the integer entries of $M_{60\times 720}$, then computes by exact BFS over $2^{12} = 4096$ that these generators (with global negation) partition all $4096$ top-row sign patterns into exactly **$12$ orbits** (a $341.3\times$ exact reduction). Exhaustive branch-and-bound with exact tail precomputation ($r = 43$) and exact mid-block bounds visits $1{,}976{,}364{,}456$ nodes in $11\text{ s}$ on 16 cores and certifies (with witness verification):
    $$L(M_{60\times 720}) = 1{,}596{,}464.$$
 
-2. **Certified $\mathbb{R}^4$ quantum value:** Summing $M_{ij}\langle u_i, v_j \rangle$ in $50$-digit outward-rounded `mpmath.iv` arithmetic (explicitly dividing by $\|u_i\|\|v_j\|$ to certify exact unit vectors) encloses the closed-form algebraic value
-   $$Q_4(M_{60\times 720}) = \frac{445200\sqrt{25+5\sqrt{5}} + 324900\sqrt{50+10\sqrt{5}} + 733500\sqrt{10+2\sqrt{5}} + 1335120\sqrt{5+\sqrt{5}} + 3009600\sqrt{2} + 1446480\sqrt{10}}{(1+\sqrt{5})\sqrt{5+\sqrt{5}}}$$
-   inside $[2372646.91448483472925576877\ldots,\ 2372646.91448483472925576878\ldots]$. Dividing by $L(M_{60\times 720}) = 1{,}596{,}464$ certifies:
-   $$K_G(4) \ge \frac{Q_4(M_{60\times 720})}{1{,}596{,}464} > \mathbf{1.486188798798366},$$
-   strictly surpassing the published record $1.486092$ of Márton et al. (Nov 2026, `arXiv:2611.22893`).
+2. **Certified $\mathbb{R}^4$ feasible-vector score:** Summing $M_{ij}\langle u_i, v_j \rangle$ in $50$-digit outward-rounded `mpmath.iv` arithmetic (explicitly dividing by $\|u_i\|\|v_j\|$ to certify exact unit vectors $u_i, v_j \in S^3$) encloses the closed-form algebraic score
+   $$S_{M_{60\times 720}}(u, v) = \frac{445200\sqrt{25+5\sqrt{5}} + 324900\sqrt{50+10\sqrt{5}} + 733500\sqrt{10+2\sqrt{5}} + 1335120\sqrt{5+\sqrt{5}} + 3009600\sqrt{2} + 1446480\sqrt{10}}{(1+\sqrt{5})\sqrt{5+\sqrt{5}}}$$
+   inside $[2372646.91448483472925576877\ldots,\ 2372646.91448483472925576878\ldots]$. Dividing by $L(M_{60\times 720}) = 1{,}596{,}464$ certifies the feasible-vector lower bound:
+   $$K_G(4) \ge \frac{Q_4(M_{60\times 720})}{1{,}596{,}464} \ge \frac{S_{M_{60\times 720}}(u, v)}{1{,}596{,}464} > \mathbf{1.486188798798366}.$$
+   This improves upon the earlier explicit $72 \times 360$ matrix benchmark $1.486092$ of Márton et al. (`arXiv:2611.22893`) using $60$ Alice settings instead of $72$ and an exact $11\text{ s}$ verification, while remaining strictly below the stronger concurrent bounds of **Marseille Team Maths** (`https://hexagonmath.org/2612.01243v2`, Theorem 1.1 and Corollary 7.7), who prove $K_G(4) \ge \frac{9{,}624{,}375\pi^2}{63{,}093{,}368} > 1.5055270762$ and prove the existence of a $7{,}984 \times 7{,}984$ integer matrix of rank at most $20$ achieving $Q_4(A)/Q_1(A) > 1.501166$.
 
 3. **Explicit balanced quantum realization on $\mathbb{C}^4 \otimes \mathbb{C}^4$:** Using $\gamma_1 = X \otimes I$, $\gamma_2 = Y \otimes I$, $\gamma_3 = Z \otimes X$, $\gamma_4 = Z \otimes Y$ (verified traceless, Hermitian, anticommuting), $A_i = \sum_{k=1}^4 u_{i,k}\gamma_k$ and $B_j = \sum_{k=1}^4 v_{j,k}\gamma_k^T$ are balanced $\pm 1$ observables on $\mathbb{C}^4$ achieving $\langle \Phi_4^+ | A_i \otimes B_j | \Phi_4^+ \rangle = \langle u_i, v_j \rangle$ (verified to $1.1 \times 10^{-16}$).
 
@@ -159,10 +166,10 @@ Take Alice's $60$ unit vectors $u_1, \dots, u_{60} \in H_{\mathrm{vert}}$ and Bo
 
 | Quantity | Certified lower bound (source) | Certified upper bound (source) | Status |
 |---|---|---|---|
-| $p_{\mathrm{corr}}(2) = 1/K_G(3)$ | $1/1.4546 \approx 0.687474$ (**Thm 1** + Designolle et al. 2023) | $1/1.438746 \approx 0.695050$ (`arXiv:2611.22893`) | Exact identity $p_{\mathrm{corr}}(2)=1/K_G(3)$ proved for all states; exact value open |
-| $p_{\mathrm{corr}}(4)$ | $1/K_G(15) \ge 25000000/44496791 \approx 0.561838$ (**Thm 1** + `2610.24417`) | $1/1.498904 \approx 0.667154$ (`2611.22893`); Grassmannian DR $\le 1068/1595 \approx 0.669592$ (**Thm 2**) | Gap remains; $K_G(4) \ge 1.4861887987$ (**Thm 3**, new record) |
-| $p_{\mathrm{corr}}(6)$ | $1/K_G(35) > 0.561838$ (**Thm 1** + `2610.24417`) | **$1295/1997 \approx 0.648473$** (**Thm 2**, beats Clifford `0.667154` by $-0.018681$) | Strict improvement over published record; exact value open |
-| $p_{\mathrm{corr}}(d)$ (even $d \ge 8$) | $1/K_G(d^2-1) > 0.561838$ (**Thm 1** + `2610.24417`) | $1/K_G(2\lfloor\log_2 d\rfloor + 1)$ (AGT 2006); Grassmannian DR predicts $\le 1/\mathrm{DR}(d+1)$ | Proving spike optimality analytically for all even $d$ remains open |
+| $p_{\mathrm{corr}}(2) = 1/K_G(3)$ (uniform over states) | $1/1.4452157419 \approx 0.691938$ (**Thm 1** / `#3984` + Marseille `2612.01243v2` Thm 1.1; earlier $1/1.4546$ via Designolle et al. 2023) | $1/1.44063581809 \approx 0.694138$ (Marseille `2612.01243v2` Thm 1.1; earlier $1/1.438746$ via `2611.22893`) | Uniform identity $p_{\mathrm{corr}}(2)=1/K_G(3)$ proved (individual product states have threshold $1$); exact value open |
+| $p_{\mathrm{corr}}(4)$ | $1/K_G(15) \ge 25000000/44496791 \approx 0.561838$ (**Thm 1** / `#3984` + `2610.24417`) | $455/704 \approx 0.646307$ (Bene–Vértesi `2612.03114v1` Thm 1, Eq. (1.9)); Grassmannian DR on $|\Phi_4^+\rangle$: $\le 1068/1595 \approx 0.669592$ (**Thm 2**) | Gap remains; explicit $M_{60\times 720}$ gives feasible-vector $K_G(4) \ge 1.4861887987$ (**Thm 3**; concurrent Marseille `2612.01243v2` gives $K_G(4) > 1.5055270762$) |
+| $p_{\mathrm{corr}}(6)$ | $1/K_G(35) > 0.561838$ (**Thm 1** / `#3984` + `2610.24417`) | Unrestricted: $455/704 \approx 0.646307$ (Bene–Vértesi `2612.03114v1` via 4D Clifford + 2D padding); full $|\Phi_6^+\rangle$: **$1295/1997 \approx 0.648473$** (**Thm 2**) | Exact values of $p_{\mathrm{corr}}(6)$ and $p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6)$ remain open |
+| $p_{\mathrm{corr}}(d)$ (even $d \ge 8$) | $1/K_G(d^2-1) > 0.561838$ (**Thm 1** / `#3984` + `2610.24417`); Schmidt-rank $r$ pure states: $1/K_G(\min(d^2-1, r^2))$ (**Thm 1**) | $1/K_G(2\lfloor\log_2 d\rfloor + 1)$ (AGT 2006, Thm 4, Eq. (15)); Grassmannian DR on $|\Phi_d^+\rangle$ predicts $\le 1/\mathrm{DR}(d+1)$ | Proving spike optimality analytically for all even $d$ remains open |
 | $p_{\mathrm{corr}}(\infty) = 1/K_G^{\mathbb{R}}$ | $25000000/44496791 \approx 0.561838$ (`arXiv:2610.24417`) | $1000/1773 \approx 0.564016$ (`arXiv:2610.10477`) | Exact value of $K_G^{\mathbb{R}}$ remains open |
 
 **What remains open:** Exact closed-form determination of $p_{\mathrm{corr}}(d)$ for any even $d \ge 2$, exact determination of $K_G(n)$ for $n \ge 3$ and $K_G^{\mathbb{R}}$, an analytical proof of rank-1 spike optimality in the Grassmannian Davie–Reeds functional for all even $d \ge 8$, and whether $p_{\mathrm{corr}}(4) < 1/K_G(5)$ strictly.
@@ -179,3 +186,7 @@ Take Alice's $60$ unit vectors $u_1, \dots, u_{60} \in H_{\mathrm{vert}}$ and Bo
 6. E. Bene, T. Vértesi, *Heuristic lower bounds on real Grothendieck constants of finite and infinite order* (2026), https://arxiv.org/abs/2609.35399
 7. F. Hirsch, M. T. Quintino, T. Vértesi, M. Navascués, N. Brunner, *Better local hidden variable models for two-qubit Werner states and an upper bound on the Grothendieck constant $K_G(3)$*, Quantum **1**, 3 (2017), https://arxiv.org/abs/1609.06114
 8. S. Designolle, G. Iommazzo, M. Besançon, S. Knebel, P. Gelß, S. Pokutta, *Improved local models and new Bell inequalities via Frank–Wolfe algorithms*, Phys. Rev. Research **5**, 043059 (2023) (cited for $K_G(3) \le 1.4546$ via Refs. 4–6).
+9. Marseille Team Maths, *The real Grothendieck constant of order four exceeds $3/2$* (2026), https://hexagonmath.org/2612.01243v2 (Theorem 1.1 and Corollary 7.7).
+10. E. Bene, T. Vértesi, *The exact hemispherical threshold for cubic Grothendieck kernels* (2026), https://hexagonmath.org/2612.03114v1 (Theorem 1, Eq. (1.9)).
+11. Q. Qian, H.-M. Yu, Physics Commons accepted submission #3984 on PC-5544, https://github.com/OpenRSI-Foundation/physics-commons/issues/3984.
+12. X. Huang, Physics Commons concurrent submission #4037 on PC-5544, https://github.com/OpenRSI-Foundation/physics-commons/issues/4037.

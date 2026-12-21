@@ -7,14 +7,17 @@ Dependencies: Python 3 standard library only (zero third-party packages).
 Runs cleanly under `python3 -B -I verify.py`.
 
 Verifies all four theorems proved in solution.md plus explicit falsification/negative controls:
-  - Theorem 1: Universal PPT obstruction for the Razborov Bell test (Barizien-Brunner-Donnadieu-Sekatski)
-               for EVERY integer m >= 1 and EVERY c in (0, 1).
-  - Theorem 2: Exact PPT = Separable collapse for the Khot-Vishnoi Bell operator (Palazuelos / CABV)
-               for EVERY n = 2^k >= 2 and EVERY eta in [0, 1/2].
-  - Theorem 3: Explicit analytic genuine hidden nonlocality in bipartite 4x3 PPT bound entanglement
-               (PPT, exact 1-copy all-POVM LHS via covariant Haar mother-POVM, filtered Bell violation > 0).
-  - Theorem 4: Exact direct-sum self-activation reduction (PPT preservation, 1-copy all-POVM locality,
-               k-copy Bell violation >= (k!/k^k)*Q + (1 - k!/k^k)*L > L) and separable-measurement no-go.
+  - Theorem 1: PPT obstruction for the specified Barizien-Brunner-Donnadieu-Sekatski Razborov
+               measurement strategy {|u_x>, |v_y>} for EVERY integer m >= 1 and EVERY c in (0, 1).
+  - Theorem 2: Exact PPT = Separable collapse for the standard no-failure Hadamard-coset
+               Khot-Vishnoi Bell operator (Palazuelos / CABV) for EVERY n = 2^k >= 2 and eta in [0, 1/2].
+  - Theorem 3: Explicit analytic bipartite 4x3 PPT genuine hidden nonlocality (PPT, exact 1-copy
+               all-POVM LHS already certified up to eta = 2.5e-7 by Sekatski et al. arXiv:2304.03888
+               Lemma 2 & Result 2, and independently by our smooth power-law Haar response proof
+               which improves on (1-v)^{d-1} in the lower-visibility regime; filtered Bell violation > 0).
+  - Theorem 4: Direct-sum self-activation equivalence for PPT inputs or jointly undistillable
+               tuples E_D(rho_1 x ... x rho_k) = 0 (avoiding the Shor-Smolin-Terhal flag-pooling
+               obstruction), and product / one-pass adaptive sequential measurement no-go.
 """
 
 from fractions import Fraction
@@ -837,7 +840,18 @@ def verify_theorem_3():
             c1 = c0_plus_c1 - c0
             assert c1 == r_test * c0
 
-    print(f"  rho_L (4x3 PPT, v=1999/2000, eta=1e-7): lam_IB={float(lam_ib):.6f} < 1 (exact 1-copy all-POVM LHS), "
+    # Compare with Sekatski et al. (arXiv:2304.03888, Lemma 2 & Result 2): eta_SGUB(d, v) = (1 - v)^(d - 1)
+    eta_sgub_at_v = (1 - v_rat) ** 2
+    assert eta_sgub_at_v == Fraction(1, 4_000_000) and eta_rat <= eta_sgub_at_v
+    # Verify our smooth power-law bound strictly improves on (1 - v)^(d-1) in the lower-visibility regime (d=3):
+    for v_low in (Fraction(1, 4), Fraction(1, 2), Fraction(3, 5)):
+        eta_ours_low = Fraction(6) * (1 - v_low) ** 2 / ((1 + 2 * v_low) * (2 + v_low))
+        eta_sgub_low = (1 - v_low) ** 2
+        assert eta_ours_low > eta_sgub_low
+    assert Fraction(6) * (Fraction(3, 4) ** 2) / (Fraction(3, 2) * Fraction(9, 4)) == Fraction(1)
+
+    print(f"  rho_L (4x3 PPT, v=1999/2000, eta=1e-7): lam_IB={float(lam_ib):.6f} < 1 "
+          f"(Sekatski et al. bound eta<=2.5e-7; smooth-Haar bound exceeds (1-v)^2 for v in [1/4, (sqrt(57)-5)/4)), "
           f"filtered I_3 in [{float(I_filt_iv.lo):.10e}, {float(I_filt_iv.hi):.10e}] > 0; "
           f"falsification control v=0.999 gives {I_bad.mid_float():.4e} < 0. PASS")
     return float(I_filt_iv.lo), float(I_filt_iv.hi)

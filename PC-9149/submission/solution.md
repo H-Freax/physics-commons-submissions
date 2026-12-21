@@ -28,7 +28,7 @@ We establish **three** rigorous, complementary results (all computer-assisted co
    $$C_{\mathrm{LO}}(s, d) \le \frac{d}{s^{s/d}(d - s)^{(d-s)/d}}\, A_{\mathrm{FdlL}}(s, d)^{1 - s/d} \left( |\mathbb{S}^{d-1}|\,\frac{d}{s(d-s)}\,(2 M_{d,s})^{1 - s/d} \right)^{s/d},$$
    where
    $$A_{\mathrm{FdlL}}(s, d) = \frac{\sqrt{\pi}}{2^s} \frac{\Gamma\!\left(\frac{d+s}{2} + 1\right)}{\Gamma\!\left(\frac{d}{2} + 1\right)\Gamma\!\left(\frac{s+1}{2}\right)}, \qquad M_{d,s} = \max_{m \in [0, 2]} m^d\,\phi_{d,s}(m) \le 2^d.$$
-   This completely eliminates the Vitali-covering / Hardy–Littlewood maximal-function constant $M_{\mathrm{HL}}(s, d) \sim C^d s^{-1}$ of Lundholm–Nam–Portmann (`arXiv:1501.04570`, Lemma 16) and Cotar–Petrache (`arXiv:1706.06008`, Appendix A). For 2D Coulomb ($d = 2, s = 1$), Theorem 1 alone yields $C_{\mathrm{LO}}(1, 2) \le 6.086397$ ($c_{\mathrm{LO}}(1, 2) \le 3.043199$) in five elementary lines—already **158× sharper** than the Lieb–Solovej–Yngvason (1995) gradient-free bound $384\sqrt{2\pi} \approx 962.545$ ($481.2725$ unordered).
+   This completely eliminates the Vitali-covering / Hardy–Littlewood maximal-function constant $M_{\mathrm{HL}}(s, d) \sim C^d s^{-1}$ of Lundholm–Nam–Portmann (`arXiv:1501.04570`, Lemma 16) and Cotar–Petrache (`arXiv:1706.06008`, Appendix A). For 2D Coulomb ($d = 2, s = 1$), Theorem 1 alone yields $C_{\mathrm{LO}}(1, 2) \le 6.086398$ ($c_{\mathrm{LO}}(1, 2) \le 3.043199$) in five elementary lines—already **158× sharper** than the Lieb–Solovej–Yngvason (1995) gradient-free bound $384\sqrt{2\pi} \approx 962.545$ ($481.2725$ unordered).
 
 2. **Theorem 2 (Exact Higher-Dimensional Isometric Embedding $\mathbb{R}^d \hookrightarrow \mathbb{R}^{s+2}$ + Convex Multi-Channel SDP + Outward-Rounded Interval Certification)**:
    Whenever $s \in \mathbb{Z}_{\ge 1}$ and $D := s + 2 \ge d$, we embed $\mathbb{R}^d \hookrightarrow \mathbb{R}^D$ isometrically so that $|x - y|^{-s} = |\tilde{x} - \tilde{y}|^{-(D-2)}$ becomes the **exact Newtonian / harmonic potential** of $\mathbb{R}^D$! Smearing each point by a $D$-dimensional radial probability measure $\mu$ scaled by the $d$-dimensional length $n(x)^{-1/d}$ restores **exact Newton's theorem** even when $|x|^{-s}$ is subharmonic in $\mathbb{R}^d$ (such as 2D Coulomb $d=2, s=1 \implies D=3$ and 3D inverse-square $d=3, s=2 \implies D=4$). Moreover, rewriting the auxiliary signed measure $\nu = \mu + w$ ($\int dw = 0$) collapses $(\nu, \sigma_1, \dots, \sigma_L)$ into a single positive semidefinite neutral-channel matrix $Q = \sum_\ell v_\ell v_\ell^T \succeq 0$ ($Q\mathbf{1} = 0$), yielding a globally convex SDP in $(Q, f)$ for fixed $\mu$ and exact $C^{1,1}$ corner-plus-curvature interval certification over all five regions of $[0, \infty)^2$.
@@ -38,20 +38,24 @@ We establish **three** rigorous, complementary results (all computer-assisted co
 
 ### Complete Certified Two-Sided Brackets (PC-9149 Ordered-Pair Normalization $C_{\mathrm{LO}}(s, d) = 2 c_{\mathrm{LO}}(s, d)$)
 
-| Case $(d, s)$ | Method | Certified Lower Bound $L(s, d)$ | Certified Upper Bound $U(s, d)$ | Unordered Upper $U/2$ | Relative Gap $(U-L)/L$ | Prior Published Gradient-Free Upper Bound (ordered) |
+All reported upper bounds are outward-rounded **upward** (ceiling) and all reported lower bounds are outward-rounded **downward** (floor) from verified `mpmath.iv` enclosures.
+
+| Case $(d, s)$ | Method | Certified Lower Bound $L(s, d)$ | Certified Upper Bound $U(s, d)$ | Unordered Upper $U/2$ | Relative Gap $(U-L)/L$ | Prior Literature / Physics Commons Context (ordered) |
 |---|---|---:|---:|---:|---:|---|
-| **2D Coulomb $(2, 1)$** | Thm. 2 ($D=3$ embedding, $K_{3,1}$ + SDP) | $3.921031578$ ($A_2$) | **$4.39511037$** | **$2.19755519$** | **12.1%** | $384\sqrt{2\pi} \approx 962.5450$ (LSY 1995) — **219× tighter** |
+| **2D Coulomb $(2, 1)$** | Thm. 2 ($D=3$ embedding, $K_{3,1}$ + SDP) | $3.921031578$ ($A_2$) | **$4.39511037$** | **$2.19755519$** | **12.1%** | $384\sqrt{2\pi} \approx 962.5450$ (LSY 1995); accepted **#1289 (PC-4728 Thm. 1)** proves stronger $4.27676264$ ($2.13838132$ unordered) — independent alternative bound |
 | **3D Inverse-Square $(3, 2)$** | Thm. 2 ($D=4$ embedding, $K_{4,2}$) | $9.073805886$ (BCC) | **$9.67175568$** | **$4.83587784$** | **6.6%** | Non-explicit HL maximal bound (LNP 2016) |
 | **3D Coulomb $(3, 1)$** | Thm. 2 ($D=3$, $K_{3,1}$ + SDP) | $2.888461503$ (BCC) | **$3.13200831$** | **$1.56600416$** | **8.4%** | $3.1530$ (LLS 2022); $3.0684$ (Ye Li, PRA Dec 2026) |
 | **2D Riesz $(2, 1/2)$** | Thm. 3 (FdlL multi-band) | $1.929351485$ ($A_2$) | **$2.50941552$** | **$1.25470776$** | **30.1%** | Non-explicit HL maximal bound (LNP 2016) |
 | **2D Riesz $(2, 3/2)$** | Thm. 3 (FdlL multi-band) | $10.117741276$ ($A_2$) | **$11.62363929$** | **$5.81181965$** | **14.9%** | Non-explicit HL maximal bound (LNP 2016) |
-| **3D Riesz $(3, 1/2)$** | Thm. 3 (FdlL multi-band) | $1.343161363^\dagger$ ($N=1$ ball) | **$2.25968921$** | **$1.12984461$** | **68.2%** ($31.3\%$ vs BCC) | Non-explicit HL maximal bound (LNP 2016) |
+| **3D Riesz $(3, 1/2)$** | Thm. 3 (FdlL multi-band) | $1.343161364^\dagger$ ($N=1$ ball) | **$2.25968922$** | **$1.12984461$** | **68.2%** ($31.3\%$ vs BCC) | Non-explicit HL maximal bound (LNP 2016) |
 | **3D Riesz $(3, 3/2)$** | Thm. 3 (FdlL multi-band) | $4.920601616$ (BCC) | **$6.31805629$** | **$3.15902815$** | **28.4%** | Non-explicit HL maximal bound (LNP 2016) |
 | **3D Riesz $(3, 5/2)$** | Thm. 3 (FdlL multi-band) | $21.629783251$ (BCC) | **$25.59016649$** | **$12.79508325$** | **18.3%** | Non-explicit HL maximal bound (LNP 2016) |
 
-*Note on lower bounds*: For all seven cases with $s \in [d - 2, d)$, Cotar–Petrache (`arXiv:1706.06008`, `arXiv:1707.07664`) proved $C_{\mathrm{LO}}(s, d) \ge C_{\mathrm{UEG}}(s, d) = C_{\mathrm{Jel}}(s, d) \ge -\zeta_{\mathcal{L}}(s)$ for any unit-covolume lattice $\mathcal{L} \subset \mathbb{R}^d$. Every Ewald Epstein zeta value above is certified in 30-digit `mpmath.iv` with an explicit upper bound on the truncated lattice tail. $^\dagger$For $(d = 3, s = 1/2)$ ($s < d - 2$), we report the elementary proved $N = 1$ uniform-ball lower bound $C_{\mathrm{LO}}(1/2, 3) \ge 1.343161363$ alongside the BCC jellium reference $-\zeta_{\mathrm{BCC}}(1/2) \ge 1.721376803$.
+*Note on lower bounds*: For all seven cases with $s \in [d - 2, d)$, Cotar–Petrache (`arXiv:1706.06008`, `arXiv:1707.07664`) proved $C_{\mathrm{LO}}(s, d) \ge C_{\mathrm{UEG}}(s, d) = C_{\mathrm{Jel}}(s, d) \ge -\zeta_{\mathcal{L}}(s)$ for any unit-covolume lattice $\mathcal{L} \subset \mathbb{R}^d$. Every Ewald Epstein zeta value above is certified in 70-digit `mpmath.iv` using a validated positive-term Kummer power series for $\Gamma(a, x)$ (zero point evaluations of `mp.gammainc`) and a proved sphere-packing lattice tail bound propagated outward. $^\dagger$For $(d = 3, s = 1/2)$ ($s < d - 2$), we report the elementary proved $N = 1$ uniform-ball lower bound $C_{\mathrm{LO}}(1/2, 3) \ge 1.343161364$ alongside the BCC jellium reference $-\zeta_{\mathrm{BCC}}(1/2) \ge 1.721376803$.
 
-*Note on 2D Coulomb vs. gradient-penalized bounds*: Benguria–Gallegos–Tušek (*Ann. Henri Poincaré* 13, 2012, `arXiv:1106.5772`) obtained $c \approx 5.9045$ ($C \approx 11.809$ ordered) only by adding a gradient penalty $\int |\nabla \rho^{1/4}|^2\,dx$. Our certified gradient-free bound $C_{\mathrm{LO}}(1, 2) \le 4.39511037$ ($c_{\mathrm{LO}}(1, 2) \le 2.19755519$) is **2.69× tighter even than Benguria–Gallegos–Tušek** while requiring **no gradient term whatsoever**.
+*Note on 2D Coulomb and accepted Physics Commons submissions #1289 and #3845*:
+- **Accepted #1289 (`PC-4728`, Theorem 1)** establishes the stronger 2D Coulomb pure-local upper bound $C_2 \le 2.13838132$ in unordered-pair normalization, corresponding to **$C_{\mathrm{LO}}(1, 2) \le 4.27676264$** in PC-9149's ordered-pair normalization. Accordingly, we do **not** claim $4.39511037$ as the 2D Coulomb record; rather, our 3D isometric-embedding SDP certificate $C_{\mathrm{LO}}(1, 2) \le 4.39511037$ ($c_{\mathrm{LO}}(1, 2) \le 2.19755519$) is presented as an **independent alternative bound** (219× tighter than the published Lieb–Solovej–Yngvason 1995 bound $384\sqrt{2\pi} \approx 962.5450$, and 2.69× tighter than Benguria–Gallegos–Tušek 2012's gradient-penalized $C \approx 11.809$ while requiring no gradient term).
+- **Accepted #3845 (`PC-9149`)** by Xiao Huang proves the sharp Riesz **endpoint asymptotics** ($C_{\mathrm{LO}}(s, d) = 1 + O_d(s)$ as $s \to 0^+$ and $C_{\mathrm{LO}}(s, d) = |\mathbb{S}^{d-1}|/(d - s) + O_d(1)$ as $s \to d^-$) together with a logarithmic **entropy bound** at $s \to 0^+$. Our work complements #3845 by supplying a universal maximal-function-free closed-form bound across all interior $0 < s < d$ (Theorem 1) and explicit interval-certified two-sided brackets at fixed interior integer and non-integer Riesz exponents (Theorems 2 and 3).
 
 *Note on 3D Coulomb*: For the extensively studied case $(d = 3, s = 1)$, Ye Li (*Phys. Rev. A* 114, 062811, Dec. 10, 2026) holds the published record $c_{\mathrm{LO}}(1, 3) \le 1.5342$ ($C_{\mathrm{LO}}(1, 3) \le 3.0684$). Our certified 12-shell 3D Coulomb bound $C_{\mathrm{LO}}(1, 3) \le 3.13200831$ ($c_{\mathrm{LO}} \le 1.56600416$) strictly improves on Lewin–Lieb–Seiringer (2022, `arXiv:2203.12473`, $1.5765$ / $3.1530$) with full zero-gap interval certification over $[0, \infty)^2$ in ~4–9 seconds, while leaving Ye Li's 3D Coulomb record intact.
 
@@ -101,11 +105,11 @@ $$J_{d,s}[f] = |\mathbb{S}^{d-1}|\left(\frac{r_*^{d-s}}{2(d-s)} + \frac{M_{d,s} 
 Finally, minimizing $t^s A_{\mathrm{FdlL}} + t^{-(d-s)}\cdot 2 J_{d,s}[f]$ over $t > 0$ yields Theorem 1:
 $$C_{\mathrm{LO}}(s, d) \le \frac{d}{s^{s/d}(d-s)^{(d-s)/d}}\,A_{\mathrm{FdlL}}(s, d)^{1-s/d}\big(2 J_{d,s}[f]\big)^{s/d}. \qquad \square$$
 
-Selected certified evaluations of Theorem 1 from `verify.py` (using 30-digit `mpmath.iv` Riemann enclosures of $M_{d,s}$):
-- $(d=2, s=1)$: $C_{\mathrm{LO}} \le 6.086397$ ($c_{\mathrm{LO}} \le 3.043199$)
-- $(d=3, s=1)$: $C_{\mathrm{LO}} \le 4.658820$ ($c_{\mathrm{LO}} \le 2.329410$)
-- $(d=4, s=1)$: $C_{\mathrm{LO}} \le 4.082457$ ($c_{\mathrm{LO}} \le 2.041228$)
-- $(d=8, s=1)$: $C_{\mathrm{LO}} \le 3.320197$ ($c_{\mathrm{LO}} \le 1.660099$) — demonstrating complete elimination of the exponential $C^d$ Vitali-covering blowup.
+Selected certified evaluations of Theorem 1 from `verify.py` (using 30-digit `mpmath.iv` Riemann enclosures of $M_{d,s}$ with outward-rounded decimal ceilings):
+- $(d=2, s=1)$: $C_{\mathrm{LO}} \le 6.086398$ ($c_{\mathrm{LO}} \le 3.043199$)
+- $(d=3, s=1)$: $C_{\mathrm{LO}} \le 4.658821$ ($c_{\mathrm{LO}} \le 2.329411$)
+- $(d=4, s=1)$: $C_{\mathrm{LO}} \le 4.082457$ ($c_{\mathrm{LO}} \le 2.041229$)
+- $(d=8, s=1)$: $C_{\mathrm{LO}} \le 3.320198$ ($c_{\mathrm{LO}} \le 1.660099$) — demonstrating complete elimination of the exponential $C^d$ Vitali-covering blowup.
 
 ---
 
@@ -148,9 +152,9 @@ For two uniform spheres of radii $r_1, r_2 \ge 0$ centered at distance $1$ in $\
   $$\frac{\partial^2}{\partial a^2}\!\Big[a^3 K_{4,2}(u, v)\Big] = 6a\,K_{4,2}(u, v) - 7 r_k \frac{\partial K_{4,2}}{\partial u}(u, v) - \frac{4 r_k}{\pi v^2}\sqrt{1 - t_0^2}.$$
 
 ### Step 4.3: Control Function Parameterization and Exhaustive 5-Region Certification over $[0, \infty)^2$
-We parameterize $f(r) \ge 0$ on knots $0 < x_0 < x_1 < \dots < x_{M-1}$ as piecewise linear in $u = r^d$ for $g(r) = f(r)/r^d$:
+We parameterize $f(r) \ge 0$ on exact binary-rational IEEE-754 knots $0 < x_0 < x_1 < \dots < x_{M-1}$ (using the **identical** zero-width knot values in both the float64 box coverage and the 30-digit `mpmath.iv` coefficient/integral evaluation!) as piecewise linear in $u = r^d$ for $g(r) = f(r)/r^d$:
 $$f(r) = \begin{cases} c_0 r^{2d}, & 0 \le r < x_0, \\ \alpha_i r^d + \beta_i r^{2d}, & x_i \le r \le x_{i+1}\quad (0 \le i \le M-2), \\ g_{M-1} r^d, & r > x_{M-1}. \end{cases}$$
-Every segment integral $\int_{x_i}^{x_{i+1}} f(r) r^{-(d+s+1)}\,dr$ is an exact elementary power law (no logarithms even at $s = 1$), evaluated in 30-digit `mpmath.iv`. By symmetry $a \le b$, the verifier proves $\Psi_{\mu, Q}(a, b) \le f(a) + f(b)$ exhaustively across five regions covering all of $\{0 \le a \le b < \infty\}$:
+Every segment integral $\int_{x_i}^{x_{i+1}} f(r) r^{-(d+s+1)}\,dr$ is an exact elementary power law (no logarithms even at $s = 1$), evaluated in 30-digit `mpmath.iv`. All `mpmath.iv` $\to$ float64 endpoint conversions are directed strictly outward (`iv_to_float_lo` / `iv_to_float_hi`), all $K^2$ kernel sums use exact IEEE-754 outward-rounded pairwise tree reductions (`sum_up_flat` / `sum_dn_flat`, eliminating ad-hoc summation cushions), and all enclosures explicitly reject nonfinite (`NaN`/`Inf`) values. By symmetry $a \le b$, the verifier proves $\Psi_{\mu, Q}(a, b) \le f(a) + f(b)$ exhaustively across five regions covering all of $\{0 \le a \le b < \infty\}$:
 1. **Origin corner $[0, x_0]^2$**: Since $0 \le K_{D,s}(r_k/a, r_l/b) \le (x_0 / r_{\min})^s$, checking $\frac{1}{2}\big(1 + (x_0/r_{\min})^s \sum_{k,l}(M_+)_{kl}\big) \le c_0$ in `mpmath.iv` proves $\Psi \le 2c_0 a^d b^d \le c_0(a^{2d} + b^{2d}) = f(a) + f(b)$.
 2. **Small-$a$ strip $[0, x_0] \times [x_0, x_{M-1}]$**: Since $\Psi(a, b) \le 2 c_0 a^d b^d$ and $\max_{a \in [0, x_0]} (2c_0 a^d b^d - c_0 a^{2d}) = 2 c_0 x_0^d b^d - c_0 x_0^{2d}$, verifying the exact 1D quadratic minimum $(\alpha_i - 2c_0 x_0^d) u + \beta_i u^2 + c_0 x_0^{2d} \ge 0$ on every $[x_i^d, x_{i+1}^d]$ certifies the entire strip.
 3. **Main compact triangle $x_0 \le a \le b \le x_{M-1}$**: Every disjoint box ($R_Q/a_0 + R_Q/b_0 \le 1$) passes immediately via Newton's theorem ($\Psi \equiv 0$). Remaining boxes are filtered by the 0th-order monotone check and certified via the 2D $C^{1,1}$ corner-plus-curvature lemma:
@@ -177,14 +181,16 @@ Because $w$ is non-decreasing, $\mathrm{br}_w(a, b)$ is **globally non-increasin
 
 ## 6. Certified Lower Bounds
 
-1. **Ewald Epstein Zeta Lattice Lower Bounds ($s \in [d - 2, d)$)**:
+1. **Validated Ewald Epstein Zeta Lattice Lower Bounds ($s \in [d - 2, d)$)**:
    For a unit-covolume lattice $\mathcal{L} \subset \mathbb{R}^d$ with dual $\mathcal{L}^*$, the Mellin–Poisson Ewald identity gives
    $$-\zeta_{\mathcal{L}}(s) = \frac{\pi^{s/2}}{\Gamma(s/2)}\left[\frac{2}{s} + \frac{2}{d-s} - \sum_{v \in \mathcal{L}\setminus\{0\}} (\pi|v|^2)^{-s/2}\Gamma\!\left(\frac{s}{2}, \pi|v|^2\right) - \sum_{k \in \mathcal{L}^*\setminus\{0\}} (\pi|k|^2)^{-(d-s)/2}\Gamma\!\left(\frac{d-s}{2}, \pi|k|^2\right)\right].$$
-   Since every omitted lattice term is strictly positive and decays as $O(e^{-\pi |v|^2})$, adding a rigorous upper bound on the truncated tails in 30-digit `mpmath.iv` produces certified lower bounds on $-\zeta_{\mathcal{L}}(s)$, which are rigorous lower bounds on $C_{\mathrm{LO}}(s, d)$ for all $s \in [d - 2, d)$ by Cotar–Petrache (`arXiv:1706.06008`, `arXiv:1707.07664`).
+   In `verify.py`, every retained term $\Gamma(a, x)$ ($0 < a \le 2$, $x > 0$) is enclosed directly in 70-digit `mpmath.iv` without point evaluations of `mp.gammainc`: using monotonicity in $x > 0$ and the all-positive-term Kummer power series
+   $$\gamma(a, x) = x^a e^{-x}\sum_{n=0}^{\infty}\frac{x^n}{(a)_{n+1}}, \qquad 0 \le \sum_{n=N}^{\infty}\frac{x^n}{(a)_{n+1}} \le \frac{x^N / (a)_{N+1}}{1 - x/(a + N + 1)}\quad (N > x),$$
+   subtracted from `iv.gamma(a)`. Every omitted shell $R + m < |v| \le R + m + 1$ ($m \ge 0$) is bounded using exact sphere packing ($\# \le ((R + m + 2)/\rho_{\mathcal{L}})^d$ for verified packing radius $\rho_{\mathcal{L}} \ge 1/2$) and the proved inequality $x^{-a}\Gamma(a, x) \le (2/x)e^{-x}$ ($0 < a \le 2$, $x \ge 10$), with all shell tails and final lower endpoints propagated strictly outward in `mpmath.iv`. By Cotar–Petrache (`arXiv:1706.06008`, `arXiv:1707.07664`), these certified lower bounds on $-\zeta_{\mathcal{L}}(s)$ are rigorous lower bounds on $C_{\mathrm{LO}}(s, d)$ for all $s \in [d - 2, d)$.
 2. **Elementary $N = 1$ Uniform-Ball Lower Bound for $(d = 3, s = 1/2)$**:
    For $s = 1/2 < d - 2 = 1$, testing $\rho = |B_1|^{-1}\mathbf{1}_{B_1}$ in $\Lambda_1^{\mathrm{ord}}(s, 3) < C_{\mathrm{LO}}(s, 3)$ yields
    $$C_{\mathrm{LO}}(s, 3) \ge \frac{1}{|B_1|^{2 - s/3}}\iint_{B_1 \times B_1} \frac{dx\,dy}{|x-y|^s} = \frac{\frac{16\pi^2}{3}\,2^{3-s}\left(\frac{1}{3-s} - \frac{3}{2(4-s)} + \frac{1}{2(6-s)}\right)}{(4\pi/3)^{2 - s/3}},$$
-   giving $C_{\mathrm{LO}}(1/2, 3) \ge 1.343161363$ in 30-digit `mpmath.iv`.
+   giving $C_{\mathrm{LO}}(1/2, 3) \ge 1.343161364$ in outward-rounded `mpmath.iv`.
 
 ---
 
@@ -192,13 +198,16 @@ Because $w$ is non-decreasing, $\mathrm{br}_w(a, b)$ is **globally non-increasin
 
 - **Proved and independently interval-certified**:
   1. The universal closed-form maximal-function-free upper bound (Theorem 1) for all $d \ge 2$ and all $0 < s < d$.
-  2. Strict new record upper bounds on $C_{\mathrm{LO}}(s, d)$ for 2D Coulomb $(2, 1)$ ($C_{\mathrm{LO}} \le 4.39511037$, a 219× improvement over Lieb–Solovej–Yngvason 1995), 3D inverse-square $(3, 2)$ ($C_{\mathrm{LO}} \le 9.67175568$, within 6.6% of BCC), and five non-integer Riesz exponents $(2, 1/2), (2, 3/2), (3, 1/2), (3, 3/2), (3, 5/2)$, plus an independent interval-certified 3D Coulomb bound $C_{\mathrm{LO}}(1, 3) \le 3.13200831$ (beating Lewin–Lieb–Seiringer 2022).
-  3. Certified Ewald lattice / $N=1$ lower bounds producing explicit two-sided brackets $[L(s, d), U(s, d)]$ for all eight cases.
+  2. Certified tight upper bounds on $C_{\mathrm{LO}}(s, d)$ for 3D inverse-square $(3, 2)$ ($C_{\mathrm{LO}} \le 9.67175568$, within 6.6% of BCC) and five non-integer Riesz exponents $(2, 1/2), (2, 3/2), (3, 1/2), (3, 3/2), (3, 5/2)$, together with an independent alternative 2D Coulomb bound $C_{\mathrm{LO}}(1, 2) \le 4.39511037$ (219× tighter than LSY 1995, while acknowledging accepted #1289 / PC-4728 Theorem 1's stronger $4.27676264$) and an independent interval-certified 3D Coulomb bound $C_{\mathrm{LO}}(1, 3) \le 3.13200831$ (beating Lewin–Lieb–Seiringer 2022, while noting Ye Li's PRA 2026 record $3.0684$).
+  3. Validated 70-digit `mpmath.iv` Ewald lattice / $N=1$ lower bounds producing explicit outward-rounded two-sided brackets $[L(s, d), U(s, d)]$ for all eight cases.
 - **Open**: Determining the exact sharp value of $C_{\mathrm{LO}}(s, d)$ for any $(d, s)$ (in particular proving or disproving whether $C_{\mathrm{LO}}(s, d) = C_{\mathrm{UEG}}(s, d)$ and closing the remaining 6.6%–30% gaps between our upper bounds and the lattice lower bounds), as well as proving $C_{\mathrm{UEG}}(s, d) \ge -\zeta_{\mathcal{L}}(s)$ for $s < d - 2$.
 
 ---
 
 ## 8. Sources Used
+
+- Physics Commons Issue #1289 (`PC-4728`, accepted), Q. Qian, *Rigorous 2D Lieb–Oxford pure-local bound $C_2 \le 2.13838132$* ($C_{\mathrm{LO}}(1, 2) \le 4.27676264$ ordered), https://github.com/OpenRSI-Foundation/physics-commons/issues/1289
+- Physics Commons Issue #3845 (`PC-9149`, accepted), X. Huang, *Endpoint asymptotics of the Riesz Lieb–Oxford constant and an entropy bound at zero*, https://github.com/OpenRSI-Foundation/physics-commons/issues/3845
 
 - C. Cotar and M. Petrache, *Next-order asymptotic expansion for N-marginal optimal transport with Coulomb and Riesz costs*, Adv. Math. 344 (2019), 137–233, https://arxiv.org/abs/1706.06008
 - C. Cotar and M. Petrache, *Equality of the Jellium and Uniform Electron Gas next-order asymptotic terms for Coulomb and Riesz potentials*, https://arxiv.org/abs/1707.07664

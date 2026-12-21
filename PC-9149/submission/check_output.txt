@@ -1,0 +1,45 @@
+========================================================================================
+PC-9149 ZERO-TRUST INTERVAL-ARITHMETIC VERIFICATION (STRICT OUTWARD ROUNDING)
+========================================================================================
+
+[0] CertifiedPhi outward check (d=3, s=0.5, idx=1507): phi_lo=0.038469512951683563 <= exact <= phi_hi=0.03846951295168357 [PASS]
+
+[1] Building mpmath.iv-certified arcsin lookup table (N=4000)...
+
+[2] Verifying all 8 upper-bound certificates over ALL of [0, inf)^2:
+  PASS 2D_Coulomb         (d=2, s=  1) | C_LO <= 4.39511037 (c_LO <= 2.19755519) | boxes=(9183,67495) | 88.50s
+  PASS 3D_InverseSquare   (d=3, s=  2) | C_LO <= 9.67175568 (c_LO <= 4.83587784) | boxes=(22166,51066) | 232.52s
+  PASS 3D_Coulomb         (d=3, s=  1) | C_LO <= 3.13200831 (c_LO <= 1.56600416) | boxes=(13243,93283) | 80.08s
+  PASS 2D_Riesz_s05       (d=2, s=0.5) | C_LO <= 2.50941552 (c_LO <= 1.25470776) | boxes=(161428,4000) | 32.40s
+  PASS 2D_Riesz_s15       (d=2, s=1.5) | C_LO <= 11.62363929 (c_LO <= 5.81181965) | boxes=(139574,4000) | 29.41s
+  PASS 3D_Riesz_s05       (d=3, s=0.5) | C_LO <= 2.25968922 (c_LO <= 1.12984461) | boxes=(157812,4000) | 16.71s
+  PASS 3D_Riesz_s15       (d=3, s=1.5) | C_LO <= 6.31805629 (c_LO <= 3.15902815) | boxes=(161257,4000) |  6.59s
+  PASS 3D_Riesz_s25       (d=3, s=2.5) | C_LO <= 25.59016649 (c_LO <= 12.79508325) | boxes=(154294,4000) | 29.31s
+
+[3] Verifying Theorem 1 universal analytic FdlL upper bound (mpmath.iv, outward ceiling):
+  PASS (d=2, s=0.5): C_LO <=    2.873295 (c_LO <=   1.436648)
+  PASS (d=2, s=  1): C_LO <=    6.086398 (c_LO <=   3.043199)
+  PASS (d=2, s=1.5): C_LO <=   13.621121 (c_LO <=   6.810561)
+  PASS (d=3, s=0.5): C_LO <=    2.479966 (c_LO <=   1.239983)
+  PASS (d=3, s=  1): C_LO <=    4.658821 (c_LO <=   2.329411)
+  PASS (d=3, s=1.5): C_LO <=    7.942439 (c_LO <=   3.971220)
+  PASS (d=3, s=  2): C_LO <=   13.444965 (c_LO <=   6.722483)
+  PASS (d=3, s=2.5): C_LO <=   27.272913 (c_LO <=  13.636457)
+  PASS (d=4, s=  1): C_LO <=    4.082457 (c_LO <=   2.041229)
+  PASS (d=4, s=  2): C_LO <=    9.812737 (c_LO <=   4.906369)
+  PASS (d=8, s=  1): C_LO <=    3.320198 (c_LO <=   1.660099)
+  PASS (d=8, s=  4): C_LO <=   15.363331 (c_LO <=   7.681666)
+
+[4] Verifying certified lattice Ewald & N=1 lower bounds (70-digit validated mpmath.iv, outward floor):
+  PASS 2D A_2 (s=0.5): C_LO >=  1.929351485 (c_LO >= 0.964675742) [rigorous via s in [d-2,d)]
+  PASS 2D A_2 (s=  1): C_LO >=  3.921031578 (c_LO >= 1.960515789) [rigorous via s in [d-2,d)]
+  PASS 2D A_2 (s=1.5): C_LO >= 10.117741276 (c_LO >= 5.058870638) [rigorous via s in [d-2,d)]
+  PASS 3D BCC (s=  1): C_LO >=  2.888461503 (c_LO >= 1.444230751) [rigorous via s in [d-2,d)]
+  PASS 3D BCC (s=1.5): C_LO >=  4.920601616 (c_LO >= 2.460300808) [rigorous via s in [d-2,d)]
+  PASS 3D BCC (s=  2): C_LO >=  9.073805886 (c_LO >= 4.536902943) [rigorous via s in [d-2,d)]
+  PASS 3D BCC (s=2.5): C_LO >= 21.629783251 (c_LO >= 10.814891625) [rigorous via s in [d-2,d)]
+  PASS 3D N=1 ball (s=0.5): C_LO >=  1.343161364 (c_LO >= 0.671580682) [elementary N=1 lower bound]
+  INFO 3D BCC jellium ref (s=0.5): -zeta_BCC(0.5) >=  1.721376803
+
+ALL CHECKS PASSED in 565.97s!
+{"problem": "PC-9149", "valid": true, "all_8_certificates_verified": true, "universal_analytic_theorem_verified": true, "lattice_lower_bounds_verified": true, "key_bounds_ordered_pair_outward_dec": {"C_LO(1, 2)_upper": "4.39511037", "C_LO(1, 2)_lower": "3.921031578", "C_LO(2, 3)_upper": "9.67175568", "C_LO(2, 3)_lower": "9.073805886", "C_LO(1, 3)_upper": "3.13200831", "C_LO(1, 3)_lower": "2.888461503", "C_LO(0.5, 2)_upper": "2.50941552", "C_LO(0.5, 2)_lower": "1.929351485", "C_LO(1.5, 2)_upper": "11.62363929", "C_LO(1.5, 2)_lower": "10.117741276", "C_LO(0.5, 3)_upper": "2.25968922", "C_LO(0.5, 3)_lower": "1.343161364", "C_LO(1.5, 3)_upper": "6.31805629", "C_LO(1.5, 3)_lower": "4.920601616", "C_LO(2.5, 3)_upper": "25.59016649", "C_LO(2.5, 3)_lower": "21.629783251"}, "elapsed_seconds": 565.97}

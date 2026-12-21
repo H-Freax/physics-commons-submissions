@@ -508,15 +508,28 @@ def atan2_iv_safe(y, x):
     raise ValueError(f"atan2_iv_safe: origin inside box x={x}, y={y}")
 
 
-def iv_intersect_mod2pi(a, b):
-    """Intersect interval a with interval b shifted by 2*pi*k to align midpoints."""
+def iv_intersect_mod2pi(a, b, require_zero_shift=False):
+    """Intersect interval a with interval b shifted by 2*pi*k to align midpoints; asserts nonemptiness."""
     k = round((float(a.mid) - float(b.mid)) / (2.0 * math.pi))
+    if require_zero_shift:
+        assert k == 0, f"Unexpected 2*pi shift k={k} in angle intersection: a={a}, b={b}"
     if k != 0:
         b = b + iv.mpf(2 * k) * iv.pi
     lo = max(a.a, b.a)
     hi = min(a.b, b.b)
-    assert lo <= hi, f"Disjoint intervals in MVC tightening: a={a}, b={b}"
+    assert lo <= hi, f"Empty intersection in MVC tightening: a={a}, b={b}"
     return iv.mpf([lo, hi])
+
+
+def cert_renewal_entropy_lb(m1, m2, lam_lb_str, h_lb_str):
+    """Outward-rounded mpmath.iv proof that root lambda_* of x^{-m1} + x^{-m2} = 1 gives log(lambda_*) > h_lb."""
+    lam_iv = iv.mpf(lam_lb_str)
+    lhs = lam_iv ** (-m1) + lam_iv ** (-m2)
+    # Since x^{-m1} + x^{-m2} is strictly decreasing on (0, inf), lhs > 1 => lambda_* > lam_iv.
+    assert lhs.a > 1, f"Renewal lower bound failed: lhs={lhs}"
+    h_iv = iv.log(lam_iv)
+    assert h_iv.a > iv.mpf(h_lb_str), f"Entropy lower bound failed: h_iv={h_iv} <= {h_lb_str}"
+    return float(h_lb_str)
 
 
 class IJet:
@@ -668,20 +681,26 @@ def j3_atan2(y, x):
 def wrap_near_zero(a_jet):
     k = round(float(a_jet.v.mid) / (2.0 * math.pi))
     if k != 0:
-        return a_jet - (iv.mpf(2 * k) * iv.pi)
+        a_jet = a_jet - (iv.mpf(2 * k) * iv.pi)
+    half_pi = iv.pi / 2
+    assert a_jet.v.a > -half_pi.a and a_jet.v.b < half_pi.a, f"Grazing or wraparound angle: {a_jet.v}"
     return a_jet
 
 
+def _to_iv(val):
+    return val if isinstance(val, iv.mpf) else iv.mpf(str(val))
+
+
 class HSet:
-    """2D h-set N = { c + u*du*vu + s*ds*vs : u, s in [-1, 1] }."""
+    """2D h-set N = { c + u*du*vu + s*ds*vs : u, s in [-1, 1] } with exact interval center/frame."""
 
     def __init__(self, name, c, vu, vs, du, ds):
         self.name = name
-        self.c = (iv.mpf(str(c[0])), iv.mpf(str(c[1])))
-        self.vu = (iv.mpf(str(vu[0])), iv.mpf(str(vu[1])))
-        self.vs = (iv.mpf(str(vs[0])), iv.mpf(str(vs[1])))
-        self.du = iv.mpf(str(du))
-        self.ds = iv.mpf(str(ds))
+        self.c = (_to_iv(c[0]), _to_iv(c[1]))
+        self.vu = (_to_iv(vu[0]), _to_iv(vu[1]))
+        self.vs = (_to_iv(vs[0]), _to_iv(vs[1]))
+        self.du = _to_iv(du)
+        self.ds = _to_iv(ds)
         a11 = self.du * self.vu[0]
         a21 = self.du * self.vu[1]
         a12 = self.ds * self.vs[0]
@@ -696,15 +715,17 @@ class HSet:
         a_iv = self.c[1] + self.du * unit * self.vu[1] + self.ds * unit * self.vs[1]
         return p_iv, a_iv
 
-    def to_local_jet(self, phi_j, alpha_j):
+    def to_local_jet(self, phi_j, alpha_j, k_lift=None):
         dp = phi_j - self.c[0]
-        k = round(float(dp.v.mid) / (2.0 * math.pi))
-        if k != 0:
-            dp = dp - (iv.mpf(2 * k) * iv.pi)
+        if k_lift is None:
+            k_lift = round(float(dp.v.mid) / (2.0 * math.pi))
+        if k_lift != 0:
+            dp = dp - (iv.mpf(2 * k_lift) * iv.pi)
+        assert dp.v.a > -iv.pi.a and dp.v.b < iv.pi.a, f"Angular lift overflow in {self.name}: dp={dp.v}"
         da = alpha_j - self.c[1]
         u = dp * self.invM[0] + da * self.invM[1]
         s = dp * self.invM[2] + da * self.invM[3]
-        return u, s
+        return u, s, k_lift
 
 
 def certify_pairwise_disjoint(hsets):
@@ -716,11 +737,12 @@ def certify_pairwise_disjoint(hsets):
             # Check alpha separation first
             if ai.b < aj.a or aj.b < ai.a:
                 continue
-            # Check phi separation modulo 2*pi
+            # Check phi separation modulo 2*pi: ensure dp_w does not contain 0 AND stays strictly inside (-2*pi, 2*pi)
             dp = pi - pj
             k = round(float(dp.mid) / (2.0 * math.pi))
             dp_w = dp - iv.mpf(2 * k) * iv.pi
-            if dp_w.a > 0 or dp_w.b < 0:
+            two_pi_lo = (iv.mpf(2) * iv.pi).a
+            if (dp_w.a > 0 and dp_w.b < two_pi_lo) or (dp_w.b < 0 and dp_w.a > -two_pi_lo):
                 continue
             return False
     return True
@@ -733,18 +755,20 @@ def step_mvc_2d(map_jet_fn, pm, am, pb, ab, hu, hs, m_steps):
         pv_t = pm.v + pb.du * hu + pb.ds * hs
         av_t = am.v + ab.du * hu + ab.ds * hs
         pb = IJet(iv_intersect_mod2pi(pb.v, pv_t), pb.du, pb.ds)
-        ab = IJet(iv_intersect_mod2pi(ab.v, av_t), ab.du, ab.ds)
+        ab = IJet(iv_intersect_mod2pi(ab.v, av_t, require_zero_shift=True), ab.du, ab.ds)
     return pm, am, pb, ab
 
 
 def verify_covering_multi(map_jet_fn, N_src, dst_list, m_steps, nu=6, ns=2):
     """
     Certify N_src ==(T^m)==> N_dst simultaneously for all N_dst in dst_list,
-    computing the T^m propagation of N_src's tiles ONLY ONCE.
+    enforcing ONE common angular lift k_lift per destination across all tiles
+    and exit edges, and explicitly verifying nonempty target-coordinate intersections.
     """
     u_grid = np.linspace(-1.0, 1.0, nu + 1)
     s_grid = np.linspace(-1.0, 1.0, ns + 1)
 
+    common_k = {d.name: None for d in dst_list}
     max_s = {d.name: 0.0 for d in dst_list}
     for i in range(nu):
         u_iv = iv.mpf([str(u_grid[i]), str(u_grid[i + 1])])
@@ -768,17 +792,22 @@ def verify_covering_multi(map_jet_fn, N_src, dst_list, m_steps, nu=6, ns=2):
             )
             pm, am, pb, ab = step_mvc_2d(map_jet_fn, pm, am, pb, ab, hu, hs, m_steps)
             for dst in dst_list:
-                _, sm_dst = dst.to_local_jet(pm, am)
-                _, sb_dst = dst.to_local_jet(pb, ab)
+                _, sb_dst, k_used = dst.to_local_jet(pb, ab, k_lift=common_k[dst.name])
+                if common_k[dst.name] is None:
+                    common_k[dst.name] = k_used
+                _, sm_dst, k_mid = dst.to_local_jet(pm, am, k_lift=common_k[dst.name])
+                assert k_mid == common_k[dst.name]
                 s_encl = sm_dst.v + sb_dst.du * hu + sb_dst.ds * hs
                 s_lo = max(s_encl.a, sb_dst.v.a)
                 s_hi = min(s_encl.b, sb_dst.v.b)
+                if not (s_lo <= s_hi):
+                    return False, {"fail": "empty_s_intersection", "dst": dst.name}
                 if not (s_lo > -1 and s_hi < 1):
                     return False, {"fail": "s_bound", "dst": dst.name, "s": (float(s_lo), float(s_hi))}
                 max_s[dst.name] = max(max_s[dst.name], abs(float(s_lo)), abs(float(s_hi)))
 
-    # Exit edges u = -1 and u = +1
-    u_bounds = {d.name: {-1: [float("inf"), float("-inf")], 1: [float("inf"), float("-inf")]} for d in dst_list}
+    # Exit edges u = -1 and u = +1 using the EXACT SAME common angular lift common_k[dst.name]
+    u_bounds = {d.name: {-1: [None, None], 1: [None, None]} for d in dst_list}
     for side in (-1, 1):
         u_c = iv.mpf(side)
         for j in range(ns):
@@ -799,20 +828,27 @@ def verify_covering_multi(map_jet_fn, N_src, dst_list, m_steps, nu=6, ns=2):
             )
             pm, am, pb, ab = step_mvc_2d(map_jet_fn, pm, am, pb, ab, iv.mpf(0), hs, m_steps)
             for dst in dst_list:
-                um_dst, _ = dst.to_local_jet(pm, am)
-                ub_dst, _ = dst.to_local_jet(pb, ab)
+                k_fix = common_k[dst.name]
+                assert k_fix is not None
+                um_dst, _, k_m = dst.to_local_jet(pm, am, k_lift=k_fix)
+                ub_dst, _, k_b = dst.to_local_jet(pb, ab, k_lift=k_fix)
+                assert k_m == k_fix and k_b == k_fix
                 u_encl = um_dst.v + ub_dst.ds * hs
-                u_lo = float(max(u_encl.a, ub_dst.v.a))
-                u_hi = float(min(u_encl.b, ub_dst.v.b))
-                u_bounds[dst.name][side][0] = min(u_bounds[dst.name][side][0], u_lo)
-                u_bounds[dst.name][side][1] = max(u_bounds[dst.name][side][1], u_hi)
+                u_lo = max(u_encl.a, ub_dst.v.a)
+                u_hi = min(u_encl.b, ub_dst.v.b)
+                if not (u_lo <= u_hi):
+                    return False, {"fail": "empty_u_intersection", "dst": dst.name, "side": side}
+                cur = u_bounds[dst.name][side]
+                cur[0] = u_lo if cur[0] is None else min(cur[0], u_lo)
+                cur[1] = u_hi if cur[1] is None else max(cur[1], u_hi)
 
     for dst in dst_list:
         uL = u_bounds[dst.name][-1]
         uR = u_bounds[dst.name][1]
-        if not ((uL[1] < -1.0 and uR[0] > 1.0) or (uL[0] > 1.0 and uR[1] < -1.0)):
-            return False, {"fail": "u_edge", "dst": dst.name, "uL": uL, "uR": uR}
-    return True, {"max_abs_s": max(max_s.values()), "per_dst_max_s": max_s}
+        assert uL[0] is not None and uR[0] is not None and uL[0] <= uL[1] and uR[0] <= uR[1]
+        if not ((uL[1] < -1 and uR[0] > 1) or (uL[0] > 1 and uR[1] < -1)):
+            return False, {"fail": "u_edge", "dst": dst.name, "uL": (float(uL[0]), float(uL[1])), "uR": (float(uR[0]), float(uR[1]))}
+    return True, {"max_abs_s": max(max_s.values()), "per_dst_max_s": max_s, "common_k": common_k}
 
 
 # =============================================================================
@@ -907,7 +943,9 @@ def quartic_step_jet(phi_j, al_j, eps_iv):
         _, dg = g_vd(t_iv)
         assert dg.a > 0
         tn = tc - gc / dg
-        t_iv = iv.mpf([max(t_iv.a, tn.a), min(t_iv.b, tn.b)])
+        lo_t, hi_t = max(t_iv.a, tn.a), min(t_iv.b, tn.b)
+        assert lo_t <= hi_t, f"Empty Newton intersection in quartic_step_jet: {t_iv} vs {tn}"
+        t_iv = iv.mpf([lo_t, hi_t])
 
     t_c = IJet(t_iv)
     xt0 = x + vx * t_c
@@ -978,7 +1016,9 @@ def quartic_step_jet3(phi_j, al_j, eps_j):
         _, dg = g_vd(t_iv)
         assert dg.a > 0
         tn = tc - gc / dg
-        t_iv = iv.mpf([max(t_iv.a, tn.a), min(t_iv.b, tn.b)])
+        lo_t, hi_t = max(t_iv.a, tn.a), min(t_iv.b, tn.b)
+        assert lo_t <= hi_t, f"Empty Newton intersection in quartic_step_jet: {t_iv} vs {tn}"
+        t_iv = iv.mpf([lo_t, hi_t])
 
     t_c = IJet3(t_iv)
     xt0 = x + vx * t_c
@@ -1101,25 +1141,32 @@ class HSetParam:
             IJet3(av, self.du * self.vu[1] * du_d, self.ds * self.vs[1] * ds_d, self.dc[1] * de_d),
         )
 
-    def to_local_jet3(self, phi_j, alp_j, e_j):
+    def to_local_jet3(self, phi_j, alp_j, e_j, k_lift=None):
         de_j = e_j - self.e0
         dp = phi_j - (de_j * self.dc[0] + self.c0[0])
-        k = round(float(dp.v.mid) / (2.0 * math.pi))
-        if k != 0:
-            dp = dp - (iv.mpf(2 * k) * iv.pi)
+        if k_lift is None:
+            k_lift = round(float(dp.v.mid) / (2.0 * math.pi))
+        if k_lift != 0:
+            dp = dp - (iv.mpf(2 * k_lift) * iv.pi)
+        assert dp.v.a > -iv.pi.a and dp.v.b < iv.pi.a, f"Angular lift overflow in {self.name}: dp={dp.v}"
         da = alp_j - (de_j * self.dc[1] + self.c0[1])
         u = dp * self.invM[0] + da * self.invM[1]
         s = dp * self.invM[2] + da * self.invM[3]
-        return u, s
+        return u, s, k_lift
 
 
 def verify_covering_param_multi(N_src, dst_list, m_steps, eps_lo, eps_hi, nu, ns, ne):
-    """Shared-propagation 3D MVC covering verifier across a parameter interval [eps_lo, eps_hi]."""
+    """
+    Shared-propagation 3D MVC covering verifier across a parameter interval [eps_lo, eps_hi],
+    enforcing ONE common angular lift per destination across all parameter/phase tiles and
+    exit edges, and verifying nonempty target-coordinate intersections everywhere.
+    """
     u_grid = np.linspace(-1.0, 1.0, nu + 1)
     s_grid = np.linspace(-1.0, 1.0, ns + 1)
     e_grid = np.linspace(eps_lo, eps_hi, ne + 1)
     zero, one = iv.mpf(0), iv.mpf(1)
     max_s = 0.0
+    common_k = {d.name: None for d in dst_list}
 
     for ke in range(ne):
         e_iv = iv.mpf([str(e_grid[ke]), str(e_grid[ke + 1])])
@@ -1144,18 +1191,23 @@ def verify_covering_param_multi(N_src, dst_list, m_steps, eps_lo, eps_hi, nu, ns
                     pv_t = pm.v + pb.du * hu + pb.ds * hs + pb.de * he
                     av_t = am.v + ab.du * hu + ab.ds * hs + ab.de * he
                     pb = IJet3(iv_intersect_mod2pi(pb.v, pv_t), pb.du, pb.ds, pb.de)
-                    ab = IJet3(iv_intersect_mod2pi(ab.v, av_t), ab.du, ab.ds, ab.de)
+                    ab = IJet3(iv_intersect_mod2pi(ab.v, av_t, require_zero_shift=True), ab.du, ab.ds, ab.de)
                 for dst in dst_list:
-                    _, sm_d = dst.to_local_jet3(pm, am, ej_m)
-                    _, sb_d = dst.to_local_jet3(pb, ab, ej_b)
+                    _, sb_d, k_used = dst.to_local_jet3(pb, ab, ej_b, k_lift=common_k[dst.name])
+                    if common_k[dst.name] is None:
+                        common_k[dst.name] = k_used
+                    _, sm_d, k_m = dst.to_local_jet3(pm, am, ej_m, k_lift=common_k[dst.name])
+                    assert k_m == common_k[dst.name]
                     s_encl = sm_d.v + sb_d.du * hu + sb_d.ds * hs + sb_d.de * he
                     s_lo = max(s_encl.a, sb_d.v.a)
                     s_hi = min(s_encl.b, sb_d.v.b)
+                    if not (s_lo <= s_hi):
+                        return False, {"fail": "empty_s_intersection", "dst": dst.name}
                     if not (s_lo > -1 and s_hi < 1):
                         return False, {"fail": "s_bound", "dst": dst.name, "s": (float(s_lo), float(s_hi))}
                     max_s = max(max_s, abs(float(s_lo)), abs(float(s_hi)))
 
-        u_bounds = {d.name: {-1: [float("inf"), float("-inf")], 1: [float("inf"), float("-inf")]} for d in dst_list}
+        u_bounds = {d.name: {-1: [None, None], 1: [None, None]} for d in dst_list}
         for side in (-1, 1):
             u_c = iv.mpf(side)
             for j in range(ns):
@@ -1170,26 +1222,32 @@ def verify_covering_param_multi(N_src, dst_list, m_steps, eps_lo, eps_hi, nu, ns
                     pv_t = pm.v + pb.ds * hs + pb.de * he
                     av_t = am.v + ab.ds * hs + ab.de * he
                     pb = IJet3(iv_intersect_mod2pi(pb.v, pv_t), pb.du, pb.ds, pb.de)
-                    ab = IJet3(iv_intersect_mod2pi(ab.v, av_t), ab.du, ab.ds, ab.de)
+                    ab = IJet3(iv_intersect_mod2pi(ab.v, av_t, require_zero_shift=True), ab.du, ab.ds, ab.de)
                 for dst in dst_list:
-                    um_d, _ = dst.to_local_jet3(pm, am, ej_m)
-                    ub_d, _ = dst.to_local_jet3(pb, ab, ej_b)
+                    k_fix = common_k[dst.name]
+                    assert k_fix is not None
+                    um_d, _, k_m = dst.to_local_jet3(pm, am, ej_m, k_lift=k_fix)
+                    ub_d, _, k_b = dst.to_local_jet3(pb, ab, ej_b, k_lift=k_fix)
+                    assert k_m == k_fix and k_b == k_fix
                     u_encl = um_d.v + ub_d.ds * hs + ub_d.de * he
-                    u_lo = float(max(u_encl.a, ub_d.v.a))
-                    u_hi = float(min(u_encl.b, ub_d.v.b))
-                    u_bounds[dst.name][side][0] = min(u_bounds[dst.name][side][0], u_lo)
-                    u_bounds[dst.name][side][1] = max(u_bounds[dst.name][side][1], u_hi)
+                    u_lo = max(u_encl.a, ub_d.v.a)
+                    u_hi = min(u_encl.b, ub_d.v.b)
+                    if not (u_lo <= u_hi):
+                        return False, {"fail": "empty_u_intersection", "dst": dst.name, "side": side}
+                    cur = u_bounds[dst.name][side]
+                    cur[0] = u_lo if cur[0] is None else min(cur[0], u_lo)
+                    cur[1] = u_hi if cur[1] is None else max(cur[1], u_hi)
         for dst in dst_list:
             uL, uR = u_bounds[dst.name][-1], u_bounds[dst.name][1]
-            if not ((uL[1] < -1.0 and uR[0] > 1.0) or (uL[0] > 1.0 and uR[1] < -1.0)):
-                return False, {"fail": "u_edge", "dst": dst.name, "uL": uL, "uR": uR}
-    return True, {"max_abs_s": max_s}
+            assert uL[0] is not None and uR[0] is not None and uL[0] <= uL[1] and uR[0] <= uR[1]
+            if not ((uL[1] < -1 and uR[0] > 1) or (uL[0] > 1 and uR[1] < -1)):
+                return False, {"fail": "u_edge", "dst": dst.name, "uL": (float(uL[0]), float(uL[1])), "uR": (float(uR[0]), float(uR[1]))}
+    return True, {"max_abs_s": max_s, "common_k": common_k}
 
 
 def check_5_quartic_milestones_and_continuum():
     t0 = time.time()
-    lam_q = brentq(lambda x: x ** (-2) + x ** (-5) - 1.0, 1.01, 2.0)
-    h_lb = math.log(lam_q)
+    h_lb = cert_renewal_entropy_lb(2, 5, "1.2365057033", "0.212289")
 
     # 5a. Discrete milestones
     milestones = {}
@@ -1352,7 +1410,9 @@ def asym_step_jet(phi_j, al_j):
         _, dg = gr_vd(r_iv)
         assert dg.a > 0
         rn = rc - gc / dg
-        r_iv = iv.mpf([max(r_iv.a, rn.a), min(r_iv.b, rn.b)])
+        lo_r, hi_r = max(r_iv.a, rn.a), min(r_iv.b, rn.b)
+        assert lo_r <= hi_r, f"Empty Newton intersection in asym_step_jet: {r_iv} vs {rn}"
+        r_iv = iv.mpf([lo_r, hi_r])
 
     x0 = c * (iv.mpf(2) * r_iv)
     y0 = s * r_iv
@@ -1405,7 +1465,9 @@ def asym_step_jet(phi_j, al_j):
         _, dg = gt_vd(t_iv)
         assert dg.a > 0
         tn = tc - gc / dg
-        t_iv = iv.mpf([max(t_iv.a, tn.a), min(t_iv.b, tn.b)])
+        lo_t, hi_t = max(t_iv.a, tn.a), min(t_iv.b, tn.b)
+        assert lo_t <= hi_t, f"Empty Newton intersection in quartic_step_jet: {t_iv} vs {tn}"
+        t_iv = iv.mpf([lo_t, hi_t])
 
     t_c = IJet(t_iv)
     xt0 = x + vx * t_c
@@ -1517,13 +1579,13 @@ def check_6_asymmetric_oval():
     ok1, i1 = verify_covering_multi(asym_step_jet, N1, [N2], 2, nu=12, ns=6)
     ok2, i2 = verify_covering_multi(asym_step_jet, N2, [N0, N1], 3, nu=10, ns=2)
 
-    lam = brentq(lambda x: x ** (-2) + x ** (-5) - 1.0, 1.01, 2.0)
+    h_lb_a = cert_renewal_entropy_lb(2, 5, "1.2365057033", "0.212289")
     max_s = max(i0.get("max_abs_s", 9), i1.get("max_abs_s", 9), i2.get("max_abs_s", 9))
     return {
         "ok": bool(convex_ok and disj and ok0 and ok1 and ok2),
         "strictly_convex_certified": convex_ok,
         "disjoint": disj,
-        "entropy_lower_bound": round(math.log(lam), 6),
+        "entropy_lower_bound": h_lb_a,
         "max_abs_s": round(max_s, 4),
         "elapsed_s": round(time.time() - t0, 2),
     }
@@ -1629,7 +1691,9 @@ def trig_step_jet(th_j, al_j, a_iv):
         _, dg = g_vd(t_iv)
         assert dg.a > 0
         tn = tc - gc / dg
-        t_iv = iv.mpf([max(t_iv.a, tn.a), min(t_iv.b, tn.b)])
+        lo_t, hi_t = max(t_iv.a, tn.a), min(t_iv.b, tn.b)
+        assert lo_t <= hi_t, f"Empty Newton intersection in quartic_step_jet: {t_iv} vs {tn}"
+        t_iv = iv.mpf([lo_t, hi_t])
 
     t_c = IJet(t_iv)
     xt0 = x + vx * t_c
@@ -1703,20 +1767,26 @@ def check_7_perturbed_circle_oval():
         v = np.linalg.solve(J2s[k], vss[k + 1]); v /= np.linalg.norm(v)
         vss[k] = v
 
+    # Base h-sets defined from exact decimal centers; exact rotated h-sets R^j(N_k)
+    # are constructed via outward-rounded mpmath.iv shifts + 2*pi*j/3 (matching the
+    # exact 3-fold rotational symmetry R(theta, alpha) = (theta + 2*pi/3, alpha)).
+    def rotate_hset(N_base, rot, name):
+        shift_iv = iv.mpf(2 * rot) * iv.pi / iv.mpf(3)
+        return HSet(name, (N_base.c[0] + shift_iv, N_base.c[1]), N_base.vu, N_base.vs, N_base.du, N_base.ds)
+
     N0 = HSet("N0", (0.0, 0.0), vu0, vs0, 0.0012, 0.0016)
-    RN0 = HSet("R(N0)", (2.0 * math.pi / 3.0, 0.0), vu0, vs0, 0.0012, 0.0016)
     dus = [0.0003, 0.0003, 0.0002, 0.0003, 0.0003, 0.0003, 0.00095]
     dss = [0.0014, 0.0012, 0.0012, 0.0012, 0.0012, 0.0012, 0.0008]
     Ns = [HSet(f"N{k + 1}", qs[k], vus[k], vss[k], dus[k], dss[k]) for k in range(7)]
-    RN1 = HSet("R(N1)", (qs[0][0] + 2.0 * math.pi / 3.0, qs[0][1]), vus[0], vss[0], dus[0], dss[0])
+    RN0 = rotate_hset(N0, 1, "R(N0)")
+    RN1 = rotate_hset(Ns[0], 1, "R(N1)")
 
-    # Certify all 24 rotated h-sets R^j(N_k) are pairwise disjoint!
+    # Certify all 24 exact interval-rotated h-sets R^j(N_k) are pairwise disjoint!
     all_24 = []
     for rot in range(3):
-        shift = rot * 2.0 * math.pi / 3.0
-        all_24.append(HSet(f"R{rot}_N0", (shift, 0.0), vu0, vs0, 0.0012, 0.0016))
+        all_24.append(rotate_hset(N0, rot, f"R{rot}_N0"))
         for k in range(7):
-            all_24.append(HSet(f"R{rot}_N{k + 1}", (qs[k][0] + shift, qs[k][1]), vus[k], vss[k], dus[k], dss[k]))
+            all_24.append(rotate_hset(Ns[k], rot, f"R{rot}_N{k + 1}"))
     disj_24 = certify_pairwise_disjoint(all_24)
 
     step_fn = lambda ph, al: trig_step_jet(ph, al, a_iv)
@@ -1737,12 +1807,13 @@ def check_7_perturbed_circle_oval():
     all_ok = all_ok and ok7
     max_s = max(max_s, i7.get("max_abs_s", 9))
 
-    lam = brentq(lambda x: x ** (-2) + x ** (-14) - 1.0, 1.01, 2.0)
+    h_lb_t = cert_renewal_entropy_lb(2, 14, "1.1204565458", "0.113736")
     return {
         "ok": bool(convex_ok and disj_24 and all_ok),
         "strictly_convex_certified": convex_ok,
         "all_24_hsets_disjoint": disj_24,
-        "entropy_lower_bound": round(math.log(lam), 6),
+        "exact_iv_rotated_hsets": True,
+        "entropy_lower_bound": h_lb_t,
         "max_abs_s": round(max_s, 4),
         "elapsed_s": round(time.time() - t0, 2),
     }

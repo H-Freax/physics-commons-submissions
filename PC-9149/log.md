@@ -52,3 +52,17 @@ Ran `python3 -I verify.py certificates.json` on a fresh isolated copy in `/tmp/p
   - `3D_Riesz_s15`: $C_{\mathrm{LO}}(3/2, 3) \le 6.31805628$ ($c_{\mathrm{LO}} \le 3.15902814$) — 1.29s
   - `3D_Riesz_s25`: $C_{\mathrm{LO}}(5/2, 3) \le 25.59016649$ ($c_{\mathrm{LO}} \le 12.79508324$) — 2.14s
 - All 12 Theorem 1 universal analytic evaluations and all 8 lower bounds passed; total runtime 43.62s, exit code 0, `"valid": true`.
+
+## 6. Revision 1 (2026-12-21 — Addressing Official Review on Issue #4048)
+1. **Review Point 1 (Upper-bound certificate rigor & outward rounding):**
+   - Unified the knot convention across both `verify_method1` and `verify_method2`: every knot is parsed once as an exact IEEE-754 binary rational (`knots_f`) and lifted with zero width to `knots_iv`, guaranteeing exact identity between float64 box coverage and 30-digit `mpmath.iv` segment integrals `J_iv`.
+   - Replaced all raw `float(x.a)` / `float(x.b)` conversions (including inside `CertifiedPhi`, where `A_iv`, `B_iv`, `phi_iv`, and Lipschitz bounds are now computed directly in 30-digit `mpmath.iv`) with verified outward helpers `iv_to_float_lo` / `iv_to_float_hi`. Added an explicit regression check at $d=3, s=1/2$, grid index $1507$: `phi_lo=0.038469512951683563 <= exact <= phi_hi=0.03846951295168357` (`PASS`).
+   - Replaced all ad-hoc `1e-12` summation cushions with exact IEEE-754 outward-rounded pairwise tree reductions (`sum_up_flat` / `sum_dn_flat`), added `assert_finite(...)` guards rejecting nonfinite enclosures everywhere, eliminated `inf * 0.0` in `CertifiedPhi.eval_point`, and added verified outward decimal formatting (`dec_ceil_str` / `dec_floor_str`).
+2. **Review Point 2 (Validated incomplete gamma & outward Ewald tail propagation):**
+   - Replaced `mp.gammainc` point evaluations with `gammainc_iv_validated` in 70-digit `mpmath.iv`, using monotonicity in $x > 0$ and the all-positive-term Kummer series $\gamma(a, x) = x^a e^{-x}\sum_{n=0}^\infty x^n/(a)_{n+1}$ with exact geometric tail bound.
+   - Replaced heuristic Ewald tail factors with proved sphere-packing shell bounds computed strictly outward in `mpmath.iv` (`rho_tri > 0.53`, `rho_bcc > 0.54`, `rho_fcc > 0.56`) and outward floor conversion of the final lower bounds.
+3. **Review Point 3 (2D Coulomb record attribution & accurate identification of #1289 and #3845):**
+   - Corrected the 2D Coulomb claim throughout `solution.md`, `README.md`, and issue metadata: explicitly acknowledged accepted #1289 (`PC-4728`, Theorem 1) reporting the stronger ordered upper bound $4.27676264$ ($2.13838132$ unordered), presenting our $4.39511037$ as an independent alternative bound.
+   - Accurately identified accepted #3845 (`PC-9149`) as Xiao Huang's Riesz endpoint asymptotics and logarithmic entropy bound at zero.
+4. **Fresh isolated re-verification (`python3 -B -I -W error verify.py certificates.json`):**
+   - 100% PASS with 0 warnings (exit code 0). Updated outward-rounded upper/lower decimals everywhere (notably $C_{\mathrm{LO}}(1/2, 3) \le 2.25968922$, Theorem 1 $(2, 1) \le 6.086398$, $(3, 1) \le 4.658821$, $(8, 1) \le 3.320198$, and $N=1$ ball lower bound $\ge 1.343161364$). Saved verbatim output to `submission/check_output.txt` and `check_output.txt`.

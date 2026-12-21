@@ -7,56 +7,56 @@
   [Sector Cutoff] |m| >= 4: lowest Neumann eigenvalue >= 31.885262 > 30
 
 === STAGE 2: Exact Sturm-Complete Bases & Lemma 2 (Large-g HO Cutoffs) ===
-  [Basis m=0] M_cut=1200, N=159, min_omitted=1211.280, eZ1=1.41e-15, eDelta=1.80e-13 (0.70s)
-  [Lemma 2 m=0] omega=55, mu>=38.5 on all zb in [-1,1] (250 boxes) ==> EMPTY Re<=30 for ALL g > 518.783 (0.74s)
-  [Basis m=1] M_cut=1500, N=184, min_omitted=1504.705, eZ1=1.50e-15, eDelta=2.17e-13 (0.83s)
-  [Lemma 2 m=1] omega=35, mu>=34.0 on all zb in [-1,1] (150 boxes) ==> EMPTY Re<=30 for ALL g > 306.250 (0.68s)
-  [Basis m=2] M_cut=1200, N=137, min_omitted=1211.280, eZ1=1.27e-15, eDelta=1.38e-13 (0.60s)
-  [Lemma 2 m=2] omega=35, mu>=41.0 on all zb in [-1,1] (150 boxes) ==> EMPTY Re<=30 for ALL g > 184.676 (0.26s)
-  [Basis m=3] M_cut=1200, N=127, min_omitted=1211.280, eZ1=1.21e-15, eDelta=1.21e-13 (0.57s)
-  [Lemma 2 m=3] omega=35, mu>=49.0 on all zb in [-1,1] (150 boxes) ==> EMPTY Re<=30 for ALL g > 140.517 (0.22s)
+  [Basis m=0] M_cut=1200, N=159, min_omitted=1211.280, eZ1=3.76e-15, eDelta=2.15e-13 (17.69s)
+  [Lemma 2 m=0] omega=55, mu>=38.5 on all zb in [-1,1] (250 boxes) ==> EMPTY Re<=30 for ALL g > 518.783 (9.44s)
+  [Basis m=1] M_cut=1500, N=184, min_omitted=1504.705, eZ1=4.01e-15, eDelta=2.57e-13 (16.09s)
+  [Lemma 2 m=1] omega=35, mu>=34.0 on all zb in [-1,1] (150 boxes) ==> EMPTY Re<=30 for ALL g > 306.250 (5.34s)
+  [Basis m=2] M_cut=1200, N=137, min_omitted=1211.280, eZ1=3.40e-15, eDelta=1.68e-13 (13.74s)
+  [Lemma 2 m=2] omega=35, mu>=41.0 on all zb in [-1,1] (150 boxes) ==> EMPTY Re<=30 for ALL g > 184.676 (3.40s)
+  [Basis m=3] M_cut=1200, N=127, min_omitted=1211.280, eZ1=3.22e-15, eDelta=1.48e-13 (5.12s)
+  [Lemma 2 m=3] omega=35, mu>=49.0 on all zb in [-1,1] (150 boxes) ==> EMPTY Re<=30 for ALL g > 140.517 (0.87s)
 
 === STAGE 3: Complete Global Lyapunov-Schur Covering & 7 BP Window Uniqueness ===
     [BP Window] [4.73172, 4.73232] x D(20.2941, 0.055) OPEN(a>0): rho_C=0.270, tail=4.26e-07, |Delta'| >= 0.00053 > 0
     [BP Window] [5.49448, 5.49528] x D(20.2978, 0.032) CLOSE(a<0): rho_C=0.895, tail=5.20e-07, |Delta'| >= 0.00120 > 0
-    [BP Window] [5.62112, 5.62412] x D(2.5958, 0.700) OPEN(a>0): rho_C=0.786, tail=5.56e-05, |Delta'| >= 1.95796 > 0
-    [BP Window] [23.79333, 23.79693] x D(16.7039, 1.000) OPEN(a>0): rho_C=0.384, tail=1.29e-02, |Delta'| >= 0.66861 > 0
-  [Cover m=0] [0, 519.000] CERTIFIED in 265 simple steps + 4 BP windows (32.16s)
-    [BP Window] [11.98372, 11.98732] x D(9.0549, 1.000) OPEN(a>0): rho_C=0.257, tail=2.71e-04, |Delta'| >= 3.94183 > 0
-    [BP Window] [34.93095, 34.94495] x D(27.0317, 1.050) OPEN(a>0): rho_C=0.848, tail=3.91e-02, |Delta'| >= 2.08674 > 0
-  [Cover m=1] [0, 307.000] CERTIFIED in 139 simple steps + 2 BP windows (24.89s)
-    [BP Window] [20.05508, 20.05868] x D(18.3374, 1.000) OPEN(a>0): rho_C=0.298, tail=2.07e-03, |Delta'| >= 4.23662 > 0
-  [Cover m=2] [0, 185.000] CERTIFIED in 60 simple steps + 1 BP windows (5.54s)
-  [Cover m=3] [0, 141.000] CERTIFIED in 214 simple steps + 0 BP windows (15.61s)
+    [BP Window] [5.62112, 5.62412] x D(2.5958, 0.700) OPEN(a>0): rho_C=0.786, tail=5.56e-05, |Delta'| >= 1.95792 > 0
+    [BP Window] [23.79333, 23.79693] x D(16.7039, 1.000) OPEN(a>0): rho_C=0.384, tail=1.29e-02, |Delta'| >= 0.66829 > 0
+  [Cover m=0] [0, 519.000] CERTIFIED in 267 simple steps + 4 BP windows (exact overlap, zero gap) (431.97s)
+    [BP Window] [11.98372, 11.98732] x D(9.0549, 1.000) OPEN(a>0): rho_C=0.257, tail=2.71e-04, |Delta'| >= 3.94182 > 0
+    [BP Window] [34.93095, 34.94495] x D(27.0317, 1.050) OPEN(a>0): rho_C=0.848, tail=3.91e-02, |Delta'| >= 2.08628 > 0
+  [Cover m=1] [0, 307.000] CERTIFIED in 139 simple steps + 2 BP windows (exact overlap, zero gap) (288.21s)
+    [BP Window] [20.05508, 20.05868] x D(18.3374, 1.000) OPEN(a>0): rho_C=0.298, tail=2.07e-03, |Delta'| >= 4.23660 > 0
+  [Cover m=2] [0, 185.000] CERTIFIED in 60 simple steps + 1 BP windows (exact overlap, zero gap) (89.14s)
+  [Cover m=3] [0, 141.000] CERTIFIED in 214 simple steps + 0 BP windows (exact overlap, zero gap) (267.71s)
   [Disjointness] All 7 BP windows are pairwise disjoint in g ==> no simultaneous cross-sector branching!
 
 === STAGE 4: 10^-11 Polynomial-Witness Continuum Certificates (All 7 Branch Points) ===
   [BP #1 NEW PT-bubble OPEN] |m|=0, order=2, OPEN(a>0):
     g* in 4.732019521666162403 +/- 1e-11, lam* in 20.294094893073305192 +/- 1e-11
-    res=1.74e-30, Krawczyk_ratio=1.31e-07, a in [0.0009411240164, 0.0009411240472], b_* in [1.0002585e-8, 1.0004807e-8] (5.48s)
+    res=1.74e-30, Krawczyk_ratio=1.31e-07, a in [0.0009411240164, 0.0009411240472], b_* in [1.0002585e-8, 1.0004807e-8] (134.15s)
   [BP #2 NEW PT-bubble CLOSE (re-entrant)] |m|=0, order=2, CLOSE(a<0):
     g* in 5.494880369537050786 +/- 1e-11, lam* in 20.297833668061911687 +/- 1e-11
-    res=3.43e-29, Krawczyk_ratio=1.25e-07, a in [-0.001089980647, -0.001089980607], b_* in [-1.5416298e-6, -1.5416267e-6] (5.96s)
+    res=3.43e-29, Krawczyk_ratio=1.25e-07, a in [-0.001089980647, -0.001089980607], b_* in [-1.5416298e-6, -1.5416267e-6] (139.71s)
   [BP #3 Grebenkov #1] |m|=0, order=2, OPEN(a>0):
     g* in 5.622622394005255530 +/- 1e-11, lam* in 2.595802150438678730 +/- 1e-11
-    res=1.98e-30, Krawczyk_ratio=3.73e-07, a in [1.787281606, 1.787281607], b_* in [2.6502667, 2.6502667] (5.08s)
+    res=1.98e-30, Krawczyk_ratio=3.73e-07, a in [1.787281606, 1.787281607], b_* in [2.6502667, 2.6502667] (74.02s)
   [BP #4 Grebenkov #2] |m|=1, order=4, OPEN(a>0):
     g* in 11.98552186222163040 +/- 1e-11, lam* in 9.054944410564008390 +/- 1e-11
-    res=1.79e-23, Krawczyk_ratio=1.62e-06, a in [2.227635238, 2.227635239] (2.87s)
+    res=1.79e-23, Krawczyk_ratio=1.62e-06, a in [2.227635238, 2.227635239] (50.68s)
   [BP #5 Grebenkov #3] |m|=2, order=4, OPEN(a>0):
     g* in 20.05687854961989330 +/- 1e-11, lam* in 18.33738542780021540 +/- 1e-11
-    res=9.15e-22, Krawczyk_ratio=3.16e-06, a in [2.551514154, 2.551514155] (5.35s)
+    res=9.15e-22, Krawczyk_ratio=3.16e-06, a in [2.551514154, 2.551514155] (43.44s)
   [BP #6 Grebenkov #4] |m|=0, order=2, OPEN(a>0):
     g* in 23.795125010320033696 +/- 1e-11, lam* in 16.703918735200376189 +/- 1e-11
-    res=2.22e-23, Krawczyk_ratio=3.93e-08, a in [3.160360169, 3.160360175], b_* in [2.5550123, 2.5550123] (12.41s)
+    res=2.22e-23, Krawczyk_ratio=3.93e-08, a in [3.160360169, 3.160360175], b_* in [2.5550123, 2.5550123] (96.28s)
   [BP #7 NEW m=1 #2] |m|=1, order=4, OPEN(a>0):
     g* in 34.937947502132347153 +/- 1e-11, lam* in 27.031688005671730215 +/- 1e-11
-    res=5.86e-25, Krawczyk_ratio=4.06e-08, a in [3.75427635, 3.754276359] (12.70s)
+    res=5.86e-25, Krawczyk_ratio=4.06e-08, a in [3.75427635, 3.754276359] (92.60s)
 
 === STAGE 5: Negative / Falsification Tests ===
   [REJECTED as expected] Grebenkov rough g=5.622 (m=0, g=5.622)
   [REJECTED as expected] Grebenkov rough g=12.1 (m=1, g=12.1)
   [REJECTED as expected] Wrong sector m=1 at m=0 PT-bubble (m=1, g=4.732019521666162403)
 
-ALL 5 STAGES PASSED RIGOROUSLY! Total elapsed: 151.14s
+ALL 5 STAGES PASSED RIGOROUSLY! Total elapsed: 1952.03s
 {"problem": "PC-90410", "verdict": "PASS", "re_lambda_exhaustively_classified": 30, "total_branch_points_re_le_30": 7, "orders_found": [2, 2, 2, 4, 4, 2, 4], "nonreal_branch_points_re_le_30": 0, "new_branch_points_certified": 3}

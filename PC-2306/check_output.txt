@@ -1,12 +1,12 @@
 === Physics Commons PC-2306 Independent Verification Suite ===
-[1/8] Melnikov shooting & deg<=2 null control : PASS  (null_err=4.17e-41, shoot_rel_err=9.99e-08, 0.4s)
-[2/8] Theorem 1 residues & 4-sector formula   : PASS  (focal_err=9.61e-37, fourier_err=4.77e-31, 6.36s)
-[3/8] Theorem 2 Jacobi elliptic closed forms  : PASS  (max_err=1.38e-40, 0.14s)
-[4/8] Prop. 4 parallel-offset branch cut      : PASS  (rel_err=1.93e-16, Im_M2={'0.2': 7.39e-10, '0.5': 0.001222184498, '0.8': 0.048008291925, '0.95': 0.137657792348}, 0.77s)
-[5/8] Theorem 5a quartic milestones+continuum : PASS  (h_top>=0.212289, cont=[0.90,1.10] worst_s=0.9169, 44.72s)
-[6/8] Theorem 5b zero-symmetry oval Omega_A   : PASS  (h_top>=0.212289, max_s=0.9354, 3.55s)
-[7/8] Theorem 5c perturbed circle Omega_T     : PASS  (h_top>=0.113736, 24_disj=True, max_s=0.7367, 5.11s)
-[8/8] Negative control (ellipse eps=0)        : PASS  (|det(vu,vs)|=7.08e-26, 0.01s)
+[1/8] Melnikov shooting & deg<=2 null control : PASS  (null_err=4.17e-41, shoot_rel_err=9.99e-08, 8.06s)
+[2/8] Theorem 1 residues & 4-sector formula   : PASS  (focal_err=9.61e-37, fourier_err=4.77e-31, 102.38s)
+[3/8] Theorem 2 Jacobi elliptic closed forms  : PASS  (max_err=1.38e-40, 2.69s)
+[4/8] Prop. 4 parallel-offset branch cut      : PASS  (rel_err=1.93e-16, Im_M2={'0.2': 7.39e-10, '0.5': 0.001222184498, '0.8': 0.048008291925, '0.95': 0.137657792348}, 14.7s)
+[5/8] Theorem 5a quartic milestones+continuum : PASS  (h_top>=0.212289, cont=[0.90,1.10] worst_s=0.9169, 856.88s)
+[6/8] Theorem 5b zero-symmetry oval Omega_A   : PASS  (h_top>=0.212289, max_s=0.9354, 72.83s)
+[7/8] Theorem 5c perturbed circle Omega_T     : PASS  (h_top>=0.113736, 24_disj=True, max_s=0.7367, 90.8s)
+[8/8] Negative control (ellipse eps=0)        : PASS  (|det(vu,vs)|=7.08e-26, 0.19s)
 
-ALL CHECKS: PASS (8/8) in 61.08s
-VERDICT_JSON: {"certified_entropy_bounds": {"perturbed_circle_trigonometric_oval_Omega_T": 0.113736, "quartic_oval_continuum_0.90_to_1.10_and_milestones_0.10_to_5.00": 0.212289, "zero_symmetry_cubic_quartic_oval_Omega_A": 0.212289}, "checks_passed": 8, "checks_total": 8, "problem": "PC-2306", "total_elapsed_s": 61.08, "verdict": "PASS"}
+ALL CHECKS: PASS (8/8) in 1148.55s
+VERDICT_JSON: {"certified_entropy_bounds": {"perturbed_circle_trigonometric_oval_Omega_T": 0.113736, "quartic_oval_continuum_0.90_to_1.10_and_milestones_0.10_to_5.00": 0.212289, "zero_symmetry_cubic_quartic_oval_Omega_A": 0.212289}, "checks_passed": 8, "checks_total": 8, "problem": "PC-2306", "total_elapsed_s": 1148.55, "verdict": "PASS"}

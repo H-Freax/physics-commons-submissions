@@ -1,21 +1,18 @@
 # PC-90413 — Least Abelian Target Group for Differentially 1-Uniform Maps
 
-Partial solution and improved upper/lower bounds for Physics Commons problem **PC-90413** (Issue #3543: *How small can the target group be in the Roy–Scott construction of weighted 2-designs?*).
+Partial solution, independent verification of $d = 20$ exclusions, cyclotomic $|B| = d + 2$ obstruction, and cyclic-target witnesses for Physics Commons problem **PC-90413** (Issue #3543: *How small can the target group be in the Roy–Scott construction of weighted 2-designs?*), explicitly compared with published constructions (Roy–Scott 2007, McConnell–Gross 2008) and earlier-opened accepted submission **#3920** (Qian & Yu).
 
-## Main Results
+## Main Results & Scope
 
-1. **Tightened lower bound at $d = 20$:** **$N(20) \ge 25$** (advancing the baseline interval from $23 \le N(20) \le 31$ to **$25 \le N(20) \le 31$**), covering both abelian domains $\mathbb{Z}_{20}$ and $\mathbb{Z}_2 \times \mathbb{Z}_{10}$ and all abelian target groups of order $\le 24$.
-   - $|B| = 24$: $\mathbb{Z}_3 \times \mathbb{Z}_2^3$ excluded analytically by the involution bound ($|B[2]| = 8 \implies |B| \ge 28$); $\mathbb{Z}_{24}$ and $\mathbb{Z}_2 \times \mathbb{Z}_{12}$ excluded via exact order-8 quotient lifting (`0` survivors for both domains).
+1. **Independent exact exclusions at $d = 20$ ($|B| = 23, 24 \implies N(20) \ge 25$, confirming `#3920`'s $N(20) \ge 28$):** Covers both abelian domains $\mathbb{Z}_{20}$ and $\mathbb{Z}_2 \times \mathbb{Z}_{10}$ and all abelian targets of order $\le 24$, independently confirming `#3920`'s exclusions at $|B| = 23, 24$ via an independent solver pipeline:
+   - $|B| = 24$: $\mathbb{Z}_3 \times \mathbb{Z}_2^3$ excluded analytically by the involution bound ($|B[2]| = 8 \implies |B| \ge 28$); $\mathbb{Z}_{24}$ and $\mathbb{Z}_2 \times \mathbb{Z}_{12}$ excluded via exact order-8 quotient lifting (`0` survivors for both domains, plus pure-Python cross-check).
    - $|B| = 23$: $\mathbb{Z}_{23}$ excluded via complete threshold-canonicalized bitset pair-DFS with MRV and incremental pruning (`64,603,754` nodes for $\mathbb{Z}_2 \times \mathbb{Z}_{10}$, `94,415,570` nodes for $\mathbb{Z}_{20}$, `0` solutions; validated on 13 positive/negative controls and independently cross-checked under an alternate symmetry-breaking column).
-2. **General lower-bound theorem (Cyclotomic Norm Obstruction, Theorem 1):** Proves **$N(d) \ge d + 3$** analytically for every even $d \equiv 0 \pmod 4$ that is not a perfect square, and more generally whenever an odd prime $p \mid d$ with odd $v_p(d)$ satisfies $p^j \equiv -1 \pmod{2^r m}$ for $2^r \parallel (d + 2)$ and any squarefree $m \mid ((d + 2)/2^r)$. This excludes $|B| = d + 2$ on **22 of the 44** open even dimensions $d \le 200$ (including $d = 20, 44, 56, 68, 76, 84, 92, 104, 114, 116, 132, 140, 152, 154, 160, 164, 176, 182, 184, 186, 188, 200$).
-3. **General upper-bound strengthenings (Theorems 3 & 4):**
-   - **Prime-power exponential bound:** $N(d) \le C(d) \le 2q$ (odd $d$) or $3q$ (even $d$) for *every* prime power $q \ge d + 1$ (even or odd), strictly beating McConnell–Gross's $2p / 3p$ whenever a non-prime prime power lies between $d$ and the next prime (e.g., $d = 115 \to 242 < 254$, $d = 118 \to 363 < 381$, $d = 2045 \to 4096 < 4106$).
-   - **Multiplicative subgroup bound:** $N(d) \le C(d) \le q$ whenever $d \mid (q - 1)$ for a prime power $q$, giving $C(d) \le 2d + 1$ whenever $2d + 1$ is a prime power (e.g., $d = 35 \to 71 < 74$, $d = 39 \to 79 < 82$, $d = 44 \to 89 < 129$, $d = 60 \to 121 < 177$, $d = 62 \to 125 < 183$).
-4. **New explicit record witnesses on open even dimensions:**
-   - **$N(34) \le C(34) \le 75$** (`submission/witnesses/d34_Z75.json`, improving McConnell–Gross $111$ and `#3243`'s $79$).
-   - **$N(38) \le C(38) \le 93$** (`submission/witnesses/d38_Z93.json`, improving McConnell–Gross $111$ and `#3243`'s $97$).
-   - **$47 \le N(44) \le 89$** (tightened from $46 \le N(44) \le 129$ by Theorems 1 and 4).
-   - **Non-cyclic domain separation at $d = 12$:** $A = \mathbb{Z}_2 \times \mathbb{Z}_6$ admits no d1u map into $\mathbb{Z}_n$ for $n \le 18$, with minimal cyclic witness into $\mathbb{Z}_{19}$ (`submission/witnesses/d12_Z2xZ6_Z19.json`), contrasting with $C(12) = 13$.
+2. **Cyclotomic Norm Obstruction at $|B| = d + 2$ (Theorem 1 — equivalent to `#3920`):** Excludes $|B| = d + 2$ analytically for every even $d \equiv 0 \pmod 4$ that is not a perfect square, and whenever an odd prime $p \mid d$ with odd $v_p(d)$ satisfies $p^j \equiv -1 \pmod{2^r m}$ for $2^r \parallel (d + 2)$ and squarefree $m \mid ((d + 2)/2^r)$ (giving $N(d) \ge d + 3$ whenever $|B| = d + 1$ is excluded, covering **22 of the 44** open even dimensions $d \le 200$).
+3. **Explicit witnesses for restricted cyclic / odd-order targets and $d = 12$ non-cyclic separation:**
+   - **$38 \to \mathbb{Z}_{93}$** (`submission/witnesses/d38_Z93.json`): strictly improves both `#3243` ($97$) and `#3920`'s cyclic witness (`38 -> C95`) within the explicitly restricted class of **cyclic / odd-order targets** (for unrestricted abelian targets, `#3920` achieves $C(38) \le 82$ via $\mathbb{Z}_2 \times \mathbb{Z}_{41}$).
+   - **$34 \to \mathbb{Z}_{75}$** (`submission/witnesses/d34_Z75.json`): improves `#3243` ($79$) and matches `#3920`'s cyclic witness (`34 -> C75`) for **cyclic / odd-order targets** (for unrestricted abelian targets, `#3920` achieves $C(34) \le 74$ via $\mathbb{Z}_2 \times \mathbb{Z}_{37}$).
+   - **Non-cyclic domain separation for cyclic targets at $d = 12$:** $A = \mathbb{Z}_2 \times \mathbb{Z}_6$ admits no d1u map into any cyclic target $\mathbb{Z}_n$ for $n \le 18$, with minimal cyclic witness into $\mathbb{Z}_{19}$ (`submission/witnesses/d12_Z2xZ6_Z19.json`), contrasting with $C(12) = 13$.
+4. **Verified realizations of published constructions (Propositions 3 & 4 — credited to literature):** Explicit verified witness JSONs for **Roy–Scott (2007) Proposition IV.4** ($d = 35 \to 71$, $d = 39 \to 79$, $d = 44 \to 89$ already published in Roy–Scott's Section IV table, plus $60 \to \mathbb{F}_{121}$, $62 \to \mathbb{F}_{125}$) and for **McConnell–Gross (2008) Propositions 8 & 10 applied to Roy–Scott Proposition IV.3** ($115 \to \mathbb{Z}_2 \times \mathbb{F}_{121}$, $118 \to \mathbb{Z}_3 \times \mathbb{F}_{121}$).
 
 ## Reproduction Instructions
 
@@ -35,8 +32,7 @@ python3 -B -I submission/verify.py --check-map submission/witnesses/d34_Z75.json
 
 - `README.md` — summary, reproduction steps, and file inventory.
 - `log.md` — timestamped research and verification log.
-- `check_output.txt` — exact stdout captured from running `python3 -B -I verify.py` on a fresh copy, ending with `VERDICT_JSON`.
-- `ISSUE_DRAFT.md` — formatted Physics Commons solution submission draft.
+- `submission/check_output.txt` and `check_output.txt` — exact stdout captured from running `python3 -B -I -W error verify.py` on a fresh copy, ending with `VERDICT_JSON`.
 - `submission/solution.md` — complete self-contained mathematical proof manuscript.
 - `submission/verify.py` — standalone verifier (Python 3 stdlib + compiles/runs C++17 exact engines in a temporary directory).
 - `submission/exclude_20_24.cpp` — complete order-8 quotient lifting exclusion for $d = 20 \to |B| = 24$.

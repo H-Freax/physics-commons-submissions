@@ -4,22 +4,28 @@ Independent verifier for Physics Commons PC-5544:
   "Exact white-noise thresholds for balanced binary Bell correlations"
 
 Verifies four independent certified results from first principles:
-  1. Theorem 1 (Universal finite-d lower bound p_corr(d) >= 1 / K_G(d^2 - 1) and
-     exact two-qubit identity p_corr(2) = 1 / K_G(3)): verifies the Schmidt-Hermitian
-     embedding Phi_S(A) = S^{1/2} A S^{1/2} and computes Krivine finite-order bounds.
-  2. Theorem 2 (Certified Grassmannian Davie-Reeds upper bounds for d = 4 and d = 6):
-     replays the exact integer cone bisection tree from the fundamental-weight cone
-     {c_1 >= c_{d-1}, c_i >= 0} and certifies every vertex and every leaf simplex in
-     outward-rounded mpmath.iv interval arithmetic, proving:
-       p_corr(4) <= 1068/1595 (< 0.669593)
-       p_corr(6) <= 1295/1997 (< 0.648473, beating AGT+2611.22893's 0.667154 by 0.01868).
-  3. Theorem 3 (New certified record K_G(4) >= 1.4861887987 via H_4-symmetric M_{60x720}):
-     reconstructs the 600-cell, 120-cell, and 600-cell edge-midpoint directions in
-     outward-rounded mpmath.iv arithmetic, builds M_{60x720} from its 16 exact integer
-     orbit weights, compiles ibb_exact.cpp fresh, certifies L(M_{60x720}) = 1,596,464
-     with machine-verified 24-cell symmetry reduction, verifies the 4x4 Clifford
-     realization on |Phi_4^+>, and certifies Q_4(M_{60x720}) / 1596464 > 1.4861887987
-     (strictly beating Marton et al. Nov 2026 arXiv:2611.22893's 1.486092).
+  1. Theorem 1 (Schmidt-rank finite-d lower bound p_c(|psi><psi|) >= 1 / K_G(min(d^2 - 1, r^2))
+     and uniform all-state bound p_corr(d) >= 1 / K_G(d^2 - 1), overlapping with accepted #3984
+     and concurrent #4037; uniform two-qubit threshold p_corr(2) = 1 / K_G(3)): verifies the
+     Schmidt-Hermitian embedding Phi_S(A) = S^{1/2} A S^{1/2} for both full-rank and rank-r < d
+     pure states, plus Krivine's K_G(3) integral bound.
+  2. Theorem 2 (Certified Grassmannian Davie-Reeds upper bounds for the full maximally entangled
+     states |Phi_4^+> and |Phi_6^+>): replays the exact integer cone bisection tree from the
+     fundamental-weight cone {c_1 >= c_{d-1}, c_i >= 0} and certifies every vertex and every leaf
+     simplex in outward-rounded mpmath.iv interval arithmetic, proving:
+       p_corr^{|Phi_4^+>}(4) <= 1068/1595 (< 0.669593)
+       p_corr^{|Phi_6^+>}(6) <= 1295/1997 (< 0.648473).
+     (For unrestricted states in d = 6, concurrent Bene & Vertesi, hexagon:2612.03114v1,
+     Theorem 1, Eq. (1.9) proves K_G(5) >= 704/455 and hence p_corr(6) <= 455/704 ~ 0.646307
+     via a 4D Clifford state padded with balanced 2D observables.)
+  3. Theorem 3 (Verified feasible-vector lower bound K_G(4) >= 1.4861887987 on explicit H_4-
+     symmetric M_{60x720}): reconstructs the 600-cell, 120-cell, and 600-cell edge-midpoint
+     directions in outward-rounded mpmath.iv arithmetic, builds M_{60x720} from its 16 exact
+     integer orbit weights, compiles ibb_exact.cpp fresh, certifies L(M_{60x720}) = 1,596,464
+     with machine-verified 24-cell symmetry reduction, verifies the 4x4 Clifford realization on
+     |Phi_4^+>, and certifies S(u, v) / 1596464 > 1.4861887987 (not a world record: concurrent
+     Marseille Team Maths, hexagon:2612.01243v2, Thm. 1.1 & Cor. 7.7 prove K_G(4) > 1.5055270762
+     and an integer-matrix ratio > 1.501166).
   4. Large-d limit consistency with published certified bounds (arXiv:2610.10477, 2610.24417).
 """
 
@@ -89,35 +95,49 @@ def verify_theorem1():
                 float(np.sqrt(np.real(np.trace(XB @ XB)))),
             )
 
-        # Verify real dimension of Phi_S(Herm_0(C^d)) <= d^2 - 1 for full-rank S
-        w = rng.exponential(1.0, size=d)
-        S_half = np.diag((w / w.sum()) ** 0.25)
-        vecs = []
-        for i in range(d - 1):
-            E = np.zeros((d, d), dtype=complex)
-            E[i, i] = 1.0
-            E[d - 1, d - 1] = -1.0
-            M = S_half @ E @ S_half
-            vecs.append(np.concatenate([M.real.ravel(), M.imag.ravel()]))
-        for i in range(d):
-            for j in range(i + 1, d):
-                E1 = np.zeros((d, d), dtype=complex)
-                E1[i, j] = 1.0
-                E1[j, i] = 1.0
-                M1 = S_half @ E1 @ S_half
-                vecs.append(np.concatenate([M1.real.ravel(), M1.imag.ravel()]))
-                E2 = np.zeros((d, d), dtype=complex)
-                E2[i, j] = 1j
-                E2[j, i] = -1j
-                M2 = S_half @ E2 @ S_half
-                vecs.append(np.concatenate([M2.real.ravel(), M2.imag.ravel()]))
-        rank = int(np.linalg.matrix_rank(np.array(vecs)))
+        # Verify real dimension of Phi_S(Herm_0(C^d)) <= min(d^2 - 1, r^2) for full-rank and rank-r < d S
+        schmidt_ranks_checked = {}
+        for r_rank in sorted({1, max(1, d // 2), d}):
+            w = rng.exponential(1.0, size=r_rank)
+            lam_r = np.zeros(d)
+            lam_r[:r_rank] = w / w.sum()
+            S_half = np.diag(lam_r ** 0.25)
+            vecs = []
+            for i in range(d - 1):
+                E = np.zeros((d, d), dtype=complex)
+                E[i, i] = 1.0
+                E[d - 1, d - 1] = -1.0
+                M = S_half @ E @ S_half
+                vecs.append(np.concatenate([M.real.ravel(), M.imag.ravel()]))
+            for i in range(d):
+                for j in range(i + 1, d):
+                    E1 = np.zeros((d, d), dtype=complex)
+                    E1[i, j] = 1.0
+                    E1[j, i] = 1.0
+                    M1 = S_half @ E1 @ S_half
+                    vecs.append(np.concatenate([M1.real.ravel(), M1.imag.ravel()]))
+                    E2 = np.zeros((d, d), dtype=complex)
+                    E2[i, j] = 1j
+                    E2[j, i] = -1j
+                    M2 = S_half @ E2 @ S_half
+                    vecs.append(np.concatenate([M2.real.ravel(), M2.imag.ravel()]))
+            rk = int(np.linalg.matrix_rank(np.array(vecs)))
+            assert rk <= min(d * d - 1, r_rank * r_rank), (
+                f"Dimension exceeded min(d^2-1, r^2) for d={d}, r={r_rank}: {rk}"
+            )
+            schmidt_ranks_checked[r_rank] = rk
+        rank = schmidt_ranks_checked[d]
         assert local_err < 1e-13, f"Identity mismatch for d={d}: {local_err}"
         assert local_norm <= 1.0 + 1e-13, f"Norm bound violated for d={d}: {local_norm}"
         assert rank <= d * d - 1, f"Dimension exceeded d^2-1 for d={d}: {rank}"
         max_id_err = max(max_id_err, local_err)
         max_norm = max(max_norm, local_norm)
-        dims_checked[d] = {"rank": rank, "max_err": local_err, "max_norm": local_norm}
+        dims_checked[d] = {
+            "rank": rank,
+            "schmidt_ranks": schmidt_ranks_checked,
+            "max_err": local_err,
+            "max_norm": local_norm,
+        }
 
     # Krivine finite-order upper bounds K_G^{Kriv}(n) = pi / (2 c_n) via exact hypergeometric series:
     # Krivine (1979): c_n is the unique root in (0, pi/2) of
@@ -442,7 +462,7 @@ def _verify_one_grassmann(cert_obj):
     print(
         f"[CHECK 2 PASS d={d}] Verified {len(leaves)} leaves, {len(verts)} unique vertices "
         f"in outward-rounded mpmath.iv ({dt:.2f}s): max_leaf_UB = {worst_ub:.8f} < {U_num}/{U_den} "
-        f"=> p_corr({d}) <= {p_ub} = {float(p_ub):.10f} (1/p_corr({d}) >= {inv_lb} = {float(inv_lb):.10f})"
+        f"=> p_corr^{{|Phi_{d}^+>}}({d}) <= {p_ub} = {float(p_ub):.10f} (1/p_corr^{{|Phi_{d}^+>}}({d}) >= {inv_lb} = {float(inv_lb):.10f})"
     )
     return {
         "d": d,
@@ -468,7 +488,7 @@ def verify_theorem2():
 
 
 # ---------------------------------------------------------------------------
-# Check 3: Theorem 3 (New certified record K_G(4) >= 1.4861887987 via M_{60x720})
+# Check 3: Theorem 3 (Verified feasible-vector bound K_G(4) >= 1.4861887987 on M_{60x720})
 # ---------------------------------------------------------------------------
 # Exact 16 nonzero integer orbit weights of M_{60x720} (scale = 1236)
 M60X720_WEIGHTS = {
@@ -736,10 +756,11 @@ def verify_theorem3():
 
     dt = time.time() - t0
     print(
-        f"[CHECK 3 PASS] M_{{60x720}} K_G(4) record certified ({dt:.2f}s): "
+        f"[CHECK 3 PASS] M_{{60x720}} feasible-vector K_G(4) bound certified ({dt:.2f}s): "
         f"L_exact = {L_exact} ({nodes:,} BB nodes), "
-        f"Q_4 in [{q_lo_s}, {q_hi_s}], "
-        f"K_G(4) >= {r_lo_s} > 1.486092 (record gain +{ratio_lb - 1.486092:.6f})"
+        f"S(u,v) in [{q_lo_s}, {q_hi_s}], "
+        f"K_G(4) >= S(u,v)/L >= {r_lo_s} (surpasses Marton et al. 72x360 benchmark 1.486092; "
+        f"stronger concurrent Marseille Team Maths hexagon:2612.01243v2 proves K_G(4) > 1.5055270762)"
     )
     return {
         "status": "PASS",
@@ -748,11 +769,11 @@ def verify_theorem3():
         "max_col_l1": max_col_l1,
         "L_exact": L_exact,
         "bb_nodes": nodes,
-        "Q4_iv_lower": q_lo_s,
-        "Q4_iv_upper": q_hi_s,
-        "KG4_lower_certified": r_lo_s,
-        "published_record_KG4": 1.486092,
-        "strict_improvement": round(ratio_lb - 1.486092, 8),
+        "S_uv_iv_lower": q_lo_s,
+        "S_uv_iv_upper": q_hi_s,
+        "KG4_feasible_vector_lower_certified": r_lo_s,
+        "marton_2611_22893_benchmark": 1.486092,
+        "concurrent_marseille_KG4_lower": 1.5055270762,
         "clifford_realization_max_err": max_cliff_err,
         "verify_seconds": round(dt, 2),
     }
@@ -790,9 +811,9 @@ def main():
         "valid": True,
         "problem": "PC-5544",
         "total_seconds": round(time.time() - t_all, 2),
-        "theorem1_universal_lower": r1,
-        "theorem2_grassmann_davie_reeds": r2,
-        "theorem3_KG4_record": r3,
+        "theorem1_schmidt_rank_lower": r1,
+        "theorem2_grassmann_davie_reeds_max_entangled": r2,
+        "theorem3_M60x720_KG4_lower": r3,
         "large_d_limit": r4,
     }
     print(json.dumps(verdict))

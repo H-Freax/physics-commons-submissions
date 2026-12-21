@@ -28,3 +28,16 @@ Date: 2026-12-19
   - All 7 continuum branch points to radius $10^{-11}$ (Krawczyk ratios $\le 3.16 \times 10^{-6}$, residuals $\le 9.15 \times 10^{-22}$), nested strictly inside their global uniqueness windows, with certified opening coefficients $a$ and NMR double-pole coefficients $b_*$;
   - All 3 negative falsification tests rejected as expected.
 - Recorded full output in `check_output.txt`.
+
+## 5. Revision 1 (2026-12-21 — Addressing Official Review on Issue #4046)
+1. **Review Point 1 (Normalized left-residual estimate in `cert_bp_window`):**
+   - Corrected the exact left decoupling residual bound (`submission/verify.py`, lines 885–890): for $V_2^{\mathrm{ex}} = (I_2 + \Delta_2) V_{2g}$ with $\|\Delta_2\|_2 \le q := \varepsilon_{\mathrm{id}2}/(1 - \varepsilon_{\mathrm{id}2})$, bounded $\|T_{11g}\Delta_2 V_{2g}\|_F \le q \|T_{11g}\|_2 \|V_{2g}\|_F$ (replacing the previous non-commuting factor $\|T_{11g} V_{2g}\|_F$), with outward scalar rounding throughout `cert_bp_window`.
+2. **Review Point 2 (Hermitian eigenvalue validation in `rig_norm_2` and `D_up` positivity test):**
+   - Added `rig_symmetrize` (lines 105–117) and `rig_hermitian_eig_bounds` (lines 120–137), which enforce strict IEEE-754 Hermitian symmetrization `H_sym`, include the exact symmetrization rounding error `e_sym`, apply sign-independent outward-rounded Gershgorin row bounds to `H_sym`, and combine with Weyl's inequality $\pm(e_H + e_{\mathrm{sym}})$.
+   - Applied `rig_hermitian_eig_bounds` in both `rig_norm_2` (line 182, also accounting for symmetrization error of $A^H A$) and the $D_{\mathrm{up}}^T D_{\mathrm{up}} - \Delta_Z \succ 0$ positivity check (line 520), as well as `rig_symmetrize` in `rig_cert_pd` (line 193).
+3. **Review Point 3 (Outward `mpmath.iv` reductions/endpoints in `rig_solve_linear_iv` & `poly_jets`, and exact zero-gap overlap in `cover_sector`):**
+   - Rewrote `rig_solve_linear_iv` (lines 1025–1051) so all row sums, $\alpha$, $1 - \alpha$, residual maxima, and radii stay strictly in outward-rounded `mpmath.iv` with interval addition `X0_iv[i, col] + iv_sym_rad(rad_iv)` (zero float64 or round-to-nearest `mp.mpf` reductions).
+   - Updated `poly_jets` (lines 1074–1282) to use exact rational complement lower bound $159/5 = 31.8$, keep all error scalars as exact upper-endpoint `ivmpf` values, and replace `mp.mpf` endpoint arithmetic with outward interval addition `val + iv_sym_rad(eij)` (lines 1228, 1236) plus direct `mpmath.iv` Krawczyk ratio and Stage-4 nesting assertions.
+   - Updated `cover_sector` (lines 951–1005) to shrink each certified step $[g_0 - \delta, g_0 + \delta]$ inward by 1 ulp (`left_cert = up(g0 - delta)`, `right_cert = dn(g0 + delta)`) and require **exact zero-gap overlap** `left_cert <= x` (removing the old `1e-12` tolerance).
+4. **Fresh isolated re-verification (`python3 -B -I -W error verify.py`):**
+   - All 5 stages passed with exit code `0` and 0 warnings (680 simple steps + 7 pairwise-disjoint BP windows across $m = 0, 1, 2, 3$ with exact zero-gap overlap; all 7 continuum certificates to $10^{-11}$ with Krawczyk ratios $\le 3.16 \times 10^{-6}$ and strict nesting; all 3 negative controls rejected). Saved verbatim output to `submission/check_output.txt` and `check_output.txt`.

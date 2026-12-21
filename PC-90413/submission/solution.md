@@ -10,39 +10,36 @@ Following Issue #3543 (PC-90413) and McConnell–Gross (2008), define
 $$N(d) = \min\big\{ |B| : |A| = d,\ A, B \text{ finite abelian},\ \exists\, f : A \to B \text{ d1u} \big\},$$
 and $C(d)$ when $A = \mathbb{Z}_d$ is fixed cyclic, so $N(d) \le C(d)$ with equality for squarefree $d$. When $d$ is an odd prime power, $N(d) = d$ via squaring on $\mathbb{F}_d$; when $d+1$ is a prime power, $N(d) = d + 1$ via $f(x) = g^x$ for a generator $g \in \mathbb{F}_{d+1}^*$. The open range consists of integers $d \ge 14$ such that neither $d$ nor $d+1$ is a prime power.
 
-Prior to this work (Issue #3543, building on Roy–Scott 2007, McConnell–Gross 2008, and Physics Commons #3041, #3243, #3301), the general bounds on the open range were
-$$d + 2 \le N(d) \le C(d) \le \begin{cases} 2p & d \text{ odd}, \\ 3p & d \text{ even}, \end{cases}$$
-where $p$ is the least odd prime $\ge d - 1$, together with the finite bounds $N(14) = 20$, $23 \le N(20) \le 31$, $25 \le N(21) \le 31$, $35 \le N(33) \le 61$, and `#3243`'s cyclic upper bounds $C(34) \le 79$ and $C(38) \le 97$.
+Prior to this work and the earlier-opened accepted submission **#3920** (Qian & Yu), the baseline results from Issue #3543, Roy–Scott (2007, Propositions IV.3–IV.4 and Table in Section IV, which already published target orders $71, 79, 89$ at $d = 35, 39, 44$), McConnell–Gross (2008, Propositions 8 and 10), and Physics Commons #3041, #3243, #3301 included $N(14) = 20$, $23 \le N(20) \le 31$, $25 \le N(21) \le 31$, $35 \le N(33) \le 61$, and `#3243`'s cyclic witnesses $34 \to 79$ and $38 \to 97$. Earlier-opened accepted submission **#3920** subsequently proved an equivalent cyclotomic norm obstruction at $|B| = d + 2$, established the stronger general lower bounds **$N(20) \ge 28$** and **$N(21) \ge 27$**, and constructed stronger general abelian-target upper bounds **$C(34) \le 74$** (via $B = \mathbb{Z}_2 \times \mathbb{Z}_{37}$, along with cyclic $34 \to \mathbb{Z}_{75}$) and **$C(38) \le 82$** (via $B = \mathbb{Z}_2 \times \mathbb{Z}_{41}$, along with cyclic $38 \to \mathbb{Z}_{95}$).
 
-### Main Results Proved in This Manuscript
+### Main Results Verified in This Manuscript (and Relation to Published Literature and #3920)
 
-1. **Theorem 1 (General Cyclotomic Norm Obstruction at $|B| = d + 2$ for Even $d$):** For every even integer $d \ge 6$ (neither $d$ nor $d+1$ a prime power), write $n = d + 2$ and $2^r \parallel n$. If either (a) $d \equiv 0 \pmod 4$ and $d$ is not a perfect square, or (b) there exist an odd prime $p \mid d$ with odd exponent $v_p(d)$, a squarefree divisor $m \mid (n / 2^r)$, and an integer $j \ge 1$ such that $p^j \equiv -1 \pmod{2^r m}$, then no d1u map $f : A \to B$ exists with $|A| = d, |B| = d + 2$, and therefore **$N(d) \ge d + 3$**. This purely analytic theorem strictly improves the general baseline $N(d) \ge d + 2$ on **22 of the 44** open even dimensions $d \le 200$ (e.g., $d = 20, 44, 56, 68, 76, 84, 92, 104, 114, 116, 132, 140, 152, 154, 160, 164, 176, 182, 184, 186, 188, 200$).
-2. **Theorem 2 (Exact Lower Bound $N(20) \ge 25$):** For both abelian groups of order 20 ($A = \mathbb{Z}_{20}$ and $A = \mathbb{Z}_2 \times \mathbb{Z}_{10}$) and every abelian group $B$ of order $|B| \le 24$, no d1u map $f : A \to B$ exists. Consequently,
-   $$25 \le N(20) \le C(20) \le 31,$$
-   strictly advancing the baseline lower bound on the first open dimension $d = 20$ from $23$ to $25$. Order $|B| = 24$ is excluded via the involution bound ($\mathbb{Z}_3 \times \mathbb{Z}_2^3$) and complete order-8 quotient lifting ($\mathbb{Z}_{24}$ and $\mathbb{Z}_2 \times \mathbb{Z}_{12}$); order $|B| = 23$ ($\mathbb{Z}_{23}$) is excluded via complete threshold-canonicalized bitset pair-DFS with MRV and incremental pruning, validated on 13 positive/negative controls and independently cross-checked under an alternate symmetry-breaking column.
-3. **Theorem 3 (Prime-Power Exponential Upper Bound):** For every integer $d \ge 2$ and every prime power $q \ge d + 1$ (even or odd, not restricted to primes),
-   $$N(d) \le C(d) \le \begin{cases} 2q & d \text{ odd}, \\ 3q & d \text{ even}. \end{cases}$$
-   This strictly improves McConnell–Gross's $2p / 3p$ bound whenever a non-prime prime power lies strictly between $d$ and the least odd prime $\ge d - 1$ (infinitely many $d$, first at $d = 115, 117, 118, 119, 122, 123$ via $q = 121, 125$, and for even prime powers at $d = 2045, 2046$ via $q = 2^{11} = 2048$).
-4. **Theorem 4 (Multiplicative Subgroup Upper Bound):** Whenever $q$ is a prime power with $d \mid (q - 1)$, $N(d) \le C(d) \le q$. In particular, whenever $q = 2d + 1$ is a prime power, $N(d) \le C(d) \le 2d + 1$, strictly improving McConnell–Gross's $2p$ for every composite odd $d$ with $2d + 1$ a prime power (e.g., $d = 35 \to 71 < 74$, $d = 39 \to 79 < 82$, $d = 51 \to 103 < 106$) and improving $3p$ by $\sim 33\%$ for even $d$ (e.g., $d = 44 \to 89 < 129$, $d = 60 \to 121 < 177$, $d = 62 \to 125 < 183$).
-5. **New Explicit Upper-Bound Witnesses & Non-Cyclic Domain Separation:** Using stall-kick min-conflicts Tabu search in the anti-periodic class $f(x + d/2) = -f(x)$, we obtain explicit verified witnesses proving **$N(34) \le C(34) \le 75$** (improving McConnell–Gross $111$ and `#3243`'s $79$) and **$N(38) \le C(38) \le 93$** (improving McConnell–Gross $111$ and `#3243`'s $97$). Finally, at $d = 12$ we document a sharp cyclic-vs-non-cyclic separation: while $N(12) = C(12) = 13$ on $\mathbb{Z}_{12}$, our exact pair-DFS shows that $\mathbb{Z}_2 \times \mathbb{Z}_6$ admits no d1u map into any cyclic group $\mathbb{Z}_n$ with $n \le 18$, whereas an explicit d1u witness exists into $\mathbb{Z}_{19}$.
+1. **Theorem 1 (Cyclotomic Norm Obstruction at $|B| = d + 2$ for Even $d$ — independent confirmation of `#3920`):** For every even integer $d \ge 6$ (with $|B| = d + 1$ excluded when neither $d$ nor $d+1$ is a prime power), write $n = d + 2$ and $2^r \parallel n$. If either (a) $d \equiv 0 \pmod 4$ and $d$ is not a perfect square, or (b) there exist an odd prime $p \mid d$ with odd exponent $v_p(d)$, a squarefree divisor $m \mid (n / 2^r)$, and an integer $j \ge 1$ such that $p^j \equiv -1 \pmod{2^r m}$, then no d1u map $f : A \to B$ exists with $|A| = d, |B| = d + 2$ (hence $N(d) \ge d + 3$ whenever $|B| = d + 1$ is excluded). This is equivalent to the norm obstruction reported in earlier-opened accepted `#3920` (and confirms exclusion of $|B| = d + 2$ on **22 of the 44** open even dimensions $d \le 200$, including $d = 20, 44, 56, 68, 76, 84, 92, 104, 114, 116, 132, 140, 152, 154, 160, 164, 176, 182, 184, 186, 188, 200$).
+2. **Theorem 2 (Independent Exact Exclusions of $|B| = 23, 24$ at $d = 20$, proving $N(20) \ge 25$ and independently confirming `#3920`):** For both abelian groups of order $20$ ($A = \mathbb{Z}_{20}$ and $A = \mathbb{Z}_2 \times \mathbb{Z}_{10}$) and every abelian group $B$ of order $|B| \le 24$, no d1u map $f : A \to B$ exists. While earlier-opened accepted `#3920` proves the stronger bound $N(20) \ge 28$ via a 5-block solver and 2-adic quotient replay, our Theorem 2 provides a **fully independent computational confirmation** of the $|B| = 23$ and $|B| = 24$ exclusions using an independent threshold-canonicalized bitset pair-DFS with MRV and incremental pruning (validated on 13 positive/negative controls and an alternate symmetry-breaking column) together with independent order-8 quotient lifting and a pure-Python cross-check.
+3. **Propositions 3 & 4 (Explicit Applications of Published Constructions — Credited to McConnell–Gross & Roy–Scott):**
+   - **Proposition 3 (Application of McConnell–Gross Propositions 8 and 10 to Roy–Scott Proposition IV.3):** Applying McConnell–Gross (2008, Propositions 8 and 10) to the exponential d1u map $\mathbb{Z}_{q-1} \to \mathbb{F}_q$ of Roy–Scott (2007, Proposition IV.3) for any prime power $q \ge d + 1$ yields $N(d) \le C(d) \le 2q$ (odd $d$) or $3q$ (even $d$). This is **not claimed as a new theorem**; we include explicit verified witness JSONs (`d115_Z2xF121.json`, `d118_Z3xF121.json`, and even-characteristic $\mathbb{F}_{16}$ spot checks) realizing this published combination.
+   - **Proposition 4 (Roy–Scott Proposition IV.4):** For any prime power $q$ with $d \mid (q - 1)$, $f(x) = \omega^x : \mathbb{Z}_d \to \mathbb{F}_q$ gives $N(d) \le C(d) \le q$. This is **Roy–Scott (2007), Proposition IV.4** (not a new result), and its target orders $71, 79, 89$ at $d = 35, 39, 44$ were already published in Roy–Scott's Section IV table (`M(2,d) <= 72, 80, 90`); we include explicit verified witness JSONs for $d = 35, 39, 44, 60, 62$.
+4. **Explicit Witnesses for Restricted Target Classes (Cyclic / Odd-Order Targets) and Non-Cyclic Domain Separation:**
+   - **Cyclic / odd-order targets at $d = 38$ (strict improvement over `#3243` and `#3920`'s cyclic target):** While accepted `#3920` achieves $N(38) \le C(38) \le 82$ using the *non-cyclic* even-order target $\mathbb{Z}_2 \times \mathbb{Z}_{41}$, its best cyclic-target witness is $38 \to \mathbb{Z}_{95}$. Our explicit anti-periodic witness `d38_Z93.json` achieves **$38 \to \mathbb{Z}_{93}$** (strictly improving `#3243`'s $97$ and `#3920`'s $95$ for the explicitly restricted class of **cyclic / odd-order targets**).
+   - **Cyclic / odd-order targets at $d = 34$:** While accepted `#3920` achieves $N(34) \le C(34) \le 74$ using the *non-cyclic* target $\mathbb{Z}_2 \times \mathbb{Z}_{37}$, our explicit anti-periodic witness `d34_Z75.json` achieves **$34 \to \mathbb{Z}_{75}$** (improving `#3243`'s $79$ and matching `#3920`'s cyclic witness `34 -> C75`).
+   - **Non-cyclic domain separation for cyclic targets at $d = 12$:** While $N(12) = C(12) = 13$ on $\mathbb{Z}_{12}$, our exact pair-DFS proves that $A = \mathbb{Z}_2 \times \mathbb{Z}_6$ admits **no** d1u map into any **cyclic** target $\mathbb{Z}_n$ with $n \le 18$, whereas `d12_Z2xZ6_Z19.json` exhibits an explicit witness into $\mathbb{Z}_{19}$.
 
-### Updated Bounds Table for Open Dimensions
+### Consolidated Bounds & Attribution Table
 
-| Dimension $d$ | Prior Interval for $N(d)$ | New Interval for $N(d)$ | Source of Improvement |
+| Dimension $d$ | Published / Accepted `#3920` General Bound for $N(d)$ | Verified Result Here & Explicit Scope | Status / Attribution |
 |---:|:---|:---|:---|
-| 14 | $N(14) = 20$ | $N(14) = 20$ | Settled (Scott / McConnell–Gross) |
-| **20** | $23 \le N(20) \le 31$ | **$25 \le N(20) \le 31$** | **Theorem 2** (exact exclusions at $|B|=23, 24$, both domains) |
-| 21 | $25 \le N(21) \le 31$ | $25 \le N(21) \le 31$ | Baseline (#3543, #3243) |
-| 33 | $35 \le N(33) \le 61$ | $35 \le N(33) \le 61$ | Baseline (#3301, #3243) |
-| **34** | $36 \le N(34) \le 79$ (MG: $111$) | **$36 \le N(34) \le 75$** | **Explicit anti-periodic witness** `d34_Z75.json` |
-| **35** | $37 \le N(35) \le 74$ (MG) | **$37 \le N(35) \le 71$** | **Theorem 4** witness `d35_Z71.json` |
-| **38** | $40 \le N(38) \le 97$ (MG: $111$) | **$40 \le N(38) \le 93$** | **Explicit anti-periodic witness** `d38_Z93.json` |
-| **39** | $41 \le N(39) \le 82$ (MG) | **$41 \le N(39) \le 79$** | **Theorem 4** witness `d39_Z79.json` |
-| **44** | $46 \le N(44) \le 129$ (MG) | **$47 \le N(44) \le 89$** | **Theorem 1** ($44 \equiv 0 \pmod 4$, non-square) & **Theorem 4** `d44_Z89.json` |
-| **60** | $62 \le N(60) \le 177$ (MG) | **$62 \le N(60) \le 121$** | **Theorem 4** ($q = 11^2$) witness `d60_F121.json` |
-| **62** | $64 \le N(62) \le 183$ (MG) | **$64 \le N(62) \le 125$** | **Theorem 4** ($q = 5^3$) witness `d62_F125.json` |
-| **115** | $117 \le N(115) \le 254$ (MG) | **$117 \le N(115) \le 242$** | **Theorem 3** ($2 \cdot 11^2$) witness `d115_Z2xF121.json` |
-| **118** | $120 \le N(118) \le 381$ (MG) | **$120 \le N(118) \le 363$** | **Theorem 3** ($3 \cdot 11^2$) witness `d118_Z3xF121.json` |
+| 12 ($\mathbb{Z}_2 \times \mathbb{Z}_6$) | $N(12) = C(12) = 13$ ($\mathbb{Z}_{12} \to \mathbb{Z}_{13}$) | Min **cyclic** target for $\mathbb{Z}_2 \times \mathbb{Z}_6$ is **$= 19$** (no $\mathbb{Z}_n$, $n \le 18$; witness `d12_Z2xZ6_Z19.json`) | Exact separation for restricted cyclic-target class |
+| 14 | $N(14) = 20$ | $N(14) = 20$ (positive/negative controls verified) | Settled (Scott / McConnell–Gross) |
+| **20** | $28 \le N(20) \le 31$ (`#3920`, `#3243`) | Exact exclusion of $|B| = 23, 24$ for both $\mathbb{Z}_{20}$ and $\mathbb{Z}_2 \times \mathbb{Z}_{10}$ ($N(20) \ge 25$) | **Independent confirmation** of `#3920` at $|B| = 23, 24$ |
+| **34** | $36 \le N(34) \le 74$ (`#3920`, $\mathbb{Z}_2 \times \mathbb{Z}_{37}$; cyclic `#3920`: $\mathbb{Z}_{75}$) | Anti-periodic cyclic witness `d34_Z75.json` ($34 \to \mathbb{Z}_{75}$) | Beats `#3243` ($79$), matches `#3920` for **cyclic** targets (weaker than `#3920` general $74$) |
+| 35 | $37 \le N(35) \le 71$ (Roy–Scott 2007, Prop. IV.4 table) | Explicit witness `d35_Z71.json` ($35 \to \mathbb{Z}_{71}$) | **Published in Roy–Scott (2007)**, Prop. IV.4 |
+| **38** | $40 \le N(38) \le 82$ (`#3920`, $\mathbb{Z}_2 \times \mathbb{Z}_{41}$; cyclic `#3920`: $\mathbb{Z}_{95}$) | Anti-periodic cyclic witness `d38_Z93.json` ($38 \to \mathbb{Z}_{93}$) | Strictly improves `#3243` ($97$) and `#3920` ($95$) for **cyclic / odd-order targets** (weaker than `#3920` general $82$) |
+| 39 | $41 \le N(39) \le 79$ (Roy–Scott 2007, Prop. IV.4 table) | Explicit witness `d39_Z79.json` ($39 \to \mathbb{Z}_{79}$) | **Published in Roy–Scott (2007)**, Prop. IV.4 |
+| 44 | $47 \le N(44) \le 89$ (`#3920` norm obstruction + Roy–Scott Prop. IV.4 table) | Theorem 1 confirms $N(44) \ge 47$; witness `d44_Z89.json` ($44 \to \mathbb{Z}_{89}$) | Lower bound confirms `#3920`; upper bound **published in Roy–Scott (2007)**, Prop. IV.4 |
+| 60 | $62 \le N(60) \le 121$ (Roy–Scott Prop. IV.4, $q = 11^2$) | Explicit witness `d60_F121.json` ($60 \to \mathbb{F}_{121}$) | Instance of **Roy–Scott (2007)**, Prop. IV.4 |
+| 62 | $64 \le N(62) \le 125$ (Roy–Scott Prop. IV.4, $q = 5^3$) | Explicit witness `d62_F125.json` ($62 \to \mathbb{F}_{125}$) | Instance of **Roy–Scott (2007)**, Prop. IV.4 |
+| 115 | $117 \le N(115) \le 242$ (MG Prop. 8 + RS Prop. IV.3, $q = 11^2$; `#3920`) | Explicit witness `d115_Z2xF121.json` ($115 \to \mathbb{Z}_2 \times \mathbb{F}_{121}$) | Instance of **McConnell–Gross Prop. 8 + Roy–Scott Prop. IV.3** |
+| 118 | $120 \le N(118) \le 242$ (`#3920`, $\mathbb{Z}_2 \times \mathbb{F}_{121}$); $363$ via MG Prop. 10 + RS Prop. IV.3 | Explicit witness `d118_Z3xF121.json` ($118 \to \mathbb{Z}_3 \times \mathbb{F}_{121}$) | Instance of **McConnell–Gross Prop. 10 + Roy–Scott Prop. IV.3** (superseded by `#3920`'s $242$) |
 
 ---
 
@@ -143,45 +140,41 @@ Combining $|B| \le 22$, $|B| = 23$, and $|B| = 24$ completes the proof that **$N
 
 ---
 
-## 4. Theorems 3 & 4: General Upper Bound Strengthenings
+## 4. Literature Upper-Bound Constructions (Propositions 3 & 4 — Credited to McConnell–Gross & Roy–Scott)
 
-### Theorem 3 (Prime-Power Exponential Construction)
+### Proposition 3 (Application of McConnell–Gross Propositions 8 and 10 to Roy–Scott Proposition IV.3)
 
-**Theorem 3.** *Let $d \ge 2$ be an integer and let $q \ge d + 1$ be any prime power (even or odd). Then*
+**Proposition 3 (McConnell–Gross 2008, Propositions 8 & 10 applied to Roy–Scott 2007, Proposition IV.3).** *Let $d \ge 2$ be an integer and let $q \ge d + 1$ be any prime power (even or odd). Then*
 $$N(d) \le C(d) \le \begin{cases} 2q & d \text{ odd}, \\ 3q & d \text{ even}. \end{cases}$$
 
-**Proof.** Let $g$ be a multiplicative generator of $\mathbb{F}_q^*$ (of order $q - 1 \ge d$). Define $f : \mathbb{Z}_d \to H \times (\mathbb{F}_q, +)$ on representatives $0 \le x < d$ by
+**Proof & Attribution.** By Roy and Scott (2007, Proposition IV.3; Proposition 4.3 in `quant-ph/0703025`), for any prime power $q$ and multiplicative generator $g \in \mathbb{F}_q^*$, the exponential map $\varphi : \mathbb{Z}_{q-1} \to (\mathbb{F}_q, +)$ given by $\varphi(x) = g^x$ is differentially 1-uniform. Applying McConnell and Gross (2008, Proposition 8 for odd $d$ with $p = 2$, and Proposition 10 for even $d$ with the $\mathbb{Z}_3$-valued flag function $\theta(x) = \mathbf{1}_{[x \ge d/2]}$) to $\varphi$ with $q - 1 \ge d$ immediately gives the d1u map $f : \mathbb{Z}_d \to H \times (\mathbb{F}_q, +)$:
 $$f(x) = \begin{cases} (x \bmod 2,\ g^x) \in \mathbb{Z}_2 \times \mathbb{F}_q & \text{if } d \text{ is odd}, \\ (\mathbf{1}_{[x \ge d/2]} \bmod 3,\ g^x) \in \mathbb{Z}_3 \times \mathbb{F}_q & \text{if } d \text{ is even}. \end{cases}$$
-Since $D_{-a} f(x) = -D_a f(x - a)$, it suffices to verify injectivity of $D_a f$ for $1 \le a \le \lfloor d/2 \rfloor$. Partition $\{0, \dots, d - 1\}$ into the non-wrapping set $N_a = \{0, \dots, d - a - 1\}$ and the wrapping set $W_a = \{d - a, \dots, d - 1\}$.
-1. *Separation of $N_a$ and $W_a$ by $H$:* When $d$ is odd, the first coordinate difference is $a \bmod 2$ on $N_a$ and $(a - d) \bmod 2 = (a + 1) \bmod 2$ on $W_a$, which are disjoint. When $d$ is even, for $x \in N_a$ we have $x < x + a < d$ so $\mathbf{1}_{[x+a \ge d/2]} - \mathbf{1}_{[x \ge d/2]} \in \{0, 1\} \subset \mathbb{Z}_3$, whereas for $x \in W_a$ we have $x \ge d - a \ge d/2$ and $x + a - d < a \le d/2$, giving $0 - 1 \equiv 2 \pmod 3$, disjoint from $\{0, 1\}$.
-2. *Injectivity within $N_a$ and within $W_a$:* On $N_a$, $g^{x+a} - g^x = (g^a - 1) g^x$. Since $1 \le a < d \le q - 1$, $g^a \ne 1$, and because $0 \le x < d \le q - 1$, the powers $g^x$ are distinct; thus $x \mapsto (g^a - 1)g^x$ is injective on $N_a$. On $W_a$, $g^{x+a-d} - g^x = (g^{a-d} - 1) g^x$; since $1 \le d - a < d \le q - 1$, $g^{a-d} \ne 1$, so $x \mapsto (g^{a-d} - 1)g^x$ is injective on $W_a$. $\blacksquare$
+(Direct self-contained check: for $1 \le a \le \lfloor d/2 \rfloor$, the first coordinate separates the non-wrapping set $N_a = \{0, \dots, d - a - 1\}$ from the wrapping set $W_a = \{d - a, \dots, d - 1\}$, while on each set $g^{x+a} - g^x = (g^a - 1)g^x$ and $g^{x+a-d} - g^x = (g^{a-d} - 1)g^x$ are injective since $g^a \ne 1$ and $g^{a-d} \ne 1$.) $\blacksquare$
 
-**Comparison with McConnell–Gross:** McConnell–Gross's quadratic construction $(b(x), x^2 \bmod p)$ requires an *odd prime* $p \ge d - 1$ (since $\{0, \dots, d - 1\}$ embeds additively into $\mathbb{F}_p$ only when $\mathrm{char}(\mathbb{F}_q) \ge d$). Replacing $x^2$ by $g^x$ removes the primality restriction completely, allowing all odd and even prime powers $q \ge d + 1$. Consequently, Theorem 3 strictly improves McConnell–Gross on infinitely many dimensions where a prime power lies strictly between $d$ and the least odd prime $\ge d - 1$: for example, at $d \in \{115, 117, 118, 119\}$ ($q = 11^2 = 121 < p = 127$, giving $242 < 254$ and $363 < 381$), at $d \in \{122, 123\}$ ($q = 5^3 = 125 < p = 127$, giving $375 < 381$ and $250 < 254$), and via even prime powers at $d \in \{2045, 2046\}$ ($q = 2^{11} = 2048 < p = 2053$, giving $4096 < 4106$ and $6144 < 6159$).
+*Note on attribution:* This construction is an application of McConnell–Gross Propositions 8 and 10 to Roy–Scott Proposition IV.3 (not a new theorem; cf. also accepted `#3920`, which achieves the sharper bound $2q$ for even $d$ whenever $2^{v_2(d)} \mid (q - 1)$, e.g., $C(118) \le 242$ vs. $363$). Explicit verified witnesses realizing this published combination are provided in `witnesses/d115_Z2xF121.json` ($242$) and `witnesses/d118_Z3xF121.json` ($363$), alongside even-characteristic $\mathbb{F}_{16}$ spot checks in `verify.py`.
 
-### Theorem 4 (Multiplicative Subgroup Construction)
+### Proposition 4 (Roy–Scott Proposition IV.4: Multiplicative Subgroup Construction)
 
-**Theorem 4.** *If $q$ is a prime power with $d \mid (q - 1)$, then $N(d) \le C(d) \le q$. In particular, whenever $q = 2d + 1$ is a prime power, $N(d) \le C(d) \le 2d + 1$, which strictly improves McConnell–Gross's bound $2p$ for every composite odd $d$ (since $d - 1$ is even and $d$ is composite, forcing $p \ge d + 2$ and $2p \ge 2d + 4$) and improves $3p$ for every even $d$.*
+**Proposition 4 (Roy–Scott 2007, Proposition IV.4; Proposition 4.4 in `quant-ph/0703025`).** *If $q$ is a prime power with $d \mid (q - 1)$, then $f(x) = \omega^x : \mathbb{Z}_d \to (\mathbb{F}_q, +)$ (for $\omega \in \mathbb{F}_q^*$ of multiplicative order $d$) is d1u, giving $N(d) \le C(d) \le q$.*
 
-**Proof.** Let $\omega \in \mathbb{F}_q^*$ have exact multiplicative order $d$, and define $f : \mathbb{Z}_d \to (\mathbb{F}_q, +)$ by $f(x) = \omega^x$. For every $a \in \mathbb{Z}_d \setminus \{0\}$, $D_a f(x) = (\omega^a - 1)\omega^x$. Since $\omega^a \ne 1$ and $x \mapsto \omega^x$ is injective on $\mathbb{Z}_d$, $D_a f$ is injective. $\blacksquare$
-
-Explicit verified examples in `witnesses/` include:
-- Odd $d$: $d = 35 \to \mathbb{Z}_{71}$ ($71 < 74$), $d = 39 \to \mathbb{Z}_{79}$ ($79 < 82$).
-- Even $d$: $d = 44 \to \mathbb{Z}_{89}$ ($89 < 129$, paired with Theorem 1 giving **$47 \le N(44) \le 89$**), $d = 60 \to \mathbb{F}_{121} = \mathbb{Z}_{11}^2$ ($121 < 177$), $d = 62 \to \mathbb{F}_{125} = \mathbb{Z}_5^3$ ($125 < 183$).
+**Attribution & Verified Instances.** This proposition is already proved in Roy and Scott (2007, Proposition IV.4), and its target orders $71, 79, 89$ at dimensions $35, 39, 44$ were already published in the Section IV table of Roy–Scott (`M(2,d) <= 72, 80, 90`, corresponding to $|B| = 71, 79, 89$). Explicit verified witness JSON files realizing Roy–Scott Proposition IV.4 are included in `witnesses/` for $d = 35 \to \mathbb{Z}_{71}$, $d = 39 \to \mathbb{Z}_{79}$, $d = 44 \to \mathbb{Z}_{89}$, $d = 60 \to \mathbb{F}_{121}$, and $d = 62 \to \mathbb{F}_{125}$.
 
 ---
 
-## 5. New Explicit Upper-Bound Witnesses and Non-Cyclic Separation
+## 5. Explicit Witnesses for Restricted Cyclic Targets and Non-Cyclic Domain Separation
 
-### 5.1. New Record Witnesses at $d = 34$ and $d = 38$
+### 5.1. Explicit Anti-Periodic Cyclic-Target Witnesses at $d = 34$ and $d = 38$
 
-For even $d = 2m$ and odd $n$, an anti-periodic map $f : \mathbb{Z}_{2m} \to \mathbb{Z}_n$ satisfying $f(x + m) \equiv -f(x) \pmod n$ halves the number of free parameters to $m$ (with $D_a f(x + m) = -D_a f(x)$ automatically preserving $\pm$-symmetry). Using a guided min-conflicts Tabu search with periodic stall-kicks, we found explicit d1u witnesses strictly improving both McConnell–Gross ($111$ in both dimensions) and `#3243` ($79$ and $97$):
+For even $d = 2m$ and odd $n$, an anti-periodic map $f : \mathbb{Z}_{2m} \to \mathbb{Z}_n$ satisfying $f(x + m) \equiv -f(x) \pmod n$ halves the number of free parameters to $m$ (with $D_a f(x + m) = -D_a f(x)$ automatically preserving $\pm$-symmetry). Using a guided min-conflicts Tabu search with periodic stall-kicks, we found explicit verified d1u witnesses into **cyclic / odd-order targets $\mathbb{Z}_n$**:
 
-- **$d = 34 \to \mathbb{Z}_{75}$** (`witnesses/d34_Z75.json`, proving **$N(34) \le C(34) \le 75$**, $76$ indexed bases):
-  $$f(0..16) = [51, 42, 19, 5, 31, 29, 45, 9, 50, 8, 11, 1, 52, 17, 10, 32, 20], \qquad f(x + 17) = 75 - f(x).$$
-- **$d = 38 \to \mathbb{Z}_{93}$** (`witnesses/d38_Z93.json`, proving **$N(38) \le C(38) \le 93$**, $94$ indexed bases):
+- **$d = 38 \to \mathbb{Z}_{93}$** (`witnesses/d38_Z93.json`, $94$ indexed bases):
   $$f(0..18) = [71, 2, 39, 32, 19, 63, 35, 26, 38, 76, 40, 83, 29, 77, 52, 44, 73, 79, 45], \qquad f(x + 19) = 93 - f(x).$$
+  - **Scope & comparison with `#3920`:** For *unrestricted* abelian targets $B$, accepted `#3920` achieves the strictly stronger bound $N(38) \le C(38) \le 82$ using the non-cyclic target $\mathbb{Z}_2 \times \mathbb{Z}_{41}$. Within the explicitly restricted class of **cyclic (or odd-order) targets $B = \mathbb{Z}_n$**, however, `d38_Z93.json` strictly improves both `#3243`'s $97$ and `#3920`'s cyclic witness `38 -> C95` ($93 < 95$).
+- **$d = 34 \to \mathbb{Z}_{75}$** (`witnesses/d34_Z75.json`, $76$ indexed bases):
+  $$f(0..16) = [51, 42, 19, 5, 31, 29, 45, 9, 50, 8, 11, 1, 52, 17, 10, 32, 20], \qquad f(x + 17) = 75 - f(x).$$
+  - **Scope & comparison with `#3920`:** Accepted `#3920` achieves the strictly stronger unrestricted bound $N(34) \le C(34) \le 74$ via $\mathbb{Z}_2 \times \mathbb{Z}_{37}$, while matching order $75$ for cyclic targets (`34 -> C75`); `d34_Z75.json` provides an independent explicit anti-periodic cyclic witness improving `#3243`'s $79$.
 
-Note that both $75 = 3 \cdot 5^2$ and $93 = 3 \cdot 31$ are *composite* odd cyclic targets, demonstrating that optimal or record-setting anti-periodic maps need not live in prime fields.
+Note that both $75 = 3 \cdot 5^2$ and $93 = 3 \cdot 31$ are *composite* odd cyclic targets, demonstrating that strong anti-periodic cyclic-target maps need not live in prime fields.
 
 ### 5.2. Quantitative Cyclic vs. Non-Cyclic Domain Separation at $d = 12$
 
@@ -198,7 +191,7 @@ The standalone script `verify.py` (Python 3 standard library plus compilation of
 - Compatibility with the proposer's `verify_all.py --check-map` interface;
 - $7$ malformed/colliding negative controls (all rejected);
 - Exact arithmetic check of Theorem 1 on all $44$ open even dimensions $d \le 200$ ($22$ analytically ruled out at $|B| = d + 2$);
-- Explicit checks of Theorems 3 and 4 (including even prime-power $\mathbb{F}_{16}$ spot checks);
+- Explicit checks of Propositions 3 and 4 (McConnell–Gross Propositions 8 & 10 applied to Roy–Scott Proposition IV.3, and Roy–Scott Proposition IV.4, including even prime-power $\mathbb{F}_{16}$ spot checks);
 - Complete $|B| = 24$ exclusion at $d = 20$ (analytic check of $\mathbb{Z}_3 \times \mathbb{Z}_2^3$, pure-Python cross-check of $8{,}323$ binary projections for $\mathbb{Z}_2 \times \mathbb{Z}_{10}$, and exact C++17 order-8 lifting with positive control);
 - Complete $|B| = 23$ exclusion at $d = 20$ (13 positive/negative controls including `Z20->Z31` full-trace threshold acceptance, followed by full UNSAT exhaustion of $\mathbb{Z}_2 \times \mathbb{Z}_{10} \to \mathbb{Z}_{23}$ and $\mathbb{Z}_{20} \to \mathbb{Z}_{23}$).
 
@@ -208,4 +201,4 @@ The standalone script `verify.py` (Python 3 standard library plus compilation of
 - G. McConnell and D. Gross, *Efficient 2-designs from bases exist*, Quantum Inf. Comput. **8**, 734–740 (2008), `arXiv:0710.1502`.
 - A. Blokhuis, D. Jungnickel, and B. Schmidt, *Proof of the prime power conjecture for projective planes of order $n$ with abelian collineation groups of order $n^2$*, Proc. Amer. Math. Soc. **130**, 1473–1476 (2002), `doi:10.1090/S0002-9939-01-06388-2`.
 - I. Rubio and M. Torres, *Circular Costas arrays and related problems*, `arXiv:2210.16661` (2022).
-- Physics Commons Issues #3543 (PC-90413 proposal and `OP-0001-least-d1u-target`), #3041, #3243, and #3301.
+- Physics Commons Issues #3543 (PC-90413 proposal and `OP-0001-least-d1u-target`), #3041, #3243, #3301, and accepted #3920 (Qian & Yu, `N(20) >= 28`, `N(21) >= 27`, `C(34) <= 74`, `C(38) <= 82`).

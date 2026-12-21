@@ -16,14 +16,18 @@ Verifies:
      fractions.Fraction symmetric LDL^T (all 36 PSD blocks) and exact zero residual across
      all 49 S_3-symmetric pure Terwilliger orbits:
        - Pure K = 26 nonexistence (dual_val > 0);
-       - Pure K = 51553/2000 = 25.7765 nonexistence (dual_val > 0), strictly sharpening
-         the 25.7772 pure ceiling;
+       - Pure K = 51553/2000 = 25.7765 nonexistence (dual_val > 0) AND exact continuous-
+         parameter factoring proof for all real K in [51553/2000, 32) (s = 64/K - 2 <= s_0
+         = 24894/51553), verifying R_0/(s - s_0) >= 492/10^9 and
+         R_w/((s - s_0) N_w) >= (1235 - 198 w)/10^9 for w = 2..7;
        - Pure K = 25 weight-enumerator exclusions:
            A_7(P) >= 181761/128 > 1420,
            A_6(P) <= 725759/640 < 1134,
            S_0(P) <= 14/5 = 2.80,
-         explicitly excluding the Rains shadow-LP extremal enumerator
-         (A_6 = 1225, A_7 = 1350, S_0 = 125/32 = 3.90625).
+         explicitly confirming both that these bounds exclude the Rains shadow-LP extremal
+         enumerator (already excluded at the two-copy complement level by B_1(Q') = -21/2 < 0
+         per Xiang, doi:10.5281/zenodo.25102014, Lemma 1(b)) and give quantitative bounds
+         on all pure ((7, 25, 2))_2 enumerators.
   4. Exact Rational 3-Copy Primal Barrier Witness at K = 25 (Theorem 4):
      Independently constructs all 15 exact equalities, all 27 exact shadow/MacWilliams LP
      inequalities, and all 163 exact rational Terwilliger PSD blocks across 9 coupled
@@ -718,6 +722,128 @@ def verify_dual_certificate(cert: dict, obj_orb: Dict[int, Fraction] | None, tar
     }
 
 
+def verify_continuous_parameter_theorem2b(cert: dict) -> Dict[str, object]:
+    """Exact rational verification of the continuous-parameter proof in Theorem 2b.
+
+    Let s = 64/K - 2 = r_Q/K and s_0 = 64/(51553/2000) - 2 = 24894/51553.
+    Evaluates the dual residual R(s) = A_eq(s)^T y_eq + sum_b <Y_b, F_b(s)> of the
+    fixed dual certificate `dual_pure_K25_7765` exactly as a polynomial in (s - s_0):
+      1. All 42 non-two-copy orbits have R_o(s) === 0 identically for all s.
+      2. R_0(s) = (s - s_0) * q_0(s), where q_0(s) = a*s^2 + b*s + c satisfies
+         a > 0, b > 0, c >= 492/10^9 (and global min c - b^2/(4a) >= 492/10^9),
+         proving R_0(s)/(s - s_0) >= 492/10^9 for all s in (0, s_0).
+      3. For w = 2..7, R_w(s) = c_{1,w} * (s - s_0) is strictly linear in (s - s_0),
+         and R_w(s)/((s - s_0)*N_w) = c_{1,w}/N_w >= (1235 - 198*w)/10^9 where
+         N_w = 3^w * comb(7, w).
+      4. Using 1235 - 198*w = 391/2 + (99/2)*(21 - 4*w), normalization sum A_w = 128*K,
+         and purity B_1(P) = 0, the lower bound yields
+           492*A_0 + sum_{w=2}^7 (1235 - 198*w)*A_w = K*(25024 - 743*K) > 0
+         for all K in (51553/2000, 32) (since 25024 - 743*32 = 1248 > 0).
+         Combined with y_eq[0] > 0 and s - s_0 < 0, this gives the exact sign
+         contradiction 0 < y_eq[0]*K^3 <= R(s)^T x < 0 for every real K in (51553/2000, 32).
+    """
+    K0 = Fraction(cert["K"])
+    assert K0 == Fraction(51553, 2000)
+    s0 = Fraction(64) / K0 - Fraction(2)
+    assert s0 == Fraction(24894, 51553)
+
+    orbits, tup_to_orb = build_pure_orbits_n7()
+    eq_indices = cert["eq_indices"]
+    y_eq = [Fraction(s) for s in cert["y_eq"]]
+    assert eq_indices[0] == 0 and y_eq[0] > 0, "Normalization multiplier y_eq[0] must be > 0"
+    Y_blocks_json = cert["Y_blocks"]
+
+    def eval_residual_at_s(s_val: Fraction) -> List[Fraction]:
+        K_val = Fraction(64) / (s_val + Fraction(2))
+        _, _, eqs, blocks, _ = build_exact_system_n7(K_val)
+        eqs_used = [eqs[idx] for idx in eq_indices]
+        res = [Fraction(0)] * len(orbits)
+        for o in range(len(orbits)):
+            lhs = Fraction(0)
+            for e, (row, _) in enumerate(eqs_used):
+                if o in row:
+                    lhs += y_eq[e] * row[o]
+            for tag, d, mbo in blocks:
+                if o in mbo:
+                    mat = mbo[o]
+                    raw = Y_blocks_json[tag]
+                    for r in range(d):
+                        for c in range(d):
+                            if mat[r][c] != 0:
+                                lhs += mat[r][c] * Fraction(raw[r][c])
+            res[o] = lhs
+        return res
+
+    # Each entry of A_eq(s) and F_b(s) is polynomial of degree <= 3 in s, so
+    # 5 sample points (h = 0, 1, -1, 2, -2) both recover and over-determine degree <= 3.
+    hs = [Fraction(0), Fraction(1), Fraction(-1), Fraction(2), Fraction(-2)]
+    vals = [eval_residual_at_s(s0 + h) for h in hs]
+
+    two_copy_orbs = {tup_to_orb[(w, 0, 0, 0)]: w for w in (0, 2, 3, 4, 5, 6, 7)}
+    for o in range(len(orbits)):
+        if o not in two_copy_orbs:
+            for v in vals:
+                assert v[o] == 0, f"Non-two-copy orbit {o} has nonzero s-residual {v[o]}"
+
+    # Orbit w = 0: R_0(s) = (s - s0) * (c1 + c2*(s-s0) + c3*(s-s0)^2)
+    o0 = tup_to_orb[(0, 0, 0, 0)]
+    f0, f1, fm1, f2, fm2 = [v[o0] for v in vals]
+    assert f0 == 0
+    c2 = (f1 + fm1) / 2
+    c3 = ((f2 - 4 * c2) / 2 - (f1 - fm1) / 2) / 3
+    c1 = (f1 - fm1) / 2 - c3
+    # Cross-check degree <= 3 at the 5th point h = -2
+    assert c1 * (-2) + c2 * 4 + c3 * (-8) == fm2, "R_0(s) degree > 3!"
+
+    # Rewrite q_0(s) = c1 + c2*(s-s0) + c3*(s-s0)^2 = a*s^2 + b*s + c
+    a_q = c3
+    b_q = c2 - 2 * c3 * s0
+    c_q = c1 - c2 * s0 + c3 * s0 * s0
+    assert a_q > 0 and b_q > 0, f"Expected a_q > 0, b_q > 0; got {a_q}, {b_q}"
+    assert c_q >= Fraction(492, 10**9), f"q_0(0) = {c_q} < 492/10^9"
+    # Even the global minimum over all real s exceeds 492/10^9:
+    q0_global_min = c_q - (b_q * b_q) / (4 * a_q)
+    assert q0_global_min >= Fraction(492, 10**9)
+
+    # Orbits w = 2..7: R_w(s) = c1_w * (s - s0), linear in (s - s0)
+    w_ratios: Dict[str, float] = {}
+    for w in (2, 3, 4, 5, 6, 7):
+        ow = tup_to_orb[(w, 0, 0, 0)]
+        g0, g1, gm1, g2, gm2 = [v[ow] for v in vals]
+        assert g0 == 0
+        assert gm1 == -g1 and g2 == 2 * g1 and gm2 == -2 * g1, f"R_{w}(s) is not purely linear in (s - s0)!"
+        Nw = Fraction(gamma_q4_int(7, w, 0, 0, 0))
+        assert Nw == Fraction((3 ** w) * math.comb(7, w))
+        ratio = g1 / Nw
+        bound = Fraction(1235 - 198 * w, 10**9)
+        assert ratio >= bound, f"w={w}: {ratio} < {bound}"
+        # Verify exact identity 1235 - 198*w == 391/2 + (99/2)*(21 - 4*w)
+        assert Fraction(1235 - 198 * w) == Fraction(391, 2) + Fraction(99, 2) * Fraction(21 - 4 * w)
+        w_ratios[f"w={w}"] = round(float(ratio), 12)
+
+    # Verify exact combined polynomial coefficient:
+    # 492*A_0 + sum_{w=2}^7 (1235 - 198*w)*A_w
+    #   = 492*K^2 + (391/2)*(128*K - K^2) + (99/2)*(-21*K^2)
+    #   = 25024*K - 743*K^2 = K*(25024 - 743*K)
+    coeff_K = Fraction(391, 2) * 128
+    coeff_K2 = Fraction(492) - Fraction(391, 2) - Fraction(99, 2) * 21
+    assert coeff_K == Fraction(25024) and coeff_K2 == Fraction(-743)
+    assert coeff_K + coeff_K2 * 32 == Fraction(1248) > 0
+
+    return {
+        "K0": str(K0),
+        "s0": str(s0),
+        "non_two_copy_orbits_identically_zero": 42,
+        "R0_div_s_minus_s0_at_0_float": float(c_q),
+        "R0_div_s_minus_s0_global_min_float": float(q0_global_min),
+        "R0_bound_verified": "492/10^9",
+        "Rw_ratios_float": w_ratios,
+        "Rw_bound_verified": "(1235 - 198*w)/10^9 for w=2..7",
+        "combined_linear_form": "K*(25024 - 743*K) > 0 for all K in (51553/2000, 32)",
+        "status": "PASS",
+    }
+
+
 def verify_primal_barrier_certificate(cert: dict) -> Dict[str, object]:
     """Independently verify exact rational K=25 primal witness across all 15 eqs, 27 LP rows, and 163 PSD blocks."""
     K_frac = Fraction(cert["K"])
@@ -829,9 +955,16 @@ def main() -> int:
     r_k26 = verify_dual_certificate(bundle["dual_pure_K26"], None, None)
     print(f"[PASS] Check 3 — Pure K = 26 nonexistence (36 PSD blocks, exact zero residual): dual_val = {r_k26['dual_val_float']:.6e} > 0")
 
-    # Check 4: Pure K = 51553/2000 = 25.7765 dual exclusion (sharpening Xiang's 25.7772)
+    # Check 4: Pure K = 51553/2000 = 25.7765 dual exclusion + continuous-parameter proof
     r_ksharp = verify_dual_certificate(bundle["dual_pure_K25_7765"], None, None)
-    print(f"[PASS] Check 4 — Pure K = 51553/2000 (25.7765) nonexistence (36 PSD blocks, exact zero residual): dual_val = {r_ksharp['dual_val_float']:.6e} > 0")
+    print(f"[PASS] Check 4a — Pure K = 51553/2000 (25.7765) nonexistence (36 PSD blocks, exact zero residual): dual_val = {r_ksharp['dual_val_float']:.6e} > 0")
+    r_cont = verify_continuous_parameter_theorem2b(bundle["dual_pure_K25_7765"])
+    print(
+        f"[PASS] Check 4b — Theorem 2b continuous-parameter factoring at s0 = {r_cont['s0']}: "
+        f"R0/(s-s0) >= 492/10^9 (min {r_cont['R0_div_s_minus_s0_at_0_float']:.6e}), "
+        f"Rw/((s-s0)Nw) >= (1235-198w)/10^9 (w=2..7), 42 non-2-copy orbits === 0, "
+        f"K*(25024-743*K) > 0 on (51553/2000, 32)"
+    )
 
     # Check 5: Pure K = 25 weight enumerator bounds (A_7 >= 1420, A_6 <= 1134, S_0 <= 14/5)
     _, tup_to_orb, _, _, _ = build_exact_system_n7(Fraction(25))
@@ -852,11 +985,16 @@ def main() -> int:
     s0_ub = -Fraction(bundle["dual_K25_S0_le_14_5"]["dual_val"])
     print(f"[PASS] Check 5c — Pure K = 25 bound S_0(P) <= {s0_ub} = {float(s0_ub):.6f} (rules out Rains-LP S_0 = 125/32 = 3.90625)")
 
-    # Verify Rains-LP extremal pure enumerator at K=25 explicitly violates all three certified bounds:
+    # Verify Rains-LP extremal pure enumerator at K=25 explicitly violates all three certified bounds
+    # (and verify the two-copy complement B_1(Q') = -21/2 < 0 exclusion of Xiang, doi:10.5281/zenodo.25102014, Lemma 1(b)):
     # A_LP = [625, 0, 0, 0, 0, 0, 1225, 1350], sum = 3200 = 128*25, B_1 = 0, S_0 = (625 + 1225 - 1350)/128 = 500/128 = 125/32
     assert Fraction(625 + 1225 + 1350) == Fraction(128 * 25)
     assert Fraction(21 * 625 - 3 * 1225 - 7 * 1350) == Fraction(0)
     assert Fraction(625 + 1225 - 1350, 128) == Fraction(125, 32)
+    A0_Qp_LP = Fraction((64 - 2 * 25) ** 2)
+    A6_Qp_LP = Fraction(4 * (7 - 6), 7) * Fraction(1225)
+    B1_Qp_LP = (Fraction(18) * A0_Qp_LP + Fraction(18 - 24) * A6_Qp_LP) / Fraction(64)
+    assert B1_Qp_LP == Fraction(-21, 2)
     assert Fraction(1350) < Fraction(bundle["dual_K25_A7_ge_1420"]["dual_val"])
     assert Fraction(1225) > a6_ub
     assert Fraction(125, 32) > s0_ub
@@ -877,9 +1015,10 @@ def main() -> int:
     verdict = {
         "problem": "PC-90412",
         "verdict": "PASS",
-        "claim": "improvement of the published record",
+        "claim": "partial result",
         "exact_rational_arithmetic": True,
         "pure_upper_bound_certified": "51553/2000 (25.7765)",
+        "theorem2b_continuous_parameter_verified": True,
         "pure_K26_excluded": True,
         "pure_K25_A7_lower_bound": str(Fraction(bundle["dual_K25_A7_ge_1420"]["dual_val"])),
         "pure_K25_A6_upper_bound": str(a6_ub),

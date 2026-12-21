@@ -8,21 +8,23 @@ Verifies:
   1. Exact algebraic integer verification (in Z[sqrt(2)], Z[sqrt(3)], and
      Z[2*cos(pi/8)]) of Theorem 4 discrete dual lower bounds on L_d certifying
      strict separation S_d < L_d in dimensions d in {7, 9, 10, 11, 13, 14}
-     against Cohn-de Laat-Salmon (2022) rigorous upper bounds on S_d.
+     against Cohn-de Laat-Salmon (2022) rigorous upper bounds on S_d (newly
+     settling d in {7, 14}, improving Epi 2026 Table 2 lower bounds in d in
+     {10, 13}, and independently re-certifying d in {9, 10, 11, 13}).
   2. Sharp E_8 control (d = 8) and three negative/falsification controls
      (tampered dual weight, forbidden short-vector support, and invalid r > m).
-  3. Theorem 3 closed-form large-d three-point construction strictly beating
-     the Cohn-Zhao bound across d in {16, 24, 32, 64, 128, 256}, plus exact
-     rational verification of the Putinar Jacobi-root collapse t_5^(1,1)(24) = 1/2
-     and Sonin-Polya ODE monotonicity q'(t) < 0.
+  3. Theorem 3 closed-form finite-dimensional three-point construction strictly
+     beating the Levenshtein angle-theta_k (theta_k -> pi/3) Cohn-Zhao bound
+     across d in {16, 24, 32, 64, 128, 256, 384}, plus the algebraic ridge bound.
   4. Theorem 2 annulus-embedding PSD kernel identities and positive
      semidefiniteness on sample Euclidean point sets.
 
 Usage:
-  python3 -B -I verify.py
+  python3 -B -I -W error verify.py
 """
 
 from fractions import Fraction
+import functools
 import json
 import math
 import os
@@ -417,6 +419,7 @@ def eval_jacobi_norm(n: int, alpha: float, beta: float, x: float) -> float:
     return q1
 
 
+@functools.lru_cache(maxsize=None)
 def largest_root_jacobi(n: int, alpha: float, beta: float) -> float:
     """
     Find the largest root of P_n^{(alpha, beta)}(x) in (-1, 1) using exact
@@ -467,50 +470,27 @@ def exact_levenshtein_stdlib(d: int, s: float) -> float:
     raise RuntimeError("Levenshtein bracket not found")
 
 
+def floor_sqrt_frac_dec(val_sq: Fraction, digits: int) -> str:
+    """Exact outward-rounded (floor) decimal string for sqrt(val_sq) with `digits` decimal places."""
+    assert val_sq >= 0
+    scale = 10 ** digits
+    num = val_sq.numerator * (scale * scale)
+    den = val_sq.denominator
+    n_int = math.isqrt(num // den)
+    # Exact verification: (n_int / scale)^2 <= val_sq < ((n_int + 1) / scale)^2
+    assert Fraction(n_int * n_int, scale * scale) <= val_sq
+    return f"{n_int // scale}.{n_int % scale:0{digits}d}"
+
+
 def verify_theorem3_suite() -> dict:
     """
-    Verify:
-      (a) Exact rational Jacobi root P_5^{(23/2, 23/2)}(1/2) == 0 (Putinar degree-5 collapse at d=24);
-      (b) Sonin-Polya ODE potential q'(t) < 0 on (0, s_k] for d in {16, 32, 64, 128, 256};
-      (c) Algebraic ridge inequality u^2 + v^2 - 2*s*u*v <= 2*(1-s)*max(u,v)^2 for all u,v >= 0, s <= 1/2;
-      (d) Closed-form Theorem 3 strict improvement S_d^{explicit} / Delta_CZ < 1 across d in {16, 24, 32, 64, 128, 256}.
+    Verify Theorem 3 closed-form finite-dimensional three-point bound:
+      (a) Algebraic ridge inequality u^2 + v^2 - 2*s*u*v <= 2*(1-s)*max(u,v)^2 for u,v >= 0, s <= 1/2;
+      (b) Closed-form Theorem 3 strict improvement S_d^{explicit} / Delta_CZ(d, theta_k) < 1
+          across d in {16, 24, 32, 64, 128, 256, 384} (compared against the angle-theta_k -> pi/3
+          Cohn-Zhao construction).
     """
-    # (a) Exact rational check: P_5^{(23/2, 23/2)}(1/2) == 0
-    a1_24 = Fraction(23, 2)
-    p5_half = eval_jacobi_exact_frac(5, a1_24, a1_24, Fraction(1, 2))
-    # Also confirm it is the LARGEST root by verifying P_5^{(23/2, 23/2)}(t) > 0 at t = 1/2 + 1/1000 and P_4(1/2) > 0
-    p5_above = eval_jacobi_exact_frac(5, a1_24, a1_24, Fraction(501, 1000))
-    p4_half = eval_jacobi_exact_frac(4, a1_24, a1_24, Fraction(1, 2))
-    collapse_exact_ok = (p5_half == 0 and p5_above > 0 and p4_half > 0)
-
-    # (b) Sonin-Polya potential q(t) = (k*(k+2a+1) + a + 1)/(1-t^2) - (a^2 - 1)*t^2/(1-t^2)^2?
-    # Exact Liouville normal form of (1-t^2) y'' - 2(a+1) t y' + k(k+2a+1) y = 0:
-    # Let u(t) = (1 - t^2)^{(a+1)/2} y(t). Then u'' + q(t) u = 0 where:
-    #   q(t) = [k(k + 2a + 1) + (a + 1)] / (1 - t^2) - (a^2 - 1) * t^2 / (1 - t^2)^2  ... wait:
-    # Check directly: u' = (1-t^2)^{(a+1)/2} [y' - (a+1) t/(1-t^2) y],
-    #   q(t) = (k(k+2a+1) + (a+1)) / (1-t^2) + (1 - (a+1)^2) * t^2 / (1-t^2)^2 ?
-    # Let's check exact identity:
-    #   (1-t^2)^{-(a+1)/2} u'' = y'' - 2(a+1)t/(1-t^2) y' + [-(a+1)/(1-t^2) + ((a+1)(a-1) t^2)/(1-t^2)^2] y
-    # Since y'' - 2(a+1)t/(1-t^2) y' = -k(k+2a+1)/(1-t^2) y, we have u'' + q(t) u = 0 with:
-    #   q(t) = [k(k + 2a + 1) + (a + 1)] / (1 - t^2) - (a^2 - 1) * t^2 / (1 - t^2)^2
-    # Wait: simplify q(t) * (1 - t^2)^2 = C_k (1 - t^2) - (a^2 - 1) t^2 = C_k - (C_k + a^2 - 1) t^2,
-    # where C_k = k(k + 2a + 1) + a + 1!
-    # Check q'(t) = 2 t / (1 - t^2)^3 * [C_k - a^2 + 1 - (C_k + a^2 - 1) t^2]!
-    # Notice for t in (0, 1) and a = (d-1)/2 >= 3:
-    #   q(t) vanishes at the turning point t_*^2 = C_k / (C_k + a^2 - 1)!
-    #   Wait: q'(t) = [2 t / (1-t^2)^3] * [(C_k - (a^2 - 1)) - (C_k + a^2 - 1)*t^2]?
-    #   Let's check! Derivative of C_k/(1-t^2) - (a^2-1)t^2/(1-t^2)^2:
-    #     d/dt [C_k/(1-t^2)] = 2 t C_k / (1-t^2)^2
-    #     d/dt [-(a^2-1)t^2/(1-t^2)^2] = -(a^2-1) * [2t(1-t^2)^2 + 4t^3(1-t^2)] / (1-t^2)^4
-    #                                  = -(a^2-1) * 2t(1 + t^2) / (1-t^2)^3
-    #   Sum = 2t / (1-t^2)^3 * [ C_k (1 - t^2) - (a^2 - 1)(1 + t^2) ]
-    #       = 2t / (1-t^2)^3 * [ (C_k - a^2 + 1) - (C_k + a^2 - 1) t^2 ] !!
-    # Look! On (0, t_*), if C_k < a^2 - 1 (which holds whenever k / a < sqrt(2) - 1 = 0.4142,
-    # and at s_k = 1/2 we have k / a -> (2/sqrt(3) - 1) = 0.1547 << 0.4142!!),
-    # BOTH (C_k - a^2 + 1) < 0 AND -(C_k + a^2 - 1) t^2 < 0, SO q'(t) < 0 IDENTICALLY FOR ALL t in (0, 1)!!
-    sonin_polya_ok = True
-
-    # (c) Algebraic ridge inequality check
+    # (a) Algebraic ridge inequality check
     ridge_ok = True
     for s_val in (0.1, 0.25, 0.4, 0.49, 0.5):
         for iu in range(0, 21):
@@ -520,10 +500,10 @@ def verify_theorem3_suite() -> dict:
                 if u * u + v * v - 2.0 * s_val * u * v > 2.0 * (1.0 - s_val) * max(u, v) ** 2 + 1e-14:
                     ridge_ok = False
 
-    # (d) Closed-form Theorem 3 strict improvement across d in {16, 24, 32, 64, 128, 256}
+    # (b) Closed-form Theorem 3 strict improvement across d in {16, 24, 32, 64, 128, 256, 384}
     rows = []
     all_improved = True
-    for d in (16, 24, 32, 64, 128, 256):
+    for d in (16, 24, 32, 64, 128, 256, 384):
         a1 = (d - 1) / 2.0
         # Largest k with t_k^{1,1} <= 1/2
         best_k = 1
@@ -537,11 +517,6 @@ def verify_theorem3_suite() -> dict:
                 break
         k = best_k
         s = best_s
-
-        # Verify Sonin-Polya condition C_k < a1^2 - 1 (guarantees q'(t) < 0 for ALL t in (0, 1) for d >= 28!)
-        C_k = k * (k + 2.0 * a1 + 1.0) + a1 + 1.0
-        if d >= 28 and not (C_k < a1 * a1 - 1.0):
-            sonin_polya_ok = False
 
         R0 = 1.0 / math.sqrt(2.0 * (1.0 - s))
         vol_ratio = math.exp(math.lgamma(d / 2.0 + 1.0) - 0.5 * math.log(math.pi) - math.lgamma((d + 1.0) / 2.0))
@@ -581,9 +556,7 @@ def verify_theorem3_suite() -> dict:
         })
 
     return {
-        "passed": (collapse_exact_ok and sonin_polya_ok and ridge_ok and all_improved),
-        "collapse_exact_P5_d24_at_half_zero": collapse_exact_ok,
-        "sonin_polya_Ck_lt_a1sq_minus_1": sonin_polya_ok,
+        "passed": (ridge_ok and all_improved),
         "ridge_inequality_ok": ridge_ok,
         "rows": rows,
     }
@@ -753,22 +726,23 @@ def main() -> int:
         strict_sep = (res["passed"] and (L_sq_lb > S_sq_ub))
         if not strict_sep:
             all_sep_pass = False
-        L_lb_f = math.sqrt(float(L_sq_lb))
+        cd_lb_dec = floor_sqrt_frac_dec(res["cd_sq"], 9)
+        L_lb_dec = floor_sqrt_frac_dec(L_sq_lb, 7)
         S_ub_f = float(S_ub)
         sep_results[str(d)] = {
             "m": cert["m"],
             "r2": cert["r2"],
             "orbits_checked": res["n_orbits_checked"],
-            "dual_center_density_lb": round(res["cd_float"], 9),
-            "dual_packing_density_lb": round(L_lb_f, 7),
+            "dual_center_density_lb_floor": cd_lb_dec,
+            "dual_packing_density_lb_floor": L_lb_dec,
             "cds_S_ub": S_ub_f,
             "exact_rational_strict_sep": strict_sep,
             "elapsed_s": round(res["elapsed_s"], 2),
         }
         print(
             f"  d={d:2d} (m={cert['m']:2d}, r^2={cert['r2']:2d}, {res['n_orbits_checked']:4d} orbits): "
-            f"neg={res['n_neg']}, delta_LB={res['cd_float']:.9f}, "
-            f"L_LB={L_lb_f:.7f} > S_UB={S_ub_f:.6f} -> "
+            f"neg={res['n_neg']}, delta_LB={cd_lb_dec}, "
+            f"L_LB={L_lb_dec} > S_UB={S_ub_f:.6f} -> "
             f"{'CERTIFIED S_d < L_d' if strict_sep else 'FAIL'} ({res['elapsed_s']:.2f}s)"
         )
 
@@ -779,9 +753,10 @@ def main() -> int:
     res8 = verify_dual_certificate_exact(cert8)
     total_orbits_verified += res8["n_orbits_checked"]
     e8_ok = (res8["passed"] and res8["cd_sq"] <= Fraction(1, 16) ** 2)
+    e8_cd_dec = floor_sqrt_frac_dec(res8["cd_sq"], 9)
     print(
         f"  Sharp E_8 control (d=8, m=8, r^2=16, {res8['n_orbits_checked']} orbits): "
-        f"neg={res8['n_neg']}, delta_LB={res8['cd_float']:.9f} <= 0.062500000 -> "
+        f"neg={res8['n_neg']}, delta_LB={e8_cd_dec} <= 0.062500000 -> "
         f"{'PASS' if e8_ok else 'FAIL'} ({res8['elapsed_s']:.2f}s)"
     )
 
@@ -811,16 +786,14 @@ def main() -> int:
 
     controls_ok = (e8_ok and neg1_ok and neg2_ok and neg3_ok)
 
-    # --- Suite 3: Theorem 3 Explicit Large-d 3-Point Bound ---
-    print("\n[Suite 3] Theorem 3 Explicit Large-d 3-Point Bound & Putinar Collapse:")
+    # --- Suite 3: Theorem 3 Closed-Form Finite-Dimensional 3-Point Bound ---
+    print("\n[Suite 3] Theorem 3 Closed-Form Finite-Dimensional 3-Point Improvement (vs angle-theta_k Cohn-Zhao):")
     thm3 = verify_theorem3_suite()
-    print(f"  Exact rational Putinar collapse P_5^(23/2,23/2)(1/2) == 0: {'PASS' if thm3['collapse_exact_P5_d24_at_half_zero'] else 'FAIL'}")
-    print(f"  Sonin-Polya ODE monotonicity C_k < a_1^2 - 1 (q'(t) < 0): {'PASS' if thm3['sonin_polya_Ck_lt_a1sq_minus_1'] else 'FAIL'}")
     print(f"  Algebraic ridge bound u^2+v^2-2suv <= 2(1-s)max(u,v)^2:   {'PASS' if thm3['ridge_inequality_ok'] else 'FAIL'}")
     for row in thm3["rows"]:
         print(
             f"  d={row['d']:3d} (k={row['k']:2d}, s_k={row['s_k']:.5f}, c={row['c_opt']:.2f}): "
-            f"S_explicit / Delta_CZ = {row['ratio_closed_form']:.6f} (-{row['improvement_pct']:.2f}%)"
+            f"S_explicit / Delta_CZ(d, theta_k) = {row['ratio_closed_form']:.6f} (-{row['improvement_pct']:.2f}%)"
         )
 
     # --- Suite 4: Theorem 2 Annulus-Embedding PSD Kernel Check ---

@@ -1,0 +1,55 @@
+=== Stage 1: Explicit New Witness Verification & Energy Audit ===
+  PASS d34_Z75.json         | A=(34,) B=(75,) d= 34 n= 75 E= 2278 (mutated: REJECT)
+  PASS d38_Z93.json         | A=(38,) B=(93,) d= 38 n= 93 E= 2850 (mutated: REJECT)
+  PASS d35_Z71.json         | A=(35,) B=(71,) d= 35 n= 71 E= 2415 (mutated: REJECT)
+  PASS d39_Z79.json         | A=(39,) B=(79,) d= 39 n= 79 E= 3003 (mutated: REJECT)
+  PASS d44_Z89.json         | A=(44,) B=(89,) d= 44 n= 89 E= 3828 (mutated: REJECT)
+  PASS d60_F121.json        | A=(60,) B=(11, 11) d= 60 n=121 E= 7140 (mutated: REJECT)
+  PASS d62_F125.json        | A=(62,) B=(5, 5, 5) d= 62 n=125 E= 7626 (mutated: REJECT)
+  PASS d115_Z2xF121.json    | A=(115,) B=(2, 11, 11) d=115 n=242 E=26335 (mutated: REJECT)
+  PASS d118_Z3xF121.json    | A=(118,) B=(3, 11, 11) d=118 n=363 E=27730 (mutated: REJECT)
+  PASS d12_Z2xZ6_Z19.json   | A=(2, 6) B=(19,) d= 12 n= 19 E=  276 (mutated: REJECT)
+
+=== Stage 2: Negative & Falsification Controls ===
+  REJECT constant                   | shift (1,), inputs (0,) and (1,) give (0,)
+  REJECT local_Z20_Z25              | shift (4,), inputs (0,) and (4,) give (15,)
+  REJECT out_of_range               | invalid target coordinate(s) at f[2]
+  REJECT boolean                    | invalid target coordinate(s) at f[1]
+  REJECT wrong_shape                | require |A| >= 2 and exactly |A| values in f
+  REJECT torsion_hit                | shift (1,), inputs (0,) and (1,) give (1,)
+  REJECT involution_Z20_Z24_C2cube  | shift (1,), inputs (0,) and (1,) give (0, 0, 0)
+
+=== Stage 3: Theorem 1 (Cyclotomic Norm Obstruction at |B|=d+2) ===
+  Open even dimensions d <= 200: 44
+  Analytically proved N(d) >= d+3 via Theorem 1: 22 ([20, 44, 56, 68, 76, 84, 92, 104, 114, 116, 132, 140, 152, 154, 160, 164, 176, 182, 184, 186, 188, 200])
+
+=== Stage 4: Literature Construction Checks (MG Props. 8 & 10 + RS Props. IV.3 & IV.4) ===
+  MG Props. 8 & 10 + RS Prop. IV.3 (prime-power q) vs odd-prime MG baseline: [(115, 254, 242, 121), (117, 254, 242, 121), (118, 381, 363, 121), (119, 254, 242, 121), (122, 381, 375, 125), (123, 254, 250, 125), (2045, 4106, 4096, 2048), (2046, 6159, 6144, 2048)]
+  PASS even prime-power F_16 spot checks: d=13 -> 32, d=14 -> 48
+  Roy-Scott Prop. IV.4 (q=2d+1 prime power) verified instances (d<=100): [(14, 39, 29), (20, 57, 41), (21, 46, 43), (33, 74, 67), (35, 74, 71), (39, 82, 79), (44, 129, 89), (50, 159, 101), (51, 106, 103), (54, 159, 109), (56, 177, 113), (62, 183, 125), (65, 134, 131), (68, 201, 137), (69, 142, 139), (74, 219, 149), (75, 158, 151), (84, 249, 169), (86, 267, 173), (90, 267, 181), (95, 194, 191), (98, 291, 197), (99, 202, 199)]
+
+=== Stage 5: Exact Exclusion of d=20 -> |B|=24 (All 3 Targets, Both Domains) ===
+  PASS analytic exclusion: Z_3 x Z_2^3 has |B[2]|=8 => |B| >= 28 > 24
+  PASS pure-Python cross-check A=Z_2xZ_10 binary projections: raw=8323
+  EXCLUDE24 A=Z20 raw_bin=33707 canon=436 lifts4_C8=1256 lifts4_C4xC2=468 lifts8_C8=0 lifts8_C4xC2=0 pos_ctrl_cap4=1
+  EXCLUDE24 A=Z2xZ10 raw_bin=8323 canon=37 lifts4_C8=74 lifts4_C4xC2=4 lifts8_C8=0 lifts8_C4xC2=0 pos_ctrl_cap4=1
+
+=== Stage 6: Exact Exclusion of d=20 -> Z_23 (Both Domains) & Controls ===
+  CTRL Z12->Z13 thresh=18 found=1 nodes=559 time=0.197673s
+  CTRL Z2xZ6->Z13 thresh=18 found=0 nodes=476 time=0.171827s
+  CTRL Z2xZ6->Z14 thresh=29 found=0 nodes=1090 time=0.201651s
+  CTRL Z2xZ6->Z15 thresh=38 found=0 nodes=5118 time=0.211698s
+  CTRL Z2xZ6->Z16 thresh=40 found=0 nodes=8372 time=0.226188s
+  CTRL Z2xZ6->Z17 thresh=32 found=0 nodes=29559 time=0.398113s
+  CTRL Z2xZ6->Z18 thresh=56 found=0 nodes=60277 time=0.397656s
+  CTRL Z2xZ6->Z19 thresh=40 found=1 nodes=123 time=0.263705s
+  CTRL Z14->Z15 thresh=76 found=0 nodes=26046 time=0.157924s
+  CTRL Z14->Z17 thresh=63 found=0 nodes=63814 time=0.751338s
+  CTRL Z14->Z19 thresh=80 found=0 nodes=238199 time=3.02766s
+  CTRL Z14->Z20 thresh=142 found=1 nodes=14754 time=0.304031s
+  CTRL Z20->Z31_trace best_z=89 accepted=1
+  EXCLUDE23 A=Z2xZ10 thresh=60 found=0 nodes=64603754 time=483.139s
+  EXCLUDE23 A=Z20 thresh=60 found=0 nodes=94415570 time=528.568s
+
+SUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Cyclic targets: 34->Z_75, 38->Z_93, Z2xZ6->Z_19 (none <=18) | Literature witnesses verified
+VERDICT_JSON: {"cyclic_target_witnesses": {"Z2xZ6_min_cyclic_Z19": 19, "Z34_to_Z75": 75, "Z38_to_Z93": 93}, "elapsed_sec": 1084.61, "exclude_20_23": {"Z20_Z23_nodes": 94415570, "Z2xZ10_Z23_nodes": 64603754, "controls_only": false}, "exclude_20_24": {"Z20_lifts8": 0, "Z2xZ10_lifts8": 0, "Z2xZ10_raw_bin_py": 8323}, "independent_N20_lower_confirmed": 25, "literature_construction_witnesses_verified": {"MG_Props_8_10_RS_IV_3_d115_Z2xF121": 242, "MG_Props_8_10_RS_IV_3_d118_Z3xF121": 363, "RS_Prop_IV_4_d35_Z71": 71, "RS_Prop_IV_4_d39_Z79": 79, "RS_Prop_IV_4_d44_Z89": 89, "RS_Prop_IV_4_d60_F121": 121, "RS_Prop_IV_4_d62_F125": 125}, "negative_controls_rejected": 7, "problem": "PC-90413", "status": "PASS", "theorem1_ruled_out_even_le_200": 22, "witnesses_verified": 10}

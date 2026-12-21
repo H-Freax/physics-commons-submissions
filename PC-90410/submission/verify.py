@@ -56,11 +56,86 @@ def iv_abs_hi(x):
     return iv_hi(abs(x))
 
 
+def iv_max_hi(vals):
+    """Exact point ivmpf equal to max_k (upper endpoint of vals[k])."""
+    best = None
+    for v in vals:
+        ub = v.b
+        if best is None or iv_hi(ub) > iv_hi(best):
+            best = ub
+    return best
+
+
+def iv_sym_rad(r_iv):
+    """Exact symmetric interval [-r_hi, +r_hi] from a nonnegative ivmpf upper bound."""
+    ub = r_iv.b
+    assert ub >= 0
+    return iv.mpf([-ub, ub])
+
+
+def float_lo(x):
+    """Guaranteed IEEE-754 float64 <= lower endpoint of ivmpf x."""
+    v = float(iv_lo(x))
+    return math.nextafter(v, -math.inf) if iv.mpf(v) > x.a else v
+
+
+def float_hi(x):
+    """Guaranteed IEEE-754 float64 >= upper endpoint of ivmpf x."""
+    v = float(iv_hi(x))
+    return math.nextafter(v, math.inf) if iv.mpf(v) < x.b else v
+
+
+def up(x):
+    """Step a finite float64 strictly upward by 1 ulp (outward scalar rounding)."""
+    return math.nextafter(float(x), math.inf)
+
+
+def dn(x):
+    """Step a finite float64 strictly downward by 1 ulp (outward scalar rounding)."""
+    return math.nextafter(float(x), -math.inf)
+
+
 def rig_norm_F(A, eA=0.0):
     """Rigorous upper bound on ||A_true||_F given ||A_true - A||_F <= eA."""
     n2 = A.size
     val = float(np.linalg.norm(A.ravel()))
-    return val * (1.0 + 4.0 * n2 * EPS_U) + float(eA)
+    return up(up(val * up(1.0 + 4.0 * n2 * EPS_U)) + float(eA))
+
+
+def rig_symmetrize(M, eM=0.0):
+    """
+    Symmetrize M approximating an exact Hermitian matrix M_true (||M_true - M||_F <= eM).
+    Returns (M_sym, eM_sym) where M_sym is strictly Hermitian in float64 and
+    ||M_true - M_sym||_F <= eM_sym, accounting for symmetrization rounding error.
+    """
+    n = M.shape[0]
+    M_sym = 0.5 * (M + M.conj().T)
+    if np.iscomplexobj(M_sym):
+        M_sym[np.diag_indices(n)] = M_sym.diagonal().real
+    assert np.array_equal(M_sym, M_sym.conj().T), "Symmetrized matrix is not strictly Hermitian"
+    e_sym = up(4.0 * EPS_U * rig_norm_F(M) + n * 1e-300)
+    return M_sym, up(float(eM) + e_sym)
+
+
+def rig_hermitian_eig_bounds(H_hat, eH=0.0):
+    """
+    Rigorous lower and upper bounds on all eigenvalues of an exact Hermitian matrix
+    H_true satisfying ||H_true - H_hat||_F <= eH.
+    Symmetrizes H_hat -> H_sym (accounting for symmetrization error e_sym), applies
+    outward-rounded Gershgorin to the strictly Hermitian float64 matrix H_sym, and
+    combines with Weyl's inequality |lam_k(H_true) - lam_k(H_sym)| <= ||H_true - H_sym||_F.
+    """
+    n = H_hat.shape[0]
+    H_sym, e_tot = rig_symmetrize(H_hat, eH)
+    absH = np.abs(H_sym)
+    np.fill_diagonal(absH, 0.0)
+    row_sums = np.sum(absH, axis=1)
+    diag_r = np.diag(H_sym).real
+    # Sign-independent outward bound on float64 |z| and row summation errors:
+    row_err = (8.0 * (n + 2) * EPS_U) * (np.abs(diag_r) + row_sums) + n * 1e-300
+    gersh_hi = up(float(np.max(diag_r + row_sums + row_err)))
+    gersh_lo = dn(float(np.min(diag_r - row_sums - row_err)))
+    return dn(gersh_lo - e_tot), up(gersh_hi + e_tot)
 
 
 def rig_matmul(A, B, eA=0.0, eB=0.0):
@@ -82,33 +157,31 @@ def rig_matmul(A, B, eA=0.0, eB=0.0):
         absB = np.abs(B)
         g = 2.0 * (k + 1) * EPS_U
     round_mat = g * (absA @ absB)
-    err_round = float(np.linalg.norm(round_mat.ravel())) * (1.0 + 1e-6)
-    fA = float(np.linalg.norm(A.ravel())) * (1.0 + 1e-6)
-    fB = float(np.linalg.norm(B.ravel())) * (1.0 + 1e-6)
-    feA = float(np.linalg.norm(eA.ravel())) if isinstance(eA, np.ndarray) else float(eA)
-    feB = float(np.linalg.norm(eB.ravel())) if isinstance(eB, np.ndarray) else float(eB)
-    err_prop = feA * fB + fA * feB + feA * feB
-    return C, err_round + err_prop
+    err_round = up(float(np.linalg.norm(round_mat.ravel())) * (1.0 + 1e-6))
+    fA = up(float(np.linalg.norm(A.ravel())) * (1.0 + 1e-6))
+    fB = up(float(np.linalg.norm(B.ravel())) * (1.0 + 1e-6))
+    feA = up(float(np.linalg.norm(eA.ravel())) * (1.0 + 1e-6)) if isinstance(eA, np.ndarray) else float(eA)
+    feB = up(float(np.linalg.norm(eB.ravel())) * (1.0 + 1e-6)) if isinstance(eB, np.ndarray) else float(eB)
+    err_prop = up(up(feA * fB) + up(fA * feB) + up(feA * feB))
+    return C, up(err_round + err_prop)
 
 
 def rig_norm_2(A, eA=0.0):
-    """Rigorous upper bound on ||A_true||_2 via approximate eigendecomposition + Gershgorin."""
+    """Rigorous upper bound on ||A_true||_2 via approximate eigendecomposition + symmetrized Weyl/Gershgorin."""
     if A.shape[0] < A.shape[1]:
         A = A.conj().T
     n = A.shape[1]
-    M, eM = rig_matmul(A.conj().T, A)
-    M = 0.5 * (M + M.conj().T)
+    M_raw, eM_raw = rig_matmul(A.conj().T, A)
+    M, eM = rig_symmetrize(M_raw, eM_raw)
     _, Q = eigh(M)
     QtQ, eQtQ = rig_matmul(Q.conj().T, Q)
     eta = rig_norm_F(np.eye(n) - QtQ, eQtQ)
     assert eta < 0.01, f"Q orthogonality failed: eta={eta}"
     T1, eT1 = rig_matmul(M, Q, eM, 0.0)
     MQ, eMQ = rig_matmul(Q.conj().T, T1, 0.0, eT1)
-    absMQ = np.abs(MQ)
-    row_sums = np.sum(absMQ, axis=1) - np.abs(np.diag(MQ))
-    gersh = float(np.max(np.diag(MQ).real + row_sums)) * (1.0 + 4.0 * n * EPS_U) + eMQ
-    lam_max = max(0.0, gersh) / (1.0 - eta)
-    return math.sqrt(lam_max) * (1.0 + 1e-12) + float(eA)
+    _, gersh_hi = rig_hermitian_eig_bounds(MQ, eMQ)
+    lam_max = up(max(0.0, gersh_hi) / dn(1.0 - eta))
+    return up(up(math.sqrt(lam_max) * (1.0 + 1e-12)) + float(eA))
 
 
 def rig_cert_pd(M, eM=0.0):
@@ -117,13 +190,13 @@ def rig_cert_pd(M, eM=0.0):
     Returns (ok, eps, C) where (1 - eps) I <= C^H M_true C <= (1 + eps) I.
     """
     n = M.shape[0]
-    M_sym = 0.5 * (M + M.conj().T)
+    M_sym, eM_sym = rig_symmetrize(M, eM)
     try:
         R = cholesky(M_sym)
     except np.linalg.LinAlgError:
         return False, 1.0, None
     C = np.linalg.inv(R)
-    T1, eT1 = rig_matmul(M_sym, C, eM, 0.0)
+    T1, eT1 = rig_matmul(M_sym, C, eM_sym, 0.0)
     CtMC, eCtMC = rig_matmul(C.conj().T, T1, 0.0, eT1)
     eps = rig_norm_F(np.eye(n) - CtMC, eCtMC)
     return (eps < 0.5), eps, C
@@ -361,9 +434,9 @@ def build_rigorous_matrices(m, M_cut):
     Z2_err = np.zeros((N, N))
 
     def store(M_mid, M_err, i, j, val_iv):
-        lo, hi = float(iv_lo(val_iv)), float(iv_hi(val_iv))
+        lo, hi = float_lo(val_iv), float_hi(val_iv)
         mid = 0.5 * (lo + hi)
-        rad = 0.5 * (hi - lo) + 2.0 * EPS_U * abs(mid)
+        rad = up(max(abs(hi - mid), abs(mid - lo)) + 4.0 * EPS_U * max(abs(lo), abs(hi)) + 1e-300)
         M_mid[i, j] = mid
         M_err[i, j] = rad
 
@@ -376,9 +449,10 @@ def build_rigorous_matrices(m, M_cut):
         c0 = al * al + alm1 * alm1
         for i, a in enumerate(zs):
             a2 = a * a
-            lo, hi = float(iv_lo(a2)), float(iv_hi(a2))
-            d_mid[o0 + i] = 0.5 * (lo + hi)
-            d_err[o0 + i] = 0.5 * (hi - lo) + 2.0 * EPS_U * abs(d_mid[o0 + i])
+            lo, hi = float_lo(a2), float_hi(a2)
+            mid = 0.5 * (lo + hi)
+            d_mid[o0 + i] = mid
+            d_err[o0 + i] = up(max(abs(hi - mid), abs(mid - lo)) + 4.0 * EPS_U * max(abs(lo), abs(hi)) + 1e-300)
             for j, b in enumerate(zs):
                 if i == j:
                     if a == 0:
@@ -427,23 +501,23 @@ def build_rigorous_matrices(m, M_cut):
     eZ1 = rig_norm_F(Z1_err)
     eZ2 = rig_norm_F(Z2_err)
     Z1sq, eZ1sq = rig_matmul(Z1_mid, Z1_mid, eZ1, eZ1)
-    Delta_mid = 0.5 * ((Z2_mid - Z1sq) + (Z2_mid - Z1sq).T)
-    eDelta = eZ2 + eZ1sq + 2.0 * EPS_U * rig_norm_F(Delta_mid)
+    Delta_raw = Z2_mid - Z1sq
+    eDelta_raw = up(eZ2 + eZ1sq + 4.0 * EPS_U * (rig_norm_F(Z2_mid) + rig_norm_F(Z1sq)) + N * 1e-300)
+    Delta_mid, eDelta = rig_symmetrize(Delta_raw, eDelta_raw)
 
     wd, vd = eigh(Delta_mid)
     pad = max(1e-10, 50.0 * eDelta)
     D_up = (vd * np.sqrt(np.maximum(wd, 0.0) + pad)) @ vd.T
     DtD, eDtD = rig_matmul(D_up.T, D_up)
-    diff_D = DtD - Delta_mid
-    e_diff_D = eDtD + eDelta + 4.0 * EPS_U * rig_norm_F(diff_D)
+    diff_D_raw = DtD - Delta_mid
+    e_diff_raw = up(eDtD + eDelta + 4.0 * EPS_U * (rig_norm_F(DtD) + rig_norm_F(Delta_mid)) + N * 1e-300)
+    diff_D, e_diff_D = rig_symmetrize(diff_D_raw, e_diff_raw)
     VtV, eVtV = rig_matmul(vd.T, vd)
     eta_v = rig_norm_F(np.eye(N) - VtV, eVtV)
     assert eta_v < 1e-6
     T1d, eT1d = rig_matmul(diff_D, vd, e_diff_D, 0.0)
     M_D, eM_D = rig_matmul(vd.T, T1d, 0.0, eT1d)
-    absMD = np.abs(M_D)
-    row_s = np.sum(absMD, axis=1) - np.abs(np.diag(M_D))
-    lam_min_D = float(np.min(np.diag(M_D).real - row_s)) - eM_D - 4.0 * N * EPS_U * rig_norm_F(M_D)
+    lam_min_D, _ = rig_hermitian_eig_bounds(M_D, eM_D)
     assert lam_min_D > 0, f"Delta_Z <= D_up^T D_up failed: lam_min_D={lam_min_D}"
     print(f"  [Basis m={m}] M_cut={M_cut:.0f}, N={N}, min_omitted={min_omitted:.3f}, "
           f"eZ1={eZ1:.2e}, eDelta={eDelta:.2e} ({time.time()-t0:.2f}s)")
@@ -455,9 +529,9 @@ def certify_ho_cutoff(m, M_cut, d, ed, Z1, eZ1, Delta, eDelta, re_cut, omega, mu
     t0 = time.time()
     N = len(d)
     I = np.eye(N)
-    alpha = (omega ** 2) / (M_cut - mu_target)
+    alpha = up((omega ** 2) / dn(M_cut - mu_target))
     B_mat = I + alpha * (Delta + eDelta * I)
-    eB = alpha * eDelta + 4.0 * EPS_U * rig_norm_F(B_mat)
+    eB = up(alpha * eDelta + 8.0 * EPS_U * rig_norm_F(B_mat) + N * 1e-300)
     wb, vb = eigh(B_mat)
     K_half = (vb * ((1.0 - 1e-5) / np.sqrt(wb))) @ vb.T
     T1, eT1 = rig_matmul(B_mat, K_half.T, eB, 0.0)
@@ -465,20 +539,21 @@ def certify_ho_cutoff(m, M_cut, d, ed, Z1, eZ1, Delta, eDelta, re_cut, omega, mu
     ok_K, eps_K, _ = rig_cert_pd(I - KBK, eKBK)
     assert ok_K, f"K_lo cert failed: eps_K={eps_K}"
 
-    h = 0.5 / n_zb
+    # Slightly enlarge h so subintervals [zb0 - h, zb0 + h] strictly overlap across [0, 1].
+    h = up((0.5 / n_zb) * (1.0 + 1e-12))
     eta = 0.015
-    shift = (1.0 / eta - 1.0) * (omega * h) ** 2
+    shift = up((1.0 / eta - 1.0) * ((omega * h) ** 2))
     for j in range(n_zb):
         zb0 = (j + 0.5) / n_zb
         W0 = omega * (Z1 - zb0 * I)
-        eW0 = omega * (eZ1 + 2.0 * EPS_U * rig_norm_F(Z1))
+        eW0 = up(omega * (eZ1 + 4.0 * EPS_U * (rig_norm_F(Z1) + math.sqrt(N))))
         KW, eKW = rig_matmul(K_half, W0, 0.0, eW0)
         WtKW, eWtKW = rig_matmul(KW.T, KW, eKW, eKW)
         M_test = np.diag(d) - (mu_target + shift) * I + (1.0 - eta) * WtKW
-        eM = ed + (1.0 - eta) * eWtKW + 4.0 * EPS_U * rig_norm_F(M_test)
+        eM = up(ed + (1.0 - eta) * eWtKW + 8.0 * EPS_U * rig_norm_F(M_test) + N * 1e-300)
         ok, _, _ = rig_cert_pd(M_test, eM)
         assert ok, f"HO PD failed at m={m}, zb0={zb0}"
-    g_max = (omega ** 2) / (2.0 * math.sqrt(mu_target - re_cut))
+    g_max = up((omega ** 2) / dn(2.0 * math.sqrt(dn(mu_target - re_cut))))
     print(f"  [Lemma 2 m={m}] omega={omega:.0f}, mu>={mu_target:.1f} on all zb in [-1,1] ({n_zb} boxes) "
           f"==> EMPTY Re<={re_cut:.0f} for ALL g > {g_max:.3f} ({time.time()-t0:.2f}s)")
     return g_max
@@ -593,8 +668,8 @@ def cert_simple_step(d, ed, Z1, eZ1, D_up, M_cut, g0, re_cut=30.0, max_delta=15.
     DUL, eDUL = rig_matmul(DU, L_R, eDU, 0.0)
     n_right = rig_norm_2(DUL, eDUL)
 
-    tail_coeff = (n_left * n_right) / (M_cut - lam_eff)
-    target = 0.92 / inv_factor
+    tail_coeff = up(up(n_left * n_right) / dn(M_cut - lam_eff))
+    target = dn(0.92 / inv_factor)
     if norm_E_sc + (g0 ** 2) * tail_coeff >= target:
         return 0.0, K, lam_eff, inv_factor * (norm_E_sc + (g0 ** 2) * tail_coeff)
 
@@ -603,7 +678,8 @@ def cert_simple_step(d, ed, Z1, eZ1, D_up, M_cut, g0, re_cut=30.0, max_delta=15.
     c_q = norm_E_sc + (g0 ** 2) * tail_coeff - target
     delta = (-b_q + math.sqrt(b_q * b_q - 4.0 * a_q * c_q)) / (2.0 * a_q) if a_q > 1e-18 else -c_q / b_q
     delta = min(delta * 0.98, max_delta)
-    rho = inv_factor * (norm_E_sc + delta * norm_Z_sc + ((g0 + delta) ** 2) * tail_coeff)
+    g_plus_d = up(g0 + delta)
+    rho = up(up(inv_factor) * up(up(norm_E_sc + up(delta * norm_Z_sc)) + up(up(g_plus_d * g_plus_d) * tail_coeff)))
     assert rho < 0.95
     return delta, K, lam_eff, rho
 
@@ -743,24 +819,31 @@ def cert_bp_window(d, ed, Z1, eZ1, D_up, M_cut, g_star, lam_star, R_pair, delta_
 
     n_Dup = rig_norm_2(D_up)
 
-    g_hi = g_star + delta_C
-    denom_Q = M_cut - lam_eff - delta_C
+    gL_bp = g_star - delta_star
+    gR_bp = g_star + delta_star
+    delta_star_eff = up(max(abs(g_star - gL_bp), abs(gR_bp - g_star)))
+    width_hi = up(gR_bp - gL_bp)
+    assert delta_star_eff < delta_C
+
+    g_hi = up(g_star + delta_C)
+    denom_Q = dn(M_cut - lam_eff - delta_C)
     assert denom_Q > 0
-    rho_in = inv_factor * (norm_E_sc + delta_C * norm_Z_sc)
-    tail_2 = inv_factor * (g_hi ** 2 / denom_Q) * n_left_2 * n_right_2
-    rho_tot = rho_in + tail_2
+    rho_in = up(up(inv_factor) * up(norm_E_sc + up(delta_C * norm_Z_sc)))
+    tail_2 = up(up(inv_factor) * up(up(up(g_hi * g_hi) / denom_Q) * up(n_left_2 * n_right_2)))
+    rho_tot = up(rho_in + tail_2)
     assert rho_tot < 0.95, f"Complex disk cert failed at g*={g_star}: rho_tot={rho_tot}"
 
-    # Precompute resolvent norm factor on dD(lam_star, R_pair) for real g in [g_star - delta_star, g_star + delta_star]
-    rho_in_real = inv_factor * (norm_E_sc + delta_star * norm_Z_sc)
-    tail_2_real = inv_factor * ((g_star + delta_star) ** 2 / (M_cut - lam_eff)) * n_left_2 * n_right_2
-    rho_tot_real = rho_in_real + tail_2_real
+    # Precompute resolvent norm factor on dD(lam_star, R_pair) for real g in [gL_bp, gR_bp]
+    rho_in_real = up(up(inv_factor) * up(norm_E_sc + up(delta_star_eff * norm_Z_sc)))
+    g_real_hi = up(g_star + delta_star_eff)
+    tail_2_real = up(up(inv_factor) * up(up(up(g_real_hi * g_real_hi) / dn(M_cut - lam_eff)) * up(n_left_2 * n_right_2)))
+    rho_tot_real = up(rho_in_real + tail_2_real)
     assert rho_tot_real < 0.95
     ULR, eULR = rig_matmul(U, L_R)
     LLV, eLLV = rig_matmul(L_L, V, 0.0, err_V)
-    uv_prod = rig_norm_2(ULR, eULR) * rig_norm_2(LLV, eLLV)
-    res_Bg_bnd = uv_prod * (inv_factor / (1.0 - rho_in_real))
-    res_S_bnd = uv_prod * (inv_factor / (1.0 - rho_tot_real))
+    uv_prod = up(rig_norm_2(ULR, eULR) * rig_norm_2(LLV, eLLV))
+    res_Bg_bnd = up(uv_prod * up(inv_factor / dn(1.0 - rho_in_real)))
+    res_S_bnd = up(uv_prod * up(inv_factor / dn(1.0 - rho_tot_real)))
 
     def rig_Delta_cont(g_eval):
         Bg = np.diag(d).astype(complex) + 1j * g_eval * Z1
@@ -776,91 +859,97 @@ def cert_bp_window(d, ed, Z1, eZ1, D_up, M_cut, g_star, lam_star, R_pair, delta_
         V2U2, eV2U2 = rig_matmul(V2g, U2g)
         eps_id2 = rig_norm_F(np.eye(2) - V2U2, eV2U2)
         assert eps_id2 < 1e-8
+        q_id2 = up(eps_id2 / dn(1.0 - eps_id2))
         nU2 = rig_norm_2(U2g)
         nV2 = rig_norm_2(V2g)
-        err_V2_ex = (eps_id2 / (1.0 - eps_id2)) * nV2
-        nV2_ex = nV2 + err_V2_ex
+        err_V2_ex = up(q_id2 * nV2)
+        nV2_ex = up(nV2 + err_V2_ex)
 
         # Exact right residual R_r = B_P U2 - U2 T11g
         dU2 = d[:, None] * U2g
         ZU2, eZU2 = rig_matmul(Z1, U2g, eZ1, 0.0)
         BU2 = dU2 + 1j * g_eval * ZU2
-        eBU2 = ed * rig_norm_F(U2g) + 4.0 * EPS_U * rig_norm_F(dU2) + abs(g_eval) * eZU2 + 4.0 * EPS_U * rig_norm_F(BU2)
+        eBU2 = up(ed * rig_norm_F(U2g) + 4.0 * EPS_U * rig_norm_F(dU2) + abs(g_eval) * eZU2 + 4.0 * EPS_U * rig_norm_F(BU2))
         U2M, eU2M = rig_matmul(U2g, T11g)
         R_r = BU2 - U2M
-        norm_Rr = rig_norm_F(R_r, eBU2 + eU2M + 4.0 * EPS_U * rig_norm_F(R_r))
+        norm_Rr = rig_norm_F(R_r, up(eBU2 + eU2M + 4.0 * EPS_U * rig_norm_F(R_r)))
 
-        # Exact left residual R_l = V2_exact B_P - T11g V2_exact
+        # Exact left residual R_l_ex = (I + Delta2) V2g B_P - T11g (I + Delta2) V2g
+        #   = (V2g B_P - T11g V2g) + Delta2 (V2g B_P) - T11g Delta2 V2g,
+        # where ||Delta2||_2 <= q_id2 = eps_id2 / (1 - eps_id2), so
+        #   ||T11g Delta2 V2g||_F <= q_id2 * ||T11g||_2 * ||V2g||_F.
         V2d = V2g * d[None, :]
         V2Z, eV2Z = rig_matmul(V2g, Z1, 0.0, eZ1)
         V2B = V2d + 1j * g_eval * V2Z
-        eV2B = ed * rig_norm_F(V2g) + 4.0 * EPS_U * rig_norm_F(V2d) + abs(g_eval) * eV2Z + 4.0 * EPS_U * rig_norm_F(V2B)
+        eV2B = up(ed * rig_norm_F(V2g) + 4.0 * EPS_U * rig_norm_F(V2d) + abs(g_eval) * eV2Z + 4.0 * EPS_U * rig_norm_F(V2B))
         MV2, eMV2 = rig_matmul(T11g, V2g)
         R_l = V2B - MV2
-        norm_Rl = rig_norm_F(R_l, eV2B + eMV2 + 4.0 * EPS_U * rig_norm_F(R_l))
-        norm_Rl_ex = norm_Rl + (eps_id2 / (1.0 - eps_id2)) * (rig_norm_F(V2B, eV2B) + rig_norm_F(MV2, eMV2))
+        norm_Rl = rig_norm_F(R_l, up(eV2B + eMV2 + 4.0 * EPS_U * rig_norm_F(R_l)))
+        n_T11g_2 = rig_norm_2(T11g)
+        n_V2g_F = rig_norm_F(V2g)
+        norm_Rl_ex = up(norm_Rl + up(q_id2 * up(rig_norm_F(V2B, eV2B) + up(n_T11g_2 * n_V2g_F))))
 
         # Exact rank-<=4 decoupling perturbation E_dec = R_r V2_ex + U2 R_l_ex (I - P2)
-        nP2 = nU2 * nV2_ex
-        norm_Edec_1 = 2.0 * norm_Rr * nV2_ex + 2.0 * nU2 * norm_Rl_ex * (1.0 + nP2)
-        norm_Edec_2 = norm_Rr * nV2_ex + nU2 * norm_Rl_ex * (1.0 + nP2)
-        tau_dec_Bg = res_Bg_bnd * norm_Edec_2
-        tau_dec_S = res_S_bnd * norm_Edec_1
+        nP2 = up(nU2 * nV2_ex)
+        norm_Edec_1 = up(2.0 * norm_Rr * nV2_ex + 2.0 * nU2 * norm_Rl_ex * up(1.0 + nP2))
+        norm_Edec_2 = up(norm_Rr * nV2_ex + nU2 * norm_Rl_ex * up(1.0 + nP2))
+        tau_dec_Bg = up(res_Bg_bnd * norm_Edec_2)
+        tau_dec_S = up(res_S_bnd * norm_Edec_1)
         assert tau_dec_Bg < 0.01 and tau_dec_S < 0.01
 
         # Exact 2x2 discriminant D2 of T11g
         D2 = ((T11g[0, 0] - T11g[1, 1]) ** 2 + 4.0 * T11g[0, 1] * T11g[1, 0]).real
-        err_D2_fp = 32.0 * EPS_U * (abs(T11g[0, 0]) + abs(T11g[1, 1]) + abs(T11g[0, 1]) + abs(T11g[1, 0])) ** 2
+        err_D2_fp = up(32.0 * EPS_U * (abs(T11g[0, 0]) + abs(T11g[1, 1]) + abs(T11g[0, 1]) + abs(T11g[1, 0])) ** 2)
 
         # Step 1: |Delta(B_dec + tail) - D2| via exact rank-2 determinant factorization
-        d_m11 = max(abs(T11g[0, 0] - lam_star), abs(T11g[1, 1] - lam_star))
+        d_m11 = up(max(abs(T11g[0, 0] - lam_star), abs(T11g[1, 1] - lam_star)))
         assert d_m11 < 0.7 * R_pair
-        gap_m11 = R_pair - d_m11
-        norm_M11_inv = 1.0 / gap_m11 + abs(T11g[0, 1]) / (gap_m11 ** 2)
+        gap_m11 = dn(R_pair - d_m11)
+        norm_M11_inv = up(up(1.0 / gap_m11) + up(abs(T11g[0, 1]) / dn(gap_m11 * gap_m11)))
 
         VpDt, eVpDt = rig_matmul(V2g, D_up.T)
-        n_vp = rig_norm_F(VpDt, eVpDt) * (1.0 + eps_id2 / (1.0 - eps_id2))
+        n_vp = up(rig_norm_F(VpDt, eVpDt) * up(1.0 + q_id2))
         DUp, eDUp = rig_matmul(D_up, U2g)
         n_up = rig_norm_F(DUp, eDUp)
 
-        g2_over_M = (g_eval ** 2) / (M_cut - lam_eff)
-        eta_B = (inv_factor / (1.0 - rho_in_real)) * g2_over_M * n_left_2 * n_right_2
+        g2_over_M = up(up(g_eval * g_eval) / dn(M_cut - lam_eff))
+        eta_B = up(up(inv_factor / dn(1.0 - rho_in_real)) * up(g2_over_M * up(n_left_2 * n_right_2)))
         # Audited exact extra term for ||Z_QP (R_dec - (B_P - lam)^{-1}) Z_PQ||_2:
-        eta_B_extra = g2_over_M * (res_Bg_bnd ** 2) * (norm_Edec_2 / (1.0 - tau_dec_Bg)) * (n_Dup ** 2)
-        eta_p = g2_over_M * norm_M11_inv * n_up * n_vp
-        eta_ext = eta_B + eta_B_extra + eta_p
+        eta_B_extra = up(g2_over_M * up(res_Bg_bnd * res_Bg_bnd) * up(norm_Edec_2 / dn(1.0 - tau_dec_Bg)) * up(n_Dup * n_Dup))
+        eta_p = up(g2_over_M * up(norm_M11_inv * up(n_up * n_vp)))
+        eta_ext = up(eta_B + eta_B_extra + eta_p)
         assert eta_ext < 0.5, f"eta_ext={eta_ext}"
-        q2 = eta_p / (1.0 - eta_ext)
+        q2 = up(eta_p / dn(1.0 - eta_ext))
         assert q2 < 0.2
-        eps_tail_2 = 8.0 * (R_pair ** 2) * ((2.0 * q2) / (1.0 - q2))
+        eps_tail_2 = up(8.0 * up(R_pair * R_pair) * up(up(2.0 * q2) / dn(1.0 - q2)))
 
         # Step 2: |Delta(B_P + tail) - Delta(B_dec + tail)| via S(lam, g)^{-1} E_dec
-        eps_dec_S = 8.0 * (R_pair ** 2) * (tau_dec_S / (1.0 - tau_dec_S))
-        return D2, err_D2_fp + eps_dec_S + eps_tail_2, eps_tail_2
+        eps_dec_S = up(8.0 * up(R_pair * R_pair) * up(tau_dec_S / dn(1.0 - tau_dec_S)))
+        return D2, up(err_D2_fp + eps_dec_S + eps_tail_2), eps_tail_2
 
-    DL_mid, err_L, tail_L = rig_Delta_cont(g_star - delta_star)
-    DR_mid, err_R, tail_R = rig_Delta_cont(g_star + delta_star)
+    DL_mid, err_L, tail_L = rig_Delta_cont(gL_bp)
+    DR_mid, err_R, tail_R = rig_Delta_cont(gR_bp)
 
-    if DL_mid - err_L > 0 and DR_mid + err_R < 0:
+    if dn(DL_mid - err_L) > 0 and up(DR_mid + err_R) < 0:
         sign_kind = "OPEN(a>0)"
-        slope_mag_lo = ((DL_mid - err_L) - (DR_mid + err_R)) / (2.0 * delta_star)
-    elif DL_mid + err_L < 0 and DR_mid - err_R > 0:
+        slope_mag_lo = dn(dn(dn(DL_mid - err_L) - up(DR_mid + err_R)) / width_hi)
+    elif up(DL_mid + err_L) < 0 and dn(DR_mid - err_R) > 0:
         sign_kind = "CLOSE(a<0)"
-        slope_mag_lo = ((DR_mid - err_R) - (DL_mid + err_L)) / (2.0 * delta_star)
+        slope_mag_lo = dn(dn(dn(DR_mid - err_R) - up(DL_mid + err_L)) / width_hi)
     else:
         raise AssertionError(f"Sign change failed at g*={g_star}: DL={DL_mid}+/-{err_L}, DR={DR_mid}+/-{err_R}")
 
-    M2_bnd = 8.0 * (R_pair ** 2) * delta_C / ((delta_C - delta_star) ** 3)
-    slope_var = 2.0 * delta_star * M2_bnd
+    M2_bnd = up(up(8.0 * up(R_pair * R_pair) * delta_C) / dn(dn(delta_C - delta_star_eff) ** 3))
+    slope_var = up(width_hi * M2_bnd)
     assert slope_mag_lo > slope_var, f"Monotonicity failed at g*={g_star}: {slope_mag_lo} <= {slope_var}"
-    print(f"    [BP Window] [{g_star-delta_star:.5f}, {g_star+delta_star:.5f}] x D({lam_star:.4f}, {R_pair:.3f}) "
+    print(f"    [BP Window] [{gL_bp:.5f}, {gR_bp:.5f}] x D({lam_star:.4f}, {R_pair:.3f}) "
           f"{sign_kind}: rho_C={rho_tot:.3f}, tail={max(tail_L, tail_R):.2e}, "
-          f"|Delta'| >= {slope_mag_lo - slope_var:.5f} > 0")
-    return (g_star - delta_star, g_star + delta_star, lam_star, R_pair)
+          f"|Delta'| >= {dn(slope_mag_lo - slope_var):.5f} > 0")
+    return (gL_bp, gR_bp, lam_star, R_pair)
 
 
 def cover_sector(m, M_cut, g_max, bp_windows, d, ed, Z1, eZ1, D_up):
-    """Cover [0, g_max] by certified simple steps and certified BP windows."""
+    """Cover [0, g_max] by certified simple steps and certified BP windows with exact overlap."""
     t0 = time.time()
     sorted_wins = sorted(bp_windows, key=lambda w: w[0])
     certified_boxes = []
@@ -870,9 +959,11 @@ def cover_sector(m, M_cut, g_max, bp_windows, d, ed, Z1, eZ1, D_up):
 
     gaps = []
     cur = 0.0
-    for g_s, lam_s, Rp, dC, ds in sorted_wins:
-        gaps.append((cur, g_s - ds))
-        cur = g_s + ds
+    for _, (gL_bp, gR_bp, _, _) in certified_boxes:
+        assert cur < gL_bp
+        gaps.append((cur, gL_bp))
+        cur = gR_bp
+    assert cur < g_max
     gaps.append((cur, g_max))
 
     total_steps = 0
@@ -883,25 +974,35 @@ def cover_sector(m, M_cut, g_max, bp_windows, d, ed, Z1, eZ1, D_up):
             if x == a or prev_delta <= 0.0:
                 delta, _, _, _ = cert_simple_step(d, ed, Z1, eZ1, D_up, M_cut, x)
                 assert delta > 1e-6, f"Stuck at m={m}, g={x}"
-                x += delta
+                left_cert = up(x - delta)
+                right_cert = dn(x + delta)
+                assert left_cert <= x and right_cert > x
+                x = right_cert
                 total_steps += 1
                 prev_delta = delta
             else:
                 step_try = min(0.85 * prev_delta, max(0.5 * (b - x), 1e-4))
                 g0 = min(b, x + step_try)
                 delta, _, _, _ = cert_simple_step(d, ed, Z1, eZ1, D_up, M_cut, g0)
-                if g0 - delta <= x + 1e-12:
-                    x = g0 + delta
+                left_cert = up(g0 - delta)
+                right_cert = dn(g0 + delta)
+                # Strict exact overlap check (no positive gap tolerance!)
+                if left_cert <= x and right_cert > x:
+                    x = right_cert
                     total_steps += 1
                     prev_delta = delta
                 else:
                     delta, _, _, _ = cert_simple_step(d, ed, Z1, eZ1, D_up, M_cut, x)
                     assert delta > 1e-6, f"Stuck at m={m}, g={x}"
-                    x += delta
+                    left_cert = up(x - delta)
+                    right_cert = dn(x + delta)
+                    assert left_cert <= x and right_cert > x
+                    x = right_cert
                     total_steps += 1
                     prev_delta = delta
+        assert x >= b
     print(f"  [Cover m={m}] [0, {g_max:.3f}] CERTIFIED in {total_steps} simple steps + "
-          f"{len(sorted_wins)} BP windows ({time.time()-t0:.2f}s)")
+          f"{len(sorted_wins)} BP windows (exact overlap, zero gap) ({time.time()-t0:.2f}s)")
     return certified_boxes
 
 
@@ -922,23 +1023,34 @@ def iv_angle(ell, m):
 
 
 def rig_solve_linear_iv(A_iv, B_iv):
+    """Outward-rounded interval enclosure of A^{-1} B using Krawczyk/Neumann contraction."""
     n, m = A_iv.rows, B_iv.cols
     A_mid = mp.matrix([[iv_mid(A_iv[i, j]) for j in range(n)] for i in range(n)])
     B_mid = mp.matrix([[iv_mid(B_iv[i, j]) for j in range(m)] for i in range(n)])
     R_mid = A_mid ** (-1)
     X0_mid = R_mid * B_mid
+    # Convert preconditioner R_mid and approximate solution X0_mid to exact point ivmpf matrices
     R_iv = iv.matrix([[iv.mpf(R_mid[i, j]) for j in range(n)] for i in range(n)])
     X0_iv = iv.matrix([[iv.mpf(X0_mid[i, j]) for j in range(m)] for i in range(n)])
     C = iv_eye(n) - R_iv * A_iv
-    alpha = max(sum(float(iv_abs_hi(C[i, j])) for j in range(n)) for i in range(n))
-    assert alpha < 0.1
+    row_sums_iv = []
+    for i in range(n):
+        s_row = iv.mpf(0)
+        for j in range(n):
+            s_row += abs(C[i, j])
+        row_sums_iv.append(s_row)
+    alpha_iv = iv_max_hi(row_sums_iv)
+    assert alpha_iv < iv.mpf("0.1")
+    denom_iv = iv.mpf(1) - alpha_iv
+    assert denom_iv > 0
     Res = R_iv * (B_iv - A_iv * X0_iv)
-    denom = mp.mpf(1) - mp.mpf(alpha)
     X_enc = iv_zeros(n, m)
     for col in range(m):
-        rad = max(iv_abs_hi(Res[i, col]) for i in range(n)) / denom
+        res_max_iv = iv_max_hi([abs(Res[i, col]) for i in range(n)])
+        rad_iv = res_max_iv / denom_iv
+        rad_box = iv_sym_rad(rad_iv)
         for i in range(n):
-            X_enc[i, col] = iv.mpf([X0_mid[i, col] - rad, X0_mid[i, col] + rad])
+            X_enc[i, col] = X0_iv[i, col] + rad_box
     return X_enc
 
 
@@ -959,8 +1071,9 @@ def build_E_spec(m):
     raise ValueError(m)
 
 
-def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb=31.8):
+def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb_num=159, comp_lb_den=5):
     n = L + 1 - m
+    comp_lb_iv = iv.mpf(comp_lb_num) / iv.mpf(comp_lb_den)
     cols, J0 = build_E_spec(m)
     k = len(cols)
     E0, E1 = iv_zeros(n, k), iv_zeros(n, k)
@@ -1056,7 +1169,7 @@ def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb=31.8):
             for row in u:
                 om += abs(row[n - 1, b])
             e_tot += G_pt * ang_L * om
-            errs.append(iv_hi(e_tot))
+            errs.append(e_tot.b)
         return u, f, errs
 
     rhs_U = iv_zeros(n + k, k)
@@ -1097,14 +1210,14 @@ def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb=31.8):
             p2 = v_c.T * Ra + u_c.T * Rb
             Am += p2 + p2.T
 
-    u_sz = [iv_hi(iv.sqrt(iv.mpf(iv_abs_hi(norm_u[b])))) for b in range(k)]
-    v_sz = [iv_hi(iv.sqrt(iv.mpf(iv_abs_hi(norm_v[b])))) for b in range(k)]
+    u_sz = [iv.sqrt(abs(norm_u[b]).b).b for b in range(k)]
+    v_sz = [iv.sqrt(abs(norm_v[b]).b).b for b in range(k)]
 
     def eval_at(d_rad):
-        gap = iv.mpf(comp_lb) - T_pt - d_rad
+        gap = comp_lb_iv - T_pt - d_rad
         assert gap > 0
-        du = [iv_hi((iv.mpf(r[j]) + iv.mpf(2) * d_rad * iv.mpf(u_sz[j])) / gap) for j in range(k)]
-        dv = [iv_hi((iv.mpf(s[j]) + iv.mpf(2) * d_rad * iv.mpf(v_sz[j]) + iv.mpf(du[j])) / gap) for j in range(k)]
+        du = [((r[j] + iv.mpf(2) * d_rad * u_sz[j]) / gap).b for j in range(k)]
+        dv = [((s[j] + iv.mpf(2) * d_rad * v_sz[j] + du[j]) / gap).b for j in range(k)]
 
         def mk_signed(C, ef):
             M = iv_zeros(k, k)
@@ -1112,7 +1225,7 @@ def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb=31.8):
                 for j in range(k):
                     eij = ef(i, j)
                     val = iv.mpf(J0[i]) * C[i, j]
-                    M[i, j] = iv.mpf([iv_lo(val) - eij, iv_hi(val) + eij])
+                    M[i, j] = val + iv_sym_rad(eij)
             return M
 
         def mk_spread(Qm, ef):
@@ -1120,15 +1233,14 @@ def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb=31.8):
             for i in range(k):
                 for j in range(k):
                     eij = ef(i, j)
-                    val = Qm[i, j]
-                    M[i, j] = iv.mpf([iv_lo(val) - eij, iv_hi(val) + eij])
+                    M[i, j] = Qm[i, j] + iv_sym_rad(eij)
             return M
 
-        eR = lambda i, j: iv_hi((iv.mpf(u_sz[i]) + iv.mpf(du[i])) * (iv.mpf(r[j]) + iv.mpf(2) * d_rad * iv.mpf(u_sz[j])))
-        eS = lambda i, j: iv_hi((iv.mpf(u_sz[i]) + iv.mpf(du[i])) * (iv.mpf(s[j]) + iv.mpf(2) * d_rad * iv.mpf(v_sz[j]) + iv.mpf(du[j])))
-        eE = lambda i, j: iv_hi(iv.mpf(du[i]) * (iv.mpf(u_sz[j]) + iv.mpf(du[j])) + iv.mpf(u_sz[i]) * iv.mpf(du[j]))
-        evu = lambda i, j: iv_hi(iv.mpf(dv[i]) * (iv.mpf(u_sz[j]) + iv.mpf(du[j])) + iv.mpf(v_sz[i]) * iv.mpf(du[j]))
-        eM = lambda i, j: iv_hi(iv.mpf(evu(i, j)) + iv.mpf(evu(j, i)))
+        eR = lambda i, j: ((u_sz[i] + du[i]) * (r[j] + iv.mpf(2) * d_rad * u_sz[j])).b
+        eS = lambda i, j: ((u_sz[i] + du[i]) * (s[j] + iv.mpf(2) * d_rad * v_sz[j] + du[j])).b
+        eE = lambda i, j: (du[i] * (u_sz[j] + du[j]) + u_sz[i] * du[j]).b
+        evu = lambda i, j: (dv[i] * (u_sz[j] + du[j]) + v_sz[i] * du[j]).b
+        eM = lambda i, j: (evu(i, j) + evu(j, i)).b
 
         D_iv = mk_signed(F, eR)
         T_iv = mk_signed(Ft, eS)
@@ -1167,7 +1279,7 @@ def poly_jets(m, G_pt, T_pt, rad, L, P, comp_lb=31.8):
                 minor00 += pr
         return out, minor00
 
-    return eval_at(iv.mpf(0)), eval_at(rad), max(map(float, r + s))
+    return eval_at(iv.mpf(0)), eval_at(rad), float_hi(iv_max_hi(r + s))
 
 
 def cert_local_1e11(m, g_str, t_str, L, P, R_str="1e-11"):
@@ -1181,17 +1293,17 @@ def cert_local_1e11(m, g_str, t_str, L, P, R_str="1e-11"):
     H = iv.matrix([[iv.mpf(H_mid[i, j]) for j in range(2)] for i in range(2)])
     v_step = H * iv.matrix([[c_jets[0]], [c_jets[2]]])
     E_k = iv_eye(2) - H * J
-    ratio = max(float(iv_hi(abs(v_step[i, 0]) / rad + abs(E_k[i, 0]) + abs(E_k[i, 1]))) for i in range(2))
-    if not (ratio < 1.0):
+    ratio_iv = iv_max_hi([abs(v_step[i, 0]) / rad + abs(E_k[i, 0]) + abs(E_k[i, 1]) for i in range(2)])
+    if not (ratio_iv < iv.mpf(1)):
         raise ValueError("root inclusion")
-    assert ratio < 1e-3, f"Expected tight contraction < 1e-3, got {ratio}"
+    assert ratio_iv < iv.mpf("1e-3"), f"Expected tight contraction < 1e-3, got {float_hi(ratio_iv)}"
     assert not (iv.mpf(0) in b_jets[1]) and not (iv.mpf(0) in b_jets[4])
     a_iv = iv.mpf(2) * b_jets[1] / b_jets[4]
     assert not (iv.mpf(0) in a_iv)
     b_sig = (iv.mpf(2) * minor00 / b_jets[4]) if m == 0 else None
     if b_sig is not None:
         assert not (iv.mpf(0) in b_sig)
-    return max_res, ratio, a_iv, b_sig
+    return max_res, float_hi(ratio_iv), a_iv, b_sig
 
 
 def main():
@@ -1263,11 +1375,11 @@ def main():
     for idx, (m, gs, ts, L, P, label) in enumerate(refined_7):
         t1 = time.time()
         max_res, ratio, a_iv, b_sig = cert_local_1e11(m, gs, ts, L, P, R_str="1e-11")
-        # Verify strict nesting inside Stage-3 uniqueness box!
+        # Verify strict nesting inside Stage-3 uniqueness box using outward interval comparison!
         bm, (gL, gR, lam_c, R_p) = all_boxes[idx]
-        g_f, t_f = float(gs), float(ts)
-        assert bm == m and gL < g_f - 1e-11 and g_f + 1e-11 < gR
-        assert abs(t_f - lam_c) + 1e-11 < R_p
+        g_iv, t_iv, r_iv = iv.mpf(gs), iv.mpf(ts), iv.mpf("1e-11")
+        assert bm == m and iv.mpf(gL) < g_iv - r_iv and g_iv + r_iv < iv.mpf(gR)
+        assert abs(t_iv - iv.mpf(lam_c)) + r_iv < iv.mpf(R_p)
         order = 2 if m == 0 else 4
         kind = "OPEN(a>0)" if a_iv > 0 else "CLOSE(a<0)"
         a_lo, a_hi = mp.nstr(iv_lo(a_iv), 10), mp.nstr(iv_hi(a_iv), 10)

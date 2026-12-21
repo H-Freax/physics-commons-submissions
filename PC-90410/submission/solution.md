@@ -180,6 +180,10 @@ $$
 $$
 homotopy invariance of the continuum spectral projection proves that for **all** $g \in [g_0 - \delta, g_0 + \delta]$, every continuum eigenvalue of $B_g^{(m)}$ in $\{\operatorname{Re}\lambda \le 30\}$ lies in one of the disjoint multiplicity-$1$ disks $D(\mu_j, r_j)$ (or none if $K = 0$). Hence **no branch point** exists in $[g_0 - \delta, g_0 + \delta] \times \{\operatorname{Re}\lambda \le 30\}$.
 
+*Numerical rigor in `verify.py` (Stages 2–3):*
+- All Hermitian eigenvalue bounds (in `rig_norm_2` and the $D_{\mathrm{up}}^T D_{\mathrm{up}} - \Delta_Z \succ 0$ certification) explicitly symmetrize the computed matrix to a strictly Hermitian IEEE-754 float64 matrix $H_{\mathrm{sym}}$, include the exact symmetrization rounding error $e_{\mathrm{sym}}$, apply outward-rounded sign-independent Gershgorin row bounds to $H_{\mathrm{sym}}$, and add $\pm (e_H + e_{\mathrm{sym}})$ via Weyl's inequality.
+- In `cover_sector`, every certified step $[g_0 - \delta, g_0 + \delta]$ is shrunk inward by $1\text{ ulp}$ at both ends (`left_cert = nextafter(g0 - delta, +inf)`, `right_cert = nextafter(g0 + delta, -inf)`) and required to satisfy **exact zero-gap overlap** `left_cert <= x` with the previous verified right endpoint `x` (zero gap tolerance).
+
 ### 5.2 Unique Simple Square-Root Branching Inside Each of the 7 Windows
 Inside each window $[g_* - \delta_*, g_* + \delta_*]$, replacing two $1 \times 1$ blocks by a single balanced $2 \times 2$ Schur block inside $D(\lambda_*, R_{\mathrm{pair}})$ and checking $\rho < 1$ on the **complex** disk $|g - g_*| \le \delta_{\mathbb{C}}$ ($\delta_{\mathbb{C}} > \delta_*$) proves:
 1. All other continuum eigenvalues in $\{\operatorname{Re}\lambda \le 30\}$ remain simple;
@@ -189,7 +193,11 @@ Hence the discriminant $\Delta(g) := (\lambda_1(g) - \lambda_2(g))^2$ is analyti
 $$
 |\Delta''(g)| \;\le\; \frac{8 R_{\mathrm{pair}}^2 \delta_{\mathbb{C}}}{(\delta_{\mathbb{C}} - \delta_*)^3} \qquad \forall\, g \in [g_* - \delta_*, g_* + \delta_*].
 $$
-At $g_* \pm \delta_*$, using the exact rank-2 Weinstein–Aronszajn factorization $I + g^2(R_{\mathrm{pair}} + R_{\mathrm{ext}})Z_{PQ} T_{QQ}^{-1} Z_{QP} = M_{\mathrm{ext}}(I + M_{\mathrm{ext}}^{-1} g^2 R_{\mathrm{pair}} Z_{PQ} T_{QQ}^{-1} Z_{QP})$ (where $\log\det M_{\mathrm{ext}}$ is analytic on $\overline{D(\lambda_*, R_{\mathrm{pair}})}$ and integrates to zero on $\partial D$), we obtain a tight rigorous bound on $|\Delta(g) - D_2(g)|$ at $g_* \pm \delta_*$, certify a strict sign change across $[g_* - \delta_*, g_* + \delta_*]$, and certify $|\frac{\Delta(g_*+\delta_*) - \Delta(g_*-\delta_*)}{2\delta_*}| > 2\delta_* \sup |\Delta''|$. Thus $\Delta'(g)$ has constant nonzero sign on $[g_* - \delta_*, g_* + \delta_*]$, proving existence and uniqueness of a **single simple zero** $g_{\mathrm{true}} \in (g_* - \delta_*, g_* + \delta_*)$ — automatically a simple square-root branch point ($b_m = 2$).
+At the exact window endpoints $g_L = g_* - \delta_*$ and $g_R = g_* + \delta_*$, writing the exact left invariant factor $V_2^{\mathrm{ex}} = (V_{2g} U_{2g})^{-1} V_{2g} = (I_2 + \Delta_2) V_{2g}$ with $\|\Delta_2\|_2 \le \|\Delta_2\|_F \le q := \varepsilon_{\mathrm{id}2}/(1 - \varepsilon_{\mathrm{id}2})$, the exact left decoupling residual satisfies
+$$
+\|R_l^{\mathrm{ex}}\|_F = \|(V_{2g} B_P - T_{11g} V_{2g}) + \Delta_2 (V_{2g} B_P) - T_{11g} \Delta_2 V_{2g}\|_F \le \|R_l\|_F + q\big(\|V_{2g} B_P\|_F + \|T_{11g}\|_2 \|V_{2g}\|_F\big).
+$$
+Combined with the exact rank-2 Weinstein–Aronszajn factorization $I + g^2(R_{\mathrm{pair}} + R_{\mathrm{ext}})Z_{PQ} T_{QQ}^{-1} Z_{QP} = M_{\mathrm{ext}}(I + M_{\mathrm{ext}}^{-1} g^2 R_{\mathrm{pair}} Z_{PQ} T_{QQ}^{-1} Z_{QP})$ (where $\log\det M_{\mathrm{ext}}$ is analytic on $\overline{D(\lambda_*, R_{\mathrm{pair}})}$ and integrates to zero on $\partial D$), we obtain a tight rigorous bound on $|\Delta(g) - D_2(g)|$ at $g_L, g_R$, certify a strict sign change across $[g_L, g_R]$, and certify $|\frac{\Delta(g_R) - \Delta(g_L)}{g_R - g_L}| > (g_R - g_L) \sup |\Delta''|$ with outward-rounded scalar arithmetic. Thus $\Delta'(g)$ has constant nonzero sign on $[g_L, g_R]$, proving existence and uniqueness of a **single simple zero** $g_{\mathrm{true}} \in (g_L, g_R)$ — automatically a simple square-root branch point ($b_m = 2$).
 
 Because the seven certified $g$-windows across $m = 0, 1, 2$ are pairwise disjoint, no two distinct sector magnitudes $|m_1| \ne |m_2|$ can branch at the same gradient in $\{\operatorname{Re}\lambda \le 30\}$.
 
@@ -197,17 +205,17 @@ Because the seven certified $g$-windows across $m = 0, 1, 2$ are pairwise disjoi
 
 ## 6. High-Precision ($10^{-11}$) Continuum Certificates and Complement Bound $\ge 31.8$
 
-To sharpen all 7 locations to radius $10^{-11}$ and certify the uniform-excitation NMR signal double-pole coefficients $b_*$, we extend the polynomial-witness Schur determinant reduction of Issue #3539 from complement energy $20$ to **$31.8$** by choosing orthonormal columns $E$:
+To sharpen all 7 locations to radius $10^{-11}$ and certify the uniform-excitation NMR signal double-pole coefficients $b_*$, we extend the polynomial-witness Schur determinant reduction of Issue #3539 from complement energy $20$ to **$31.8 = 159/5$** by choosing orthonormal columns $E$:
 - $m = 0$ ($k = 5$): $\sqrt{3}$, $\frac{\sqrt{7}}{2}(5r^2 - 3)$ in $\ell = 0$, plus $\sqrt{2\ell+3}\,r^\ell Y_\ell^0$ for $\ell = 1, 2, 3$;
 - $m = 1$ ($k = 3$): $\sqrt{2\ell+3}\,r^\ell Y_\ell^1$ for $\ell = 1, 2, 3$;
 - $m = 2$ ($k = 2$): $\sqrt{2\ell+3}\,r^\ell Y_\ell^2$ for $\ell = 2, 3$.
 
-The complement Neumann energy on $E^\perp$ is certified $\ge 31.8$ in Stage 1 of `verify.py` via:
+The complement Neumann energy on $E^\perp$ is certified $\ge 159/5 = 31.8$ in Stage 1 of `verify.py` via:
 1. Exact rational degree-9 Bernstein polynomial for $(\ell = 4, L = 159/5 = 31.8)$ (covering all $\ell \ge 4$ by monotonicity);
 2. Exact rational degree-9 Bernstein polynomial for the $\ell = 2$ Dirichlet problem at $L = 32$ (covering $\ell = 1, 2, 3$ orthogonal to $r^\ell$ via $w = r^\ell v'$);
 3. For $\ell = 0$ orthogonal to $\{1, r^2\}$, Cauchy–Schwarz against the second radial mode $\phi_{0,1}$ ($\langle \phi_{0,1}, r^2 \rangle = 2\sqrt{2}/\alpha_{0,1}^2$, $\|r^2 - \langle\phi_{0,0}, r^2\rangle\phi_{0,0}\|^2 = 4/175$) gives energy $\ge \lambda_{0,1}(1-\theta) + \lambda_{0,2}\theta > 54.09 > 31.8$.
 
-In Stage 4 of `verify.py` (60-digit `mpmath.iv`), Krawczyk contraction certifies all 7 branch points to radius $10^{-11}$ (ratios $3.9 \times 10^{-8}$ to $3.2 \times 10^{-6}$, residuals $< 10^{-21}$), verifies strict nesting inside their Stage-3 global uniqueness boxes, and certifies nonzero opening coefficients $a$ and (for $m = 0$) nonzero NMR double-pole coefficients $b_*$.
+In Stage 4 of `verify.py` (60-digit `mpmath.iv`), all scalar reductions in `rig_solve_linear_iv`, all interval spread additions `val + [-eij, +eij]` in `poly_jets`, the exact rational complement lower bound $159/5$, and the Krawczyk contraction test are evaluated strictly inside outward-rounded `mpmath.iv` arithmetic without float64 downward conversion or round-to-nearest `mp.mpf` endpoint construction. Krawczyk contraction certifies all 7 branch points to radius $10^{-11}$ (ratios $3.9 \times 10^{-8}$ to $3.2 \times 10^{-6}$, residuals $< 10^{-21}$), verifies strict outward-interval nesting inside their Stage-3 global uniqueness boxes, and certifies nonzero opening coefficients $a$ and (for $m = 0$) nonzero NMR double-pole coefficients $b_*$.
 
 ---
 

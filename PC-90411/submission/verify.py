@@ -1119,10 +1119,22 @@ def main() -> int:
     in_cls, lvl_mix, _ = solve_quasi_controlled_affine_d2(pi_mix_d, inv_mix_d)
     assert in_cls and lvl_mix is None
 
+    # Single-controlled T=3 map (t,x1,x2,x3) -> (t, x1+t*x2, x2+t*x3, x3):
+    # has quadratic inverse and filtration depth T=3, yet belongs to Lemma 2.1's recognized class!
+    pi_t3 = [{1 << 0}, {1 << 1, (1 << 0) | (1 << 2)}, {1 << 2, (1 << 0) | (1 << 3)}, {1 << 3}]
+    inv_t3 = [{1 << 0}, {1 << 1, (1 << 0) | (1 << 2), (1 << 0) | (1 << 3)}, {1 << 2, (1 << 0) | (1 << 3)}, {1 << 3}]
+    assert anf_is_identity(anf_compose_map(pi_t3, inv_t3))
+    assert anf_max_deg(pi_t3) == 2 and anf_max_deg(inv_t3) == 2
+    ok_t3, depth_t3, _ = canonical_triangular_filtration(pi_t3)
+    assert ok_t3 and depth_t3 == 3
+    in_cls_t3, lvl_t3, _ = solve_quasi_controlled_affine_d2(pi_t3, inv_t3)
+    assert in_cls_t3 and lvl_t3 == exact_level_monomial(4, pi_t3, k_max=5) == 4
+
     print(
         f"[PASS] Theorem 2 (Exact O(n^4 log n) uniform multi-controlled affine d=2 solver): "
         f"XW n=3..33 & 65 (with dressed n<=17) solved in {t_xw:.3f}s; non-commuting s=2,m=5 "
-        f"dressed maps match brute-force W_r (level=5); dressed odd-order non-members (n=3,12) rejected."
+        f"dressed maps match brute-force W_r (level=5); T=3 single-controlled map recognized "
+        f"(depth=3, level=4); dressed odd-order non-members (n=3,12) rejected."
     )
 
     # --- CHECK 3: Theorem 3 (Canonical O(n^{d+3}) filtration, H_1 2-group, sharp d=2 ceiling) ---
