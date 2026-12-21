@@ -2,7 +2,8 @@
 """Independent verification driver for PC-90406 (classical Lorenz attractor Hausdorff dimension).
 
 Compiles and runs verify_lorenz.cpp with directed-rounding-safe flags, checks all
-six certification stages, and emits the JSON verdict line.
+eight certification stages ([Check 0], [Check 1], [Check 1b], [Check 2]..[Check 6]),
+and emits the JSON verdict line.
 """
 
 import json
@@ -52,9 +53,9 @@ def main() -> int:
             return run.returncode
 
         # Validate required check lines and final JSON verdict
-        required = [f"[Check {i}]" for i in range(7)]
+        required = ["[Check 0]", "[Check 1]", "[Check 1b]"] + [f"[Check {i}]" for i in range(2, 7)]
         for tag in required:
-            if tag not in run.stdout or "PASS" not in run.stdout:
+            if not any(tag in ln and "PASS" in ln for ln in run.stdout.splitlines()):
                 print(f"ERROR: Missing passing {tag}", file=sys.stderr)
                 return 1
         lines = [ln.strip() for ln in run.stdout.splitlines() if ln.strip()]

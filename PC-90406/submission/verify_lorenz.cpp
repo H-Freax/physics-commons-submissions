@@ -4,7 +4,7 @@
 // Leonov's upper bound U = 60033/25000 = 2.40132.
 //
 // Compile with directed rounding preserved:
-//   g++ -O2 -fopenmp -frounding-math -fno-fast-math -fno-associative-math -std=c++17 \
+//   g++ -O2 -fopenmp -frounding-math -fno-fast-math -fno-associative-math -std=c++17
 //       verify_lorenz.cpp -o verify_lorenz
 
 #include <cfenv>
@@ -20,7 +20,9 @@
 
 #include "ni_boxes.h"
 
+#if defined(__clang__)
 #pragma STDC FENV_ACCESS ON
+#endif
 
 // ============================================================
 // 1. Outward-rounded IEEE-754 interval arithmetic (FE_UPWARD)
@@ -174,7 +176,12 @@ static void self_test_ivl() {
 // ============================================================
 static bool verify_ni_properties() {
     for (int i = 0; i < NI_BOX_COUNT; ++i) {
-        if (i + 1 < NI_BOX_COUNT && NI_BOXES[i].x1 + 1 != NI_BOXES[i+1].x0 - 1) return false;
+        if (i + 1 < NI_BOX_COUNT) {
+            if (NI_BOXES[i].x1 + 1 != NI_BOXES[i+1].x0 - 1) return false;
+            int ov_y = std::min(NI_BOXES[i].y1 + 1, NI_BOXES[i+1].y1 + 1)
+                     - std::max(NI_BOXES[i].y0 - 1, NI_BOXES[i+1].y0 - 1);
+            if (ov_y < 2) return false;
+        }
         Ivl x_hi = Ivl((double)(NI_BOXES[i].x1 + 1)) / Ivl(256.0);
         Ivl y_lo = Ivl((double)(NI_BOXES[i].y0 - 1)) / Ivl(256.0);
         if (!((Ivl(5.0) * y_lo - Ivl(2.0) * x_hi).lo > 0.0)) return false;
@@ -496,6 +503,232 @@ inline Vec3 tucker_to_std(const Ivl& X0, const Ivl& X1, const Ivl& X2) {
 }
 inline Vec3 std_to_tucker(const Vec3& s) {
     return {{ K1 * (s.v[1] - K3 * s.v[0]), K1 * (K2 * s.v[0] - s.v[1]), s.v[2] }};
+}
+
+// ============================================================
+// 4a. Certify det(DR) < 0.0055 & Tucker Prop. 5.1 on N_I
+// ============================================================
+static bool verify_box_tau_gt_half(const Ivl& X0, const Ivl& X1, int depth) {
+    Vec3 x_init = tucker_to_std(X0, X1, Ivl(27.0));
+    if (!(lorenz_f(x_init).v[2].hi < 0.0)) return false;
+
+    LohnerState st;
+    for (int i = 0; i < 3; ++i) {
+        st.m[i] = x_init.v[i].mid();
+        st.r0.v[i] = x_init.v[i] - Ivl(st.m[i]);
+        st.r.v[i] = Ivl(0.0);
+        for (int j = 0; j < 3; ++j) {
+            st.C[i][j] = st.B[i][j] = st.BJ[i][j] = st.Jm[i][j] = (i == j) ? 1.0 : 0.0;
+            st.Jr.m[i][j] = Ivl(0.0);
+        }
+    }
+    // Integrate for t in [0, 0.5] = 32 steps of h = 1/64:
+    // phase 0: leaving Sigma strictly downward (f_z < 0 until z < 27 strictly)
+    // phase 1: below z=27, or rising across z=27 strictly outside Sigma=[-6,6]^2 x {27}
+    // phase 2: strictly above z=27 (never hits z=27 again before t=0.5)
+    int phase = 0;
+    const double h = 1.0 / 64.0;
+    bool ok = true;
+    for (int step = 0; step < 32; ++step) {
+        Vec3 enc_step;
+        if (!lohner_advance(st, h, false, enc_step)) { ok = false; break; }
+        Vec3 box = st.box();
+        if (phase == 0) {
+            if (!(lorenz_f(enc_step).v[2].hi < 0.0)) { ok = false; break; }
+            if (box.v[2].hi < 27.0) phase = 1;
+        } else if (phase == 1) {
+            if (enc_step.v[2].hi >= 27.0) {
+                Vec3 te = std_to_tucker(enc_step);
+                if (!(te.v[0].mig() > 6.0 || te.v[1].mig() > 6.0)) { ok = false; break; }
+            }
+            if (box.v[2].lo > 27.0) phase = 2;
+        } else {
+            Ivl fz_step = lorenz_f(enc_step).v[2];
+            if (!(enc_step.v[2].lo > 27.0 || fz_step.lo > 0.0 || (fz_step.hi < 0.0 && box.v[2].lo > 27.0))) {
+                ok = false; break;
+            }
+        }
+    }
+    if (ok && phase >= 1) return true;
+    if (depth >= 10) return false;
+    if (X0.wid() >= X1.wid()) {
+        double m = X0.mid();
+        return verify_box_tau_gt_half(Ivl(X0.lo, m), X1, depth + 1)
+            && verify_box_tau_gt_half(Ivl(m, X0.hi), X1, depth + 1);
+    } else {
+        double m = X1.mid();
+        return verify_box_tau_gt_half(X0, Ivl(X1.lo, m), depth + 1)
+            && verify_box_tau_gt_half(X0, Ivl(m, X1.hi), depth + 1);
+    }
+}
+
+static bool verify_ni_dynamics_and_prop51() {
+    // 1. Verify f_z bounds on all 400 boxes of N_I^+ and angle/expansion ranges
+    double fz_min_lo = 0.0, fz_max_hi = -1e9;
+    double amin_min = 1e9, amax_max = -1e9, exp_min_all = 1e9;
+    int nf_count = 0, nf_idx = -1;
+    const Ivl scale10(10000000000.0);
+    for (int i = 0; i < NI_BOX_COUNT; ++i) {
+        Ivl X0((NI_BOXES[i].x0 - 1) / 256.0, (NI_BOXES[i].x1 + 1) / 256.0);
+        Ivl X1((NI_BOXES[i].y0 - 1) / 256.0, (NI_BOXES[i].y1 + 1) / 256.0);
+        Vec3 std_box = tucker_to_std(X0, X1, Ivl(27.0));
+        Ivl fz = lorenz_f(std_box).v[2];
+        if (!(fz.hi < -15.0 && fz.lo > -77.0)) return false;
+        fz_min_lo = std::min(fz_min_lo, fz.lo);
+        fz_max_hi = std::max(fz_max_hi, fz.hi);
+        Ivl amin = Ivl((double)NI_BOXES[i].amin_1e10) / scale10;
+        Ivl amax = Ivl((double)NI_BOXES[i].amax_1e10) / scale10;
+        Ivl exp_i = Ivl((double)NI_BOXES[i].exp_1e10) / scale10;
+        if (!(amin.lo > -1.51 && amax.hi <= 53.700001 && exp_i.lo > 0.3027)) return false;
+        amin_min = std::min(amin_min, amin.lo);
+        amax_max = std::max(amax_max, amax.hi);
+        exp_min_all = std::min(exp_min_all, exp_i.lo);
+        if (NI_BOXES[i].nf) { ++nf_count; nf_idx = i; }
+    }
+    if (nf_count != 1 || nf_idx != 221) return false;
+
+    // 2. Certify tau(p) > 0.5 on ALL 400 boxes of N_I^+ (and by S-symmetry on N_I)
+    std::atomic<int> tau_fail{0};
+    #pragma omp parallel
+    {
+        if (fesetround(FE_UPWARD) != 0 || fegetround() != FE_UPWARD) std::abort();
+        #pragma omp for schedule(dynamic, 1)
+        for (int i = 0; i < NI_BOX_COUNT; ++i) {
+            Ivl X0((NI_BOXES[i].x0 - 1) / 256.0, (NI_BOXES[i].x1 + 1) / 256.0);
+            Ivl X1((NI_BOXES[i].y0 - 1) / 256.0, (NI_BOXES[i].y1 + 1) / 256.0);
+            if (!verify_box_tau_gt_half(X0, X1, 0)) ++tau_fail;
+        }
+    }
+    if (tau_fail.load() > 0) return false;
+
+    // Rigorous Liouville bound on det(DR) over all of N_I \ Gamma
+    Ivl ratio_fz = Ivl(-fz_min_lo) / Ivl(-fz_max_hi);
+    Ivl det_max = ratio_fz * exp_ivl((-Ivl(41.0) / Ivl(3.0)) * Ivl(0.5));
+    if (!(det_max.hi < 0.0055)) return false;
+
+    // 3. Exact Tucker Proposition 5.1 combinatorial certificate on Result_File_Coarse
+    // Using Immler's exact get_results overlap predicate on symmetrized 800-box list
+    std::vector<std::vector<std::pair<int, int>>> adj_signed(NI_BOX_COUNT);
+    std::vector<std::vector<int>> adj_upper(NI_BOX_COUNT);
+    for (int i = 0; i < NI_BOX_COUNT; ++i) {
+        int rx0 = NI_BOXES[i].rx0, ry0 = NI_BOXES[i].ry0;
+        int rx1 = NI_BOXES[i].rx1, ry1 = NI_BOXES[i].ry1;
+        for (int j = 0; j < NI_BOX_COUNT; ++j) {
+            bool hit_u = (rx0 <= NI_BOXES[j].x1 && NI_BOXES[j].x0 <= rx1 &&
+                          ry0 <= NI_BOXES[j].y1 && NI_BOXES[j].y0 <= ry1);
+            int mx0 = -NI_BOXES[j].x1, mx1 = -NI_BOXES[j].x0;
+            int my0 = -NI_BOXES[j].y1, my1 = -NI_BOXES[j].y0;
+            bool hit_l = (rx0 <= mx1 && mx0 <= rx1 && ry0 <= my1 && my0 <= ry1);
+            if (hit_u) adj_signed[i].push_back({+1, j});
+            if (hit_l) adj_signed[i].push_back({-1, j});
+            if (hit_u || hit_l) adj_upper[i].push_back(j);
+        }
+        if (adj_upper[i].empty()) return false;
+    }
+
+    // F0 = boxes 167..272 (exact match to Immler's -128 <= x0 && x1 <= 512)
+    auto in_F0 = [](int idx) { return idx >= 167 && idx <= 272; };
+    for (int i = 0; i < NI_BOX_COUNT; ++i) {
+        bool immler_f0 = (-128 <= NI_BOXES[i].x0 && NI_BOXES[i].x1 <= 512);
+        if (immler_f0 != in_F0(i)) return false;
+    }
+    double min_f0_exp = 1e9;
+    for (int i = 167; i <= 272; ++i) {
+        Ivl e = Ivl((double)NI_BOXES[i].exp_1e10) / scale10;
+        min_f0_exp = std::min(min_f0_exp, e.lo);
+    }
+    if (!(min_f0_exp > 1.1689)) return false;
+
+    // Verify N_I \ F0 is acyclic (DAG) and compute max steps to enter F0 + min expansion DP
+    std::vector<int> vis(NI_BOX_COUNT, 0), max_steps(NI_BOX_COUNT, 0);
+    std::vector<double> dp_to_f0(NI_BOX_COUNT, 0.0);
+    auto dfs = [&](auto&& self, int u) -> bool {
+        if (in_F0(u)) { max_steps[u] = 0; dp_to_f0[u] = 1.0; return true; }
+        if (vis[u] == 1) return false; // cycle!
+        if (vis[u] == 2) return true;
+        vis[u] = 1;
+        int best_s = 0;
+        double best_e = 1e30;
+        Ivl eu = Ivl((double)NI_BOXES[u].exp_1e10) / scale10;
+        for (int v : adj_upper[u]) {
+            if (!self(self, v)) return false;
+            best_s = std::max(best_s, 1 + max_steps[v]);
+            Ivl pv = Ivl((double)NI_BOXES[v].preexp_1e10) / scale10;
+            double step_e = std::max(eu.lo, pv.lo);
+            best_e = std::min(best_e, mul_dn(step_e, dp_to_f0[v]));
+        }
+        vis[u] = 2;
+        max_steps[u] = best_s;
+        dp_to_f0[u] = best_e;
+        return true;
+    };
+    int global_max_steps = 0;
+    for (int i = 0; i < NI_BOX_COUNT; ++i) {
+        if (!in_F0(i)) {
+            if (!dfs(dfs, i)) return false;
+            global_max_steps = std::max(global_max_steps, max_steps[i]);
+        }
+    }
+
+    double min_excursion = 1e30;
+    for (int u = 167; u <= 272; ++u) {
+        Ivl eu = Ivl((double)NI_BOXES[u].exp_1e10) / scale10;
+        for (int v : adj_upper[u]) {
+            if (!in_F0(v)) {
+                Ivl pv = Ivl((double)NI_BOXES[v].preexp_1e10) / scale10;
+                double step_e = std::max(eu.lo, pv.lo);
+                min_excursion = std::min(min_excursion, mul_dn(step_e, dp_to_f0[v]));
+            }
+        }
+    }
+    if (!(min_excursion > 2.989)) return false;
+
+    // Also verify every box in F0 whose return hits box 167 has 1-step exp >= 2.59 (so 2-step into [244..248] > 3.02)
+    for (int u = 167; u <= 272; ++u) {
+        bool hits_167 = false;
+        for (int v : adj_upper[u]) if (v == 167) { hits_167 = true; break; }
+        if (hits_167) {
+            Ivl eu = Ivl((double)NI_BOXES[u].exp_1e10) / scale10;
+            if (!(eu.lo > 2.59)) return false;
+        }
+    }
+
+    // Verify monotonicity/covering-chain box transitions on Result_File_Coarse
+    for (int i = 273; i < NI_BOX_COUNT; ++i) {
+        for (auto [sd, j] : adj_signed[i]) if (sd != +1 || j >= i) return false;
+    }
+    for (int i = 222; i < NI_BOX_COUNT; ++i) {
+        for (auto [sd, j] : adj_signed[i]) if (sd != +1) return false;
+    }
+    for (int i = 0; i <= 219; ++i) {
+        for (auto [sd, j] : adj_signed[i]) if (sd != -1) return false;
+    }
+    auto check_ret_range = [&](int src, int exp_sd, int lo_idx, int hi_idx) -> bool {
+        if (adj_signed[src].empty()) return false;
+        for (auto [sd, j] : adj_signed[src]) {
+            if (sd != exp_sd || j < lo_idx || j > hi_idx) return false;
+        }
+        return true;
+    };
+    if (!check_ret_range(3,   -1, 395, 397)) return false;
+    if (!check_ret_range(167, -1, 244, 248)) return false;
+    if (!check_ret_range(248, +1, 200, 205)) return false;
+    if (!check_ret_range(205, -1, 171, 178)) return false;
+    if (!check_ret_range(272, +1, 243, 247)) return false;
+    if (!check_ret_range(247, +1, 198, 203)) return false;
+    if (!check_ret_range(203, -1, 176, 183)) return false;
+    if (!check_ret_range(395, +1, 392, 394)) return false;
+    if (!check_ret_range(392, +1, 389, 391)) return false;
+    if (!check_ret_range(389, +1, 386, 388)) return false;
+
+    // Format lower bounds conservatively (floor to 4 decimal places) despite FE_UPWARD
+    long long f0_1e4  = (long long)std::floor(mul_dn(min_f0_exp, 10000.0));
+    long long exc_1e4 = (long long)std::floor(mul_dn(min_excursion, 10000.0));
+    printf("[Check 1b] N_I area contraction (tau>0.5, det(DR)<=%.6f) & Tucker Prop. 5.1 "
+           "(max_out=%d, F0_exp>=%lld.%04lld, exc_exp>=%lld.%04lld, 4-step l.e.o. chain): PASS\n",
+           det_max.hi, global_max_steps, f0_1e4 / 10000, f0_1e4 % 10000,
+           exc_1e4 / 10000, exc_1e4 % 10000);
+    return true;
 }
 
 // ============================================================
@@ -876,6 +1109,8 @@ int main() {
     if (!verify_ni_properties()) { fprintf(stderr, "[Check 1] FAIL\n"); return 1; }
     printf("[Check 1] Immler/Tucker N_I^+ (400 dyadic boxes) seamlessness & N_I^+ cap N_I^- = empty: PASS\n");
 
+    if (!verify_ni_dynamics_and_prop51()) { fprintf(stderr, "[Check 1b] FAIL\n"); return 1; }
+
     if (!certify_q_plus()) { fprintf(stderr, "[Check 2] FAIL\n"); return 1; }
 
     // Elementary dyadic grid on [-1.625, 2.625] = [-104/64, 168/64], excluding [44/64, 56/64] = [0.6875, 0.875]
@@ -885,13 +1120,13 @@ int main() {
     const int EXCL_LO = 44;         // 44/64 = 0.6875
     const int EXCL_HI = 56;         // 56/64 = 0.8750
 
-    std::vector<bool> active(NCELLS, false);
+    std::vector<uint8_t> active(NCELLS, 0);
     std::vector<int> cell_sign(NCELLS, 0);
     int n_active = 0;
     for (int i = 0; i < NCELLS; ++i) {
         int ka = K0 + i, kb = K0 + i + 1;
-        if (kb <= EXCL_LO) { active[i] = true; cell_sign[i] = -1; }
-        else if (ka >= EXCL_HI) { active[i] = true; cell_sign[i] = +1; }
+        if (kb <= EXCL_LO) { active[i] = 1; cell_sign[i] = -1; }
+        else if (ka >= EXCL_HI) { active[i] = 1; cell_sign[i] = +1; }
         else continue;
         for (int sub = 0; sub < 8; ++sub) {
             Ivl u_sub((8*ka + sub) / 512.0, (8*ka + sub + 1) / 512.0);
@@ -907,7 +1142,6 @@ int main() {
 
     std::vector<CellCert> certs(NCELLS);
     std::vector<Ivl> edge_out(NCELLS + 1);
-    std::vector<bool> edge_ok(NCELLS + 1, false);
     std::atomic<int> fail_count{0};
     std::atomic<long long> total_subboxes{0};
 
@@ -936,7 +1170,7 @@ int main() {
             int sgn = (k <= EXCL_LO) ? -1 : ((k >= EXCL_HI) ? +1 : 0);
             if (sgn == 0) continue;
             Ivl eh;
-            if (certify_edge(k / 64.0, sgn, eh)) { edge_out[i] = eh; edge_ok[i] = true; }
+            if (certify_edge(k / 64.0, sgn, eh)) { edge_out[i] = eh; }
             else { ++fail_count; fprintf(stderr, "Edge %d FAILED\n", i); }
         }
     }
