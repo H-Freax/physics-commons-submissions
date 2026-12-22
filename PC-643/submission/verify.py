@@ -3,8 +3,12 @@
 Stationary density vs fixation threshold for 2D square-lattice activated random walk.
 
 Pure Python standard library (zero third-party dependencies).
-Runs deterministically under `python3 -B -I -W error`.
+Runs deterministically under `python3 -u -B -I -W error`.
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import json
 import math
@@ -718,6 +722,90 @@ def check_6_asymptotic_algebra_and_mc():
     }
 
 
+def check_7_lemma33_and_entropy_gap():
+    """Check 7: Lemma 3.3 two-regime high-sleep P(0) bounds & Section 10 entropy-gap check."""
+    # 7a. Verify packing lower bound on an explicit 8r-connected cluster with diam > sqrt(eta * n)
+    r = 3
+    eta = 0.125
+    n = 120000  # sqrt(eta * n) = sqrt(15000) ~ 122.47 > 34 * r = 102
+    sqrt_en = math.sqrt(eta * n)
+    # Construct a minimal 8r-step horizontal chain of dense r x r blocks spanning [0, ceil(sqrt_en) + 8r]
+    step = 8 * r
+    L_span = int(math.ceil(sqrt_en)) + step
+    centers = list(range(0, L_span + 1, step))
+    cluster = set()
+    for cx in centers:
+        for dx in range(r):
+            for dy in range(r):
+                cluster.add((cx + dx, dy))
+    # Verify reverse-triangle-inequality selection z_k at thresholds 17 * r * k
+    m_cnt = int(math.floor(sqrt_en / (17 * r)))
+    chosen = []
+    for k in range(m_cnt):
+        thresh = 17 * r * k
+        z = next(c for c in centers if c >= thresh)
+        assert thresh <= z <= thresh + 8 * r
+        chosen.append(z)
+    for i in range(len(chosen)):
+        for j in range(i + 1, len(chosen)):
+            assert abs(chosen[j] - chosen[i]) >= 9 * r > 8 * r
+    lb_card = (r * sqrt_en) / 34.0
+    assert len(cluster) >= m_cnt * r * r >= lb_card
+
+    # 7b. Verify both Subcase A and Subcase B error brackets <= 1 for representative large lambda, n
+    K1 = 0.1
+    K2p = 0.05
+    lam = 1e8
+    ln_lam = math.log(lam)
+    r_lam = math.ceil(8.0 * ln_lam * math.sqrt(lam) / math.sqrt(K1))
+    alpha0 = K1 / (lam * ln_lam)
+    M_const = (32.0 / math.e) ** 2
+    # Subcase A bracket: (12 M lam^3 ln lam / K1^2) exp(-alpha0 r^2 / 16) + 2 lam exp(-alpha0 r^2 / 6)
+    subA_1 = (12.0 * M_const * (lam ** 3) * ln_lam / (K1 ** 2)) * math.exp(-alpha0 * (r_lam ** 2) / 16.0)
+    subA_2 = 2.0 * lam * math.exp(-alpha0 * (r_lam ** 2) / 6.0)
+    assert subA_1 + subA_2 < 1.0
+
+    # Subcase B bracket at large n: 4 lam (32(1+lam)(ln n)^2/(e K2') + 1) exp(-sqrt(K1 eta n)/(68 sqrt(lam))) + 2/lam^63
+    n_big = 10 ** 22
+    ln_n = math.log(n_big)
+    exp_arg = math.sqrt(K1 * eta * n_big) / (68.0 * math.sqrt(lam))
+    subB_1 = 4.0 * lam * (32.0 * (1.0 + lam) * (ln_n ** 2) / (math.e * K2p) + 1.0) * math.exp(-exp_arg)
+    subB_2 = 2.0 * (lam ** (-63.0))
+    assert subB_1 + subB_2 < 1.0
+
+    # 7c. Section 10 entropy-gap check: reproduce why b > psi(mu) fails when mu < 1/2,
+    # and verify corrected uniform gap psi(k/N) + delta and constant-rate b > sup_{[mu,1]} psi.
+    def psi(th):
+        if th <= 0.0 or th >= 1.0:
+            return 0.0
+        return -th * math.log(th) - (1.0 - th) * math.log(1.0 - th)
+
+    mu_small = 0.25
+    psi_mu = psi(mu_small)
+    psi_half = psi(0.5)
+    assert psi_mu < psi_half
+    assert abs(psi_half - math.log(2.0)) < 1e-15
+    # Verify exact combinatorial bound C(N, k) <= exp(psi(k/N) * N) for N=100, all k
+    N_test = 100
+    for k in range(N_test + 1):
+        log_binom = math.lgamma(N_test + 1) - math.lgamma(k + 1) - math.lgamma(N_test - k + 1)
+        assert log_binom <= psi(k / N_test) * N_test + 1e-12
+    # Check sup_{theta in [mu, 1]} psi(theta) formula
+    for mu_val in [0.1, 0.25, 0.5, 0.75, 0.9]:
+        grid_max = max(psi(mu_val + (1.0 - mu_val) * i / 1000.0) for i in range(1001))
+        formula_max = math.log(2.0) if mu_val <= 0.5 else psi(mu_val)
+        assert abs(grid_max - formula_max) < 1e-5
+
+    return {
+        "passed": True,
+        "packing_card_vs_lb": (len(cluster), round(lb_card, 2)),
+        "subcaseA_bracket": round(subA_1 + subA_2, 6),
+        "subcaseB_bracket": round(subB_1 + subB_2, 6),
+        "psi_025": round(psi_mu, 6),
+        "psi_050_ln2": round(psi_half, 6),
+    }
+
+
 def main():
     t0 = time.perf_counter()
     results = {}
@@ -727,6 +815,7 @@ def main():
     results["check_4_sink_reinjection_and_negative_control"] = check_4_sink_reinjection_and_negative_control()
     results["check_5_monotonicity_and_thinning"] = check_5_monotonicity_and_thinning()
     results["check_6_asymptotic_algebra_and_mc"] = check_6_asymptotic_algebra_and_mc()
+    results["check_7_lemma33_and_entropy_gap"] = check_7_lemma33_and_entropy_gap()
     elapsed = time.perf_counter() - t0
 
     all_passed = all(v["passed"] for v in results.values())

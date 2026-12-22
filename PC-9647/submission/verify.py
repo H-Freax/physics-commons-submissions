@@ -11,6 +11,10 @@ rounded cross-check.
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 import decimal
 import json
@@ -85,15 +89,25 @@ class IV:
     def sqrt(self) -> "IV":
         if self.lo < 0:
             raise ValueError("sqrt of negative interval")
-        return IV(_CTX_DOWN.sqrt(self.lo), _CTX_UP.sqrt(self.hi))
+        lo = Decimal(0) if self.lo == 0 else _CTX_DOWN.sqrt(self.lo)
+        while lo > 0 and _CTX_UP.multiply(lo, lo) > self.lo:
+            lo = _CTX_DOWN.next_minus(lo)
+        hi = Decimal(0) if self.hi == 0 else _CTX_UP.sqrt(self.hi)
+        while _CTX_DOWN.multiply(hi, hi) < self.hi:
+            hi = _CTX_UP.next_plus(hi)
+        return IV(lo, hi)
 
     def exp(self) -> "IV":
-        return IV(_CTX_DOWN.exp(self.lo), _CTX_UP.exp(self.hi))
+        lo = _CTX_DOWN.next_minus(_CTX_DOWN.next_minus(_CTX_DOWN.exp(self.lo)))
+        hi = _CTX_UP.next_plus(_CTX_UP.next_plus(_CTX_UP.exp(self.hi)))
+        return IV(lo, hi)
 
     def ln(self) -> "IV":
         if self.lo <= 0:
             raise ValueError("ln of non-positive interval")
-        return IV(_CTX_DOWN.ln(self.lo), _CTX_UP.ln(self.hi))
+        lo = _CTX_DOWN.next_minus(_CTX_DOWN.next_minus(_CTX_DOWN.ln(self.lo)))
+        hi = _CTX_UP.next_plus(_CTX_UP.next_plus(_CTX_UP.ln(self.hi)))
+        return IV(lo, hi)
 
     def pow_int(self, k: int) -> "IV":
         if k < 0:
@@ -1039,10 +1053,44 @@ def check_6_rectangular_log_concavity_and_negative_control():
 
 
 def check_7_end_to_end_robust_extrapolation():
-    """Check 7: End-to-end Discrete Remez & 20%-outlier-corrupted recovery on m = n = 3 (alpha = 1.0) in 80-digit Decimal."""
+    """Check 7: Lemma 2 threshold floor(3M/4)+1 across all outlier counts, finite-bit Lemma 2B/Eq(1.1) bounds, & end-to-end boundary recovery."""
     rng = random.Random(1337)
 
-    # 7a. Verify Lemma 1 Discrete Remez inequality numerically on a degree-8 polynomial over [0, 0.2]
+    # 7a. Verify Lemma 2 agreement threshold floor(3M/4)+1 for all d = 1..50 (both parities)
+    # and reproduce the old ceil(3M/4)+1 counterexample for even d (M = 4q + 2) at N_bad = q!
+    old_threshold_failures = 0
+    for d_test in range(1, 51):
+        M_test = 2 * d_test + 2
+        max_bad = math.ceil(M_test / 4) - 1  # largest integer < M_test / 4
+        assert max_bad < M_test / 4 and (max_bad + 1) >= M_test / 4
+        min_good = M_test - max_bad
+        thresh_new = (3 * M_test) // 4 + 1
+        thresh_old = math.ceil(3 * M_test / 4) + 1
+        assert min_good == thresh_new, f"Boundary good count {min_good} != floor(3M/4)+1={thresh_new}"
+        # Overlap between any two sets of size >= thresh_new is > M/2 = d_test + 1 (hence >= d_test + 2)
+        overlap = 2 * thresh_new - M_test
+        assert overlap >= d_test + 2, f"Insufficient overlap {overlap} at d={d_test}"
+        if d_test % 2 == 0:
+            # For even d (e.g. d=8n in Thm 1, d=2n in Thm 2), old ceil(3M/4)+1 exceeded min_good!
+            assert thresh_old == min_good + 1
+            old_threshold_failures += 1
+    assert old_threshold_failures == 25
+
+    # 7b. Verify Lemma 2B Haar marginal density bound & Eq (1.1) permanent perturbation bound
+    for m_dens in range(2, 101):
+        f_max = math.exp(math.lgamma(m_dens) - math.lgamma(m_dens - 0.5)) / math.sqrt(math.pi)
+        assert f_max <= math.sqrt(m_dens), f"Marginal density bound failed at m={m_dens}"
+    # Check Eq (1.1): ||Per(A)|^2 - |Per(B)|^2| <= 8 n (n!)^2 delta_max
+    n_pert = 4
+    A_p = [[complex(rng.uniform(-0.7, 0.7), rng.uniform(-0.7, 0.7)) for _ in range(n_pert)] for _ in range(n_pert)]
+    dmax = 1e-6
+    B_p = [[A_p[i][j] + complex(rng.uniform(-0.5, 0.5) * dmax, rng.uniform(-0.5, 0.5) * dmax) for j in range(n_pert)] for i in range(n_pert)]
+    actual_dmax = max(abs(A_p[i][j] - B_p[i][j]) for i in range(n_pert) for j in range(n_pert))
+    per_diff = abs(abs(ryser_permanent(A_p)) ** 2 - abs(ryser_permanent(B_p)) ** 2)
+    per_bound = 8.0 * n_pert * (math.factorial(n_pert) ** 2) * actual_dmax
+    assert per_diff <= per_bound
+
+    # 7c. Verify Lemma 1 Discrete Remez inequality numerically on a degree-8 polynomial over [0, 0.2]
     d_rem = 8
     pts = [0.0, 0.02, 0.05, 0.07, 0.10, 0.13, 0.15, 0.18, 0.20]
     d_sep = min(pts[i + 1] - pts[i] for i in range(d_rem))
@@ -1059,13 +1107,13 @@ def check_7_end_to_end_robust_extrapolation():
     remez_bound = (2.0 ** d_rem) / (math.factorial(d_rem) * (d_sep ** d_rem))
     assert abs(p1) <= remez_bound + 1e-9
 
-    # 7b. End-to-end 80-digit exact polynomial extrapolation from [0, Delta] (Delta = 0.1) to s = 1
-    # with 20% adversarial outlier corruption on an m = n = 3 (alpha = 1.0) BosonSampling instance!
-    # Here S = [1, 2, 0], X = [[1]] (k = 1, Per(X)^2 = 1), Gamma = 1/4, deg(q) = 8n = 24.
+    # 7d. End-to-end 90-digit exact polynomial extrapolation from [0, Delta] (Delta = 0.1) to s = 1
+    # at the EXACT MAXIMUM boundary outlier count N_bad = 12 (< M/4 = 12.5 for M = 50, deg d = 24),
+    # leaving exactly 38 = floor(3*50/4) + 1 good points (where old ceil(3M/4)+1 = 39 failed)!
     S = [1, 2, 0]
     X = [[1]]
     V, factor = build_V_from_X_S(X, S)
-    Gamma = factor * factor  # = 1/4
+    Gamma = factor * factor  # = 1/4 (exact rational)
     m, n = 3, 3
     U0 = sample_haar_unitary(m, rng)
     W = mat_mul(mat_dagger(U0), V)
@@ -1074,7 +1122,6 @@ def check_7_end_to_end_robust_extrapolation():
     Ht = build_H_tilde(thetas)
     H = [mat_mul(mat_mul(Q, Hr), mat_dagger(Q)) for Hr in Ht]
 
-    # Convert U0 and H_r to 80-digit Decimal complex pairs (re, im) so M(s) and q(s) are exact polynomials
     ctx = decimal.Context(prec=90)
 
     def to_dec_mat(A):
@@ -1100,7 +1147,6 @@ def check_7_end_to_end_robust_extrapolation():
         return out
 
     def perm3(M):
-        # Exact permanent of 3x3 Decimal complex matrix
         perms = [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)]
         acc = (Decimal(0), Decimal(0))
         for p in perms:
@@ -1114,14 +1160,12 @@ def check_7_end_to_end_robust_extrapolation():
     zero_d = Decimal(0)
 
     def exact_q_dec(s_dec: Decimal) -> Decimal:
-        # M(s) = U0 * prod_{r=1}^4 ((1-s)I + i s H_r) -> q(s) = |Per(M(s)_S)|^2 (exact degree 8n=24 poly!)
         om = ctx.subtract(one, s_dec)
         M = U0_d
         for Hr in H_d:
             F = [[(zero_d, zero_d)] * m for _ in range(m)]
             for i in range(m):
                 for j in range(m):
-                    # i * s * (re + i im) = (-s*im, s*re)
                     re = ctx.multiply(ctx.minus(s_dec), Hr[i][j][1])
                     im = ctx.multiply(s_dec, Hr[i][j][0])
                     if i == j:
@@ -1137,8 +1181,9 @@ def check_7_end_to_end_robust_extrapolation():
     Delta_d = Decimal("0.1")
     xs = [ctx.divide(ctx.multiply(Delta_d, Decimal(r)), Decimal(M_pts - 1)) for r in range(M_pts)]
     clean_ys = [exact_q_dec(x) for x in xs]
-    # Exact noise tolerance from Lemma 2: eps < Gamma / (5 * (6e/Delta)^d) ~ 1e-55; inject 1e-60 noise + 20% outliers
-    n_bad = M_pts // 5  # 10 < M/4 = 12.5
+    # Maximum permitted outlier count: N_bad = ceil(50/4) - 1 = 12 (good count = 38 = floor(3*50/4) + 1)
+    n_bad = math.ceil(M_pts / 4) - 1  # 12
+    assert n_bad == 12 and M_pts - n_bad == (3 * M_pts) // 4 + 1 == 38
     bad_idx = set(rng.sample(range(M_pts), n_bad))
     eps_dec = Decimal("1e-60")
     ys = []
@@ -1149,8 +1194,8 @@ def check_7_end_to_end_robust_extrapolation():
             noise = ctx.multiply(eps_dec, Decimal(str(rng.uniform(-1.0, 1.0))))
             ys.append(ctx.add(clean_ys[r], noise))
 
-    # Simulate Lemma 2 witness check: take d+1 points from the uncorrupted consensus set
     good_indices = [r for r in range(M_pts) if r not in bad_idx]
+    assert len(good_indices) == (3 * M_pts) // 4 + 1
     chosen = good_indices[: d + 1]
     tx = [xs[idx] for idx in chosen]
     ty = [ys[idx] for idx in chosen]
@@ -1173,10 +1218,12 @@ def check_7_end_to_end_robust_extrapolation():
 
     return {
         "passed": True,
+        "lemma2_old_threshold_failures_reproduced": old_threshold_failures,
         "remez_ratio_p1_over_bound": abs(p1) / remez_bound,
         "Delta": float(Delta_d),
         "degree": d,
-        "corrupted_points": n_bad,
+        "corrupted_points_max_boundary": n_bad,
+        "agreement_threshold_floor3M4_plus1": (3 * M_pts) // 4 + 1,
         "total_points": M_pts,
         "recovered_PerX_sq": N_hat,
         "abs_err_at_s1": err_at_1,

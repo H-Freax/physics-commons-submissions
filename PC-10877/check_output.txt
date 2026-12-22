@@ -58,4 +58,4 @@ PC-10877 Verification Suite: Uniform Dynamical Hall Conductivity in Mobility Gap
     eta=0.01 (eps/eta^2=200.00, F(0)=1.000): ||U-U0||=2.0000  [Regime B (non-perturbative)]
   [PASS] Test 6 passed.
 
-ALL 6 VERIFICATION TESTS PASSED in 44.46 s.
+ALL 6 VERIFICATION TESTS PASSED in 24.77 s.

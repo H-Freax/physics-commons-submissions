@@ -1,27 +1,21 @@
-# PC-11963: Local Phase Equivalence for Intrinsically Mixed Topological Order
+# PC-11963: Local Phase Equivalence for Intrinsically Mixed Topological Order (Revision 1)
 
-This directory contains a complete mathematical resolution and exact finite-lattice numerical verification for Physics Commons problem **PC-11963** (*Local phase equivalence for intrinsically mixed topological order*, https://openrsi.foundation/openrsi-physics/#commons/p/PC-11963).
+This directory contains a rigorously verified **partial-result** submission (Revision 1) for Physics Commons problem **PC-11963** (*Local phase equivalence for intrinsically mixed topological order*, https://openrsi.foundation/openrsi-physics/#commons/p/PC-11963).
 
 ## Overview of Results
 
-We prove five quantitative theorems resolving all three parts of PC-11963:
+We prove five quantitative theorems scoped cleanly to 2D Abelian IMTOs:
 
-1. **Microscopic Equivalence Criterion & Exact Localizability (Theorem 1):** Polynomial-accuracy step-wise locally reversible local-channel equivalence ($\sim_{\mathrm{LRC}_{\mathrm{poly}}}$, depth $K = O(\operatorname{polylog} L)$, sublinear causal cone $R = O(L^\beta)$ with $\beta < 1$, inverse-polynomial regional reversal + target error $\eta + \varepsilon_{\mathrm{rev}} = O(L^{-\gamma})$) and its superpolynomial counterpart ($\sim_{\mathrm{LRC}_\infty}$) are exact equivalence relations satisfying backward and forward localizability with error $\eta + \varepsilon_{\mathrm{rev}}$ using only the $K$ sequential trajectory states.
-2. **Simultaneous Preservation of Strong–Strong and Mixed Strong–Weak Anomaly Data (Theorem 2):** Under $\sim_{\mathrm{LRC}_{\mathrm{poly}}}$, the complete Abelian 1-form anomaly data $(A, \theta, B_{\mathrm{ss}}, W, \chi_{\mathrm{sw}})$ are rigidly preserved, including T-junction topological spin $\theta(a)$ (via local Stinespring dilation), dressed weak channel symmetries, strong–strong and mixed strong–weak braiding phases (within $2\eta + 6\varepsilon_{\mathrm{rev}}$), annulus degeneracy, and the Levin–Wen topological entropy lower bound.
-3. **Exact Disk-to-Torus Lifting Theorem (Theorem 3):** Via a $3 \times 3$ contractible-disk atlas of $T^2$ ($R < L/16$), a single-sector locally reversible circuit simultaneously recovers every coherent quantum superposition and classical topological mixture on $T^2$ with global trace-distance bound $(18K + 9)\varepsilon_{\mathrm{rev}}$, conserving both coherent information $I(R_q \rangle \Lambda)$ and classical topological mutual information $I(R_c : \Lambda)$.
-4. **$5 \times 5$ Block-Colored Rotated-Petz Recovery (Theorem 4):** Uniformly finite Markov length along the $25T$ color-ordered trajectory states is sufficient for both $\sim_{\mathrm{LRC}_{\mathrm{poly}}}$ and $\sim_{\mathrm{LRC}_\infty}$ with constant sub-layer overhead $25$. Crucially, $5 \times 5$ block coarse-graining strictly relaxes finite Markov length to **algebraic CMI decay** $I(A:C|B) \le C |A|^\nu b^{-\alpha}$ with $\alpha > 2\nu$ in 2D ($\alpha > 1$ perimeter-scaled, $\alpha > 2$ area-scaled), which still implies $\sim_{\mathrm{LRC}_{\mathrm{poly}}}$.
-5. **Instability of Finite Markov Length at IMTO Fixed Points & Negative Controls (Theorem 5):** Every exact strong-1-form-symmetric 2D IMTO fixed point has rank-deficient local marginals, making finite Markov length and $\sim_{\mathrm{LRC}_\infty}$ perturbatively unstable under weak local channels (Newsom–Levin; Negari–Zou–Hsieh). Switching to $\sim_{\mathrm{LRC}_{\mathrm{poly}}}$ retains 100% of both anomaly invariants while resolving this stability obstruction. Bare two-way local connectivity fails by collapsing $\rho_{\mathrm{loop}}^{00}$ to $|0\rangle\langle 0|^{\otimes N}$ on $T^2$.
+1. **Microscopic Equivalence Criterion & Exact Localizability (Theorem 1):** Polynomial-accuracy step-wise locally reversible local-channel equivalence ($\sim_{\mathrm{LRC}_{\mathrm{poly}}}$) and $\sim_{\mathrm{LRC}_\infty}$ are exact equivalence relations satisfying backward and forward localizability using only the $K$ sequential trajectory states.
+2. **Dressed Strong–Strong and Mixed Strong–Weak 1-Form Anomaly Preservation (Theorem 2):** Distinguishing contractible scalar strong symmetries from noncontractible logical algebras (such as anticommuting $W_x^{e^2}, W_y^m$ in the hybrid $\mathbb{Z}_4$ IMTO), we prove via an exact cut-free backward-cone telescoping proof (requiring no circuit cutting or local string factorization) that dressed strong contractions and forward-dressed weak channels preserve both $B_{\mathrm{ss}}$ and $\chi_{\mathrm{sw}}$ within $2\eta + (8K+6)\varepsilon_{\mathrm{rev}}$, that ancilla-stabilized local unitaries preserve exact $(A, \theta, B_{\mathrm{ss}})$ on $\rho^{(2)} \otimes |0\rangle\langle 0|_E$, and we derive a completely dimension-independent lower bound on the sector-averaged Levin–Wen annulus CMI (plus single-sector bounds under explicit sector-entropy / area conditions).
+3. **Exact Disk-to-Torus Lifting Theorem via $4 \times 4$ Euclidean-Contractible Atlas (Theorem 3):** For $R < L/40$, every thickened disk $D_{c, +R}$ has Euclidean diameter $< 0.495 L < L/2$, yielding global lifting error $(32K - 16)\varepsilon_{\mathrm{rev}}$ for all states satisfying the punctured-torus CPTP encoding condition (proved explicitly for classical deformable-loop mixtures and Abelian stabilizer IMTO fixed points). Contractibility is explicitly noted as sufficient for non-unitary lifting, not necessary for unitary channels.
+4. **Conditional $5 \times 5$ Block-Colored Rotated-Petz Recovery (Theorem 4):** Uniformly finite Markov length along the $25T$ color-ordered trajectory states is sufficient for $\sim_{\mathrm{LRC}_{\mathrm{poly}}}$ and $\sim_{\mathrm{LRC}_\infty}$ (Corollary 4a); Corollary 4b is retained explicitly as a conditional sufficiency theorem under uniform algebraic CMI decay ($\alpha > D\nu$) on the block-scale-dependent color-ordered intermediate states.
+5. **Rank Deficiency at Fixed Points & Negative Controls (Theorem 5):** Exact strong-1-form-symmetric IMTO fixed points have rank-deficient disk marginals; unconditional perturbative stability under arbitrary weak local perturbations (including proving uniform algebraic CMI bounds on the intermediate color-ordered states of the Newsom–Levin channel) remains open.
 
 ## Files
 
-- `submission/solution.md` — Complete self-contained mathematical paper with definitions, Theorems 1–5, full proofs, and references.
-- `submission/verify.py` — Standalone exact finite-lattice numerical verification script (runs in ~9 s under `python3 -B -I -W error`).
-- `check_output.txt` — Verbatim stdout from an independent fresh-copy run of `verify.py`.
-- `log.md` — Timestamped UTC research and verification log.
-- `ISSUE_DRAFT.md` — Ready-to-review Physics Commons submission draft.
-
-## Reproducing the Verification
-
-```sh
-python3 -B -I -W error submission/verify.py
-```
+- `submission/solution.md` — Revised mathematical proofs (Theorems 1–5) and references.
+- `submission/verify.py` — Standalone exact finite-lattice numerical verification script (`python3 -u -B -I -W error submission/verify.py`).
+- `submission/check_output.txt` and `check_output.txt` — Verbatim stdout from a clean isolated run of `verify.py`.
+- `log.md` — Timestamped UTC research and revision log.
+- `UPDATED_ISSUE_TITLE.txt`, `UPDATED_ISSUE_BODY.md`, `REVISION_COMMENT.md` — Prepared issue update and point-by-point referee response.

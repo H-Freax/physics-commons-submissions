@@ -16,7 +16,7 @@ for all $d \ge 2$, $0 < s < d$, $N \ge 2$, and probability densities $\rho \in L
 | **3D Coulomb $(3, 1)$** | 3D Newton + SDP ($K_{3,1}$) | $2.888461503$ (BCC) | **$3.13200831$** | **$1.56600416$** | $3.1530$ (LLS 2022); $3.0684$ (Ye Li, PRA Dec 2026) |
 | **2D Riesz $(2, 1/2)$** | FdlL multi-band Hilbert space | $1.929351485$ ($A_2$) | **$2.50941552$** | **$1.25470776$** | Non-explicit HL maximal bound (LNP 2016) |
 | **2D Riesz $(2, 3/2)$** | FdlL multi-band Hilbert space | $10.117741276$ ($A_2$) | **$11.62363929$** | **$5.81181965$** | Non-explicit HL maximal bound (LNP 2016) |
-| **3D Riesz $(3, 1/2)$** | FdlL multi-band Hilbert space | $1.343161364$ ($N=1$ ball) | **$2.25968922$** | **$1.12984461$** | Non-explicit HL maximal bound (LNP 2016) |
+| **3D Riesz $(3, 1/2)$** | FdlL multi-band Hilbert space | $1.721376803$ (BCC) | **$2.25968922$** | **$1.12984461$** | Non-explicit HL maximal bound (LNP 2016) |
 | **3D Riesz $(3, 3/2)$** | FdlL multi-band Hilbert space | $4.920601616$ (BCC) | **$6.31805629$** | **$3.15902815$** | Non-explicit HL maximal bound (LNP 2016) |
 | **3D Riesz $(3, 5/2)$** | FdlL multi-band Hilbert space | $21.629783251$ (BCC) | **$25.59016649$** | **$12.79508325$** | Non-explicit HL maximal bound (LNP 2016) |
 
@@ -49,6 +49,7 @@ Exits with code `0` and 0 warnings, ending with `"valid": true`.
 - C. Cotar & M. Petrache (2017/2019), https://arxiv.org/abs/1707.07664
 - D. Lundholm, P. T. Nam, & F. Portmann (2016), https://arxiv.org/abs/1501.04570
 - R. D. Benguria, P. Gallegos, & M. Tušek (2012), https://arxiv.org/abs/1106.5772
+- M. Lewin, E. H. Lieb, & R. Seiringer (2019), *Phys. Rev. B* 100, 035127, https://arxiv.org/abs/1905.09138 (Section VI, Theorem 2)
 - M. Lewin, E. H. Lieb, & R. Seiringer (2022), https://arxiv.org/abs/2203.12473
 - M. Seidl, T. Benyahia, D. P. Kooi, & P. Gori-Giorgi (2022), https://arxiv.org/abs/2202.10800
 - M. Rosenzweig (2026), https://arxiv.org/abs/2608.17155

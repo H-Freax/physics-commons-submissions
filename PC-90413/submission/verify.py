@@ -161,7 +161,7 @@ def self_conjugate(p, L):
 
 
 def stage1_witnesses():
-    print("=== Stage 1: Explicit New Witness Verification & Energy Audit ===")
+    print("=== Stage 1: Explicit Witness Verification & Energy Audit ===")
     expected = [
         ("d34_Z75.json", 34, 75),
         ("d38_Z93.json", 38, 93),
@@ -453,9 +453,11 @@ def main():
         "elapsed_sec": elapsed,
         "independent_N20_lower_confirmed": 25 if not args.controls_only else None,
         "witnesses_verified": len(w),
-        "cyclic_target_witnesses": {
+        "odd_order_cyclic_target_witnesses": {
             "Z34_to_Z75": 75,
             "Z38_to_Z93": 93,
+        },
+        "noncyclic_domain_cyclic_target_separation": {
             "Z2xZ6_min_cyclic_Z19": 19,
         },
         "literature_construction_witnesses_verified": {
@@ -472,7 +474,7 @@ def main():
         "exclude_20_24": ex24,
         "exclude_20_23": ex23,
     }
-    print("\nSUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Cyclic targets: 34->Z_75, 38->Z_93, Z2xZ6->Z_19 (none <=18) | Literature witnesses verified")
+    print("\nSUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Odd-order cyclic targets: 34->Z_75 (tie #3920 C75), 38->Z_93 (beats #3920 C95; #3920 holds cyclic Z_74=Z2xZ37 and Z_82=Z2xZ41 by CRT) | Z2xZ6 min cyclic Z_19 (none <=18) | Literature witnesses verified")
     print("VERDICT_JSON:", json.dumps(verdict, sort_keys=True))
     return 0
 

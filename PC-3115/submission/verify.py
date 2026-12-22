@@ -30,6 +30,11 @@ Run with: python3 -B -I verify.py
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
+from decimal import Decimal, localcontext, ROUND_CEILING, ROUND_FLOOR
 import json
 import math
 import time
@@ -39,6 +44,67 @@ import mpmath as mp
 mp.mp.dps = 45
 mp.iv.dps = 40
 iv = mp.iv
+
+
+def fmt_ub(val: iv.mpf | mp.mpf, digits: int = 4, sci: bool = False) -> str:
+    """Format an upper bound with strict upward (ROUND_CEILING) directed rounding."""
+    v = iv_upper(val) if isinstance(val, iv.mpf) else val
+    s = mp.nstr(v, 42)
+    with localcontext() as ctx:
+        ctx.prec = 50
+        ctx.rounding = ROUND_CEILING
+        d = Decimal(s)
+        if sci:
+            if d == 0:
+                return f"0.{'0'*digits}e+00"
+            exp = d.adjusted()
+            mant = (d / (Decimal(10) ** exp)).quantize(Decimal(10) ** (-digits), rounding=ROUND_CEILING)
+            if mant >= Decimal(10):
+                mant = (mant / Decimal(10)).quantize(Decimal(10) ** (-digits), rounding=ROUND_CEILING)
+                exp += 1
+            return f"{mant}e{exp:+03d}"
+        return str(d.quantize(Decimal(10) ** (-digits), rounding=ROUND_CEILING))
+
+
+def fmt_lb(val: iv.mpf | mp.mpf, digits: int = 4, sci: bool = False) -> str:
+    """Format a lower bound with strict downward (ROUND_FLOOR) directed rounding."""
+    v = iv_lower(val) if isinstance(val, iv.mpf) else val
+    s = mp.nstr(v, 42)
+    with localcontext() as ctx:
+        ctx.prec = 50
+        ctx.rounding = ROUND_FLOOR
+        d = Decimal(s)
+        if sci:
+            if d == 0:
+                return f"0.{'0'*digits}e+00"
+            exp = d.adjusted()
+            mant = (d / (Decimal(10) ** exp)).quantize(Decimal(10) ** (-digits), rounding=ROUND_FLOOR)
+            if mant < Decimal(1) and d > 0:
+                exp -= 1
+                mant = (d / (Decimal(10) ** exp)).quantize(Decimal(10) ** (-digits), rounding=ROUND_FLOOR)
+            return f"{mant}e{exp:+03d}"
+        return str(d.quantize(Decimal(10) ** (-digits), rounding=ROUND_FLOOR))
+
+
+def iv_center_and_radius(x_iv: iv.mpf) -> tuple[iv.mpf, mp.mpf]:
+    """Return a point m in x_iv and an outward-rounded radius w >= max(b - m, m - a) so x_iv <= [m-w, m+w]."""
+    a, b = iv_lower(x_iv), iv_upper(x_iv)
+    m_pt = mp.mpf(((iv.mpf(a) + iv.mpf(b)) / 2).a)
+    m_pt = min(max(m_pt, a), b)
+    m_iv = iv.mpf(m_pt)
+    w_ub = max(iv_upper(iv.mpf(b) - m_iv), iv_upper(m_iv - iv.mpf(a)))
+    return m_iv, w_ub
+
+
+def contiguous_grid(lo: mp.mpf, hi: mp.mpf, n_sub: int) -> list[mp.mpf]:
+    """Return a monotone list of exact mp.mpf endpoints starting at lo and ending at hi (zero gaps)."""
+    pts = [lo]
+    for i in range(1, n_sub):
+        p_iv = iv.mpf(lo) + (iv.mpf(hi) - iv.mpf(lo)) * iv.mpf(i) / iv.mpf(n_sub)
+        p = min(max(mp.mpf(p_iv.a), pts[-1]), hi)
+        pts.append(p)
+    pts.append(hi)
+    return pts
 
 
 def iv_from(x) -> iv.mpf:
@@ -99,16 +165,18 @@ def iv_besselj_point(nu: iv.mpf, t: iv.mpf) -> iv.mpf:
         term = (half_t ** nu) / iv.gamma(nu + 1)
     total = term
     nu_lo = iv_lower(nu)
-    # Number of terms sufficient so ratio <= 1/2 and tail < 1e-38
+    # Number of terms sufficient so outward-rounded ratio <= 1/2 and tail < 1e-36
+    b_iv = iv.mpf(b)
+    nu_lo_iv = iv.mpf(nu_lo)
     k = 0
     while True:
         k += 1
         term = -term * half_t_sq / (iv.mpf(k) * (nu + k))
         total = total + term
-        ratio_ub = (b / 2) ** 2 / (mp.mpf(k + 1) * (nu_lo + k + 1))
-        if ratio_ub <= mp.mpf("0.5"):
-            next_mag_ub = max(abs(iv_lower(term)), abs(iv_upper(term))) * ratio_ub
-            tail_ub = 2 * next_mag_ub
+        ratio_iv = (b_iv / 2) ** 2 / (iv.mpf(k + 1) * (nu_lo_iv + k + 1))
+        if iv_upper(ratio_iv) <= mp.mpf("0.5"):
+            tail_iv = iv.mpf(2) * iv_abs(term) * ratio_iv
+            tail_ub = iv_upper(tail_iv)
             if tail_ub < mp.mpf("1e-36"):
                 return total + iv.mpf([-tail_ub, tail_ub])
         if k > 400:
@@ -150,10 +218,9 @@ def iv_besselj_interval(nu: iv.mpf, x: iv.mpf) -> iv.mpf:
     # Verify nu == 0 or nu >= 1 so |J_nu'(t)| <= 1 holds rigorously for all t >= 0
     is_zero = (iv_lower(nu) == 0 and iv_upper(nu) == 0)
     assert is_zero or iv_lower(nu) >= 1, f"Unsupported fractional order nu={nu} in (0, 1)"
-    m = (a + b) / 2
-    w = (b - a) / 2
-    val_m = iv_besselj_point(nu, iv.mpf(m))
-    return val_m + iv.mpf([-w, w])
+    m_iv, w_ub = iv_center_and_radius(x)
+    val_m = iv_besselj_point(nu, m_iv)
+    return val_m + iv.mpf([-w_ub, w_ub])
 
 
 def iv_certify_besselj_first_zero(nu_val: mp.mpf) -> iv.mpf:
@@ -167,32 +234,27 @@ def iv_certify_besselj_first_zero(nu_val: mp.mpf) -> iv.mpf:
     v_hi = iv_besselj_point(nu_iv, iv.mpf(hi))
     assert iv_lower(v_lo) > 0, f"Expected J_nu(lo) > 0, got {v_lo}"
     assert iv_upper(v_hi) < 0, f"Expected J_nu(hi) < 0, got {v_hi}"
-    # Certify J_nu(t) > 0 on (0, lo] and J_nu'(t) < 0 on [lo - 0.1, hi]:
-    # 1) On (0, 1.5]: alternating series with ratio <= (0.75)^2 / (nu + 1) < 1, so J_nu(t) > 0.
+    # Certify J_nu(t) > 0 on (0, lo] and J_nu'(t) < 0 on [t1, hi]:
+    # 1) On (0, 1.5]: alternating series with outward-rounded ratio <= (0.75)^2 / (nu + 1) < 1, so J_nu(t) > 0.
     t0 = mp.mpf("1.5")
-    assert ((t0 / 2) ** 2) / (nu_val + 1) < 1
-    # 2) On [1.5, lo - 0.1]: certify J_nu > 0 directly via interval enclosure.
+    assert iv_upper(((iv.mpf(t0) / 2) ** 2) / (nu_iv + 1)) < 1
+    # 2) On [1.5, t1]: certify J_nu > 0 directly via contiguous gap-free grid.
     t1 = lo - mp.mpf("0.1")
-    n_sub = 80
-    for i in range(n_sub):
-        a = t0 + (t1 - t0) * i / n_sub
-        b = t0 + (t1 - t0) * (i + 1) / n_sub
-        encl = iv_besselj_interval(nu_iv, iv.mpf([a, b]))
-        assert iv_lower(encl) > 0, f"Could not certify J_nu > 0 on [{a}, {b}]: {encl}"
-    # 3) On [lo - 0.1, hi]: certify J_nu'(t) < 0 (monotonicity => J_nu > 0 on [t1, lo] and unique zero in [lo, hi]!).
-    for i in range(10):
-        a = t1 + (hi - t1) * i / 10
-        b = t1 + (hi - t1) * (i + 1) / 10
-        x_iv = iv.mpf([a, b])
+    pts_pos = contiguous_grid(t0, t1, 80)
+    for i in range(len(pts_pos) - 1):
+        encl = iv_besselj_interval(nu_iv, iv.mpf([pts_pos[i], pts_pos[i + 1]]))
+        assert iv_lower(encl) > 0, f"Could not certify J_nu > 0 on [{pts_pos[i]}, {pts_pos[i+1]}]: {encl}"
+    # 3) On [t1, hi]: certify J_nu'(t) < 0 via contiguous gap-free grid.
+    pts_der = contiguous_grid(t1, hi, 10)
+    for i in range(len(pts_der) - 1):
+        x_iv = iv.mpf([pts_der[i], pts_der[i + 1]])
         if nu_val == 0:
             Jp = -iv_besselj_interval(iv.mpf(1), x_iv)
         elif nu_val == mp.mpf("0.5"):
-            # Exact derivative of J_{1/2}(t) = sqrt(2/(pi*t)) * sin(t):
-            # J_{1/2}'(t) = sqrt(2/(pi*t)) * (cos(t) - sin(t)/(2*t))
             Jp = iv.sqrt(2 / (iv.pi * x_iv)) * (iv.cos(x_iv) - iv.sin(x_iv) / (2 * x_iv))
         else:
             Jp = (iv_besselj_interval(nu_iv - 1, x_iv) - iv_besselj_interval(nu_iv + 1, x_iv)) / 2
-        assert iv_upper(Jp) < 0, f"Could not certify J_nu' < 0 on [{a}, {b}]: {Jp}"
+        assert iv_upper(Jp) < 0, f"Could not certify J_nu' < 0 on {x_iv}: {Jp}"
     return iv.mpf([lo, hi])
 
 
@@ -283,26 +345,25 @@ def iv_certify_Phi_integrals(d: int) -> dict:
     I0_main = iv.mpf(0)
     I1_main = iv.mpf(0)
 
-    # Sub-interval [0, 1]: Phi_d(t) = pref * sum_{k>=0} (-1)^k (t/2)^{2k} / (k! Gamma(k+nu+1))
-    # On [0, 1], Phi_d(t) is positive and decreasing, bounded above by Phi_d(a) and below by Phi_d(b),
-    # and in fact 0 <= Phi_d(t) <= Phi_d(a) since Phi_d'(t) = -pref * J_{nu+1}(t)/(t/2)^nu <= 0 on [0, 1]!
-    # Verify J_{nu+1}(t) >= 0 on [0, 1]: alternating series with ratio <= (1/2)^2 / (nu+2) < 1/8, so J_{nu+1} >= 0!
-    n0 = 20
+    # Sub-interval [0, 1] using exact dyadic power-of-2 grid (n0 = 32, every endpoint exact in binary)
+    n0 = 32
     for i in range(n0):
-        a = mp.mpf(i) / n0
-        b = mp.mpf(i + 1) / n0
-        val_hi = iv_Phi_d_point(d, iv.mpf(a))  # decreasing on [0, 1]
-        val_lo = iv_Phi_d_point(d, iv.mpf(b))
+        a_iv = iv.mpf(i) / iv.mpf(n0)
+        b_iv = iv.mpf(i + 1) / iv.mpf(n0)
+        x_iv = iv.mpf([iv_lower(a_iv), iv_upper(b_iv)])
+        val_hi = iv_Phi_d_point(d, a_iv)  # decreasing on [0, 1]
+        val_lo = iv_Phi_d_point(d, b_iv)
         encl = iv.mpf([iv_lower(val_lo), iv_upper(val_hi)])
         assert iv_lower(encl) >= 0
-        h_step = iv.mpf(1) / n0
+        h_step = iv.mpf(1) / iv.mpf(n0)
         I0_main = I0_main + encl * h_step
-        I1_main = I1_main + iv.mpf([a, b]) * encl * h_step
+        I1_main = I1_main + x_iv * encl * h_step
 
-    # Sub-interval [1, T_cut]: split into N steps (fine near 1, coarser further out)
+    # Sub-interval [1, T_cut]: exact dyadic grid (step 1/16 on [1, 10], step 1/8 on [10, 40])
+    # All endpoints are exact dyadic rationals so [a, b] and (b - a) have zero rounding error!
     edges = (
-        [mp.mpf(1) + mp.mpf(i) * mp.mpf("0.1") for i in range(90)]  # 1..10, step 0.1
-        + [mp.mpf(10) + mp.mpf(i) * mp.mpf("0.25") for i in range(120)]  # 10..40, step 0.25
+        [mp.mpf(16 + i) / 16 for i in range(144)]  # 1.0 .. 9.9375, step 1/16
+        + [mp.mpf(80 + i) / 8 for i in range(240)]  # 10.0 .. 39.875, step 1/8
         + [mp.mpf(40)]
     )
     for idx in range(len(edges) - 1):
@@ -311,16 +372,20 @@ def iv_certify_Phi_integrals(d: int) -> dict:
         J_iv = iv_besselj_interval(nu, x_iv)
         phi_iv = pref * J_iv / ((x_iv / 2) ** nu)
         abs_phi = iv_abs(phi_iv)
-        step = iv.mpf(b - a)
+        step = iv.mpf(b) - iv.mpf(a)
         I0_main = I0_main + abs_phi * step
         I1_main = I1_main + x_iv * abs_phi * step
 
-    I0_total_ub = iv_upper(I0_main + tail_I0)
-    I1_total_ub = iv_upper(I1_main + tail_I1)
+    I0_total_iv = I0_main + tail_I0
+    I1_total_iv = I1_main + tail_I1
+    I0_total_ub = iv_upper(I0_total_iv)
+    I1_total_ub = iv_upper(I1_total_iv)
 
     res = {
         "I0_ub": iv.mpf([mp.mpf(0), I0_total_ub]),
         "I1_ub": iv.mpf([mp.mpf(0), I1_total_ub]),
+        "I0_ub_mpf": I0_total_ub,
+        "I1_ub_mpf": I1_total_ub,
         "I0_ub_float": float(I0_total_ub),
         "I1_ub_float": float(I1_total_ub),
         "C_sonine_40": float(iv_upper(C_sonine_T)),
@@ -331,12 +396,11 @@ def iv_certify_Phi_integrals(d: int) -> dict:
         T_son = mp.mpf(5)
         C_son_5 = iv_certify_sonine_bound(mp.mpf(2), T_son)
         max_small = mp.mpf(0)
-        # Check [0, 5] in 200 subintervals
-        n_s = 200
-        for i in range(n_s):
-            a = T_son * i / n_s
-            b = T_son * (i + 1) / n_s
-            x_iv = iv.mpf([a, b])
+        # Check [0, 5] using exact dyadic steps of width 1/64 (320 subintervals)
+        for i in range(320):
+            a_iv = iv.mpf(i) / iv.mpf(64)
+            b_iv = iv.mpf(i + 1) / iv.mpf(64)
+            x_iv = iv.mpf([iv_lower(a_iv), iv_upper(b_iv)])
             J2_iv = iv_besselj_interval(iv.mpf(2), x_iv)
             val = iv.sqrt(x_iv) * iv_abs(J2_iv)
             if iv_upper(val) > max_small:
@@ -352,35 +416,28 @@ def iv_certify_Phi_integrals(d: int) -> dict:
 def iv_certify_K_surf(d: int, j_iv: iv.mpf) -> iv.mpf:
     """
     Certify an outward-rounded upper bound for the layer-cake surface constant:
-      K_surf(d) = d * omega_d * (d - 1) * int_0^1 s^{d-2} phi_1(s)^2 ds
-    where phi_1 is the L^2-normalized first Dirichlet eigenfunction of B_1^d:
-      phi_1(s)^2 = (s^{-nu} J_nu(j s))^2 / (d * omega_d * (1/2) * J_{nu+1}(j)^2), nu = d/2 - 1.
-    Thus:
-      K_surf(d) = (2 * (d - 1) / J_{nu+1}(j)^2) * int_0^1 s^{d-2} (s^{-nu} J_nu(j s))^2 ds
-                = (2 * (d - 1) / J_{nu+1}(j)^2) * int_0^1 J_nu(j s)^2 ds  (WAIT! Check exponent!)
-    CHECK EXPONENT:
-      s^{d-2} * s^{-2 nu} = s^{d-2 - (d-2)} = s^0 = 1 !!
-    WHOA! s^{d-2} * s^{-2(d/2 - 1)} == 1 IDENTICALLY IN EVERY DIMENSION d >= 2!!
-    So K_surf(d) = 2 * (d - 1) / J_{nu+1}(j)^2 * int_0^1 J_nu(j s)^2 ds!
+      K_surf(d) = 2 * (d - 1) / J_{nu+1}(j)^2 * int_0^1 J_nu(j s)^2 ds, nu = d/2 - 1.
+    Uses exact dyadic grid (n_sub = 256) with outward-rounded subintervals covering [0, 1].
     """
     nu = iv.mpf(d) / 2 - 1
     J_next = iv_besselj_interval(nu + 1, j_iv)
     denom = J_next * J_next
     assert iv_lower(denom) > 0
 
-    # Integrate J_nu(j * s)^2 over s in [0, 1] using 200 subintervals in mpmath.iv
-    n_sub = 200
+    n_sub = 256
     integral = iv.mpf(0)
     for i in range(n_sub):
-        s_iv = iv.mpf([mp.mpf(i) / n_sub, mp.mpf(i + 1) / n_sub])
+        s_lo = iv_lower(iv.mpf(i) / iv.mpf(n_sub))
+        s_hi = iv_upper(iv.mpf(i + 1) / iv.mpf(n_sub))
+        s_iv = iv.mpf([s_lo, s_hi])
         arg = j_iv * s_iv
         Jv = iv_besselj_interval(nu, arg)
         if d == 3 and i == 0:
-            # Explicit regression check: first 3D cell [0, 1/200] MUST contain both endpoint values 0 and J_{1/2}(j/200)!
+            # Explicit regression check: first 3D cell [0, 1/256] MUST contain both endpoints 0 and J_{1/2}(j/256)!
             assert iv_lower(Jv) <= 0, f"First 3D cell excludes J_{{1/2}}(0)=0: {Jv}"
-            end_val = iv_besselj_point(nu, j_iv / n_sub)
+            end_val = iv_besselj_point(nu, j_iv / iv.mpf(n_sub))
             assert iv_upper(Jv) >= iv_upper(end_val), f"First 3D cell excludes right endpoint {end_val}: {Jv}"
-        integral = integral + (Jv * Jv) / n_sub
+        integral = integral + (Jv * Jv) / iv.mpf(n_sub)
     return 2 * iv.mpf(d - 1) * integral / denom
 
 
@@ -430,31 +487,34 @@ def certify_pillar1() -> dict:
 
     def Q_eval_centered(a_iv: iv.mpf) -> iv.mpf:
         # Q(a) = a^3/3 - a^2/6 - a/6 + 4/45, Q'(a) = a^2 - a/3 - 1/6
-        m = iv.mpf((iv_lower(a_iv) + iv_upper(a_iv)) / 2)
-        w = (iv_upper(a_iv) - iv_lower(a_iv)) / 2
+        m, w = iv_center_and_radius(a_iv)
         qm = m**3 / 3 - m**2 / 6 - m / 6 + iv.mpf(4) / 45
         qp = a_iv * a_iv - a_iv / 3 - iv.mpf(1) / 6
         return qm + qp * iv.mpf([-w, w])
 
     def R_eval_centered(a_iv: iv.mpf) -> iv.mpf:
         # R(a) = -2 a^3/3 + 5 a^2/3 - 23 a/18 + 14/45, R'(a) = -2 a^2 + 10 a/3 - 23/18
-        m = iv.mpf((iv_lower(a_iv) + iv_upper(a_iv)) / 2)
-        w = (iv_upper(a_iv) - iv_lower(a_iv)) / 2
+        m, w = iv_center_and_radius(a_iv)
         rm = -iv.mpf(2) * m**3 / 3 + iv.mpf(5) * m**2 / 3 - iv.mpf(23) * m / 18 + iv.mpf(14) / 45
         rp = -2 * a_iv * a_iv + iv.mpf(10) * a_iv / 3 - iv.mpf(23) / 18
         return rm + rp * iv.mpf([-w, w])
 
-    n_a = 400
+    # Exact dyadic grid (n_a = 512) so every endpoint is exact in binary
+    n_a = 512
     min_Q = mp.inf
     for i in range(n_a):
-        a_iv = iv.mpf([mp.mpf("0.5") + mp.mpf("0.5") * i / n_a, mp.mpf("0.5") + mp.mpf("0.5") * (i + 1) / n_a])
+        a0 = iv_lower(iv.mpf(n_a + i) / iv.mpf(2 * n_a))
+        a1 = iv_upper(iv.mpf(n_a + i + 1) / iv.mpf(2 * n_a))
+        a_iv = iv.mpf([a0, a1])
         val = Q_eval_centered(a_iv)
         assert iv_lower(val) > 0, f"Q(a) failed on {a_iv}: {val}"
         min_Q = min(min_Q, iv_lower(val))
 
     min_R = mp.inf
     for i in range(n_a):
-        a_iv = iv.mpf([mp.mpf("0.5") * i / n_a, mp.mpf("0.5") * (i + 1) / n_a])
+        a0 = iv_lower(iv.mpf(i) / iv.mpf(2 * n_a))
+        a1 = iv_upper(iv.mpf(i + 1) / iv.mpf(2 * n_a))
+        a_iv = iv.mpf([a0, a1])
         val = R_eval_centered(a_iv)
         assert iv_lower(val) > 0, f"R(a) failed on {a_iv}: {val}"
         min_R = min(min_R, iv_lower(val))
@@ -471,10 +531,8 @@ def certify_pillar1() -> dict:
         )
 
     def F_part_centered(y_iv: iv.mpf, a_iv: iv.mpf) -> iv.mpf:
-        my = iv.mpf((iv_lower(y_iv) + iv_upper(y_iv)) / 2)
-        wy = (iv_upper(y_iv) - iv_lower(y_iv)) / 2
-        ma = iv.mpf((iv_lower(a_iv) + iv_upper(a_iv)) / 2)
-        wa = (iv_upper(a_iv) - iv_lower(a_iv)) / 2
+        my, wy = iv_center_and_radius(y_iv)
+        ma, wa = iv_center_and_radius(a_iv)
         fm = F_part_val(my, ma)
         df_dy = 2 * (1 - a_iv * a_iv) * y_iv**2 - iv.mpf(10) / 3 * a_iv * y_iv**3 - iv.mpf(3) / 2 * y_iv**4 + a_iv**4 / 6 - iv.mpf(1) / 18
         df_da = -iv.mpf(4) / 3 * a_iv * y_iv**3 - iv.mpf(5) / 6 * y_iv**4 + iv.mpf(2) / 3 * y_iv * a_iv**3 + a_iv**4 / 6
@@ -486,20 +544,17 @@ def certify_pillar1() -> dict:
     diff_chk = (F_part_val(y_chk, a_chk) + y_chk / 18) - (y_chk * (a_chk**2 - iv.mpf(4)/3 * a_chk + iv.mpf("0.5")) + P_iv(a_chk))
     assert iv_upper(iv_abs(diff_chk)) < mp.mpf("1e-35"), f"D_part continuity mismatch: {diff_chk}"
 
-    # Certify D_part(y, a) - y/18 > 0 over the triangle 0 <= a <= 1/2, 1/2 <= y <= 1 - a
-    n_g = 120
+    # Certify D_part(y, a) - y/18 > 0 over the triangle 0 <= a <= 1/2, 1/2 <= y <= 1 - a (exact dyadic grid n_g = 128)
+    n_g = 128
     min_part = mp.inf
     for i in range(n_g):
-        a0 = mp.mpf("0.5") * i / n_g
-        a1 = mp.mpf("0.5") * (i + 1) / n_g
+        a0 = iv_lower(iv.mpf(i) / iv.mpf(2 * n_g))
+        a1 = iv_upper(iv.mpf(i + 1) / iv.mpf(2 * n_g))
         a_iv = iv.mpf([a0, a1])
-        y_hi_max = 1 - a0
-        for j in range(n_g):
-            y0 = mp.mpf("0.5") + (y_hi_max - mp.mpf("0.5")) * j / n_g
-            y1 = mp.mpf("0.5") + (y_hi_max - mp.mpf("0.5")) * (j + 1) / n_g
-            if y0 > 1 - a0:
-                continue
-            y_iv = iv.mpf([y0, min(y1, y_hi_max)])
+        y_hi_max = iv_upper(iv.mpf(1) - iv.mpf(a0))
+        y_pts = contiguous_grid(mp.mpf("0.5"), y_hi_max, n_g)
+        for j in range(len(y_pts) - 1):
+            y_iv = iv.mpf([y_pts[j], y_pts[j + 1]])
             val = F_part_centered(y_iv, a_iv)
             assert iv_lower(val) > 0, f"D_part failed on a={a_iv}, y={y_iv}: {val}"
             min_part = min(min_part, iv_lower(val))
@@ -903,30 +958,36 @@ def certify_dimension(d: int, cfg: dict) -> dict:
     prod_bad = f1_bad * (1 - iv.mpf(delta_min_lb))
     assert iv_lower(prod_bad) > 1, f"d={d}: Negative control did not fail as expected: {prod_bad}"
 
+    C_two_X0_iv = E_two_X0 * (X0 ** beta)
+    riesz_ratio_iv = lhs_riesz / rhs_riesz
+    laptev_margin_iv = iv.mpf(1) - laptev_prod
+    neg_ctrl_iv = prod_bad - iv.mpf(1)
+
     return {
         "d": d,
         "beta": "1/3" if d == 2 else "1/4",
-        "j_first": float(iv_upper(j_iv)),
-        "K_surf_ub": float(iv_upper(K_surf)),
-        "I0_ub": phi_ints["I0_ub_float"],
-        "I1_ub": phi_ints["I1_ub_float"],
-        "A0_a0": p3["a0_float"],
-        "A0_b0": p3["b0_float"],
+        "j_first_ub": fmt_ub(j_iv, 6),
+        "j_first_lb": fmt_lb(j_iv, 6),
+        "K_surf_ub": fmt_ub(K_surf, 4),
+        "I0_ub": fmt_ub(phi_ints["I0_ub"], 5),
+        "I1_ub": fmt_ub(phi_ints["I1_ub"], 5),
+        "A0_a0_ub": fmt_ub(p3["a0"], 3),
+        "A0_b0_ub": fmt_ub(p3["b0"], 3),
         "X_split": float(iv_upper(X_split)),
         "X0": float(iv_upper(X0)),
         "X1": float(iv_upper(X1)),
-        "E_up_Xsplit_ub": float(iv_upper(E_up_Xsplit)),
-        "E_two_X0_ub": float(E_two_X0_ub),
-        "C_two_X0": float(E_two_X0_ub * (iv_upper(X0) ** (mp.mpf(1)/3 if d == 2 else mp.mpf(1)/4))),
-        "delta_1_split_lb": float(iv_lower(delta_1_split)),
-        "delta_2_split_lb": float(iv_lower(delta_2_split)),
-        "delta_2_X1_lb": float(iv_lower(delta_2_X1)),
-        "delta_min_lb": float(delta_min_lb),
+        "E_up_Xsplit_ub": fmt_ub(E_up_Xsplit, 4),
+        "E_two_X0_ub": fmt_ub(E_two_X0, 4),
+        "C_two_X0_ub": fmt_ub(C_two_X0_iv, 2),
+        "delta_1_split_lb": fmt_lb(delta_1_split, 3, sci=True),
+        "delta_2_split_lb": fmt_lb(delta_2_split, 3, sci=True),
+        "delta_2_X1_lb": fmt_lb(delta_2_X1, 3, sci=True),
+        "delta_min_lb": fmt_lb(iv.mpf(delta_min_lb), 3, sci=True),
         "eps_certified": cfg["eps_str"],
         "sigma_star": f"1 - {cfg['eps_str']}",
-        "riesz_margin_ratio": float(iv_upper(lhs_riesz) / iv_lower(rhs_riesz)),
-        "laptev_margin_lb": float(1 - iv_upper(laptev_prod)),
-        "neg_control_10x_excess_lb": float(iv_lower(prod_bad) - 1),
+        "riesz_margin_ratio_ub": fmt_ub(riesz_ratio_iv, 4),
+        "laptev_margin_lb": fmt_lb(laptev_margin_iv, 3, sci=True),
+        "neg_control_10x_excess_lb": fmt_lb(neg_ctrl_iv, 3, sci=True),
         "prism_exponent": f"1/2 - {cfg['eps_str']}",
     }
 
@@ -956,10 +1017,15 @@ def certify_general_open_sets() -> dict:
         c_LY = (iv.mpf(d) / (d + 2)) * (iv_L_cl(0, d) ** (-iv.mpf(2) / d))
 
         d_res = {
-            "lam1_FK_lb": float(iv_lower(lam1_FK)),
-            "lam2_KS_lb": float(iv_lower(lam2_KS)),
+            "lam1_FK_lb": fmt_lb(lam1_FK, 3),
+            "lam2_KS_lb": fmt_lb(lam2_KS, 3),
             "thresholds": [],
         }
+        # Wang-Xie (arXiv:2611.01741v2, Eqs. 1.7 & 1.10) volume-only shift Delta_WX(d)
+        C_d_wx = (2 * iv.pi) ** 2 * (wd ** (-iv.mpf(2) / d))
+        kappa_wx = (iv.mpf(d + 2) / (2 * (iv.mpf(d + 1) ** 2))) * ((iv_omega_d(d - 1) / wd) ** 2) * ((iv.mpf(3) / 4) ** (d - 1))
+        Delta_wx = (iv.mpf(d) / (d + 2)) * kappa_wx * C_d_wx
+        d_res["Delta_WX_lb"] = fmt_lb(Delta_wx, 4)
 
         def max_single_ratio_on_interval(avg_lb_iv: iv.mpf, mult: int, sig_iv: iv.mpf, Ls_iv: iv.mpf, e_lo: mp.mpf, e_hi: mp.mpf) -> mp.mpf:
             """
@@ -1019,12 +1085,10 @@ def certify_general_open_sets() -> dict:
                     max_ratio_ub = max(max_ratio_ub, r2)
                 else:
                     l1_lb = iv.mpf(iv_lower(lam1_FK))
-                    l2_lb = iv.mpf(max(iv_lower(lam2_KS), S2_lb - iv_lower(lam1_FK)))
-                    n_sub2 = 400
-                    for i in range(n_sub2):
-                        e0 = E2_start + (E_end - E2_start) * i / n_sub2
-                        e1 = E2_start + (E_end - E2_start) * (i + 1) / n_sub2
-                        # Evaluate both terms with exact unimodality on [e0, e1]
+                    l2_lb = iv.mpf(max(iv_lower(lam2_KS), iv_lower(iv.mpf(S2_lb) - l1_lb)))
+                    e_grid = contiguous_grid(E2_start, E_end, 400)
+                    for i in range(len(e_grid) - 1):
+                        e0, e1 = e_grid[i], e_grid[i + 1]
                         r2_i = (
                             max_single_ratio_on_interval(l1_lb, 1, sig, Ls, e0, e1)
                             + max_single_ratio_on_interval(l2_lb, 1, sig, Ls, e0, e1)
@@ -1042,12 +1106,18 @@ def certify_general_open_sets() -> dict:
                     assert rk < 1, f"d={d}, sig={sig_str}, k={k} failed: {rk}"
                     max_ratio_ub = max(max_ratio_ub, rk)
 
+            # Wang-Xie (arXiv:2611.01741v2, Eqs. 1.7 & 1.10) + Young extrapolation threshold E_WX(sig, d):
+            fac_wx = (sig ** sig) * iv_f1_D(sig, d)
+            r_wx = iv.mpf(1) - fac_wx ** (-iv.mpf(1) / (iv.mpf(1) + iv.mpf(d) / 2))
+            E_wx_iv = ((iv.mpf(d) + 2 * sig) / (iv.mpf(d) + 2)) * (Delta_wx / r_wx)
+
             d_res["thresholds"].append({
                 "sigma": sig_str,
                 "E_cert": E_cert_str,
-                "ratio_to_lam2_KS": float(iv_upper(E_max / lam2_KS)),
-                "weyl_count_N_cl": float(iv_upper(iv_L_cl(0, d) * (E_max ** (iv.mpf(d) / 2)))),
-                "max_ratio_ub": float(max_ratio_ub),
+                "E_WX_lb": fmt_lb(E_wx_iv, 2),
+                "ratio_to_lam2_KS_lb": fmt_lb(E_max / lam2_KS, 2),
+                "weyl_count_N_cl_lb": fmt_lb(iv_L_cl(0, d) * (E_max ** (iv.mpf(d) / 2)), 2),
+                "max_ratio_ub": fmt_ub(iv.mpf(max_ratio_ub), 6),
             })
         results[str(d)] = d_res
     return results
@@ -1211,25 +1281,27 @@ def main():
         dim_results[str(d)] = r
         print(
             f"  d={d} (exp -{r['beta']}): CERTIFIED sigma_*({d}) = {r['sigma_star']} | "
-            f"X_split={r['X_split']:.0f}, X0={r['X0']:.0f}, E_up(X_split)<={r['E_up_Xsplit_ub']:.4f}, "
-            f"E_two(X0)<={r['E_two_X0_ub']:.4f} (C_two={r['C_two_X0']:.2f}), "
-            f"Riesz_ratio={r['riesz_margin_ratio']:.4f}<1, 1-Laptev>={r['laptev_margin_lb']:.3e}>0, "
-            f"NegCtrl10x-1>={r['neg_control_10x_excess_lb']:.3e}>0"
+            f"X_split={r['X_split']:.0f}, X0={r['X0']:.0f}, E_up(X_split)<={r['E_up_Xsplit_ub']}, "
+            f"E_two(X0)<={r['E_two_X0_ub']} (C_two<={r['C_two_X0_ub']}), "
+            f"Riesz_ratio<={r['riesz_margin_ratio_ub']}<1, 1-Laptev>={r['laptev_margin_lb']}>0, "
+            f"NegCtrl10x-1>={r['neg_control_10x_excess_lb']}>0"
         )
         print(
-            f"      consts: j={r['j_first']:.6f}, K_surf<={r['K_surf_ub']:.4f}, I0<={r['I0_ub']:.5f}, "
-            f"I1<={r['I1_ub']:.5f}, A0=({r['A0_a0']:.3f}+{r['A0_b0']:.3f}*ln x), "
-            f"d1={r['delta_1_split_lb']:.3e}, d2_s={r['delta_2_split_lb']:.3e}, d2_X1={r['delta_2_X1_lb']:.3e}"
+            f"      consts (directed-rounded): j in [{r['j_first_lb']}, {r['j_first_ub']}], "
+            f"K_surf<={r['K_surf_ub']}, I0<={r['I0_ub']}, I1<={r['I1_ub']}, "
+            f"A0<=({r['A0_a0_ub']}+{r['A0_b0_ub']}*ln x), "
+            f"d1>={r['delta_1_split_lb']}, d2_s>={r['delta_2_split_lb']}, d2_X1>={r['delta_2_X1_lb']}, "
+            f"dmin>={r['delta_min_lb']}"
         )
 
-    print("\n[3/4] Certifying Prong 2 (Universal Low-to-Moderate Energy Thresholds for ALL Open Sets)...")
+    print("\n[3/4] Certifying Prong 2 (Universal Low-to-Moderate Energy Thresholds vs. Wang-Xie 2611.01741v2)...")
     gen_res = certify_general_open_sets()
     for d_str, info in gen_res.items():
         summary_str = ", ".join(
-            f"s={t['sigma']}: E<={t['E_cert']} (N_cl={t['weyl_count_N_cl']:.2f})"
+            f"s={t['sigma']}: E<={t['E_cert']} (N_cl>={t['weyl_count_N_cl_lb']}, WX>={t['E_WX_lb']})"
             for t in info["thresholds"]
         )
-        print(f"  d={d_str} (lam1_FK>={info['lam1_FK_lb']:.3f}, lam2_KS>={info['lam2_KS_lb']:.3f}): {summary_str}")
+        print(f"  d={d_str} (lam1_FK>={info['lam1_FK_lb']}, lam2_KS>={info['lam2_KS_lb']}, Delta_WX>={info['Delta_WX_lb']}): {summary_str}")
 
     print("\n[4/4] Running Exact-Spectrum Validations & Falsification Controls...")
     ctrl = run_exact_and_negative_controls()

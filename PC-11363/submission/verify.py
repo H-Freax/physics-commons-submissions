@@ -24,6 +24,10 @@ Verifies:
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import time
@@ -118,11 +122,33 @@ def check_power_counting_and_thresholds() -> dict:
     bar_alpha_bkt = 2 * (1 - delta_bkt * 2)
     assert bar_alpha_bkt == 2
 
+    # Verify Meyer Lemma 3.13 / Prop 3.24 / Cor 3.25 multi-cluster raising identity:
+    #   alpha_{2n'} + alpha_{2n''} - 2 == alpha_{2n' + 2n''} >= alpha_L > bar_alpha_L
+    #   for every multi-cluster neutral configuration (2n' + 2n'' <= L < ell^*)
+    subcluster_raises_checked = 0
+    for b2_pi in test_beta2_over_pi:
+        delta = Fraction(1, 1) - b2_pi / Fraction(8, 1)
+        ell_star = (1 // delta) + 1 if (1 % delta == 0) else math.ceil(1 / delta)
+        delta_k = delta - Fraction(1, 1000) * (delta - Fraction(1, ell_star))
+        assert delta_k > Fraction(1, ell_star) and delta_k < delta
+        for L in range(4, min(ell_star, 12), 2):
+            bar_aL = 2 * (1 - delta * L)
+            aL = 2 * (1 - delta_k * L)
+            for n1 in range(1, L // 2):
+                for n2 in range(1, L // 2 - n1 + 1):
+                    a_n1 = 2 * (1 - delta_k * (2 * n1))
+                    a_n2 = 2 * (1 - delta_k * (2 * n2))
+                    a_sum = 2 * (1 - delta_k * (2 * (n1 + n2)))
+                    assert a_n1 + a_n2 - 2 == a_sum
+                    assert a_sum >= aL > bar_aL
+                    subcluster_raises_checked += 1
+
     return {
         "passed": True,
         "neutral_thresholds": neutral_thresholds,
         "relevant_neutral_orders": relevant_neutral_orders,
         "charged_L_ge_2_always_irrelevant": charged_all_irrelevant,
+        "subcluster_raises_checked": subcluster_raises_checked,
         "sublinear_threshold_beta2_over_pi": "48/7",
         "bkt_negative_control_bar_alpha": str(bar_alpha_bkt),
     }
@@ -773,6 +799,141 @@ def check_torus_to_plane_bridge() -> dict:
     }
 
 
+def check_brv_heat_kernel_and_covariance_tail() -> dict:
+    """
+    Direct verification of Lemma 6.1 and Theorem 6 (Bonnefont-Rajamaki-Vargas
+    arXiv:2610.32927v1 heat-kernel realization + Gaussian covariance-tail passage
+    from fixed-scale F_s-insertions to terminal smeared fields):
+      1. Exact identity int_0^t Q_u(x, y) du == 2*pi*C_{eps(t), m}^{HK}(x - y)
+         with eps(t) = exp(-(t - 1))/sqrt(2) across multiple (m, r, t).
+      2. Gaussian covariance-tail bound (f, (C_{eps,m}^{HK} - C_{eps_s,m}^{HK}) f)
+         <= (eps_s^2 - eps^2) ||f||_{L^2}^2 <= eps_s^2 ||f||_{L^2}^2.
+      3. Joint-field Frohlich-Park variance domination <(X_t - X_s)^2>_{SG(+lam)}
+         <= Var_GFF(X_t - X_s), terminal-vs-fixed-scale error bound for lam > 0,
+         and truncated Cameron-Martin ratio error bound (6.12) for lam < 0.
+    """
+    # 1. Verify exact identity K_t(r) == 2*pi*C_{eps(t), m}^{HK}(r)
+    def Q_u(u: float, r: float, m: float) -> float:
+        if u <= 1e-12:
+            return 0.0
+        if u <= 1.0:
+            arg = -0.5 * m * m / (u * u) - 0.5 * (u * u) * r * r
+            return 0.0 if arg < -700.0 else (1.0 / u) * math.exp(arg)
+        e2 = math.exp(2.0 * (u - 1.0))
+        arg = -0.5 * m * m / e2 - 0.5 * e2 * r * r
+        return 0.0 if arg < -700.0 else math.exp(arg)
+
+    def simpson_int(fn, a: float, b: float, n: int) -> float:
+        if n % 2 == 1:
+            n += 1
+        h = (b - a) / n
+        acc = fn(a) + fn(b)
+        for i in range(1, n):
+            acc += (4.0 if i % 2 == 1 else 2.0) * fn(a + i * h)
+        return acc * h / 3.0
+
+    max_brv_id_err = 0.0
+    for m, r, t in [(0.7, 0.25, 2.0), (0.7, 0.0, 2.5), (1.3, 0.5, 3.0), (0.4, 0.1, 3.5)]:
+        eps = math.exp(-(t - 1.0)) / math.sqrt(2.0)
+        # LHS: int_0^1 Q_u du + int_1^t Q_u du
+        k_ir = simpson_int(lambda u: Q_u(u, r, m), 0.0, 1.0, 800)
+        k_uv = simpson_int(lambda u: Q_u(u, r, m), 1.0, t, 800)
+        lhs = k_ir + k_uv
+        # RHS: 2*pi * C_{eps,m}^{HK}(r) = int_{eps^2}^inf (1/(2v)) exp(-m^2 v - r^2/(4v)) dv
+        # Substitute v = exp(w): dw * 0.5 * exp(-m^2 e^w - r^2/(4 e^w))
+        w_min = math.log(eps * eps)
+        w_max = math.log(80.0 / (m * m))
+        rhs = simpson_int(lambda w: 0.5 * math.exp(-m * m * math.exp(w) - 0.25 * r * r * math.exp(-w)), w_min, w_max, 1200)
+        rel_err = abs(lhs - rhs) / max(1.0, abs(rhs))
+        max_brv_id_err = max(max_brv_id_err, rel_err)
+        assert rel_err < 1e-10, (m, r, t, lhs, rhs, rel_err)
+
+    # 2. Gaussian covariance-tail bound for radial zero-mean test function f with |hat_f(k)|^2 = k^2 exp(-k^2)
+    #    ||f||_{L^2}^2 = int_0^inf k^3 exp(-k^2) dk / (2*pi) = 1 / (4*pi)
+    #    (f, (C_{eps,m}^{HK} - C_{eps_s,m}^{HK}) f) = int_{eps^2}^{eps_s^2} e^{-m^2 u} [1/(4*pi*(1+u)^2)] du
+    f_L2_sq = 1.0 / (4.0 * math.pi)
+    tail_checks = []
+    for eps_s, eps in [(0.1, 1e-3), (0.01, 1e-4), (1e-3, 1e-5)]:
+        m_val = 0.5
+        cov_tail = simpson_int(
+            lambda u: math.exp(-m_val * m_val * u) / (4.0 * math.pi * ((1.0 + u) ** 2)),
+            eps * eps,
+            eps_s * eps_s,
+            400,
+        )
+        ub_exact = (eps_s * eps_s - eps * eps) * f_L2_sq
+        ub_simple = (eps_s * eps_s) * f_L2_sq
+        assert 0.0 < cov_tail <= ub_exact + 1e-15 <= ub_simple + 1e-15
+        tail_checks.append({
+            "eps_s": eps_s,
+            "cov_tail": float(f"{cov_tail:.6e}"),
+            "eps_s_sq_f_L2_sq": float(f"{ub_simple:.6e}"),
+        })
+
+    # 3. Joint-field Frohlich-Park variance domination & terminal-vs-fixed-scale error
+    #    Independent Gaussian decomposition: X_s ~ N(0, var_s), dX = X_t - X_s ~ N(0, var_tail),
+    #    X_t = X_s + dX, interaction exp(lam * cos(beta * X_t)) with lam > 0.
+    beta = math.sqrt(7.5 * math.pi)
+    lam = 2.0
+    var_s = 1.0
+    joint_checks = {}
+    for var_tail in [0.16, 0.04, 0.01, 0.0025]:
+        n1, n2 = 161, 121
+        L1 = 7.0 * math.sqrt(var_s)
+        L2 = 7.0 * math.sqrt(var_tail)
+        h1, h2 = 2.0 * L1 / (n1 - 1), 2.0 * L2 / (n2 - 1)
+        Z = 0.0
+        var_dX_sg = 0.0
+        cos_Xt = 0.0
+        cos_Xs = 0.0
+        exp_2g_Xt = 0.0
+        diff_exp_g = 0.0
+        c_g = 0.4  # linear functional weight for g
+        for i1 in range(n1):
+            xs = -L1 + i1 * h1
+            w1 = 0.5 if (i1 == 0 or i1 == n1 - 1) else 1.0
+            g1 = w1 * math.exp(-0.5 * xs * xs / var_s)
+            c_xs = math.cos(xs)
+            eg_xs = math.exp(c_g * xs)
+            for i2 in range(n2):
+                dx = -L2 + i2 * h2
+                w2 = 0.5 if (i2 == 0 or i2 == n2 - 1) else 1.0
+                xt = xs + dx
+                wt = g1 * w2 * math.exp(-0.5 * dx * dx / var_tail + lam * math.cos(beta * xt))
+                Z += wt
+                var_dX_sg += wt * (dx * dx)
+                cos_Xt += wt * math.cos(xt)
+                cos_Xs += wt * c_xs
+                eg_xt = math.exp(c_g * xt)
+                exp_2g_Xt += wt * (eg_xt * eg_xt)
+                diff_exp_g += wt * abs(math.cos(xt) * eg_xt - c_xs * eg_xs)
+        var_dX_sg /= Z
+        obs_gap = abs(cos_Xt - cos_Xs) / Z
+        exp_2g_Xt /= Z
+        diff_exp_g /= Z
+        K_g = math.exp(c_g * c_g * (var_s + var_tail))
+        # Assertions from Theorem 2 (eq. 3.6) and Lemma 6.1 (eqs. 6.10, 6.12)
+        assert var_dX_sg <= var_tail + 1e-12
+        assert obs_gap <= math.sqrt(var_tail) + 1e-12
+        assert exp_2g_Xt <= K_g * K_g + 1e-12
+        assert diff_exp_g <= 2.0 * K_g * math.sqrt(var_tail) * (1.0 + c_g) + 1e-12
+        joint_checks[f"var_tail={var_tail}"] = {
+            "E_SG_dX_sq": round(var_dX_sg, 8),
+            "var_tail_GFF": var_tail,
+            "obs_gap": round(obs_gap, 8),
+            "sqrt_var_tail": round(math.sqrt(var_tail), 6),
+            "neg_lam_num_gap": round(diff_exp_g, 8),
+            "neg_lam_num_bound": round(2.0 * K_g * math.sqrt(var_tail) * (1.0 + c_g), 6),
+        }
+
+    return {
+        "passed": True,
+        "brv_heat_kernel_id_max_rel_err": float(f"{max_brv_id_err:.2e}"),
+        "gaussian_covariance_tail_checks": tail_checks,
+        "joint_field_fp_and_terminal_passage": joint_checks,
+    }
+
+
 def main() -> None:
     t0 = time.perf_counter()
     results = {
@@ -782,6 +943,7 @@ def main() -> None:
         "check_3_uv_ir_and_normalization": check_uv_ir_integrals_and_normalization(),
         "check_4_frohlich_park_and_sign_invariance": check_frohlich_park_and_sign_invariance(),
         "check_5_torus_to_plane_bridge": check_torus_to_plane_bridge(),
+        "check_6_brv_heat_kernel_and_covariance_tail": check_brv_heat_kernel_and_covariance_tail(),
     }
     elapsed = time.perf_counter() - t0
     all_passed = all(

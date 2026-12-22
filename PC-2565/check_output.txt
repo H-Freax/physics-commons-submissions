@@ -58,5 +58,12 @@
   Slab [6,6,2]: mean=11.0845, q75=12.2799, mean/L=1.8474
   Slab [8,8,2]: mean=16.5446, q75=17.7171, mean/L=2.0681
 
+=== 8. Lemma 7.1 Hard-vs-Soft-Floor Inequality & Rod Lower Bound ===
+  beta=0.2: mu_fl(v in C_bot)=0.071845 <= mu_fl(v in A_-)=0.071845 <= mu_soft(v in A_-)=0.202423
+  beta=0.5: mu_fl(v in C_bot)=0.000462 <= mu_fl(v in A_-)=0.000462 <= mu_soft(v in A_-)=0.022384
+  beta=1.0: mu_fl(v in C_bot)=0.000000 <= mu_fl(v in A_-)=0.000000 <= mu_soft(v in A_-)=0.000348
+  beta=2.0: mu_fl(v in C_bot)=0.000000 <= mu_fl(v in A_-)=0.000000 <= mu_soft(v in A_-)=0.000000
+  1D rod P(unupdated minus site at t=0.5*log L): {'L=100': 0.99997344, 'L=1000': 1.0, 'L=10000': 1.0}
+
 SELF_VERIFIER_JSON:
-{"beta0_d3_thm3": 5.808178, "checks_passed": 7, "checks_total": 7, "elapsed_sec": 3.88, "exact_2x2x2_plus_tmix_inf": 3.6866, "exact_3x3x1_plus_tmix_inf": 3.6842, "neg_control_2x2x2_free_cheeger_ratio_b2_vs_b02": 17124518.34, "problem": "PC-2565", "ridge_connected_verified": 667, "valid": true}
+{"beta0_d3_thm3": 5.808178, "checks_passed": 8, "checks_total": 8, "elapsed_sec": 29.578, "exact_2x2x2_plus_tmix_inf": 3.6866, "exact_3x3x1_plus_tmix_inf": 3.6842, "lemma_7_1_hard_le_soft_verified": true, "neg_control_2x2x2_free_cheeger_ratio_b2_vs_b02": 17124518.34, "problem": "PC-2565", "ridge_connected_verified": 667, "valid": true}

@@ -27,10 +27,13 @@ Final certified intervals:
 
 Requirements: Python 3.10+, `python-flint` (Arb), and `g++` (C++17 with pthreads).
 """
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import argparse
 import concurrent.futures
 import math
-import os
 import re
 import subprocess
 import sys
@@ -141,15 +144,17 @@ def stage1_analytic_reduction() -> None:
         ("TWO_PI_IV",  2 * pi, float.fromhex("0x1.921fb54442d18p+2"), float.fromhex("0x1.921fb54442d19p+2")),
         ("PI_QTR_IV",  pi / 4, float.fromhex("0x1.921fb54442d18p-1"), float.fromhex("0x1.921fb54442d19p-1")),
         ("LN2_IV",     R(2).log(), float.fromhex("0x1.62e42fefa39efp-1"), float.fromhex("0x1.62e42fefa39f0p-1")),
+        ("S3_2_IV",    s3_2,   float.fromhex("0x1.bb67ae8584caap-1"), float.fromhex("0x1.bb67ae8584cabp-1")),
     ]
     for name, val, lo_d, hi_d in hex_checks:
         require(R(lo_d) < val and val < R(hi_d), f"Hex constant {name} does not bracket Arb value")
+    require(R(float.fromhex("0x1.999999999999ap-2")) > R(2) / R(5), "TWO_FIFTHS_UP invalid")
 
     print(f"[Stage 1] Analytic reductions & constants CERTIFIED in {time.time()-t0:.2f}s:")
     print(f"  g(0.80)        = {g_val.str(10)} > 1/7 = 0.14285714...  ==> d_4 < 0.80")
     print(f"  2^(4/3)*B      = {tip_B.str(10)} < 4.25285584 (TIP_B_UPPER)")
     print(f"  C_osc          = {C_osc.str(10)} < 1.300786   (C_OSC_UPPER)")
-    print(f"  Hex constants  = 5/5 verified against 128-bit Arb")
+    print(f"  Hex constants  = 7/7 verified against 128-bit Arb")
 
 
 # =============================================================================
@@ -539,6 +544,9 @@ def stage4_compile_and_crosscheck(tmpdir: str) -> str:
 
     ctx.prec = 128
     n_checked = 0
+    saw_counterex_w = False
+    saw_counterex_c = False
+    saw_grid_refine = False
     for ln in lines:
         parts = ln.split()
         tag = parts[0]
@@ -574,6 +582,70 @@ def stage4_compile_and_crosscheck(tmpdir: str) -> str:
                 av = xv.acos()
                 require(R(alo) <= av and av <= R(ahi), f"acos containment failed at {xv}")
                 n_checked += 1
+        elif tag == "MIDRAD":
+            a, b, m_d, r_d = [float(x) for x in parts[1:]]
+            require(R(m_d) - R(r_d) <= R(a) and R(m_d) + R(r_d) >= R(b),
+                    f"MIDRAD failed: [{a},{b}] not subset [{m_d}-{r_d}, {m_d}+{r_d}]")
+            n_checked += 1
+        elif tag == "SINCOS_LIN":
+            alo, ahi, b_d = [float(x) for x in parts[1:4]]
+            vals = [float(x) for x in parts[4:]]
+            require(len(vals) == 20, "SINCOS_LIN expects 20 floats")
+            b_r = R(b_d)
+            b_pows = [R(1), b_r, b_r**2 / 2, b_r**3 / 6, b_r**4 / 24]
+            s_signs = [1, 1, -1, -1, 1]
+            c_signs = [1, -1, -1, 1, 1]
+            for k in range(5):
+                av = R(alo) + (R(ahi) - R(alo)) * R(k) / R(4)
+                sa, ca = av.sin(), av.cos()
+                s_ref = [sa, b_pows[1]*ca, -b_pows[2]*sa, -b_pows[3]*ca, b_pows[4]*sa]
+                c_ref = [ca, -b_pows[1]*sa, -b_pows[2]*ca, b_pows[3]*sa, b_pows[4]*ca]
+                for idx in range(5):
+                    slo, shi = vals[2*idx], vals[2*idx + 1]
+                    clo, chi = vals[10 + 2*idx], vals[10 + 2*idx + 1]
+                    require(R(slo) <= s_ref[idx] and s_ref[idx] <= R(shi), f"sincos_lin_ser5 sin c[{idx}] failed")
+                    require(R(clo) <= c_ref[idx] and c_ref[idx] <= R(chi), f"sincos_lin_ser5 cos c[{idx}] failed")
+                    n_checked += 2
+        elif tag == "COUNTEREX_WM1":
+            old_lo, old_hi, new_lo, new_hi = [float(x) for x in parts[1:]]
+            # Exact 128-bit Arb integral at d0=d2=d4=7/32 on tip cell [9/32, 5/16], km=19/64
+            d_ref = R(7) / 32
+            aj_ref = 2 * d_ref
+            km_ref = R(19) / 64
+            def _int_w(s, analytic=False):
+                t = acb(-d_ref) + acb(aj_ref) * s
+                p = 2 * ((3 * t).cos() - acb((3 * d_ref).cos()))
+                return (s - acb(km_ref)) * (p ** (acb(1) / 3)) * acb(aj_ref)
+            w_exact = acb.integral(_int_w, acb(R(9) / 32), acb(R(5) / 16)).real
+            require(w_exact > R("5.2189e-7"), f"Arb exact W_m1 unexpected: {w_exact}")
+            # Confirm old omitted-cubic formula strictly undershoots exact value (~5.216572e-7 < 5.219231e-7)
+            require(R(old_hi) < w_exact and R(old_hi) < R("5.217e-7"),
+                    f"Expected old omitted-cubic W_m1 upper bound < 5.217e-7, got {old_hi}")
+            # Confirm repaired cubic-inclusive W_m1 strictly encloses exact 128-bit Arb integral
+            require(R(new_lo) <= w_exact and w_exact <= R(new_hi),
+                    f"Repaired W_m1 [{new_lo}, {new_hi}] does not enclose Arb {w_exact}")
+            saw_counterex_w = True
+            counterex_w_msg = f"old_hi={old_hi:.6e} < Arb={float(w_exact.mid()):.6e} in [{new_lo:.6e}, {new_hi:.6e}]"
+            n_checked += 1
+        elif tag == "COUNTEREX_CM1":
+            new_lo, new_hi = [float(x) for x in parts[1:]]
+            d_ref = R(7) / 32
+            a1_ref = 2 * R.pi() / 3 - 2 * d_ref
+            km_ref = R(19) / 64
+            def _int_c(s, analytic=False):
+                t = acb(d_ref) + acb(a1_ref) * s
+                p = 2 * (acb((3 * d_ref).cos()) - (3 * t).cos())
+                psi = 32 * (s - acb(R(9) / 32))
+                return (s - acb(km_ref)) * psi * (p ** (acb(1) / 3)) * acb(a1_ref)
+            c_exact = acb.integral(_int_c, acb(R(9) / 32), acb(R(5) / 16)).real
+            require(R(new_lo) <= c_exact and c_exact <= R(new_hi),
+                    f"Repaired C_m1 [{new_lo}, {new_hi}] does not enclose Arb {c_exact}")
+            saw_counterex_c = True
+            n_checked += 1
+        elif tag == "GRID_REFINE":
+            require(parts[1] == "OK", f"Grid refinement check failed: {ln}")
+            saw_grid_refine = True
+            n_checked += 1
         elif tag == "PT_3FOLD":
             tlo, thi, e0lo, e0hi, e1lo, e1hi = [float(x) for x in parts[1:]]
             # Cross-check C++17 eval_point_iv at d0=d2=d4=0.221 against exact 128-bit Arb!
@@ -590,8 +662,11 @@ def stage4_compile_and_crosscheck(tmpdir: str) -> str:
             plo, phi, gblo, gbhi = [float(x) for x in parts[1:]]
             require(plo > 0.0 and gblo > 0.025, f"PT_PHI peak unexpected: [{plo},{phi}], Gb=[{gblo},{gbhi}]")
 
+    require(saw_counterex_w and saw_counterex_c and saw_grid_refine,
+            "Missing mandatory K2D counterexample / grid-refinement selftest checks")
     print(f"[Stage 4] C++17 FE_UPWARD compiled & cross-checked in {time.time()-t0:.2f}s:")
-    print(f"  {n_checked}/{n_checked} elementary interval & 3-fold peak checks 100% contained in 128-bit Arb")
+    print(f"  {n_checked}/{n_checked} elementary interval, sincos_lin_ser5, root-fallback, K2D first-moment & grid-refinement checks 100% contained in 128-bit Arb")
+    print(f"  Tip cell [9/32, 5/16] at d=7/32 W_m1: {counterex_w_msg}; GRID_REFINE=OK")
     return bin_path
 
 
@@ -618,15 +693,17 @@ def stage5_and_6_universal_upper(bin_path: str, T_num: int = 7540, d0_num: int =
 
     # Stage 6: Main 3D [d0_min, d_max]^3
     t6 = time.time()
-    proc = subprocess.Popen([bin_path, "--main", str(T_num), str(d0_num)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     m_lines = []
-    for ln in proc.stdout:
-        ln_s = ln.rstrip()
-        m_lines.append(ln_s)
-        if ln_s.startswith("  [main3d]"):
-            print(ln_s, flush=True)
-    stderr_txt = proc.stderr.read()
-    ret = proc.wait()
+    with subprocess.Popen([bin_path, "--main", str(T_num), str(d0_num)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        require(proc.stdout is not None and proc.stderr is not None, "Popen pipes missing")
+        for ln in proc.stdout:
+            ln_s = ln.rstrip()
+            m_lines.append(ln_s)
+            if ln_s.startswith("  [main3d]"):
+                print(ln_s, flush=True)
+        stderr_txt = proc.stderr.read()
+        ret = proc.wait()
     require(ret == 0, f"Main 3D certifier failed (exit {ret}):\n{stderr_txt}")
     m_line = [ln for ln in m_lines if ln.startswith("MAIN3D_RESULT")][-1]
     kv_m = parse_kv(m_line)
@@ -677,7 +754,7 @@ CPP_SOURCE = r'''
 // and ALL interior dilation centers p in P (both tiny-tip slab d0 in (0, d0_cut] and main 3D
 // domain [d0_cut, 0.80]^3 with d0 <= d2 <= d4).
 //
-// Compile: g++ -O2 -std=c++17 -frounding-math -ffp-contract=off -fno-fast-math -pthread /tmp/cert_upper_3d.cpp -o /tmp/cert_upper_3d
+// Compile: g++ -O3 -std=c++17 -frounding-math -ffp-contract=off -fno-fast-math -pthread pc90387_cert.cpp -o pc90387_cert
 #include <cfenv>
 #include <cmath>
 #include <cstdint>
@@ -723,8 +800,14 @@ struct iv {
     static iv ball(double m, double r) { return raw((-m) + r, m + r); }
 
     double lo() const { return -mlo; }
-    double mid() const { return 0.5 * (hi - mlo); }
-    double rad() const { return 0.5 * (hi + mlo); }
+    double mid() const {
+        double m = 0.5 * (hi - mlo);
+        if (m < -mlo) m = -mlo;
+        if (m > hi) m = hi;
+        return m;
+    }
+    double rad_around(double m) const { return std::max(hi - m, mlo + m); }
+    double rad() const { double m = mid(); return rad_around(m); }
     double abs_hi() const { return std::max(mlo, hi); }
     bool is_finite() const { return std::isfinite(mlo) && std::isfinite(hi); }
 };
@@ -734,6 +817,7 @@ static const iv PI_IV      = iv::from_bounds(0x1.921fb54442d18p+1, 0x1.921fb5444
 static const iv TWO_PI_IV  = iv::from_bounds(0x1.921fb54442d18p+2, 0x1.921fb54442d19p+2);
 static const iv PI_QTR_IV  = iv::from_bounds(0x1.921fb54442d18p-1, 0x1.921fb54442d19p-1);
 static const iv LN2_IV     = iv::from_bounds(0x1.62e42fefa39efp-1, 0x1.62e42fefa39f0p-1);
+static const double TWO_FIFTHS_UP = 0x1.999999999999ap-2; // strictly > 2/5 (verified in Arb!)
 // 2^(4/3) * B(1/2, 4/3) = 4.2528558341... <= 4.25285584 (verified in Arb!)
 static const double TIP_B_UPPER = 4.25285584;
 // C_osc = (1/pi) * int_0^{2pi} |log|2sin(phi/2)|| <= 1.300786 (verified in Arb!)
@@ -769,6 +853,8 @@ inline iv operator/(double s, const iv& b) { return s * inv_iv(b); }
 inline iv hull(const iv& a, const iv& b) { return iv::raw(std::max(a.mlo, b.mlo), std::max(a.hi, b.hi)); }
 inline bool overlaps(const iv& a, const iv& b) { return std::max(-a.mlo, -b.mlo) <= std::min(a.hi, b.hi); }
 inline iv intersect(const iv& a, const iv& b) {
+    if (!b.is_finite()) return a;
+    if (!a.is_finite()) return b;
     double m = std::min(a.mlo, b.mlo), h = std::min(a.hi, b.hi);
     return (-m <= h) ? iv::raw(m, h) : a;
 }
@@ -785,31 +871,54 @@ inline iv sq_iv(const iv& a) {
 }
 
 inline iv sqrt_nonneg(const iv& x) {
-    if (!std::isfinite(x.hi) || x.hi < 0.0) return iv::raw(0.0, std::numeric_limits<double>::infinity());
-    double al = std::isfinite(x.mlo) ? std::max(0.0, -x.mlo) : 0.0;
+    const double inf = std::numeric_limits<double>::infinity();
+    if (!std::isfinite(x.hi) || x.hi < 0.0) return iv::raw(0.0, inf);
     double ah = std::max(0.0, x.hi);
-    double ylo = std::sqrt(al);
-    int g = 0;
-    while (ylo > 0.0 && (ylo * ylo) > al && ++g < 64) ylo = std::nextafter(ylo, 0.0);
-    double yhi = std::sqrt(ah);
-    g = 0;
-    while (ah > 0.0 && -((-yhi) * yhi) < ah && ++g < 64) yhi = std::nextafter(yhi, std::numeric_limits<double>::infinity());
+    double al = std::isfinite(x.mlo) ? std::max(0.0, -x.mlo) : 0.0;
+    if (al > ah) al = ah;
+    double ylo = (al > 0.0) ? std::sqrt(al) : 0.0;
+    if (!std::isfinite(ylo) || ylo < 0.0) ylo = 0.0;
+    for (int g = 0; g < 64 && ylo > 0.0 && (ylo * ylo) > al; ++g)
+        ylo = std::nextafter(ylo, 0.0);
+    // Certified bracket check + fallback (under FE_UPWARD, ylo*ylo >= true ylo^2)
+    if (!(ylo >= 0.0 && (ylo * ylo) <= al)) ylo = 0.0;
+
+    double yhi = (ah > 0.0) ? std::sqrt(ah) : 0.0;
+    if (!std::isfinite(yhi) || yhi < 0.0) yhi = std::max(1.0, ah);
+    for (int g = 0; g < 64 && ah > 0.0 && -((-yhi) * yhi) < ah; ++g)
+        yhi = std::nextafter(yhi, inf);
+    // Certified bracket check + fallback (under FE_UPWARD, -((-yhi)*yhi) <= true yhi^2)
+    if (ah > 0.0 && !(-((-yhi) * yhi) >= ah)) {
+        double fb = std::max(1.0, ah);
+        yhi = (-((-fb) * fb) >= ah) ? fb : inf;
+    }
     return iv::from_bounds(ylo, yhi);
 }
 
 inline iv cbrt_nonneg(const iv& x) {
-    if (!std::isfinite(x.hi) || x.hi < 0.0) return iv::raw(0.0, std::numeric_limits<double>::infinity());
-    double al = std::isfinite(x.mlo) ? std::max(0.0, -x.mlo) : 0.0;
+    const double inf = std::numeric_limits<double>::infinity();
+    if (!std::isfinite(x.hi) || x.hi < 0.0) return iv::raw(0.0, inf);
     double ah = std::max(0.0, x.hi);
+    double al = std::isfinite(x.mlo) ? std::max(0.0, -x.mlo) : 0.0;
+    if (al > ah) al = ah;
     double ylo = (al > 0.0) ? std::cbrt(al) : 0.0;
-    int g = 0;
-    while (ylo > 0.0 && (ylo * ylo) * ylo > al && ++g < 64) ylo = std::nextafter(ylo, 0.0);
+    if (!std::isfinite(ylo) || ylo < 0.0) ylo = 0.0;
+    for (int g = 0; g < 64 && ylo > 0.0 && ((ylo * ylo) * ylo) > al; ++g)
+        ylo = std::nextafter(ylo, 0.0);
+    if (!(ylo >= 0.0 && ((ylo * ylo) * ylo) <= al)) ylo = 0.0;
+
     double yhi = (ah > 0.0) ? std::cbrt(ah) : 0.0;
-    g = 0;
-    while (ah > 0.0 && ++g < 64) {
-        iv p = iv(yhi) * iv(yhi) * iv(yhi);
-        if (p.lo() >= ah) break;
-        yhi = std::nextafter(yhi, std::numeric_limits<double>::infinity());
+    if (!std::isfinite(yhi) || yhi < 0.0) yhi = std::max(1.0, ah);
+    auto cbrt_hi_ok = [&](double y) -> bool {
+        if (!std::isfinite(y) || y < 0.0) return false;
+        iv p = sq_iv(iv(y)) * iv(y);
+        return p.lo() >= ah;
+    };
+    for (int g = 0; g < 64 && ah > 0.0 && !cbrt_hi_ok(yhi); ++g)
+        yhi = std::nextafter(yhi, inf);
+    if (ah > 0.0 && !cbrt_hi_ok(yhi)) {
+        double fb = std::max(1.0, ah);
+        yhi = cbrt_hi_ok(fb) ? fb : inf;
     }
     return iv::from_bounds(ylo, yhi);
 }
@@ -825,17 +934,23 @@ static void init_trig_consts() {
         INV_S[i] = inv_iv(iv(ds[i]));
         INV_C[i] = inv_iv(iv(dc[i]));
     }
-    INV_17F_UP = 1.0 / 355687428096000.0;
-    INV_16F_UP = 1.0 / 20922789888000.0;
+    INV_17F_UP = inv_iv(iv(355687428096000.0)).hi;
+    INV_16F_UP = inv_iv(iv(20922789888000.0)).hi;
     const double df[12] = {6.0, 120.0, 5040.0, 3.0, 30.0, 840.0, 10.0, 168.0, 6480.0, 5.0, 42.0, 1080.0};
     for (int i = 0; i < 12; ++i) INV_FILON[i] = inv_iv(iv(df[i]));
 }
 
 inline void sincos_pt(double t, iv& s_out, iv& c_out) {
+    if (!std::isfinite(t) || std::abs(t) > 1e14) {
+        s_out = iv::from_bounds(-1.0, 1.0); c_out = iv::from_bounds(-1.0, 1.0); return;
+    }
     long long k = std::llround(t * 0.63661977236758134308);
     iv r = iv(t) - iv((double)k) * PI_HALF_IV;
     iv r2 = sq_iv(r);
     double ar = r.abs_hi();
+    if (!std::isfinite(ar) || ar > 2.0) {
+        s_out = iv::from_bounds(-1.0, 1.0); c_out = iv::from_bounds(-1.0, 1.0); return;
+    }
     iv sp = iv(1.0) - r2 * INV_S[0];
     sp = iv(1.0) - (r2 * sp) * INV_S[1];
     sp = iv(1.0) - (r2 * sp) * INV_S[2];
@@ -892,6 +1007,9 @@ inline void sincos_iv(const iv& x, iv& s_out, iv& c_out) {
     iv sres = hull(sl, sh), cres = hull(cl, ch);
     iv y = x / PI_HALF_IV;
     long long kmin = (long long)std::ceil(y.lo()), kmax = (long long)std::floor(y.hi);
+    if (kmax - kmin > 16) {
+        s_out = iv::from_bounds(-1.0, 1.0); c_out = iv::from_bounds(-1.0, 1.0); return;
+    }
     for (long long k = kmin; k <= kmax; ++k) {
         int m = ((k % 4) + 4) % 4;
         if (m == 0) cres = hull(cres, iv(1.0));
@@ -907,25 +1025,50 @@ inline iv sin_iv(const iv& x) { iv s, c; sincos_iv(x, s, c); return s; }
 inline iv cos_iv(const iv& x) { iv s, c; sincos_iv(x, s, c); return c; }
 
 inline iv acos_iv(const iv& x) {
+    const double inf = std::numeric_limits<double>::infinity();
     double xlo = x.lo(), xhi = x.hi;
-    if (xlo < -1.0 || xhi > 1.0 || !x.is_finite()) {
-        double inf = std::numeric_limits<double>::infinity();
-        return iv::raw(inf, inf);
-    }
+    if (xlo < -1.0 || xhi > 1.0 || !x.is_finite()) return iv::raw(inf, inf);
+
+    auto lo_ok = [&](double y) -> bool {
+        if (y <= 0.0) return true;
+        if (!std::isfinite(y) || y > PI_IV.lo()) return false;
+        iv s, c; sincos_pt(y, s, c);
+        return c.lo() >= xhi;
+    };
     double ylo = (xhi >= 1.0) ? 0.0 : std::acos(xhi);
-    int g = 0;
-    while (ylo > 0.0 && ++g < 64) {
-        iv s, c; sincos_pt(ylo, s, c);
-        if (c.lo() >= xhi) break;
+    if (!std::isfinite(ylo) || ylo < 0.0 || ylo > PI_IV.lo()) ylo = 0.0;
+    for (int g = 0; g < 64 && ylo > 0.0 && !lo_ok(ylo); ++g)
         ylo = std::nextafter(ylo, 0.0);
+    if (!lo_ok(ylo)) {
+        double a = 0.0, b = ylo;
+        for (int it = 0; it < 64; ++it) {
+            double mid = 0.5 * (a + b);
+            if (!(mid > a && mid < b)) break;
+            if (lo_ok(mid)) a = mid; else b = mid;
+        }
+        ylo = lo_ok(a) ? a : 0.0;
     }
+
+    auto hi_ok = [&](double y) -> bool {
+        if (y >= PI_IV.hi) return true;
+        if (!std::isfinite(y) || y < 0.0) return false;
+        iv s, c; sincos_pt(y, s, c);
+        return c.hi <= xlo;
+    };
     double yhi = (xlo <= -1.0) ? PI_IV.hi : std::acos(xlo);
-    g = 0;
-    while (yhi < PI_IV.hi && ++g < 64) {
-        iv s, c; sincos_pt(yhi, s, c);
-        if (c.hi <= xlo) break;
-        yhi = std::nextafter(yhi, std::numeric_limits<double>::infinity());
+    if (!std::isfinite(yhi) || yhi < 0.0 || yhi > PI_IV.hi) yhi = PI_IV.hi;
+    for (int g = 0; g < 64 && yhi < PI_IV.hi && !hi_ok(yhi); ++g)
+        yhi = std::nextafter(yhi, inf);
+    if (!hi_ok(yhi)) {
+        double a = yhi, b = PI_IV.hi;
+        for (int it = 0; it < 64; ++it) {
+            double mid = 0.5 * (a + b);
+            if (!(mid > a && mid < b)) break;
+            if (hi_ok(mid)) b = mid; else a = mid;
+        }
+        yhi = hi_ok(b) ? b : PI_IV.hi;
     }
+    if (ylo > yhi) { ylo = 0.0; yhi = PI_IV.hi; }
     return iv::from_bounds(ylo, yhi);
 }
 
@@ -1054,12 +1197,16 @@ inline Ser5 cbrt_ser5(const Ser5& a) {
 inline Ser5 integral_ser5(const Ser5& a, const iv& c0) {
     return Ser5(c0, a.c[0], a.c[1]/2.0, a.c[2]/3.0, a.c[3]/4.0);
 }
-// Exact sin/cos of linear series a + b*u
+// Exact sin/cos of linear series a + b*u in pure FE_UPWARD interval arithmetic
 inline void sincos_lin_ser5(const iv& a, double b, Ser5& s_out, Ser5& c_out) {
     iv sa, ca; sincos_iv(a, sa, ca);
-    double b2 = b*b, b3 = b2*b, b4 = b2*b2;
-    s_out = Ser5(sa, b*ca, (-b2/2.0)*sa, (-b3/6.0)*ca, (b4/24.0)*sa);
-    c_out = Ser5(ca, (-b)*sa, (-b2/2.0)*ca, (b3/6.0)*sa, (b4/24.0)*ca);
+    iv B(b);
+    iv B2 = sq_iv(B), B3 = B2 * B, B4 = sq_iv(B2);
+    iv c2 = (-B2) / 2.0;
+    iv c3 = B3 / 6.0;
+    iv c4 = B4 / 24.0;
+    s_out = Ser5(sa, B * ca, c2 * sa, (-c3) * ca, c4 * sa);
+    c_out = Ser5(ca, (-B) * sa, c2 * ca, c3 * sa, c4 * ca);
 }
 
 // ============================================================================
@@ -1067,9 +1214,7 @@ inline void sincos_lin_ser5(const iv& a, double b, Ser5& s_out, Ser5& c_out) {
 // ============================================================================
 static const double S_B1 = 9.0 / 32.0, S_B2 = 5.0 / 16.0, S_B3 = 11.0 / 16.0, S_B4 = 23.0 / 32.0;
 static const double RAMP_INV = 32.0;
-static const double SQRT3_2_LO = 0.86602540378443859659;
-static const double SQRT3_2_HI = 0.86602540378443870761;
-static const iv S3_2_IV = iv::from_bounds(SQRT3_2_LO, SQRT3_2_HI);
+static const iv S3_2_IV = iv::from_bounds(0x1.bb67ae8584caap-1, 0x1.bb67ae8584cabp-1);
 
 inline void get_normals_tangents(iv nx[6], iv ny[6], iv tx[6], iv ty[6]) {
     nx[0]=iv(1.0);  nx[1]=iv(0.5);  nx[2]=iv(-0.5); nx[3]=iv(-1.0); nx[4]=iv(-0.5); nx[5]=iv(0.5);
@@ -1077,13 +1222,46 @@ inline void get_normals_tangents(iv nx[6], iv ny[6], iv tx[6], iv ty[6]) {
     for (int j = 0; j < 6; ++j) { tx[j] = -ny[j]; ty[j] = nx[j]; }
 }
 
-inline void psi_val_slope(double s0, double s1, double& pm, double& ps) {
-    double sm = 0.5 * (s0 + s1);
-    if (s1 <= S_B1 || s0 >= S_B4) { pm = 0.0; ps = 0.0; return; }
-    if (s0 >= S_B2 && s1 <= S_B3) { pm = 1.0; ps = 0.0; return; }
-    if (s0 >= S_B1 && s1 <= S_B2) { pm = (sm - S_B1) * RAMP_INV; ps = RAMP_INV; return; }
-    if (s0 >= S_B3 && s1 <= S_B4) { pm = (S_B4 - sm) * RAMP_INV; ps = -RAMP_INV; return; }
+inline void psi_val_slope_iv(double s0, double s1, const iv& sm_iv, iv& pm_iv, double& ps) {
+    if (s1 <= S_B1 || s0 >= S_B4) { pm_iv = iv(0.0); ps = 0.0; return; }
+    if (s0 >= S_B2 && s1 <= S_B3) { pm_iv = iv(1.0); ps = 0.0; return; }
+    if (s0 >= S_B1 && s1 <= S_B2) { pm_iv = (sm_iv - iv(S_B1)) * RAMP_INV; ps = RAMP_INV; return; }
+    if (s0 >= S_B3 && s1 <= S_B4) { pm_iv = (iv(S_B4) - sm_iv) * RAMP_INV; ps = -RAMP_INV; return; }
+    fprintf(stderr, "FATAL: psi cell [%.17g, %.17g] straddles ramp breakpoint!\n", s0, s1);
     std::abort();
+}
+
+static std::vector<double> refine_grid_with_coarse(const std::vector<double>& base_grid,
+                                                   const double* grid_k, int nk) {
+    std::vector<double> brks = {0.0, S_B1, S_B2, S_B3, S_B4, 1.0};
+    for (int a = 0; a <= nk; ++a) brks.push_back(grid_k[a]);
+    std::sort(brks.begin(), brks.end());
+    brks.erase(std::unique(brks.begin(), brks.end()), brks.end());
+
+    std::vector<double> pts = brks;
+    for (double p : base_grid) {
+        bool near_brk = false;
+        for (double b : brks) {
+            if (std::abs(p - b) < 1e-10) { near_brk = true; break; }
+        }
+        if (!near_brk) pts.push_back(p);
+    }
+    std::sort(pts.begin(), pts.end());
+    std::vector<double> out = {pts[0]};
+    for (size_t i = 1; i < pts.size(); ++i) {
+        if (pts[i] > out.back()) out.push_back(pts[i]);
+    }
+    // Verify exact refinement invariant: every fine cell lies strictly inside one coarse cell
+    for (size_t r = 0; r + 1 < out.size(); ++r) {
+        double s0 = out[r], s1 = out[r + 1];
+        int idx = 0;
+        while (idx + 1 < nk && s0 >= grid_k[idx + 1]) ++idx;
+        if (!(s0 >= grid_k[idx] && s1 <= grid_k[idx + 1])) {
+            fprintf(stderr, "FATAL: refine_grid_with_coarse invariant failed on [%.17g, %.17g]\n", s0, s1);
+            std::abort();
+        }
+    }
+    return out;
 }
 
 static std::vector<double> make_grid(double ratio, double eps0, double max_h) {
@@ -1155,9 +1333,10 @@ inline int jet_prevertices_checked(const iv& d0, const iv& d2, const iv& d4,
     Jet m4 = Jet(TWO_PI_IV) - acos_jet(-(c0*c0 + c2*c2 - c1*c1) / (2.0 * c0 * c2));
 
     // Centered-form tighten m2.v, m4.v
-    double r0 = d0.rad(), r2 = d2.rad(), r4 = d4.rad();
+    double m0_c = d0.mid(), m2_c = d2.mid(), m4_c = d4.mid();
+    double r0 = d0.rad_around(m0_c), r2 = d2.rad_around(m2_c), r4 = d4.rad_around(m4_c);
     if (r0 > 0.0 || r2 > 0.0 || r4 > 0.0) {
-        iv dm0(d0.mid()), dm2(d2.mid()), dm4(d4.mid());
+        iv dm0(m0_c), dm2(m2_c), dm4(m4_c);
         iv cl0 = cos_iv(dm0), cl1 = cos_iv(dm2), cl2 = cos_iv(dm4);
         iv m2m = acos_iv(-(sq_iv(cl0)+sq_iv(cl1)-sq_iv(cl2)) / (2.0*cl0*cl1));
         iv m4m = TWO_PI_IV - acos_iv(-(sq_iv(cl0)+sq_iv(cl2)-sq_iv(cl1)) / (2.0*cl0*cl2));
@@ -1313,12 +1492,12 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
         iv tot(0.0);
         for (int r = 0; r < K; ++r) {
             double s0 = GRID_T_VAL[r], s1 = GRID_T_VAL[r+1];
-            double sm = 0.5*(s0+s1), dsh = 0.5*(s1-s0);
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
             iv sb = iv::from_bounds(s0, s1);
-            iv h = aj * dsh, two_h = 2.0 * h;
+            iv h = aj * dsh_iv, two_h = 2.0 * h;
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj*sb), sc2 = sinc_pos(0.5*aj*(iv(1.0)-sb));
                 iv po(1.0);
                 for (int k = 0; k < 6; ++k) {
@@ -1337,11 +1516,11 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
                 }
                 tot = tot + (cbrt_nonneg(sq_iv(aj))*s13*oms13*cbrt_nonneg(sc1*sc2)*po)*two_h;
             } else {
-                Ser5 wm = w_only_ser5(j, iv(sm), alps_v);
+                Ser5 wm = w_only_ser5(j, sm_iv, alps_v);
                 Ser5 wb = w_only_ser5(j, sb, alps_v);
                 if (!wb.c[4].is_finite()) return 2;
                 double hup = h.hi;
-                double e4 = (0.4 * hup*hup*hup*hup*hup) * wb.c[4].abs_hi();
+                double e4 = (TWO_FIFTHS_UP * hup*hup*hup*hup*hup) * wb.c[4].abs_hi();
                 iv h3 = h*h*h;
                 tot = tot + two_h*wm.c[0] + (2.0/iv(3.0))*h3*wm.c[2] + iv::raw(e4, e4);
             }
@@ -1354,7 +1533,7 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
 
     // Centered-form M=0 T_PRUNE (~1.5ms): prune boxes where T_pt + |grad T|_1 * r < T_hi!
     double m0 = d0.mid(), m2 = d2.mid(), m4 = d4.mid();
-    double r0 = d0.rad(), r2 = d2.rad(), r4 = d4.rad();
+    double r0 = d0.rad_around(m0), r2 = d2.rad_around(m2), r4 = d4.rad_around(m4);
     if (r0 == 0.0 && r2 == 0.0 && r4 == 0.0) return 0;
     Jet th_p[6], te_p[7], al_p[6];
     if (jet_prevertices_checked(iv(m0), iv(m2), iv(m4), th_p, te_p, al_p) != 0) return 0;
@@ -1363,11 +1542,12 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
     for (int j = 0; j < 6; ++j) {
         const iv& aj = al_pv[j]; iv tot(0.0);
         for (int r = 0; r < K; ++r) {
-            double s0=GRID_T_VAL[r], s1=GRID_T_VAL[r+1], sm=0.5*(s0+s1), dsh=0.5*(s1-s0);
-            iv sb = iv::from_bounds(s0, s1), h = aj*dsh, two_h = 2.0*h;
+            double s0=GRID_T_VAL[r], s1=GRID_T_VAL[r+1];
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
+            iv sb = iv::from_bounds(s0, s1), h = aj*dsh_iv, two_h = 2.0*h;
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj*sb), sc2 = sinc_pos(0.5*aj*(iv(1.0)-sb));
                 iv po(1.0);
                 for (int k=0; k<6; ++k) {
@@ -1379,9 +1559,9 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
                 }
                 tot = tot + (cbrt_nonneg(sq_iv(aj))*s13*oms13*cbrt_nonneg(sc1*sc2)*po)*two_h;
             } else {
-                Ser5 wm = w_only_ser5(j, iv(sm), al_pv), wb = w_only_ser5(j, sb, al_pv);
+                Ser5 wm = w_only_ser5(j, sm_iv, al_pv), wb = w_only_ser5(j, sb, al_pv);
                 if (!wb.c[4].is_finite()) return 0;
-                double hup = h.hi, e4 = (0.4*hup*hup*hup*hup*hup)*wb.c[4].abs_hi();
+                double hup = h.hi, e4 = (TWO_FIFTHS_UP*hup*hup*hup*hup*hup)*wb.c[4].abs_hi();
                 tot = tot + two_h*wm.c[0] + (2.0/iv(3.0))*(h*h*h)*wm.c[2] + iv::raw(e4, e4);
             }
         }
@@ -1398,11 +1578,12 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
         iv cjq[3]; for (int q=0; q<3; ++q) cjq[q] = (iv(5.0)/3.0)*(aj.g(q)/aj.v);
         iv vt_tot[3];
         for (int r = 0; r < K; ++r) {
-            double s0=GRID_T_VAL[r], s1=GRID_T_VAL[r+1], sm=0.5*(s0+s1), dsh=0.5*(s1-s0);
-            iv sb = iv::from_bounds(s0, s1), h = aj.v*dsh, two_h = 2.0*h;
+            double s0=GRID_T_VAL[r], s1=GRID_T_VAL[r+1];
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
+            iv sb = iv::from_bounds(s0, s1), h = aj.v*dsh_iv, two_h = 2.0*h;
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj.v*sb), sc2 = sinc_pos(0.5*aj.v*(iv(1.0)-sb));
                 iv xc_t = ((xcotx_pos(0.5*aj.v*sb)-iv(1.0)) + (xcotx_pos(0.5*aj.v*(iv(1.0)-sb))-iv(1.0)))/3.0;
                 iv u[3], dl[3]; for (int q=0;q<3;++q) { u[q]=t_ext[j].g(q)+aj.g(q)*sb; dl[q]=(aj.g(q)/aj.v)*xc_t; }
@@ -1421,9 +1602,9 @@ int fast_T_val_prune(const iv& d0, const iv& d2, const iv& d4, const iv& T_hi) {
                 for (int q=0;q<3;++q) vt_tot[q] = vt_tot[q] + (wb*dl[q])*two_h;
             } else {
                 Ser5 wm, vtm[3], wb, vtb[3];
-                w_vtilde_ser5(j, iv(sm), th, t_ext, alps, wm, vtm);
+                w_vtilde_ser5(j, sm_iv, th, t_ext, alps, wm, vtm);
                 w_vtilde_ser5(j, sb, th, t_ext, alps, wb, vtb);
-                double hup = h.hi, c4 = 0.4*hup*hup*hup*hup*hup;
+                double hup = h.hi, c4 = TWO_FIFTHS_UP*hup*hup*hup*hup*hup;
                 iv h3_23 = (2.0/iv(3.0))*(h*h*h);
                 for (int q=0;q<3;++q) {
                     if (!vtb[q].c[4].is_finite()) return 0;
@@ -1469,14 +1650,15 @@ PtResult eval_point_iv(double d0_d, double d2_d, double d4_d,
         double err_w = 0.0, err_c = 0.0;
         iv s_arc(0.0);
         for (int r = 0; r < K; ++r) {
-            double s0 = grid[r], s1 = grid[r+1], sm = 0.5*(s0+s1), dsh = 0.5*(s1-s0);
+            double s0 = grid[r], s1 = grid[r+1];
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
             iv sb = iv::from_bounds(s0, s1);
-            iv h = aj * dsh, tm = t_ext[j] + aj * sm, two_h = 2.0 * h;
+            iv h = aj * dsh_iv, tm = t_ext[j] + aj * sm_iv, two_h = 2.0 * h;
             iv h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
-            double hup = h.hi, c4_fac = 0.4 * hup*hup*hup*hup*hup;
+            double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj*sb), sc2 = sinc_pos(0.5*aj*(iv(1.0)-sb));
                 iv po(1.0);
                 for (int k = 0; k < 6; ++k) {
@@ -1501,7 +1683,7 @@ PtResult eval_point_iv(double d0_d, double d2_d, double d4_d,
                 s_arc = s_arc + cw;
                 continue;
             }
-            Ser5 wm = w_only_ser5(j, iv(sm), alps), wb = w_only_ser5(j, sb, alps);
+            Ser5 wm = w_only_ser5(j, sm_iv, alps), wb = w_only_ser5(j, sb, alps);
             if (!wb.c[4].is_finite()) return out;
             double ew_c = c4_fac * wb.c[4].abs_hi(); err_w += ew_c;
             iv two_h3_3 = (2.0 * h3) / 3.0;
@@ -1514,12 +1696,12 @@ PtResult eval_point_iv(double d0_d, double d2_d, double d4_d,
             bool has_psi = false;
             Ser5 cwm, cwb;
             if (is_b) {
-                double pm_d, ps_d; psi_val_slope(s0, s1, pm_d, ps_d);
-                has_psi = !(pm_d == 0.0 && ps_d == 0.0);
+                iv pm_iv; double ps_d; psi_val_slope_iv(s0, s1, sm_iv, pm_iv, ps_d);
+                has_psi = !(pm_iv.lo() == 0.0 && pm_iv.hi == 0.0 && ps_d == 0.0);
                 if (has_psi) {
                     iv dp = iv(ps_d) / aj;
-                    iv pm_box = intersect(iv::ball(pm_d, std::abs(ps_d)*dsh), iv::from_bounds(0.0, 1.0));
-                    Ser5 pms(iv(pm_d), dp), pbs(pm_box, dp);
+                    iv pm_box = intersect(pm_iv + iv::raw(std::abs(ps_d)*dsh_iv.hi, std::abs(ps_d)*dsh_iv.hi), iv::from_bounds(0.0, 1.0));
+                    Ser5 pms(pm_iv, dp), pbs(pm_box, dp);
                     cwm = pms * wm; cwb = pbs * wb;
                     double ec_c = c4_fac * cwb.c[4].abs_hi(); err_c += ec_c;
                     C_re[j][0] = C_re[j][0] + two_h*cwm.c[0] + two_h3_3*cwm.c[2] + iv::raw(ec_c, ec_c);
@@ -1588,6 +1770,7 @@ PtResult eval_point_iv(double d0_d, double d2_d, double d4_d,
         iv s = 0.5 * sq_iv(re_m[0]);
         for (int m = 1; m <= M; ++m) s = s + (sq_iv(re_m[m]) + sq_iv(im_m[m]));
         iv raw = PI_IV * l2 - s;
+        if (!raw.is_finite()) return std::numeric_limits<double>::infinity();
         return std::max(0.0, raw.hi);
     };
 
@@ -1675,10 +1858,10 @@ static void eval_K2D_term2(
     const double* grid_k, int nk,
     iv S2_A[3], iv S2_B[6][3]
 ) {
-    double sm[NK2D], hs[NK2D]; iv sb[NK2D];
+    iv sm[NK2D], hs[NK2D], sb[NK2D];
     for (int a = 0; a < nk; ++a) {
-        sm[a] = 0.5*(grid_k[a]+grid_k[a+1]);
-        hs[a] = 0.5*(grid_k[a+1]-grid_k[a]);
+        sm[a] = 0.5*(iv(grid_k[a]) + iv(grid_k[a+1]));
+        hs[a] = 0.5*(iv(grid_k[a+1]) - iv(grid_k[a]));
         sb[a] = iv::from_bounds(grid_k[a], grid_k[a+1]);
     }
     iv alps_v[6], alps_g[6][3], ratio_ag[6][3];
@@ -1716,13 +1899,15 @@ static void eval_K2D_term2(
             bool adj_prev = (j == (k + 1) % 6);
 
             for (int a = 0; a < nk; ++a) {
-                double sma = sm[a], hsa = hs[a], hs2_2 = 0.5*hsa*hsa;
+                const iv& sma = sm[a];
+                double hsa = hs[a].hi, hs2_2 = 0.5*hsa*hsa;
                 const iv& sa = sb[a];
                 const iv &f0 = F0[j][a], &f1 = F1[j][a]; double fa = FA[j][a];
                 const iv &aj0 = A0[j][a], &aj1 = A1[j][a]; double aja = AA[j][a];
                 int b_start = same ? a : 0;
                 for (int b = b_start; b < nk; ++b) {
-                    double tmb = sm[b], htb = hs[b], ht2_2 = 0.5*htb*htb, hsht = hsa*htb;
+                    const iv& tmb = sm[b];
+                    double htb = hs[b].hi, ht2_2 = 0.5*htb*htb, hsht = hsa*htb;
                     const iv& tb = sb[b];
                     const iv &a0 = A0[k][b], &a1 = A1[k][b]; double aa = AA[k][b];
                     const iv &fk0 = F0[k][b], &fk1 = F1[k][b]; double fka = FA[k][b];
@@ -1763,16 +1948,17 @@ static void eval_K2D_term2(
                         }
                     } else {
                         iv dm, db, Pm[3], Pb[3];
+                        iv om_sma = iv(1.0) - sma, om_tmb = iv(1.0) - tmb;
                         if (adj_next) {
-                            dm = -(aj*(1.0-sma) + ak*tmb); db = -(aj*(iv(1.0)-sa) + ak*tb);
+                            dm = -(aj*om_sma + ak*tmb); db = -(aj*(iv(1.0)-sa) + ak*tb);
                             for (int q=0; q<3; ++q) {
-                                Pm[q] = -(alps_g[j][q]*(1.0-sma) + alps_g[k][q]*tmb);
+                                Pm[q] = -(alps_g[j][q]*om_sma + alps_g[k][q]*tmb);
                                 Pb[q] = -(alps_g[j][q]*(iv(1.0)-sa) + alps_g[k][q]*tb);
                             }
                         } else if (adj_prev) {
-                            dm = aj*sma + ak*(1.0-tmb); db = aj*sa + ak*(iv(1.0)-tb);
+                            dm = aj*sma + ak*om_tmb; db = aj*sa + ak*(iv(1.0)-tb);
                             for (int q=0; q<3; ++q) {
-                                Pm[q] = alps_g[j][q]*sma + alps_g[k][q]*(1.0-tmb);
+                                Pm[q] = alps_g[j][q]*sma + alps_g[k][q]*om_tmb;
                                 Pb[q] = alps_g[j][q]*sa + alps_g[k][q]*(iv(1.0)-tb);
                             }
                         } else {
@@ -1783,18 +1969,18 @@ static void eval_K2D_term2(
                                     gap = gap + alps_v[(j+1+t)%6];
                                     for (int q=0; q<3; ++q) gg[q] = gg[q] + alps_g[(j+1+t)%6][q];
                                 }
-                                dm = -(gap + aj*(1.0-sma) + ak*tmb);
+                                dm = -(gap + aj*om_sma + ak*tmb);
                                 db = -(gap + aj*(iv(1.0)-sa) + ak*tb);
                                 for (int q=0; q<3; ++q) {
-                                    Pm[q] = -(gg[q] + alps_g[j][q]*(1.0-sma) + alps_g[k][q]*tmb);
+                                    Pm[q] = -(gg[q] + alps_g[j][q]*om_sma + alps_g[k][q]*tmb);
                                     Pb[q] = -(gg[q] + alps_g[j][q]*(iv(1.0)-sa) + alps_g[k][q]*tb);
                                 }
                             } else {
                                 iv gap = alps_v[(k+1)%6];
-                                dm = gap + aj*sma + ak*(1.0-tmb);
+                                dm = gap + aj*sma + ak*om_tmb;
                                 db = gap + aj*sa + ak*(iv(1.0)-tb);
                                 for (int q=0; q<3; ++q) {
-                                    Pm[q] = alps_g[(k+1)%6][q] + alps_g[j][q]*sma + alps_g[k][q]*(1.0-tmb);
+                                    Pm[q] = alps_g[(k+1)%6][q] + alps_g[j][q]*sma + alps_g[k][q]*om_tmb;
                                     Pb[q] = alps_g[(k+1)%6][q] + alps_g[j][q]*sa + alps_g[k][q]*(iv(1.0)-tb);
                                 }
                             }
@@ -1882,12 +2068,17 @@ BoxGradResult eval_hybrid_v2_box(
     double r0 = d0_box.rad(), r2 = d2_box.rad(), r4 = d4_box.rad();
     int K = (int)grid.size() - 1;
     std::vector<int> cell_k_idx(K);
-    double k_mids[NK2D];
-    for (int a = 0; a < nk; ++a) k_mids[a] = 0.5*(grid_k[a]+grid_k[a+1]);
+    iv k_mids[NK2D];
+    for (int a = 0; a < nk; ++a) k_mids[a] = 0.5*(iv(grid_k[a]) + iv(grid_k[a+1]));
     for (int r = 0; r < K; ++r) {
-        double sm = 0.5*(grid[r]+grid[r+1]);
+        double s0 = grid[r], s1 = grid[r+1];
         int idx = 0;
-        while (idx + 1 < nk && sm > grid_k[idx+1]) ++idx;
+        while (idx + 1 < nk && s0 >= grid_k[idx+1]) ++idx;
+        if (!(s0 >= grid_k[idx] && s1 <= grid_k[idx+1])) {
+            fprintf(stderr, "FATAL: eval_hybrid_v2_box fine cell [%.17g, %.17g] straddles coarse [%.17g, %.17g]\n",
+                    s0, s1, grid_k[idx], grid_k[idx+1]);
+            std::abort();
+        }
         cell_k_idx[r] = idx;
     }
 
@@ -1936,18 +2127,18 @@ BoxGradResult eval_hybrid_v2_box(
         Jet s_arc_j(iv(0.0));
 
         for (int r = 0; r < K; ++r) {
-            double s0 = grid[r], s1 = grid[r+1], sm = 0.5*(s0+s1), dsh = 0.5*(s1-s0);
+            double s0 = grid[r], s1 = grid[r+1];
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
             iv sb = iv::from_bounds(s0, s1);
-            iv h = aj.v * dsh, two_h = 2.0 * h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
-            double hup = h.hi, c4_fac = 0.4 * hup*hup*hup*hup*hup;
-            int kidx = cell_k_idx[r]; double km = k_mids[kidx], dsm = sm - km;
-            double sm_c = sm - 0.5; iv sb_c = sb - iv(0.5);
+            iv h = aj.v * dsh_iv, two_h = 2.0 * h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
+            double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
+            int kidx = cell_k_idx[r]; const iv& km_iv = k_mids[kidx]; iv dsm_iv = sm_iv - km_iv;
+            iv sm_c_iv = sm_iv - iv(0.5); iv sb_c = sb - iv(0.5);
             double s_c_up = sb_c.abs_hi(), s_c2_up = s_c_up * s_c_up;
-            double ds_km_up = (sb - iv(km)).abs_hi();
 
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj.v*sb), sc2 = sinc_pos(0.5*aj.v*(iv(1.0)-sb));
                 iv xc_t = ((xcotx_pos(0.5*aj.v*sb) - iv(1.0)) + (xcotx_pos(0.5*aj.v*(iv(1.0)-sb)) - iv(1.0))) / 3.0;
                 iv u[3], dl[3];
@@ -1979,7 +2170,7 @@ BoxGradResult eval_hybrid_v2_box(
                 double ew0 = two_h.hi * wb.abs_hi();
                 err_w += ew0; err_w1 += s_c_up*ew0; s2_w += s_c2_up*ew0;
                 W_m0[j][kidx] = W_m0[j][kidx] + cw_cell;
-                W_m1[j][kidx] = W_m1[j][kidx] + cw_cell*(sb - iv(km));
+                W_m1[j][kidx] = W_m1[j][kidx] + cw_cell*(sb - km_iv);
                 W_ab[j][kidx] += cw_cell.abs_hi();
                 if (is_b) cell_W_list[j][kidx].push_back({iv(0.0), cw_cell.abs_hi()});
                 iv dth_b = aj.v * sb_c, zm_re = -2.0*sq_iv(sin_iv(0.5*dth_b)), zm_im = sin_iv(dth_b), cm_z = cos_iv(dth_b);
@@ -1998,7 +2189,7 @@ BoxGradResult eval_hybrid_v2_box(
             }
 
             Ser5 wm, vtm[3], wb, vtb[3];
-            w_vtilde_ser5(j, iv(sm), th, t_ext, alps, wm, vtm);
+            w_vtilde_ser5(j, sm_iv, th, t_ext, alps, wm, vtm);
             w_vtilde_ser5(j, sb, th, t_ext, alps, wb, vtb);
             if (!wb.c[4].is_finite()) return out;
             double ew_c = c4_fac * wb.c[4].abs_hi(); err_w += ew_c;
@@ -2008,22 +2199,26 @@ BoxGradResult eval_hybrid_v2_box(
                 evt_c[q] = c4_fac * vtb[q].c[4].abs_hi(); err_vt[q] += evt_c[q];
             }
             iv two_h3_3 = (2.0 * h3) / 3.0;
+            iv two_h5_5 = (iv(2.0) / 5.0) * (h4 * h);
+            iv inv_a = inv_iv(aj.v);
             iv cell_w0 = two_h*wm.c[0] + two_h3_3*wm.c[2] + iv::raw(ew_c, ew_c);
             W_re[j][0] = W_re[j][0] + cell_w0;
             s2_w += s_c2_up * cell_w0.abs_hi();
             Ser5 w2m = wm*wm, w2b = wb*wb;
             double ew2 = c4_fac * w2b.c[4].abs_hi();
             L2_w[j] = L2_w[j] + two_h*w2m.c[0] + two_h3_3*w2m.c[2] + iv::raw(ew2, ew2);
-            iv cell_w1 = dsm*cell_w0 + (two_h3_3*wm.c[1]/aj.v) + iv::raw(ds_km_up*ew_c, ds_km_up*ew_c);
+            // Exact first-moment integral including cubic contribution (2/5)*h^5*c3/aj + rem <= dsh*ew_c
+            double ew1_rem = dsh_iv.hi * ew_c;
+            iv cell_w1 = dsm_iv*cell_w0 + (two_h3_3*wm.c[1] + two_h5_5*wm.c[3])*inv_a + iv::raw(ew1_rem, ew1_rem);
             W_m0[j][kidx] = W_m0[j][kidx] + cell_w0;
             W_m1[j][kidx] = W_m1[j][kidx] + cell_w1;
             W_ab[j][kidx] += cell_w0.abs_hi();
 
             // Z_j
             Ser5 szm, czm, szb, czb, shzm, chzm, shzb, chzb;
-            sincos_lin_ser5(aj.v*sm_c, 1.0, szm, czm);
+            sincos_lin_ser5(aj.v*sm_c_iv, 1.0, szm, czm);
             sincos_lin_ser5(aj.v*sb_c, 1.0, szb, czb);
-            sincos_lin_ser5(0.5*aj.v*sm_c, 0.5, shzm, chzm);
+            sincos_lin_ser5(0.5*aj.v*sm_c_iv, 0.5, shzm, chzm);
             sincos_lin_ser5(0.5*aj.v*sb_c, 0.5, shzb, chzb);
             Ser5 cm1m = -2.0*(shzm*shzm), cm1b = -2.0*(shzb*shzb);
             Ser5 zrm = wm*cm1m, zrb = wb*cm1b, zim = wm*szm, zib = wb*szb;
@@ -2031,8 +2226,7 @@ BoxGradResult eval_hybrid_v2_box(
             Z_re[j] = Z_re[j] + two_h*zrm.c[0] + two_h3_3*zrm.c[2] + iv::raw(ezr, ezr);
             Z_im[j] = Z_im[j] + two_h*zim.c[0] + two_h3_3*zim.c[2] + iv::raw(ezi, ezi);
 
-            iv inv_a = inv_iv(aj.v);
-            Ser5 scm(iv(sm_c), inv_a), scb(sb_c, inv_a);
+            Ser5 scm(sm_c_iv, inv_a), scb(sb_c, inv_a);
             iv cell_v0[3];
             for (int q=0; q<3; ++q) {
                 iv cvtq = two_h*vtm[q].c[0] + two_h3_3*vtm[q].c[2] + iv::raw(evt_c[q], evt_c[q]);
@@ -2056,19 +2250,20 @@ BoxGradResult eval_hybrid_v2_box(
             bool has_psi = false;
             Ser5 cwm, cwb, cvtm[3], cvtb[3];
             if (is_b) {
-                double pm_d, ps_d; psi_val_slope(s0, s1, pm_d, ps_d);
-                iv pm_box = intersect(iv::ball(pm_d, std::abs(ps_d)*dsh), iv::from_bounds(0.0, 1.0));
+                iv pm_iv; double ps_d; psi_val_slope_iv(s0, s1, sm_iv, pm_iv, ps_d);
+                iv pm_box = intersect(pm_iv + iv::raw(std::abs(ps_d)*dsh_iv.hi, std::abs(ps_d)*dsh_iv.hi), iv::from_bounds(0.0, 1.0));
                 cell_W_list[j][kidx].push_back({pm_box, cell_w0.abs_hi()});
-                has_psi = !(pm_d == 0.0 && ps_d == 0.0);
+                has_psi = !(pm_iv.lo() == 0.0 && pm_iv.hi == 0.0 && ps_d == 0.0);
                 if (has_psi) {
-                    iv dp = iv(ps_d) / aj.v;
-                    Ser5 pms(iv(pm_d), dp), pbs(pm_box, dp);
+                    iv dp = iv(ps_d) * inv_a;
+                    Ser5 pms(pm_iv, dp), pbs(pm_box, dp);
                     cwm = pms*wm; cwb = pbs*wb;
                     double ec_c = c4_fac*cwb.c[4].abs_hi(); err_c += ec_c;
                     iv cell_c0 = two_h*cwm.c[0] + two_h3_3*cwm.c[2] + iv::raw(ec_c, ec_c);
                     C_re[j][0] = C_re[j][0] + cell_c0; s2_c += s_c2_up * cell_c0.abs_hi();
                     C_m0[j][kidx] = C_m0[j][kidx] + cell_c0;
-                    C_m1[j][kidx] = C_m1[j][kidx] + dsm*cell_c0 + (two_h3_3*cwm.c[1]/aj.v) + iv::raw(ds_km_up*ec_c, ds_km_up*ec_c);
+                    double ec1_rem = dsh_iv.hi * ec_c;
+                    C_m1[j][kidx] = C_m1[j][kidx] + dsm_iv*cell_c0 + (two_h3_3*cwm.c[1] + two_h5_5*cwm.c[3])*inv_a + iv::raw(ec1_rem, ec1_rem);
                     Ser5 c2m=cwm*cwm, c2b=cwb*cwb, pw2m=pms*w2m, pw2b=pbs*w2b;
                     double ec2 = c4_fac*c2b.c[4].abs_hi(), epw = c4_fac*pw2b.c[4].abs_hi();
                     L2_c[j] = L2_c[j] + two_h*c2m.c[0] + two_h3_3*c2m.c[2] + iv::raw(ec2, ec2);
@@ -2109,10 +2304,11 @@ BoxGradResult eval_hybrid_v2_box(
                         Ser5 vmq = c_jq[j][q]*wm + vtm[q], vbq = c_jq[j][q]*wb + vtb[q];
                         Ser5 cvmq = c_jq[j][q]*cwm + cvtm[q], cvbq = c_jq[j][q]*cwb + cvtb[q];
                         double evqc = c4_fac*vbq.c[4].abs_hi();
-                        iv sg_p = s_arc_j.g(q), sg_c = cell_ell_j.g(q);
+                        iv sg_p = s_arc_j.g(q);
                         iv smid_q = sg_p + (h*vmq.c[0] - 0.5*h2*vmq.c[1] + (h3/3.0)*vmq.c[2] - 0.25*h4*vmq.c[3] + iv::raw(evqc, evqc));
+                        iv sg_box = sg_p + iv::from_bounds(0.0, two_h.hi) * vbq.c[0];
                         Ser5 pmq = cvmq*s_ser_m + cwm*integral_ser5(vmq, smid_q);
-                        Ser5 pbq = cvbq*s_ser_b + cwb*integral_ser5(vbq, hull(sg_p, sg_p + sg_c));
+                        Ser5 pbq = cvbq*s_ser_b + cwb*integral_ser5(vbq, sg_box);
                         double epq = c4_fac*pbq.c[4].abs_hi();
                         g_inc[q] = two_h*pmq.c[0] + two_h3_3*pmq.c[2] + iv::raw(epq, epq);
                     }
@@ -2121,20 +2317,20 @@ BoxGradResult eval_hybrid_v2_box(
             }
             s_arc_j = s_arc_j + cell_ell_j;
 
-            // Point-phase Cubic Filon (EXACT POINT hp = aj_mid*dsh, tm_p = aj_mid*sm_c!)
-            iv hp(aj_mid * dsh); double hp_up = hp.hi;
+            // Point-phase Cubic Filon in certified interval arithmetic (hp = aj_mid*dsh_iv, tm_p = aj_mid*sm_c_iv)
+            iv hp = iv(aj_mid) * dsh_iv; double hp_up = hp.hi;
             iv hp2 = sq_iv(hp), hp3 = hp2 * hp, hp4 = sq_iv(hp2);
-            double c4_hp = 0.4 * hp_up*hp_up*hp_up*hp_up*hp_up;
-            double tm_p = aj_mid * sm_c;
+            double c4_hp = TWO_FIFTHS_UP * hp_up*hp_up*hp_up*hp_up*hp_up;
+            iv tm_p = iv(aj_mid) * sm_c_iv;
             iv s1_p, c1_p, sh1_p, ch1_p;
-            sincos_pt(tm_p, s1_p, c1_p);
-            sincos_pt(hp_up, sh1_p, ch1_p);
+            sincos_iv(tm_p, s1_p, c1_p);
+            sincos_iv(hp, sh1_p, ch1_p);
             iv ca(1.0), sa(0.0), shm(0.0), chm(1.0);
             iv inv_am = inv_iv(iv(aj_mid));
 
             auto zc = [&](const Ser5& sm_s, const Ser5& sb_s, iv a[4], iv b[4], double& e1_acc) {
                 a[0]=rho*sm_s.c[0]; a[1]=rho2*sm_s.c[1]; a[2]=rho3*sm_s.c[2]; a[3]=rho4*sm_s.c[3];
-                b[0]=sm_c*a[0]; b[1]=sm_c*a[1]+a[0]*inv_am; b[2]=sm_c*a[2]+a[1]*inv_am; b[3]=sm_c*a[3]+a[2]*inv_am;
+                b[0]=sm_c_iv*a[0]; b[1]=sm_c_iv*a[1]+a[0]*inv_am; b[2]=sm_c_iv*a[2]+a[1]*inv_am; b[3]=sm_c_iv*a[3]+a[2]*inv_am;
                 e1_acc += c4_hp * ((sb_c*rho*rho4*sb_s.c[4]).abs_hi() + (rho4*sb_s.c[3]*inv_am).abs_hi());
             };
             iv wa[4], wb_c[4], va[3][4], vb_c[3][4], c_a[4], c_b[4], cva[3][4], cvb_c[3][4];
@@ -2275,7 +2471,9 @@ BoxGradResult eval_hybrid_v2_box(
     auto parseval_E = [&](const iv& l2, const iv re_m[MAX_M+1], const iv im_m[MAX_M+1]) -> double {
         iv s = 0.5*sq_iv(re_m[0]);
         for (int m=1; m<=M; ++m) s = s + (sq_iv(re_m[m]) + sq_iv(im_m[m]));
-        return std::max(0.0, (PI_IV*l2 - s).hi);
+        iv raw = PI_IV*l2 - s;
+        if (!raw.is_finite()) return std::numeric_limits<double>::infinity();
+        return std::max(0.0, raw.hi);
     };
 
     // Per-arc phase-centered Parseval tail norms (eliminates m*mu_j wrapping completely!)
@@ -2387,7 +2585,7 @@ BoxGradResult eval_hybrid_v2_box(
         iv l2B = L2_c[k] - 2.0*rv*I_pw2[k] + sq_iv(rv)*L2_w[k];
         double EB = std::min(parseval_E(l2B, B_re, B_im), parseval_E(l2B, B0_re, B0_im));
         double EBV[3];
-        iv rt_b = sqrt_nonneg(iv(std::max(0.0, l2B.hi)));
+        iv rt_b = sqrt_nonneg(iv(l2B.is_finite() ? std::max(0.0, l2B.hi) : std::numeric_limits<double>::infinity()));
         for (int q=0; q<3; ++q) {
             for (int m=0; m<=M; ++m) {
                 BV_re[q][m] = c_jq[k][q]*B_re[m] + CVT_re[k][q][m] - rv*VT_re[k][q][m] - rg[q]*W_re[k][m];
@@ -2397,7 +2595,7 @@ BoxGradResult eval_hybrid_v2_box(
             }
             iv l2p = L2_cvt[k][q] + sq_iv(rv)*L2_vt[k][q] + sq_iv(rg[q])*L2_w[k]
                      - 2.0*rv*I_pvt2[k][q] - 2.0*rg[q]*I_w_cvt[k][q] + 2.0*rv*rg[q]*L2_wvt[k][q];
-            iv rt_p = sqrt_nonneg(iv(std::max(0.0, l2p.hi)));
+            iv rt_p = sqrt_nonneg(iv(l2p.is_finite() ? std::max(0.0, l2p.hi) : std::numeric_limits<double>::infinity()));
             iv l2bv = sq_iv(c_jq[k][q].abs_hi()*rt_b + rt_p);
             EBV[q] = std::min(parseval_E(l2bv, BV_re[q], BV_im[q]), parseval_E(l2bv, BV0_re, BV0_im));
         }
@@ -2650,16 +2848,17 @@ SlabRes eval_slab_box(const iv& d0b, const iv& d2b, const iv& d4b,
         iv s_arc(0.0);
 
         for (int r = 0; r < K; ++r) {
-            double s0 = grid[r], s1 = grid[r+1], sm = 0.5*(s0+s1), dsh = 0.5*(s1-s0);
+            double s0 = grid[r], s1 = grid[r+1];
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
             iv sb = iv::from_bounds(s0, s1);
-            iv h = aj * dsh, two_h = 2.0 * h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
-            double hup = h.hi, c4_fac = 0.4 * hup*hup*hup*hup*hup;
-            double sm_c = sm - 0.5; iv sb_c = sb - iv(0.5);
+            iv h = aj * dsh_iv, two_h = 2.0 * h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
+            double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
+            iv sm_c_iv = sm_iv - iv(0.5); iv sb_c = sb - iv(0.5);
             double s_c_up = sb_c.abs_hi(), s_c2_up = s_c_up * s_c_up;
 
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj*sb), sc2 = sinc_pos(0.5*aj*(iv(1.0)-sb));
                 iv po(1.0);
                 for (int k = 0; k < 6; ++k) {
@@ -2684,7 +2883,7 @@ SlabRes eval_slab_box(const iv& d0b, const iv& d2b, const iv& d4b,
                 s_arc = s_arc + cw;
                 continue;
             }
-            Ser5 wm = w_only_ser5(j, iv(sm), alps), wb = w_only_ser5(j, sb, alps);
+            Ser5 wm = w_only_ser5(j, sm_iv, alps), wb = w_only_ser5(j, sb, alps);
             if (!wb.c[4].is_finite()) return out;
             double ew_c = c4_fac * wb.c[4].abs_hi(); err_w += ew_c;
             iv two_h3_3 = (2.0 * h3) / 3.0;
@@ -2697,12 +2896,12 @@ SlabRes eval_slab_box(const iv& d0b, const iv& d2b, const iv& d4b,
 
             bool has_psi = false; Ser5 cwm, cwb;
             if (is_b) {
-                double pm_d, ps_d; psi_val_slope(s0, s1, pm_d, ps_d);
-                has_psi = !(pm_d == 0.0 && ps_d == 0.0);
+                iv pm_iv; double ps_d; psi_val_slope_iv(s0, s1, sm_iv, pm_iv, ps_d);
+                has_psi = !(pm_iv.lo() == 0.0 && pm_iv.hi == 0.0 && ps_d == 0.0);
                 if (has_psi) {
                     iv dp = iv(ps_d) / aj;
-                    iv pm_box = intersect(iv::ball(pm_d, std::abs(ps_d)*dsh), iv::from_bounds(0.0, 1.0));
-                    Ser5 pms(iv(pm_d), dp), pbs(pm_box, dp);
+                    iv pm_box = intersect(pm_iv + iv::raw(std::abs(ps_d)*dsh_iv.hi, std::abs(ps_d)*dsh_iv.hi), iv::from_bounds(0.0, 1.0));
+                    Ser5 pms(pm_iv, dp), pbs(pm_box, dp);
                     cwm = pms * wm; cwb = pbs * wb;
                     double ec_c = c4_fac * cwb.c[4].abs_hi(); err_c += ec_c;
                     iv cell_c0 = two_h*cwm.c[0] + two_h3_3*cwm.c[2] + iv::raw(ec_c, ec_c);
@@ -2723,16 +2922,16 @@ SlabRes eval_slab_box(const iv& d0b, const iv& d2b, const iv& d4b,
             }
             s_arc = s_arc + cell_w0;
 
-            iv hp(aj_mid * dsh); double hp_up = hp.hi;
+            iv hp = iv(aj_mid) * dsh_iv; double hp_up = hp.hi;
             iv hp2 = sq_iv(hp), hp3 = hp2*hp, hp4 = sq_iv(hp2);
-            double c4_hp = 0.4 * hp_up*hp_up*hp_up*hp_up*hp_up;
-            double tm_p = aj_mid * sm_c;
+            double c4_hp = TWO_FIFTHS_UP * hp_up*hp_up*hp_up*hp_up*hp_up;
+            iv tm_p = iv(aj_mid) * sm_c_iv;
             iv s1_p, c1_p, sh1_p, ch1_p;
-            sincos_pt(tm_p, s1_p, c1_p); sincos_pt(hp_up, sh1_p, ch1_p);
+            sincos_iv(tm_p, s1_p, c1_p); sincos_iv(hp, sh1_p, ch1_p);
             iv ca(1.0), sa(0.0), shm(0.0), chm(1.0);
             auto zc = [&](const Ser5& sm_s, const Ser5& sb_s, iv a[4], iv b[4], double& e1_acc) {
                 a[0]=rho*sm_s.c[0]; a[1]=rho2*sm_s.c[1]; a[2]=rho3*sm_s.c[2]; a[3]=rho4*sm_s.c[3];
-                b[0]=sm_c*a[0]; b[1]=sm_c*a[1]+a[0]*inv_am; b[2]=sm_c*a[2]+a[1]*inv_am; b[3]=sm_c*a[3]+a[2]*inv_am;
+                b[0]=sm_c_iv*a[0]; b[1]=sm_c_iv*a[1]+a[0]*inv_am; b[2]=sm_c_iv*a[2]+a[1]*inv_am; b[3]=sm_c_iv*a[3]+a[2]*inv_am;
                 e1_acc += c4_hp * ((sb_c*rho*rho4*sb_s.c[4]).abs_hi() + (rho4*sb_s.c[3]*inv_am).abs_hi());
             };
             iv wa[4], wb_c[4], c_a[4], c_b[4];
@@ -2795,7 +2994,9 @@ SlabRes eval_slab_box(const iv& d0b, const iv& d2b, const iv& d4b,
     auto parseval_E = [&](const iv& l2, const iv re_m[MAX_M+1], const iv im_m[MAX_M+1]) -> double {
         iv s = 0.5*sq_iv(re_m[0]);
         for (int m=1; m<=M; ++m) s = s + (sq_iv(re_m[m]) + sq_iv(im_m[m]));
-        return std::max(0.0, (PI_IV*l2 - s).hi);
+        iv raw = PI_IV*l2 - s;
+        if (!raw.is_finite()) return std::numeric_limits<double>::infinity();
+        return std::max(0.0, raw.hi);
     };
     double rEw[6];
     for (int j=0; j<6; ++j) {
@@ -2914,7 +3115,7 @@ inline int slab_jet_prevertices(const iv& d0, const iv& d2, const iv& d4,
     alps[2] = iv(2.0)*d2j; alps[3] = th[4] - th[3];
     alps[4] = iv(2.0)*d4j; alps[5] = t_ext[6] - th[5];
     for (int j : {1, 3, 5}) {
-        if (alps[j].v.is_finite() && alps[j].v.hi <= 0.785) return 1; // analytic alpha_broad > pi/4 for T >= 3/4!
+        if (alps[j].v.is_finite() && alps[j].v.hi <= PI_QTR_IV.lo()) return 1; // analytic alpha_broad > pi/4 for T >= 3/4!
         if (!alps[j].v.is_finite() || alps[j].v.lo() <= 0.0) return 2;
     }
     for (int q=0; q<3; ++q) {
@@ -2948,11 +3149,16 @@ SlabGradRes eval_slab_grad_box(
     int nk = 6;
     int K = (int)grid.size() - 1;
     std::vector<int> cell_k_idx(K);
-    double k_mids[6];
-    for (int a=0; a<nk; ++a) k_mids[a] = 0.5*(grid_k[a]+grid_k[a+1]);
+    iv k_mids[6];
+    for (int a=0; a<nk; ++a) k_mids[a] = 0.5*(iv(grid_k[a]) + iv(grid_k[a+1]));
     for (int r=0; r<K; ++r) {
-        double sm = 0.5*(grid[r]+grid[r+1]);
-        int idx = 0; while (idx+1 < nk && sm > grid_k[idx+1]) ++idx;
+        double s0 = grid[r], s1 = grid[r+1];
+        int idx = 0; while (idx+1 < nk && s0 >= grid_k[idx+1]) ++idx;
+        if (!(s0 >= grid_k[idx] && s1 <= grid_k[idx+1])) {
+            fprintf(stderr, "FATAL: eval_slab_grad_box fine cell [%.17g, %.17g] straddles coarse [%.17g, %.17g]\n",
+                    s0, s1, grid_k[idx], grid_k[idx+1]);
+            std::abort();
+        }
         cell_k_idx[r] = idx;
     }
 
@@ -3047,18 +3253,18 @@ SlabGradRes eval_slab_grad_box(
         Jet s_arc_j(iv(0.0));
 
         for (int r=0; r<K; ++r) {
-            double s0=grid[r], s1=grid[r+1], sm=0.5*(s0+s1), dsh=0.5*(s1-s0);
+            double s0=grid[r], s1=grid[r+1];
+            iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
             iv sb = iv::from_bounds(s0, s1);
-            iv h = aj.v*dsh, two_h = 2.0*h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
-            double hup = h.hi, c4_fac = 0.4 * hup*hup*hup*hup*hup;
-            int kidx = cell_k_idx[r]; double km = k_mids[kidx], dsm = sm - km;
-            double sm_c = sm - 0.5; iv sb_c = sb - iv(0.5);
+            iv h = aj.v*dsh_iv, two_h = 2.0*h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
+            double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
+            int kidx = cell_k_idx[r]; const iv& km_iv = k_mids[kidx]; iv dsm_iv = sm_iv - km_iv;
+            iv sm_c_iv = sm_iv - iv(0.5); iv sb_c = sb - iv(0.5);
             double s_c_up = sb_c.abs_hi(), s_c2_up = s_c_up*s_c_up;
-            double ds_km_up = (sb - iv(km)).abs_hi();
 
             if (r == 0 || r == K - 1) {
-                iv s13 = hull(cbrt_nonneg(iv(s0)), cbrt_nonneg(iv(s1)));
-                iv oms13 = hull(cbrt_nonneg(iv(1.0-s1)), cbrt_nonneg(iv(1.0-s0)));
+                iv s13 = cbrt_nonneg(sb);
+                iv oms13 = cbrt_nonneg(iv(1.0) - sb);
                 iv sc1 = sinc_pos(0.5*aj.v*sb), sc2 = sinc_pos(0.5*aj.v*(iv(1.0)-sb));
                 iv xc_t = ((xcotx_pos(0.5*aj.v*sb)-iv(1.0)) + (xcotx_pos(0.5*aj.v*(iv(1.0)-sb))-iv(1.0)))/3.0;
                 iv u[3], dl[3];
@@ -3088,7 +3294,7 @@ SlabGradRes eval_slab_grad_box(
                 W_re[j][0] = W_re[j][0] + cw;
                 L2_w[j] = L2_w[j] + sq_iv(wb)*two_h;
                 W_m0[j][kidx] = W_m0[j][kidx] + cw;
-                W_m1[j][kidx] = W_m1[j][kidx] + cw*(sb - iv(km));
+                W_m1[j][kidx] = W_m1[j][kidx] + cw*(sb - km_iv);
                 double aw = cw.abs_hi(); W_ab[j][kidx] += aw;
                 if (is_b) cell_W_list[j][kidx].push_back({iv(0.0), aw});
                 err_w += aw; err_w1 += s_c_up*aw; s2_w += s_c2_up*aw;
@@ -3109,26 +3315,25 @@ SlabGradRes eval_slab_grad_box(
                 continue;
             }
             Ser5 wm, vtm[3], wb, vtb[3];
-            w_vtilde_ser5(j, iv(sm), th, t_ext, alps, wm, vtm);
+            w_vtilde_ser5(j, sm_iv, th, t_ext, alps, wm, vtm);
             w_vtilde_ser5(j, sb, th, t_ext, alps, wb, vtb);
             if (!wb.c[4].is_finite()) return out;
             iv two_h3_3 = (2.0*h3)/3.0;
+            iv two_h5_5 = (iv(2.0)/5.0)*(h4*h);
             double ew_c = c4_fac*wb.c[4].abs_hi(); err_w += ew_c;
             iv cell_w0 = two_h*wm.c[0] + two_h3_3*wm.c[2] + iv::raw(ew_c, ew_c);
             W_re[j][0] = W_re[j][0] + cell_w0;
             W_m0[j][kidx] = W_m0[j][kidx] + cell_w0;
             double aw0 = cell_w0.abs_hi(); W_ab[j][kidx] += aw0; s2_w += s_c2_up*aw0;
             iv inv_aj = inv_iv(aj.v);
-            Ser5 dsm_s(iv(dsm), inv_aj), dsb_s(sb - iv(km), inv_aj);
-            Ser5 w_s_m = wm*dsm_s, w_s_b = wb*dsb_s;
-            double ews = c4_fac*w_s_b.c[4].abs_hi();
-            W_m1[j][kidx] = W_m1[j][kidx] + two_h*w_s_m.c[0] + two_h3_3*w_s_m.c[2] + iv::raw(ews, ews);
+            double ew1_rem = dsh_iv.hi * ew_c;
+            W_m1[j][kidx] = W_m1[j][kidx] + dsm_iv*cell_w0 + (two_h3_3*wm.c[1] + two_h5_5*wm.c[3])*inv_aj + iv::raw(ew1_rem, ew1_rem);
             Ser5 w2m = wm*wm, w2b = wb*wb;
             double ew2 = c4_fac*w2b.c[4].abs_hi();
             L2_w[j] = L2_w[j] + two_h*w2m.c[0] + two_h3_3*w2m.c[2] + iv::raw(ew2, ew2);
 
             Ser5 sm_s, cm_s, sb_s, cb_s;
-            sincos_lin_ser5(aj.v*sm_c, 1.0, sm_s, cm_s);
+            sincos_lin_ser5(aj.v*sm_c_iv, 1.0, sm_s, cm_s);
             sincos_lin_ser5(aj.v*sb_c, 1.0, sb_s, cb_s);
             Ser5 zm_re = cm_s - Ser5(iv(1.0)), zb_re = cb_s - Ser5(iv(1.0));
             Ser5 wz_rm = wm*zm_re, wz_rb = wb*zb_re, wz_im = wm*sm_s, wz_ib = wb*sb_s;
@@ -3136,14 +3341,14 @@ SlabGradRes eval_slab_grad_box(
             Z_re[j] = Z_re[j] + two_h*wz_rm.c[0] + two_h3_3*wz_rm.c[2] + iv::raw(ezr, ezr);
             Z_im[j] = Z_im[j] + two_h*wz_im.c[0] + two_h3_3*wz_im.c[2] + iv::raw(ezi, ezi);
 
-            Ser5 sc_m(iv(sm_c), inv_aj), sc_b(sb_c, inv_aj);
+            Ser5 sc_m(sm_c_iv, inv_aj), sc_b(sb_c, inv_aj);
             iv cell_vt0[3];
             for (int q=0; q<3; ++q) if (active_q[q]) {
                 if (!vtb[q].c[4].is_finite()) return out;
                 double eq = c4_fac*vtb[q].c[4].abs_hi(); err_vt[q] += eq;
                 cell_vt0[q] = two_h*vtm[q].c[0] + two_h3_3*vtm[q].c[2] + iv::raw(eq, eq);
                 VT_re[j][q][0] = VT_re[j][q][0] + cell_vt0[q];
-                s2_vt[q] += s_c2_up*cell_vt0[q].abs_hi();
+                s2_vt[q] += s_c2_up*(two_h.hi * vtb[q].c[0].abs_hi());
                 Ser5 v2m = vtm[q]*vtm[q], v2b = vtb[q]*vtb[q];
                 double ev2 = c4_fac*v2b.c[4].abs_hi();
                 L2_vt[j][q] = L2_vt[j][q] + two_h*v2m.c[0] + two_h3_3*v2m.c[2] + iv::raw(ev2, ev2);
@@ -3161,22 +3366,21 @@ SlabGradRes eval_slab_grad_box(
 
             bool has_psi = false; Ser5 cwm, cwb, cvtm[3], cvtb[3];
             if (is_b) {
-                double pm_d, ps_d; psi_val_slope(s0, s1, pm_d, ps_d);
-                has_psi = !(pm_d == 0.0 && ps_d == 0.0);
-                iv pm_box = intersect(iv::ball(pm_d, std::abs(ps_d)*dsh), iv::from_bounds(0.0, 1.0));
+                iv pm_iv; double ps_d; psi_val_slope_iv(s0, s1, sm_iv, pm_iv, ps_d);
+                has_psi = !(pm_iv.lo() == 0.0 && pm_iv.hi == 0.0 && ps_d == 0.0);
+                iv pm_box = intersect(pm_iv + iv::raw(std::abs(ps_d)*dsh_iv.hi, std::abs(ps_d)*dsh_iv.hi), iv::from_bounds(0.0, 1.0));
                 cell_W_list[j][kidx].push_back({pm_box, aw0});
                 if (has_psi) {
                     iv dp = iv(ps_d)*inv_aj;
-                    Ser5 pms(iv(pm_d), dp), pbs(pm_box, dp);
+                    Ser5 pms(pm_iv, dp), pbs(pm_box, dp);
                     cwm = pms*wm; cwb = pbs*wb;
                     double ec_c = c4_fac*cwb.c[4].abs_hi(); err_c += ec_c;
                     iv cell_c0 = two_h*cwm.c[0] + two_h3_3*cwm.c[2] + iv::raw(ec_c, ec_c);
                     C_re[j][0] = C_re[j][0] + cell_c0;
                     C_m0[j][kidx] = C_m0[j][kidx] + cell_c0;
                     s2_c += s_c2_up*cell_c0.abs_hi();
-                    Ser5 csm = cwm*dsm_s, csb = cwb*dsb_s;
-                    double ecs = c4_fac*csb.c[4].abs_hi();
-                    C_m1[j][kidx] = C_m1[j][kidx] + two_h*csm.c[0] + two_h3_3*csm.c[2] + iv::raw(ecs, ecs);
+                    double ec1_rem = dsh_iv.hi * ec_c;
+                    C_m1[j][kidx] = C_m1[j][kidx] + dsm_iv*cell_c0 + (two_h3_3*cwm.c[1] + two_h5_5*cwm.c[3])*inv_aj + iv::raw(ec1_rem, ec1_rem);
                     Ser5 c2m = cwm*cwm, c2b = cwb*cwb;
                     double ec2 = c4_fac*c2b.c[4].abs_hi();
                     L2_c[j] = L2_c[j] + two_h*c2m.c[0] + two_h3_3*c2m.c[2] + iv::raw(ec2, ec2);
@@ -3199,7 +3403,7 @@ SlabGradRes eval_slab_grad_box(
                         double ecq = c4_fac*cvtb[q].c[4].abs_hi(); err_cvt[q] += ecq;
                         iv cell_cv0 = two_h*cvtm[q].c[0] + two_h3_3*cvtm[q].c[2] + iv::raw(ecq, ecq);
                         CVT_re[j][q][0] = CVT_re[j][q][0] + cell_cv0;
-                        s2_cvt[q] += s_c2_up*cell_cv0.abs_hi();
+                        s2_cvt[q] += s_c2_up*(two_h.hi * cvtb[q].c[0].abs_hi());
                         Ser5 cv2m = cvtm[q]*cvtm[q], cv2b = cvtb[q]*cvtb[q];
                         double ecv2 = c4_fac*cv2b.c[4].abs_hi();
                         L2_cvt[j][q] = L2_cvt[j][q] + two_h*cv2m.c[0] + two_h3_3*cv2m.c[2] + iv::raw(ecv2, ecv2);
@@ -3217,11 +3421,12 @@ SlabGradRes eval_slab_grad_box(
                         BZT_im[j][q] = BZT_im[j][q] + two_h*bti_m.c[0] + two_h3_3*bti_m.c[2] + iv::raw(ebti, ebti);
                         Ser5 vmq = wm*c_jq[j][q] + vtm[q], vbq = wb*c_jq[j][q] + vtb[q];
                         Ser5 cvmq = cwm*c_jq[j][q] + cvtm[q], cvbq = cwb*c_jq[j][q] + cvtb[q];
-                        iv sg_p = s_arc_j.g(q), sg_c = cell_ell_j.g(q);
+                        iv sg_p = s_arc_j.g(q);
                         double esq = c4_fac*vbq.c[4].abs_hi();
                         iv sg_mid = sg_p + (h*vmq.c[0] - 0.5*h2*vmq.c[1] + (h3/3.0)*vmq.c[2] - 0.25*h4*vmq.c[3] + iv::raw(esq, esq));
+                        iv sg_box = sg_p + iv::from_bounds(0.0, two_h.hi) * vbq.c[0];
                         Ser5 pmq = cvmq*s_ser_m + cwm*integral_ser5(vmq, sg_mid);
-                        Ser5 pbq = cvbq*s_ser_b + cwb*integral_ser5(vbq, hull(sg_p, sg_p + sg_c));
+                        Ser5 pbq = cvbq*s_ser_b + cwb*integral_ser5(vbq, sg_box);
                         double epq = c4_fac*pbq.c[4].abs_hi();
                         g_inc[q] = two_h*pmq.c[0] + two_h3_3*pmq.c[2] + iv::raw(epq, epq);
                     }
@@ -3230,16 +3435,16 @@ SlabGradRes eval_slab_grad_box(
             }
             s_arc_j = s_arc_j + cell_ell_j;
 
-            iv hp(aj_mid*dsh); double hp_up = hp.hi;
+            iv hp = iv(aj_mid)*dsh_iv; double hp_up = hp.hi;
             iv hp2 = sq_iv(hp), hp3 = hp2*hp, hp4 = sq_iv(hp2);
-            double c4_hp = 0.4 * hp_up*hp_up*hp_up*hp_up*hp_up;
-            double tm_p = aj_mid*sm_c;
+            double c4_hp = TWO_FIFTHS_UP * hp_up*hp_up*hp_up*hp_up*hp_up;
+            iv tm_p = iv(aj_mid)*sm_c_iv;
             iv s1_p, c1_p, sh1_p, ch1_p;
-            sincos_pt(tm_p, s1_p, c1_p); sincos_pt(hp_up, sh1_p, ch1_p);
+            sincos_iv(tm_p, s1_p, c1_p); sincos_iv(hp, sh1_p, ch1_p);
             iv ca(1.0), sa(0.0), shm(0.0), chm(1.0);
             auto zc = [&](const Ser5& sm_s, const Ser5& sb_s, iv a[4], iv b[4], double& e1_acc) {
                 a[0]=rho*sm_s.c[0]; a[1]=rho2*sm_s.c[1]; a[2]=rho3*sm_s.c[2]; a[3]=rho4*sm_s.c[3];
-                b[0]=sm_c*a[0]; b[1]=sm_c*a[1]+a[0]*inv_am; b[2]=sm_c*a[2]+a[1]*inv_am; b[3]=sm_c*a[3]+a[2]*inv_am;
+                b[0]=sm_c_iv*a[0]; b[1]=sm_c_iv*a[1]+a[0]*inv_am; b[2]=sm_c_iv*a[2]+a[1]*inv_am; b[3]=sm_c_iv*a[3]+a[2]*inv_am;
                 e1_acc += c4_hp * ((sb_c*rho*rho4*sb_s.c[4]).abs_hi() + (rho4*sb_s.c[3]*inv_am).abs_hi());
             };
             iv wa[4], wb_c[4], va[3][4], vb_c[3][4], c_a[4], c_b[4], cva[3][4], cvb_c[3][4];
@@ -3352,8 +3557,12 @@ SlabGradRes eval_slab_grad_box(
     // Smooth 2D Term 2 ONLY for B_k (k in {1,3,5}) and active_q[q]!
     iv S2_B[6][3];
     {
-        double sm[6], hs[6]; iv sb[6];
-        for (int a=0; a<nk; ++a) { sm[a]=0.5*(grid_k[a]+grid_k[a+1]); hs[a]=0.5*(grid_k[a+1]-grid_k[a]); sb[a]=iv::from_bounds(grid_k[a],grid_k[a+1]); }
+        iv sm[6], hs[6], sb[6];
+        for (int a=0; a<nk; ++a) {
+            sm[a]=0.5*(iv(grid_k[a])+iv(grid_k[a+1]));
+            hs[a]=0.5*(iv(grid_k[a+1])-iv(grid_k[a]));
+            sb[a]=iv::from_bounds(grid_k[a],grid_k[a+1]);
+        }
         iv alps_v[6], alps_g[6][3], ratio_ag[6][3];
         for (int j=0; j<6; ++j) {
             alps_v[j] = alps[j].v;
@@ -3379,11 +3588,13 @@ SlabGradRes eval_slab_grad_box(
                 const iv& ak = alps_v[k]; iv ak2 = sq_iv(ak), ajak = aj*ak;
                 bool same = (j == k), adj_next = (k == (j+1)%6), adj_prev = (j == (k+1)%6);
                 for (int a=0; a<nj; ++a) {
-                    double sma = is_tiny[j] ? 0.5 : sm[a], hsa = is_tiny[j] ? 0.5 : hs[a], hs2_2 = 0.5*hsa*hsa;
+                    iv sma = is_tiny[j] ? iv(0.5) : sm[a];
+                    double hsa = is_tiny[j] ? 0.5 : hs[a].hi, hs2_2 = 0.5*hsa*hsa;
                     iv sa = is_tiny[j] ? iv::from_bounds(0.0, 1.0) : sb[a];
                     const iv &f0 = F0[j][a], &f1 = F1[j][a]; double fa = FA[j][a];
                     for (int b=0; b<nk; ++b) {
-                        double tmb = sm[b], htb = hs[b], ht2_2 = 0.5*htb*htb, hsht = hsa*htb;
+                        const iv& tmb = sm[b];
+                        double htb = hs[b].hi, ht2_2 = 0.5*htb*htb, hsht = hsa*htb;
                         const iv& tb = sb[b];
                         if (same) {
                             iv xm = 0.5*aj*(sma - tmb), xb = abs_iv(0.5*aj*(sa - tb));
@@ -3411,23 +3622,24 @@ SlabGradRes eval_slab_grad_box(
                             }
                         } else {
                             iv dm, db, Pm[3], Pb[3];
+                            iv om_sma = iv(1.0) - sma, om_tmb = iv(1.0) - tmb;
                             if (adj_next) {
-                                dm = -(aj*(1.0-sma)+ak*tmb); db = -(aj*(iv(1.0)-sa)+ak*tb);
-                                for (int q=0;q<3;++q) { Pm[q]=-(alps_g[j][q]*(1.0-sma)+alps_g[k][q]*tmb); Pb[q]=-(alps_g[j][q]*(iv(1.0)-sa)+alps_g[k][q]*tb); }
+                                dm = -(aj*om_sma+ak*tmb); db = -(aj*(iv(1.0)-sa)+ak*tb);
+                                for (int q=0;q<3;++q) { Pm[q]=-(alps_g[j][q]*om_sma+alps_g[k][q]*tmb); Pb[q]=-(alps_g[j][q]*(iv(1.0)-sa)+alps_g[k][q]*tb); }
                             } else if (adj_prev) {
-                                dm = aj*sma+ak*(1.0-tmb); db = aj*sa+ak*(iv(1.0)-tb);
-                                for (int q=0;q<3;++q) { Pm[q]=alps_g[j][q]*sma+alps_g[k][q]*(1.0-tmb); Pb[q]=alps_g[j][q]*sa+alps_g[k][q]*(iv(1.0)-tb); }
+                                dm = aj*sma+ak*om_tmb; db = aj*sa+ak*(iv(1.0)-tb);
+                                for (int q=0;q<3;++q) { Pm[q]=alps_g[j][q]*sma+alps_g[k][q]*om_tmb; Pb[q]=alps_g[j][q]*sa+alps_g[k][q]*(iv(1.0)-tb); }
                             } else {
                                 int fwd=(k-j+6)%6;
                                 if (fwd==2||fwd==3) {
                                     iv gap(0.0); iv gg[3];
                                     for (int t=0;t<fwd-1;++t) { gap=gap+alps_v[(j+1+t)%6]; for (int q=0;q<3;++q) gg[q]=gg[q]+alps_g[(j+1+t)%6][q]; }
-                                    dm=-(gap+aj*(1.0-sma)+ak*tmb); db=-(gap+aj*(iv(1.0)-sa)+ak*tb);
-                                    for (int q=0;q<3;++q) { Pm[q]=-(gg[q]+alps_g[j][q]*(1.0-sma)+alps_g[k][q]*tmb); Pb[q]=-(gg[q]+alps_g[j][q]*(iv(1.0)-sa)+alps_g[k][q]*tb); }
+                                    dm=-(gap+aj*om_sma+ak*tmb); db=-(gap+aj*(iv(1.0)-sa)+ak*tb);
+                                    for (int q=0;q<3;++q) { Pm[q]=-(gg[q]+alps_g[j][q]*om_sma+alps_g[k][q]*tmb); Pb[q]=-(gg[q]+alps_g[j][q]*(iv(1.0)-sa)+alps_g[k][q]*tb); }
                                 } else {
                                     iv gap=alps_v[(k+1)%6];
-                                    dm=gap+aj*sma+ak*(1.0-tmb); db=gap+aj*sa+ak*(iv(1.0)-tb);
-                                    for (int q=0;q<3;++q) { Pm[q]=alps_g[(k+1)%6][q]+alps_g[j][q]*sma+alps_g[k][q]*(1.0-tmb); Pb[q]=alps_g[(k+1)%6][q]+alps_g[j][q]*sa+alps_g[k][q]*(iv(1.0)-tb); }
+                                    dm=gap+aj*sma+ak*om_tmb; db=gap+aj*sa+ak*(iv(1.0)-tb);
+                                    for (int q=0;q<3;++q) { Pm[q]=alps_g[(k+1)%6][q]+alps_g[j][q]*sma+alps_g[k][q]*om_tmb; Pb[q]=alps_g[(k+1)%6][q]+alps_g[j][q]*sa+alps_g[k][q]*(iv(1.0)-tb); }
                                 }
                             }
                             if (is_tiny[j]) {
@@ -3473,7 +3685,9 @@ SlabGradRes eval_slab_grad_box(
     auto parseval_E = [&](const iv& l2, const iv re_m[MAX_M+1], const iv im_m[MAX_M+1]) -> double {
         iv s = 0.5*sq_iv(re_m[0]);
         for (int m=1; m<=M; ++m) s = s + (sq_iv(re_m[m]) + sq_iv(im_m[m]));
-        return std::max(0.0, (PI_IV*l2 - s).hi);
+        iv raw = PI_IV*l2 - s;
+        if (!raw.is_finite()) return std::numeric_limits<double>::infinity();
+        return std::max(0.0, raw.hi);
     };
     double rEw[6], rEvt[6][3];
     for (int j=0; j<6; ++j) {
@@ -3527,7 +3741,7 @@ SlabGradRes eval_slab_grad_box(
         }
         iv l2B = L2_c[k] - 2.0*rv*I_pw2[k] + sq_iv(rv)*L2_w[k];
         double EB = std::min(parseval_E(l2B, B_re, B_im), parseval_E(l2B, B0_re, B0_im));
-        iv rt_b = sqrt_nonneg(iv(std::max(0.0, l2B.hi)));
+        iv rt_b = sqrt_nonneg(iv(l2B.is_finite() ? std::max(0.0, l2B.hi) : std::numeric_limits<double>::infinity()));
         iv gL0[3];
         for (int q=0; q<3; ++q) if (active_q[q]) {
             for (int m=0; m<=M; ++m) {
@@ -3538,7 +3752,7 @@ SlabGradRes eval_slab_grad_box(
             }
             iv l2p = L2_cvt[k][q] + sq_iv(rv)*L2_vt[k][q] + sq_iv(rg[q])*L2_w[k]
                      - 2.0*rv*I_pvt2[k][q] - 2.0*rg[q]*I_w_cvt[k][q] + 2.0*rv*rg[q]*L2_wvt[k][q];
-            iv l2bv = sq_iv(c_jq[k][q].abs_hi()*rt_b + sqrt_nonneg(iv(std::max(0.0, l2p.hi))));
+            iv l2bv = sq_iv(c_jq[k][q].abs_hi()*rt_b + sqrt_nonneg(iv(l2p.is_finite() ? std::max(0.0, l2p.hi) : std::numeric_limits<double>::infinity())));
             double EBVq = std::min(parseval_E(l2bv, BV_re[q], BV_im[q]), parseval_E(l2bv, BV0_re, BV0_im));
             iv s1(0.0);
             for (int m=1; m<=M; ++m) s1 = s1 + ((FV_re[q][m]*B_re[m]+FV_im[q][m]*B_im[m]) + (F_re[m]*BV_re[q][m]+F_im[m]*BV_im[q][m])) / (double)m;
@@ -3607,11 +3821,104 @@ static int run_selftest() {
             printf("SCXC %.17g %.17g %.17g %.17g %.17g %.17g\n", x.lo(), x.hi, sc.lo(), sc.hi, xc.lo(), xc.hi);
         }
     }
-    const double ac_pts[][2] = {{-0.99, -0.8}, {-0.5, 0.2}, {0.7, 0.999}, {-1.0, -0.9999}, {0.9999, 1.0}};
-    for (int i = 0; i < 5; ++i) {
+    // Extreme root & acos boundary tests (including near 0, 1, -1, 1e-300, 1e100)
+    const double ext_roots[][2] = {{0.0, 1e-300}, {1e-20, 1e-18}, {0.999999999999, 1.0}, {1e50, 1e51}};
+    for (int i = 0; i < 4; ++i) {
+        iv x = iv::from_bounds(ext_roots[i][0], ext_roots[i][1]);
+        iv sq = sqrt_nonneg(x), cb = cbrt_nonneg(x);
+        printf("ROOTS %.17g %.17g %.17g %.17g %.17g %.17g\n", x.lo(), x.hi, sq.lo(), sq.hi, cb.lo(), cb.hi);
+    }
+    const double ac_pts[][2] = {
+        {-0.99, -0.8}, {-0.5, 0.2}, {0.7, 0.999}, {-1.0, -0.9999}, {0.9999, 1.0},
+        {-1.0, -0.999999999999}, {0.999999999999, 1.0}, {0.9999999999999, 0.99999999999999}
+    };
+    for (int i = 0; i < 8; ++i) {
         iv x = iv::from_bounds(ac_pts[i][0], ac_pts[i][1]);
         iv a = acos_iv(x);
         printf("ACOS %.17g %.17g %.17g %.17g\n", x.lo(), x.hi, a.lo(), a.hi);
+    }
+    // Centered mid/rad invariant tests (including non-dyadic & tiny-width intervals)
+    const double mr_pts[][2] = {
+        {0.1, 0.3}, {1.0/3.0, 0.7}, {0.21875, 0.21875 + 1e-15}, {-1.3, 2.7}, {0.754, 0.7540000001}
+    };
+    for (int i = 0; i < 5; ++i) {
+        iv x = iv::from_bounds(mr_pts[i][0], mr_pts[i][1]);
+        double m = x.mid(), r = x.rad_around(m);
+        printf("MIDRAD %.17g %.17g %.17g %.17g\n", x.lo(), x.hi, m, r);
+    }
+    // sincos_lin_ser5 pure-iv Taylor coefficient tests (dyadic and non-dyadic b)
+    const double sl_cases[][3] = {
+        {0.3, 0.31, 0.5}, {0.7, 0.72, -0.5}, {1.1, 1.15, 1.0}, {0.4, 0.45, 0.3}
+    };
+    for (int i = 0; i < 4; ++i) {
+        iv a = iv::from_bounds(sl_cases[i][0], sl_cases[i][1]);
+        double b = sl_cases[i][2];
+        Ser5 ss, cs; sincos_lin_ser5(a, b, ss, cs);
+        printf("SINCOS_LIN %.17g %.17g %.17g", a.lo(), a.hi, b);
+        for (int k = 0; k < 5; ++k) printf(" %.17g %.17g", ss.c[k].lo(), ss.c[k].hi);
+        for (int k = 0; k < 5; ++k) printf(" %.17g %.17g", cs.c[k].lo(), cs.c[k].hi);
+        printf("\n");
+    }
+    // Referee counterexample check: tip half-width d0=d2=d4=7/32 on cell [9/32, 5/16], km=19/64
+    {
+        double d_ref = 7.0 / 32.0;
+        Jet th[6], te[7], alps[6];
+        if (jet_prevertices_checked(iv(d_ref), iv(d_ref), iv(d_ref), th, te, alps) != 0) std::abort();
+        double s0 = S_B1, s1 = S_B2; // [9/32, 5/16]
+        iv sm_iv = 0.5*(iv(s0)+iv(s1)), dsh_iv = 0.5*(iv(s1)-iv(s0));
+        iv sb = iv::from_bounds(s0, s1), km_iv = sm_iv, dsm_iv = sm_iv - km_iv;
+        // Arc j=0 (tip): compare old omitted-cubic W_m1 vs repaired cubic-inclusive W_m1
+        {
+            const Jet& aj = alps[0];
+            iv h = aj.v * dsh_iv, two_h = 2.0 * h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
+            double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
+            iv two_h3_3 = (2.0 * h3) / 3.0, two_h5_5 = (iv(2.0) / 5.0) * (h4 * h), inv_a = inv_iv(aj.v);
+            Ser5 wm, vtm[3], wb, vtb[3];
+            w_vtilde_ser5(0, sm_iv, th, te, alps, wm, vtm);
+            w_vtilde_ser5(0, sb, th, te, alps, wb, vtb);
+            double ew_c = c4_fac * wb.c[4].abs_hi();
+            iv cell_w0 = two_h*wm.c[0] + two_h3_3*wm.c[2] + iv::raw(ew_c, ew_c);
+            double ds_km_up = (sb - km_iv).abs_hi();
+            iv old_w1 = dsm_iv*cell_w0 + (two_h3_3*wm.c[1])*inv_a + iv::raw(ds_km_up*ew_c, ds_km_up*ew_c);
+            double ew1_rem = dsh_iv.hi * ew_c;
+            iv new_w1 = dsm_iv*cell_w0 + (two_h3_3*wm.c[1] + two_h5_5*wm.c[3])*inv_a + iv::raw(ew1_rem, ew1_rem);
+            printf("COUNTEREX_WM1 %.17g %.17g %.17g %.17g\n", old_w1.lo(), old_w1.hi, new_w1.lo(), new_w1.hi);
+        }
+        // Arc j=1 (broad ramp): repaired cubic-inclusive C_m1
+        {
+            const Jet& aj = alps[1];
+            iv h = aj.v * dsh_iv, two_h = 2.0 * h, h2 = sq_iv(h), h3 = h2*h, h4 = sq_iv(h2);
+            double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
+            iv two_h3_3 = (2.0 * h3) / 3.0, two_h5_5 = (iv(2.0) / 5.0) * (h4 * h), inv_a = inv_iv(aj.v);
+            Ser5 wm, vtm[3], wb, vtb[3];
+            w_vtilde_ser5(1, sm_iv, th, te, alps, wm, vtm);
+            w_vtilde_ser5(1, sb, th, te, alps, wb, vtb);
+            iv pm_iv; double ps_d; psi_val_slope_iv(s0, s1, sm_iv, pm_iv, ps_d);
+            iv pm_box = intersect(pm_iv + iv::raw(std::abs(ps_d)*dsh_iv.hi, std::abs(ps_d)*dsh_iv.hi), iv::from_bounds(0.0, 1.0));
+            iv dp = iv(ps_d) * inv_a;
+            Ser5 pms(pm_iv, dp), pbs(pm_box, dp);
+            Ser5 cwm = pms * wm, cwb = pbs * wb;
+            double ec_c = c4_fac * cwb.c[4].abs_hi();
+            iv cell_c0 = two_h*cwm.c[0] + two_h3_3*cwm.c[2] + iv::raw(ec_c, ec_c);
+            double ec1_rem = dsh_iv.hi * ec_c;
+            iv new_c1 = dsm_iv*cell_c0 + (two_h3_3*cwm.c[1] + two_h5_5*cwm.c[3])*inv_a + iv::raw(ec1_rem, ec1_rem);
+            printf("COUNTEREX_CM1 %.17g %.17g\n", new_c1.lo(), new_c1.hi);
+        }
+    }
+    // Verify coarse-boundary refinement across all grid/tier combinations
+    {
+        std::vector<double> g_gr = make_grid(1.60, 6e-5, 0.055);
+        std::vector<double> g_lo = make_grid(1.85, 2e-4, 0.075);
+        std::vector<double> g_vlo = make_grid(2.20, 5e-4, 0.11);
+        std::vector<double> g_slab = make_grid(1.80, 8e-3, 0.08);
+        (void)refine_grid_with_coarse(g_gr, GRID_K2D_HI, 15);
+        (void)refine_grid_with_coarse(g_gr, GRID_K2D_LO, 9);
+        (void)refine_grid_with_coarse(g_gr, GRID_K2D_VLO, 6);
+        (void)refine_grid_with_coarse(g_lo, GRID_K2D_LO, 9);
+        (void)refine_grid_with_coarse(g_lo, GRID_K2D_VLO, 6);
+        (void)refine_grid_with_coarse(g_vlo, GRID_K2D_VLO, 6);
+        (void)refine_grid_with_coarse(g_slab, GRID_K2D_VLO, 6);
+        printf("GRID_REFINE OK\n");
     }
     // 2. Evaluate 3-fold symmetric point d0=d2=d4=0.221 (c = cos(3*0.221)) for Arb cross-check!
     GRID_PT_HI = make_grid(1.22, 4e-6, 0.022);
@@ -3627,7 +3934,7 @@ static int run_selftest() {
 }
 
 static int run_slab(long long T_num, long long d0_num) {
-    GRID_GR_VLO = make_grid(1.80, 8e-3, 0.08);
+    GRID_GR_VLO = refine_grid_with_coarse(make_grid(1.80, 8e-3, 0.08), GRID_K2D_VLO, 6);
     GRID_GR_LO  = make_grid(1.85, 2e-4, 0.075);
     iv T_hi = iv((double)T_num) / 10000.0;
     double d0_cut = (double)d0_num / 1000.0;
@@ -3772,6 +4079,12 @@ static int run_main_3d(long long T_num, long long d0_num) {
     GRID_GR     = make_grid(1.60, 6e-5, 0.055);
     GRID_GR_LO  = make_grid(1.85, 2e-4, 0.075);
     GRID_GR_VLO = make_grid(2.20, 5e-4, 0.11);
+    // Precompute coarse-boundary-aligned fine grids for every (grid, k2d_tier) combination
+    std::vector<double> GR_T3    = refine_grid_with_coarse(GRID_GR,     GRID_K2D_HI,  15);
+    std::vector<double> GR_T2    = refine_grid_with_coarse(GRID_GR,     GRID_K2D_LO,   9);
+    std::vector<double> GR_T1    = refine_grid_with_coarse(GRID_GR,     GRID_K2D_VLO,  6);
+    std::vector<double> GRLO_T1  = refine_grid_with_coarse(GRID_GR_LO,  GRID_K2D_VLO,  6);
+    std::vector<double> GRVLO_T1 = refine_grid_with_coarse(GRID_GR_VLO, GRID_K2D_VLO,  6);
 
     auto t0 = std::chrono::steady_clock::now();
     std::vector<Box> queue = {{d0_min, d_max, d0_min, d_max, d0_min, d_max}};
@@ -3885,7 +4198,9 @@ static int run_main_3d(long long T_num, long long d0_num) {
                             } else {
                                 int Mgr = use_hi ? 16 : (min_pt > 0.006 ? 6 : 10);
                                 int k2d_tier = (min_pt < 0.0010) ? 3 : ((min_pt < 0.004) ? 2 : 1);
-                                const auto& gr_use = (min_pt > 0.015) ? GRID_GR_VLO : ((min_pt > 0.006) ? GRID_GR_LO : GRID_GR);
+                                const auto& gr_use = (min_pt > 0.015) ? GRVLO_T1
+                                                   : ((min_pt > 0.006) ? GRLO_T1
+                                                   : (k2d_tier == 3 ? GR_T3 : (k2d_tier == 2 ? GR_T2 : GR_T1)));
                                 BoxGradResult bx = eval_hybrid_v2_box(d0b, d2b, d4b, alp, lam, T_hi, pt_use, Mgr, gr_use, k2d_tier);
                                 if (!bx.ok) {
                                     split_ax = (r0 >= r2 && r0 >= r4) ? 0 : (r2 >= r4 ? 1 : 2);

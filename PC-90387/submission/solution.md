@@ -28,11 +28,11 @@ $$
 |---|---|---:|---|---|
 | Proposal `#3383` (`DelicateNorman/six-facet-growth`) | $(0.74580,\; 0.996]$ | $0.2502$ | — | Arb (lower) / analytic (upper) |
 | Concurrent pending `#3578` (`hmyuuu/OP`) | $(0.75079472,\; 0.75575]$ | $0.004955$ | $(0.75079472,\; 0.75082520]$ (width $3.05 \times 10^{-5}$) | Arb (lower, 3-fold); IEEE `binary64` round-to-nearest C++17 (2,060,199 leaves) for universal upper bound |
-| **This solution** | **$(0.7508113792,\; 0.7540]$** | **$0.003189$** | **$(0.7508113792,\; 0.7508170666]$** (width $5.69 \times 10^{-6}$) | **100% 128-bit Arb + hardware `FE_UPWARD` directed-rounding C++17 (zero `libm` rounding trust; 85,505 total leaves)** |
+| **This solution** | **$(0.7508113792,\; 0.7540]$** | **$0.003189$** | **$(0.7508113792,\; 0.7508170666]$** (width $5.69 \times 10^{-6}$) | **100% 128-bit Arb + hardware `FE_UPWARD` directed-rounding C++17 (zero `libm` rounding trust; 85,560 total leaves)** |
 
 Relative to `#3578`, this work:
-1. **Tightens the universal certified width by 36%** ($0.003189$ vs. $0.004955$) and **reduces the total leaf count by 24×** (85,505 leaves vs. 2,060,199 leaves).
-2. **Eliminates the `binary64` round-to-nearest caveat** noted in `#3578`: every floating-point operation in the 3D and tiny-tip-slab branch-and-bound executes under hardware `FE_UPWARD` directed rounding with self-certified polynomial/Newton enclosures for `sqrt`, `cbrt`, `sin`, `cos`, `acos`, `sinc`, and `xcotx` (cross-checked at 1,072 points against 128-bit Arb).
+1. **Tightens the universal certified width by 36%** ($0.003189$ vs. $0.004955$) and **reduces the total leaf count by 24×** (85,560 leaves vs. 2,060,199 leaves).
+2. **Eliminates the `binary64` round-to-nearest caveat** noted in `#3578`: every floating-point operation in the 3D and tiny-tip-slab branch-and-bound executes under hardware `FE_UPWARD` directed rounding with self-certified interval arithmetic throughout (including pure-interval Taylor coefficients in `sincos_lin_ser5`, exact centered radii `rad_around(mid)`, interval quadrature midpoints and half-widths, verified-bracket / certified-fallback root routines `sqrt_nonneg`, `cbrt_nonneg`, `acos_iv`, cubic-inclusive first-moment integrals in `W_m1`/`C_m1`, and coarse-boundary-aligned fine grids), independently cross-checked across 1,511 checks against 128-bit Arb.
 3. **Tightens the explicit $b > 0$ lower bound** ($0.7508113792$ vs. $0.75079472$) and **tightens the threefold enclosure by 5.4×** ($5.69 \times 10^{-6}$ vs. $3.05 \times 10^{-5}$).
 
 ---
@@ -221,10 +221,10 @@ $$
 **Lower bound on $\Gamma$ from smooth symmetric bumps on broad facets.** On each broad edge $E_k$ ($k \in \{1, 3, 5\}$), let $\psi \in W^{1,\infty}([0, 1])$ be the fixed symmetric unimodal trapezoid bump
 $$
 \psi(s) = \begin{cases}
-0 & s \in [0, \tfrac{1}{4}] \cup [\tfrac{3}{4}, 1], \\
-8(s - \tfrac{1}{4}) & s \in [\tfrac{1}{4}, \tfrac{3}{8}], \\
-1 & s \in [\tfrac{3}{8}, \tfrac{5}{8}], \\
-8(\tfrac{3}{4} - s) & s \in [\tfrac{5}{8}, \tfrac{3}{4}],
+0 & s \in [0, \tfrac{9}{32}] \cup [\tfrac{23}{32}, 1], \\
+32(s - \tfrac{9}{32}) & s \in [\tfrac{9}{32}, \tfrac{5}{16}], \\
+1 & s \in [\tfrac{5}{16}, \tfrac{11}{16}], \\
+32(\tfrac{23}{32} - s) & s \in [\tfrac{11}{16}, \tfrac{23}{32}],
 \end{cases}
 $$
 evaluated in conformal arc-parameter $s = (\theta - \theta_k)/\alpha_k \in [0, 1]$. Integrating by parts against $Q_k'(s_{\mathrm{arc}}) = u(x_k(s_{\mathrm{arc}})) - b h_k(p) = u - \bar{u}_k + \Gamma/\ell_k$:
@@ -255,12 +255,17 @@ $$
 
 ### 5.2. Smooth $L^2$-Regularized Fourier Derivatives and Self-Certified `FE_UPWARD` Arithmetic
 
-To certify Theorem 1 across 3D boxes $B = [a_0, b_0] \times [a_2, b_2] \times [a_4, b_4]$ with only 85,505 total leaves, we use a **centered-form mean-value enclosure** $\Phi(B) \subset \Phi(m_B) \pm \sum_{q=0}^2 \sup_B |\partial_{d_{2q}} \Phi|\, r_q$ with the following exact analytic techniques:
+To certify Theorem 1 across 3D boxes $B = [a_0, b_0] \times [a_2, b_2] \times [a_4, b_4]$ with only 85,560 total leaves, we use a **centered-form mean-value enclosure** $\Phi(B) \subset \Phi(m_B) \pm \sum_{q=0}^2 \sup_B |\partial_{d_{2q}} \Phi|\, r_q$ with the following exact analytic techniques:
 - **Exact derivative decomposition**: Writing the double integral $I(F, G) = -\frac{1}{\pi}\iint \log|2\sin\frac{\theta-\phi}{2}| F(\theta) G(\phi)\,d\theta\,d\phi$ in arc-normalized coordinates $s, t \in [0, 1]$ splits $\partial_q I$ into:
-  - *Term 1 (Fourier + per-arc phase-centered Parseval tail)*: involving the $L^2$-smooth density derivatives $\partial_q(w_j \alpha_j) = c_{j,q} w_j \alpha_j + \tilde{v}_{j,q} \alpha_j$ where $c_{j,q} = \frac{5}{3}\frac{\alpha'_j}{\alpha_j}$ cancels endpoint singularities algebraically (and cancels identically in ratios such as $r_k$, $c_{A,j} w_j$, and $u_x, u_y$); Fourier modes are computed by phase-centered cubic Filon quadrature around $\mu_j = \frac{1}{2}(\theta_j + \theta_{j+1})$ so per-arc Parseval tail norms are invariant under $\mu_j$ phase wrapping.
-  - *Term 2 (smooth 2D kernel integral)*: $-\frac{1}{2\pi}\sum_{j,k} \iint \cot\frac{\theta_j(s)-\theta_k(t)}{2}\partial_q(\theta_j(s)-\theta_k(t)) F_j(s) G_k(t)\,ds\,dt$, where same-arc ($j=k$) and adjacent-corner singularities cancel via the smooth function $x\cot x$, using exact $(j,k) \leftrightarrow (k,j)$ kernel symmetry and sign-change-safe Taylor-2 bounds on ramp cells of $\psi_k - r_k$.
-- **Tiny-tip slab $d_0 \in (0, 0.004001]$**: Partitioned without gap into Case A ($d_2, d_4 \ge d_{0,\text{cut}}$, 2D centered-form in $(d_2, d_4)$), Case B ($d_0 \le d_2 \le d_{0,\text{cut}} \le d_4$, 1D centered-form in $d_4$), and Case C ($d_0 \le d_2 \le d_4 \le d_{0,\text{cut}}$, 0th-order), using Lemma 3 on every tiny tip arc and smooth $\operatorname{xcotx}$ bounds across tiny tips so no division by $d_0$ occurs anywhere.
-- **Zero `libm` rounding trust (`FE_UPWARD`)**: Every thread activates and verifies IEEE-754 hardware `FE_UPWARD` rounding (`-frounding-math -ffp-contract=off -fno-fast-math`), representing $[l, h]$ as `(-l, h)`. All elementary functions (`sqrt_nonneg`, `cbrt_nonneg`, `sincos_pt`/`sincos_iv`, `acos_iv`, `sinc_pos`, `xcotx_pos`) are self-certified using only `FE_UPWARD` arithmetic, degree-17 Taylor remainders, and `nextafter` bracket verification, and are independently cross-checked across 1,072 evaluations against 128-bit Arb in Stage 4 of `verify.py`.
+  - *Term 1 (Fourier + per-arc phase-centered Parseval tail)*: involving the $L^2$-smooth density derivatives $\partial_q(w_j \alpha_j) = c_{j,q} w_j \alpha_j + \tilde{v}_{j,q} \alpha_j$ where $c_{j,q} = \frac{5}{3}\frac{\alpha'_j}{\alpha_j}$ cancels endpoint singularities algebraically (and cancels identically in ratios such as $r_k$, $c_{A,j} w_j$, and $u_x, u_y$); Fourier modes are computed by phase-centered cubic Filon quadrature around $\mu_j = \frac{1}{2}(\theta_j + \theta_{j+1})$ using certified interval phases $h_p = \alpha_{\mathrm{mid}} \cdot \mathrm{dsh}_{\mathrm{iv}}$ and $t_{m,p} = \alpha_{\mathrm{mid}} \cdot (s_{m,\mathrm{iv}} - \frac{1}{2})$ so per-arc Parseval tail norms are invariant under $\mu_j$ phase wrapping.
+  - *Term 2 (smooth 2D kernel integral)*: $-\frac{1}{2\pi}\sum_{j,k} \iint \cot\frac{\theta_j(s)-\theta_k(t)}{2}\partial_q(\theta_j(s)-\theta_k(t)) F_j(s) G_k(t)\,ds\,dt$, where same-arc ($j=k$) and adjacent-corner singularities cancel via the smooth function $x\cot x$, using exact $(j,k) \leftrightarrow (k,j)$ kernel symmetry and sign-change-safe Taylor-2 bounds on ramp cells of $\psi_k - r_k$. Every fine quadrature grid is refined to include all breakpoints of the active coarse kernel grid `GRID_K2D_*` (verified by an always-active containment invariant $s_0 \ge g_a, s_1 \le g_{a+1}$ on every fine cell), and the first-moment cell integrals $W_{m1}, C_{m1}$ include the full degree-4 expansion
+    $$
+    \int_{-h}^{h}\!\left(d_{s,m} + \frac{u}{\alpha_j}\right)\!\bigl(c_0 + c_1 u + c_2 u^2 + c_3 u^3 + R_4(u)\bigr)\,du
+    = d_{s,m} I_0 + \frac{1}{\alpha_j}\!\left(\frac{2}{3}h^3 c_1 + \frac{2}{5}h^5 c_3\right) + \frac{1}{\alpha_j}\int_{-h}^{h} u R_4(u)\,du,
+    $$
+    including the exact cubic term $\frac{2}{5}h^5 c_3/\alpha_j$ with rigorous remainder bound $\frac{1}{3} d_h h^5 |c_4(B)| \le d_h \cdot e_c$.
+- **Tiny-tip slab $d_0 \in (0, 0.004000]$**: Partitioned without gap into Case A ($d_2, d_4 \ge d_{0,\text{cut}}$, 2D centered-form in $(d_2, d_4)$), Case B ($d_0 \le d_2 \le d_{0,\text{cut}} \le d_4$, 1D centered-form in $d_4$), and Case C ($d_0 \le d_2 \le d_4 \le d_{0,\text{cut}}$, 0th-order), using Lemma 3 on every tiny tip arc and smooth $\operatorname{xcotx}$ bounds across tiny tips so no division by $d_0$ occurs anywhere.
+- **Zero `libm` rounding trust (`FE_UPWARD`)**: Every thread activates and verifies IEEE-754 hardware `FE_UPWARD` rounding (`-frounding-math -ffp-contract=off -fno-fast-math`), representing $[l, h]$ as `(-l, h)`. Centered radii are computed as `rad_around(m) = max(hi - m, mlo + m)` around clamped `m = mid()`, quadrature midpoints and half-widths are evaluated in interval arithmetic (`0.5*(iv(s0)+iv(s1))`, `0.5*(iv(s1)-iv(s0))`), `sincos_lin_ser5` computes all Taylor coefficients in pure `iv` arithmetic, all hex constants (including $\sqrt{3}/2$ and $2/5$) are verified against 128-bit Arb, and every elementary root routine (`sqrt_nonneg`, `cbrt_nonneg`, `acos_iv`) verifies its final bracket after its capped `nextafter` loop and falls back to certified bisection and/or exact conservative bounds (`0`, `max(1, a_h)`/`+inf`, or `PI_IV.hi`) if not satisfied. All primitives—including the tip-cell $[9/32, 5/16]$ first-moment integral at $d_0=d_2=d_4=7/32$ (exact Arb $5.2192313\times 10^{-7} > 5.2189\times 10^{-7}$, strictly enclosed by $[5.219080\times 10^{-7}, 5.219377\times 10^{-7}]$) and all coarse-grid refinements—are independently cross-checked across 1,511 evaluations against 128-bit Arb in Stage 4 of `verify.py`.
 
 ---
 
@@ -282,12 +287,12 @@ By Leibniz's rule on the moment integrals, $|S_m'(c)| \le -S_0'(c)$ and $|L_m'(c
 
 Running the standalone verifier `submission/verify.py` under `python3 -O` (proving zero reliance on `assert` statements) in a clean directory executes all six certification stages from scratch:
 
-1. **Stage 1 (128-bit Arb):** Certifies $g(0.80) = 0.1458996334 > 1/7 \implies d_4 < 0.80$, $2^{4/3}B(1/2,4/3) = 4.239933001 < 4.25285584$, $C_{\mathrm{osc}} = 1.2922638 < 1.300786$, and 5/5 C++17 hex interval constants.
+1. **Stage 1 (128-bit Arb):** Certifies $g(0.80) = 0.1458996334 > 1/7 \implies d_4 < 0.80$, $2^{4/3}B(1/2,4/3) = 4.239933001 < 4.25285584$, $C_{\mathrm{osc}} = 1.2922638 < 1.300786$, and 7/7 C++17 hex interval constants (including $\sqrt{3}/2$ and $2/5$).
 2. **Stage 2 (128-bit Arb):** Certifies $T_* > 0.7508113792$ at $c = 7849364/10000000$ with explicit $b = 10^{-8} > 0$.
-3. **Stage 3 (128-bit Arb):** Certifies control $c = 4/5$ infeasible and covers $c \in [0.784942, 0.788200]$ via 568 exact Arb points with $L_\Delta \le 6.0364363$ and bridge $T(0.7882) > 0.7540$, proving $T_*^{\mathrm{sym}} \le 0.7508170666$.
-4. **Stage 4 (C++17 `FE_UPWARD` + Arb):** Compiles the embedded certifier with `-O3 -std=c++17 -frounding-math -ffp-contract=off -fno-fast-math -pthread` and verifies 1,072/1,072 elementary interval and 3-fold peak checks against 128-bit Arb.
-5. **Stage 5 (C++17 `FE_UPWARD`):** Certifies the entire tiny-tip slab $d_0 \in (0, 0.0040000000000000001]$, $d_0 \le d_2 \le d_4 \le 0.80000000000000005$ across 13,161 leaves (`ORD=547, DOM=88, T_PRUNE=3053, PASS=9473`, `TREE_OK=TRUE`).
-6. **Stage 6 (C++17 `FE_UPWARD`):** Certifies the entire main 3D domain $[0.0039999999999999992, 0.80000000000000005]^3$ ($d_0 \le d_2 \le d_4$) for $T_* \le 0.7540$ across 72,344 leaves (`ORD=5294, DOM=32, T_PRUNE=4626, PHI_PASS=62392`, `splits=72343`, `TREE_OK=TRUE`), overlapping both the slab at $d_0 = 0.004$ and the analytic tail at $d_4 = 0.80$.
+3. **Stage 3 (128-bit Arb):** Certifies control $c = 4/5$ infeasible and covers $c \in [0.784942, 0.788200]$ via 568 exact Arb points with $L_\Delta \le 6.0364363$ and valid bridge $T(0.7882) = 0.75412813624 > 0.7540$ into the repaired universal certificate, proving $T_*^{\mathrm{sym}} \le 0.7508170666$.
+4. **Stage 4 (C++17 `FE_UPWARD` + Arb):** Compiles the embedded certifier with `-O3 -std=c++17 -frounding-math -ffp-contract=off -fno-fast-math -pthread` and verifies 1,511/1,511 checks against 128-bit Arb, including `sincos_lin_ser5`, centered `mid`/`rad`, root-fallback boundary cases, coarse-grid refinement across all tiers, and the tip-cell $[9/32, 5/16]$ first-moment counterexample at $d = 7/32$ (old omitted-cubic upper bound $5.216571 \times 10^{-7} < \text{Arb } 5.219231 \times 10^{-7} \in [5.219080 \times 10^{-7}, 5.219377 \times 10^{-7}]$).
+5. **Stage 5 (C++17 `FE_UPWARD`):** Certifies the entire tiny-tip slab $d_0 \in (0, 0.0040000000000000001]$, $d_0 \le d_2 \le d_4 \le 0.80000000000000005$ across 13,270 leaves (`ORD=554, DOM=88, T_PRUNE=3066, PASS=9562`, `splits=12902`, `TREE_OK=TRUE`).
+6. **Stage 6 (C++17 `FE_UPWARD`):** Certifies the entire main 3D domain $[0.0039999999999999992, 0.80000000000000005]^3$ ($d_0 \le d_2 \le d_4$) for $T_* \le 0.7540$ across 72,290 leaves (`ORD=5338, DOM=32, T_PRUNE=4625, PHI_PASS=62295`, `splits=72289`, `TREE_OK=TRUE`), overlapping both the slab at $d_0 = 0.004$ and the analytic tail at $d_4 = 0.80$.
 
 Exact unedited stdout from the clean fresh-copy verification run is recorded in `check_output.txt`.
 

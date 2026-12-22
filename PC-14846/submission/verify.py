@@ -44,40 +44,77 @@ def check_mass_and_kw_parametrization():
 
 
 def check_discrete_laplacian_positivity():
-    """Verify exact strict positive definiteness of Delta^bullet H (beta > beta_c)
-    and -Delta^circ H (beta < beta_c) on the square lattice (Lemma 2.5 massive torus uniqueness)."""
+    """Verify exact strict positive definiteness of Delta^bullet H for beta > beta_c on both
+    unbranched dual vertices M_{-1}(theta_a) and branched dual vertices with one vanishing corner
+    M_{+1}^{(3x3)}(theta_a) (repaired Lemma 6.1), plus critical and disordered-side negative controls."""
     results = {}
-    for label, dbeta in (("ordered_beta_gt_bc", +0.05), ("disordered_beta_lt_bc", -0.05)):
-        beta = BETA_C + dbeta
-        # x = exp(-2 beta) = tan(theta_a / 2)
-        x = math.exp(-2.0 * beta)
-        theta_a = 2.0 * math.atan(x)
-        # On the dual lattice for beta < beta_c, theta_a* = pi/2 - theta_a < pi/4
-        eff_theta = theta_a if dbeta > 0 else (0.5 * math.pi - theta_a)
-        assert 0.0 < eff_theta < 0.25 * math.pi
-        c = 1.0 / math.cos(eff_theta)
-        # 4x4 quadratic form matrix M(eff_theta) from CIM23 Prop. 3.6 with -1 spinor monodromy
-        M = np.array([
-            [2.0, -c, 0.0, +c],
-            [-c, 2.0, -c, 0.0],
-            [0.0, -c, 2.0, -c],
-            [+c, 0.0, -c, 2.0],
-        ], dtype=np.float64)
-        evals = np.linalg.eigvalsh(M)
-        lam_min_analytic = 2.0 * (1.0 - 1.0 / (math.sqrt(2.0) * math.cos(eff_theta)))
-        lam_max_analytic = 2.0 * (1.0 + 1.0 / (math.sqrt(2.0) * math.cos(eff_theta)))
-        assert abs(evals[0] - lam_min_analytic) < 1e-14
-        assert abs(evals[1] - lam_min_analytic) < 1e-14
-        assert abs(evals[2] - lam_max_analytic) < 1e-14
-        assert abs(evals[3] - lam_max_analytic) < 1e-14
-        assert evals[0] > 0.0, f"Expected strictly positive definite, got {evals[0]}"
-        results[label] = {"eff_theta": eff_theta, "min_eval": float(evals[0]), "max_eval": float(evals[3])}
-    # Negative control at criticality (beta = beta_c): 2D zero kernel!
+    beta = BETA_C + 0.05
+    x = math.exp(-2.0 * beta)
+    theta_a = 2.0 * math.atan(x)
+    assert 0.0 < theta_a < 0.25 * math.pi
+    c = 1.0 / math.cos(theta_a)
+    M_unbr = np.array([
+        [2.0, -c, 0.0, +c],
+        [-c, 2.0, -c, 0.0],
+        [0.0, -c, 2.0, -c],
+        [+c, 0.0, -c, 2.0],
+    ], dtype=np.float64)
+    evals = np.linalg.eigvalsh(M_unbr)
+    lam_min_analytic = 2.0 * (1.0 - 1.0 / (math.sqrt(2.0) * math.cos(theta_a)))
+    lam_max_analytic = 2.0 * (1.0 + 1.0 / (math.sqrt(2.0) * math.cos(theta_a)))
+    assert abs(evals[0] - lam_min_analytic) < 1e-14
+    assert abs(evals[1] - lam_min_analytic) < 1e-14
+    assert abs(evals[2] - lam_max_analytic) < 1e-14
+    assert abs(evals[3] - lam_max_analytic) < 1e-14
+    assert evals[0] > 0.0
+    # Branched dual vertex (+1 monodromy) restricted to vanishing-corner subspace {x_1 = 0}:
+    M_br3 = np.array([
+        [2.0, -c, 0.0],
+        [-c, 2.0, -c],
+        [0.0, -c, 2.0],
+    ], dtype=np.float64)
+    evals_br3 = np.linalg.eigvalsh(M_br3)
+    assert abs(evals_br3[0] - lam_min_analytic) < 1e-14
+    assert abs(evals_br3[1] - 2.0) < 1e-14
+    assert abs(evals_br3[2] - lam_max_analytic) < 1e-14
+    assert evals_br3[0] > 0.0
+    results["ordered_beta_gt_bc"] = {
+        "theta_a": theta_a,
+        "unbranched_min_eval": float(evals[0]),
+        "branched_3x3_min_eval": float(evals_br3[0]),
+        "max_eval": float(evals[3]),
+    }
+    # Negative control 1 at criticality (beta = beta_c): 2D zero kernel!
     c0 = math.sqrt(2.0)
     M0 = np.array([[2, -c0, 0, c0], [-c0, 2, -c0, 0], [0, -c0, 2, -c0], [c0, 0, -c0, 2]], dtype=np.float64)
     evals0 = np.linalg.eigvalsh(M0)
     assert abs(evals0[0]) < 1e-14 and abs(evals0[1]) < 1e-14 and abs(evals0[2] - 4.0) < 1e-14
     results["critical_zero_kernel_dim"] = 2
+    # Negative control 2 on 4x4 torus for beta < beta_c: (0,0) sector numerator with insertions (1,1),(1,2)
+    # changes sign between exp(2 beta) = 2 and 12/5 (both < 1 + sqrt(2)), confirming ordered-side restriction!
+    L4 = 4
+    cf4 = _all_configs(16)
+    def num_00_pair(e2b):
+        bv = 0.5 * math.log(e2b)
+        tot = 0.0
+        for a in (0, 1):
+            for bs in (0, 1):
+                q = (a + bs + a * bs) % 2
+                E = np.zeros(len(cf4), dtype=np.float64)
+                for xi in range(L4):
+                    for yi in range(L4):
+                        u = xi * L4 + yi
+                        vh = ((xi + 1) % L4) * L4 + yi
+                        vv = xi * L4 + ((yi + 1) % L4)
+                        sh = -1.0 if (a and xi == L4 - 1) else 1.0
+                        sv = -1.0 if (bs and yi == L4 - 1) else 1.0
+                        E += sh * (cf4[:, u] * cf4[:, vh]) + sv * (cf4[:, u] * cf4[:, vv])
+                tot += 0.25 * ((-1) ** q) * float(np.sum(np.exp(bv * E) * cf4[:, 1 * L4 + 1] * cf4[:, 1 * L4 + 2]))
+        return tot
+    v_2 = num_00_pair(2.0)
+    v_12_5 = num_00_pair(2.4)
+    assert v_2 < 0.0 < v_12_5
+    results["disordered_neg_ctrl_4x4_00_sector"] = {"exp2b_2": v_2, "exp2b_12_5": v_12_5}
     return results
 
 
@@ -354,24 +391,46 @@ def check_torus_kw_pfaffian_and_kaufman():
     assert abs(Z_k_lo / Z_torus(beta) - 1.0) < 1e-13
     assert abs(Z_k_hi / Z_torus(beta_star) - 1.0) < 1e-13
 
-    # Check convergence of Kaufman spin-structure ratios along n = 16, 32, 64, 128, 256 at lam = 0.5
+    # Check exact 1D Kaufman tanh-product identity and convergence to exact continuum limit D_inf(lam)!
+    def kaufman_1d_tanh(n, lam_abs, p):
+        M_side = 2 * n
+        b = BETA_C + lam_abs / n
+        ch2 = math.cosh(2.0 * b) ** 2
+        sh = math.sinh(2.0 * b)
+        r = np.arange(M_side, dtype=np.float64)
+        th = (2.0 * r + p) * math.pi / M_side
+        g = np.arccosh(ch2 / sh - np.cos(th))
+        return float(np.prod(np.tanh(0.5 * M_side * g)))
+
     kauf_seq = {}
+    max_1d_err = 0.0
     for n in (16, 32, 64, 128, 256):
         zr = kaufman_ratios(n, 0.5)
+        r10_1d = kaufman_1d_tanh(n, 0.5, 1)
+        r00_1d = kaufman_1d_tanh(n, 0.5, 0)
+        max_1d_err = max(max_1d_err, abs(zr[(1, 0)] - r10_1d), abs(zr[(0, 0)] / zr[(0, 1)] - r00_1d))
         D_n = (-zr[(0, 0)] + zr[(0, 1)] + zr[(1, 0)] + zr[(1, 1)]) / (zr[(0, 0)] + zr[(0, 1)] + zr[(1, 0)] + zr[(1, 1)])
         kauf_seq[n] = {"Z00_over_Z11": zr[(0, 0)], "Z01_over_Z11": zr[(0, 1)], "D_n": D_n}
-    # Verify exact O(1/n) Cauchy convergence (ratio ~ 0.5 per doubling)
-    diff_128_256 = abs(kauf_seq[256]["D_n"] - kauf_seq[128]["D_n"])
-    diff_64_128 = abs(kauf_seq[128]["D_n"] - kauf_seq[64]["D_n"])
-    assert diff_128_256 < 1e-4 and 0.45 * diff_64_128 < diff_128_256 < 0.55 * diff_64_128
+    assert max_1d_err < 1e-9
+    # Exact continuum infinite product limit at lam = 0.5 (C = 8 |lam| = 4.0):
+    ks = np.arange(-50, 51, dtype=np.float64)
+    R_inf_1 = float(np.prod(np.tanh(0.5 * np.sqrt((8.0 * 0.5) ** 2 + ((2.0 * ks + 1.0) * math.pi) ** 2))))
+    R_inf_0 = float(np.prod(np.tanh(0.5 * np.sqrt((8.0 * 0.5) ** 2 + ((2.0 * ks) * math.pi) ** 2))))
+    D_inf = (-R_inf_0 * R_inf_1 + 2.0 * R_inf_1 + 1.0) / (R_inf_0 * R_inf_1 + 2.0 * R_inf_1 + 1.0)
+    # Verify exact O(1/n) convergence to D_inf:
+    err_128 = abs(kauf_seq[128]["D_n"] - D_inf)
+    err_256 = abs(kauf_seq[256]["D_n"] - D_inf)
+    assert err_256 < 1e-4 and 0.45 * err_128 < err_256 < 0.55 * err_128
 
     return {
         "torus_kw_4pt_err": kw_err,
         "torus_pfaffian_errs": pf_errors,
         "kaufman_4x4_exact_match": True,
+        "kaufman_1d_tanh_max_err": max_1d_err,
         "kaufman_D_128": kauf_seq[128]["D_n"],
         "kaufman_D_256": kauf_seq[256]["D_n"],
-        "kaufman_cauchy_diff": diff_128_256,
+        "kaufman_D_inf_exact": D_inf,
+        "kaufman_err_256_vs_inf": err_256,
     }
 
 

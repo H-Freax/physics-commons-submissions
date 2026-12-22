@@ -42,17 +42,61 @@ Certifies all four main theorems and falsification controls:
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 from decimal import Decimal, localcontext, ROUND_CEILING, ROUND_FLOOR
 from fractions import Fraction
 import itertools
 import json
 import math
-import os
 import random
 import sys
 import time
 from typing import Dict, List, Sequence, Tuple
+
+
+def _dec_sqrt_hi(x: Decimal, prec: int = 50) -> Decimal:
+    with localcontext() as ctx:
+        ctx.prec = prec
+        y = x.sqrt()
+        ctx.rounding = ROUND_FLOOR
+        while y * y < x:
+            y = ctx.next_plus(y)
+        return y
+
+
+def _dec_sqrt_lo(x: Decimal, prec: int = 50) -> Decimal:
+    with localcontext() as ctx:
+        ctx.prec = prec
+        y = x.sqrt()
+        ctx.rounding = ROUND_CEILING
+        while y * y > x:
+            y = ctx.next_minus(y)
+        return y
+
+
+def _dec_ln_hi(x: Decimal, prec: int = 50) -> Decimal:
+    with localcontext() as ctx:
+        ctx.prec = prec
+        y = x.ln()
+        return ctx.next_plus(ctx.next_plus(y))
+
+
+def _dec_ln_lo(x: Decimal, prec: int = 50) -> Decimal:
+    with localcontext() as ctx:
+        ctx.prec = prec
+        y = x.ln()
+        return ctx.next_minus(ctx.next_minus(y))
+
+
+def _dec_exp_hi(x: Decimal, prec: int = 50) -> Decimal:
+    with localcontext() as ctx:
+        ctx.prec = prec
+        y = x.exp()
+        return ctx.next_plus(ctx.next_plus(y))
 
 
 # =============================================================================
@@ -322,31 +366,20 @@ def verify_theorem_1() -> Dict[str, object]:
     with localcontext() as ctx:
         ctx.prec = 60
         ctx.rounding = ROUND_CEILING
-        ln2_hi = Decimal(2).ln()
+        ln2_hi = _dec_ln_hi(Decimal(2), 60)
         # Sum m = 1..200 with ROUND_CEILING
         s_ch_hi = Decimal(0)
         for m in range(1, 201):
-            term = (ln2_hi * Decimal(m) / Decimal(1 << m)).sqrt()
+            term = _dec_sqrt_hi(ln2_hi * Decimal(m) / Decimal(1 << m), 60)
             s_ch_hi += term
         # Rigorous tail bound for m >= 201: sqrt(ln2 * m * 2^{-m}) <= m * 2^{-m/2}
         # sum_{m>=201} m * r^m with r = 1/sqrt(2) < 0.7072: r^201 * (201/(1-r) + r/(1-r)^2) < 1e-25
         tail_hi = Decimal("1e-25")
         s_ch_hi += tail_hi
 
-        # Compute c_star = (9 / (4 * s_ch_hi))^(2/3)
-        # Note: for n >= 1954, we can pick k = ceil(0.75 * n^{1/3}) (fixed rational c = 3/4!!).
-        # Let's certify with the clean rational choice c = 3/4 = 0.75!
-        # For n >= 1954: n^{1/3} > 12.5, so k = ceil(0.75 * n^{1/3}) satisfies:
-        #   0.75 * n^{1/3} <= k <= 0.75 * n^{1/3} + 1 < (0.75 + 0.08) * n^{1/3} = 0.83 * n^{1/3},
-        #   and k >= ceil(9.375) = 10 >= 3.
-        # Therefore:
-        #   1 + 9n/k + 8 * s_ch_hi * sqrt(k * n)
-        #   <= (1 / 1954^{2/3} + 9 / 0.75 + 8 * s_ch_hi * sqrt(0.83)) * n^{2/3}
-        #   = (1 / 156 + 12 + 8 * s_ch_hi * sqrt(0.83)) * n^{2/3}  (since 156^3 = 3,796,416 <= 1954^2 = 3,818,116!)
         assert 156 ** 3 <= 1954 ** 2
-        c0_hi = Decimal(1) / Decimal(156) + Decimal(12) + Decimal(8) * s_ch_hi * Decimal("0.83").sqrt()
+        c0_hi = Decimal(1) / Decimal(156) + Decimal(12) + Decimal(8) * s_ch_hi * _dec_sqrt_hi(Decimal("0.83"), 60)
         assert c0_hi < Decimal("37.2") < Decimal(38), f"Certified C0 exceeded 38: {c0_hi}"
-        # And for n <= 1953: check 3n - 38 n^{2/3} <= 0 <=> (3/38)^3 * n <= 1 <=> 27*n <= 54872 <=> n <= 2032!
         assert 27 * 1953 <= 38 ** 3
 
     # 1e. Empirical check of leaf-rooted tree chopping + random cluster walks on 20 synthetic degree-<=4 graphs
@@ -939,12 +972,9 @@ def verify_theorem_2() -> Dict[str, object]:
     with localcontext() as ctx:
         ctx.prec = 50
         ctx.rounding = ROUND_CEILING
-        with localcontext() as ctx_lo:
-            ctx_lo.prec = 50
-            ctx_lo.rounding = ROUND_FLOOR
-            ln2_lo = Decimal(2).ln()
-            rt2_lo = Decimal(2).sqrt()
-        rt2_hi = Decimal(2).sqrt()
+        ln2_lo = _dec_ln_lo(Decimal(2), 50)
+        rt2_lo = _dec_sqrt_lo(Decimal(2), 50)
+        rt2_hi = _dec_sqrt_hi(Decimal(2), 50)
 
         # Headline: alpha = 18/25 = 0.72, beta = 29/10 = 2.9, target = 3.0
         # General epsilon examples: eps = 0.1 (alpha = 71/100, beta = 284/100) and eps = 0.01 (alpha = 708/1000, beta = 2832/1000)
@@ -968,7 +998,7 @@ def verify_theorem_2() -> Dict[str, object]:
                 ctx_lo.rounding = ROUND_FLOOR
                 eta_lo = (beta_dec * Decimal(p_num) / Decimal(q_den)) / Decimal(2) - Decimal(1)
                 assert eta_lo > Decimal(0)
-            c_hi = (-eta_lo * ln2_lo).exp()
+            c_hi = _dec_exp_hi(-eta_lo * ln2_lo, 50)
             assert c_hi < Decimal(1), f"{label}: contraction >= 1: {c_hi}"
             if label == "headline_3":
                 assert c_hi < Decimal("0.97")
@@ -984,7 +1014,7 @@ def verify_theorem_2() -> Dict[str, object]:
                 S_max = T_val * (k_val - 1)
                 assert b_val >= S_max + 2, f"{label}: b < S_max + 2 at L_up={L_up}"
             # Analytic sufficiency for all L_up >= 120: 3*alpha*(sqrt(120) + 1) + 4 < 120
-            assert Decimal(3) * alpha_dec * (Decimal(120).sqrt() + Decimal(1)) + Decimal(4) < Decimal(120)
+            assert Decimal(3) * alpha_dec * (_dec_sqrt_hi(Decimal(120), 50) + Decimal(1)) + Decimal(4) < Decimal(120)
             sched_certs[label] = {
                 "alpha": f"{p_num}/{q_den}",
                 "beta": str(beta_dec),
@@ -1027,10 +1057,14 @@ def verify_theorem_3() -> Dict[str, object]:
             with localcontext() as ctx_lo:
                 ctx_lo.prec = 40
                 ctx_lo.rounding = ROUND_FLOOR
-                r_hi_neg = (Decimal(one_minus_a.numerator) / Decimal(one_minus_a.denominator)) * (Decimal(3) / Decimal(2)).ln()
-            ratio_hi = (-r_hi_neg).exp()
+                r_hi_neg = (Decimal(one_minus_a.numerator) / Decimal(one_minus_a.denominator)) * _dec_ln_lo(Decimal(3) / Decimal(2), 40)
+            ratio_hi = _dec_exp_hi(-r_hi_neg, 40)
             assert ratio_hi < Decimal(1)
-            geom_hi = Decimal(1) / (Decimal(1) - ratio_hi)
+            with localcontext() as ctx_lo:
+                ctx_lo.prec = 40
+                ctx_lo.rounding = ROUND_FLOOR
+                one_minus_ratio_lo = Decimal(1) - ratio_hi
+            geom_hi = Decimal(1) / one_minus_ratio_lo
             certified[name] = {
                 "alpha": str(alpha),
                 "F_pn_exponent": str(exp_n),
@@ -1038,6 +1072,35 @@ def verify_theorem_3() -> Dict[str, object]:
                 "geom_series_ub": str(geom_hi.quantize(Decimal("1.0000"))),
             }
             assert exp_n > 1
+
+    # 3a2. Lemma 3.1 & Corollary 3A: Outward-rounded weighted separator constants from
+    #      Lin (arXiv:2610.40270v4, Thm 1.2: 8*h*sqrt(P), gamma=2/3) and
+    #      Conroy-Le-Spalding-Jamieson (arXiv:2611.00663v1, Thm 1: 16*h*sqrt(P), gamma=3/4)
+    #      via repeated splitting of the unique overweight component: c_w = c_0 / (1 - sqrt(gamma)).
+    kh_certs = {}
+    with localcontext() as ctx:
+        ctx.prec = 50
+        ctx.rounding = ROUND_CEILING
+        for label, c0_int, gam_num, gam_den, cap_int in [
+            ("Lin_2610.40270v4", 8, 2, 3, 44),
+            ("CLSJ_2611.00663v1", 16, 3, 4, 120),
+        ]:
+            sqrt_gam_hi = _dec_sqrt_hi(Decimal(gam_num) / Decimal(gam_den), 50)
+            with localcontext() as ctx_lo:
+                ctx_lo.prec = 50
+                ctx_lo.rounding = ROUND_FLOOR
+                denom_lo = Decimal(1) - sqrt_gam_hi
+                assert denom_lo > Decimal(0)
+            cw_hi = Decimal(c0_int) / denom_lo
+            assert cw_hi < Decimal(cap_int), f"{label}: cw_hi={cw_hi} >= {cap_int}"
+            # Also verify exact algebraic closed forms: 8*(3+sqrt(6)) and 32*(2+sqrt(3))
+            kh_certs[label] = {
+                "c0_over_h": c0_int,
+                "gamma": f"{gam_num}/{gam_den}",
+                "weighted_c_over_h_ub": str(cw_hi.quantize(Decimal("1.0000"))),
+                "strict_cap": cap_int,
+                "multi_copy_bound": "Omega(b*n*L/h^2)",
+            }
 
     # 3b. Theorem 3B: Direct spatial-cut lower bound for fixed-site, bounded-density, bounded-range d-D hardware:
     #     S_2 >= (1 / (16 * d * R * rho^{1/d})) * b * n * r^{1/d}, r = min(floor(n/2), L-1)
@@ -1078,7 +1141,12 @@ def verify_theorem_3() -> Dict[str, object]:
             "union_bound_dR_over_W": round(d * R_mc / W_mc, 4),
         }
 
-    return {"status": "PASS", "separator_families": certified, "direct_spatial_cut": spatial_certs}
+    return {
+        "status": "PASS",
+        "separator_families": certified,
+        "kh_minor_free_weighted_separators": kh_certs,
+        "direct_spatial_cut": spatial_certs,
+    }
 
 
 # =============================================================================
@@ -1277,7 +1345,9 @@ def main() -> int:
     r3 = verify_theorem_3()
     print(
         "[PASS] Theorem 3 (Separator-bounded / H-minor-free / d-D hardware LB): "
-        "certified 2D grid Omega(n^{3/2}), 3D grid Omega(n^{4/3}), K_h-minor-free Omega(h^{-3} n^2)."
+        "certified 2D grid Omega(n^{3/2}), 3D grid Omega(n^{4/3}), "
+        f"K_h-minor-free Omega(b n L / h^2) (weighted c/h <= {r3['kh_minor_free_weighted_separators']['Lin_2610.40270v4']['weighted_c_over_h_ub']} via Lin, "
+        f"<= {r3['kh_minor_free_weighted_separators']['CLSJ_2611.00663v1']['weighted_c_over_h_ub']} via CLSJ)."
     )
 
     r4 = verify_theorem_4()

@@ -30,6 +30,10 @@ PC-4064 VERIFICATION SUITE: Translation Invariance of 1D & 2D Riesz Equilibria
 [CHECK 7] Lemma 4.4 Part 2 angular K_x dyadic iterated-disk telescoping bound
   Angular K_x (s=1.5, alpha=1.0): max_tele_err=0.00e+00, step_ratio_err=0.071
   Total L^2 bounds at R=[16.0, 32.0, 64.0]: [0.26634, 0.09856, 0.0356], empirical exp=-1.452 (theory -1.500)  [PASS]
+[CHECK 8] Revision 1 referee counterexamples & repairs (odd-N log intervals, 10 L_k PoU, integer/bounded neutralization)
+  8a. Odd-N two-interval log energy lb > pi*N^2/2 (N=3,5,7); single-interval unit-cell int = 1.500000000037 (exact 1.5, E_cells[H_N] = -3N/4)  [PASS]
+  8b. Old cutoffs at 10*L_k: count=0 (gap confirmed); repaired dyadic PoU (p_max=8) max|sum-1| = 0.00e+00, at 10*L_k = 1.000000000000  [PASS]
+  8c. 1D circle self-energy diverges (5.48 -> 111.19); exact integer N_T & ||mu_T||_inf=1 verified; field err decay exp = -1.250 (theory -1.250)  [PASS]
 ==============================================================================
-ALL 7 VERIFICATION CHECKS PASSED SUCCESSFULLY.
+ALL 8 VERIFICATION CHECKS PASSED SUCCESSFULLY.
 ==============================================================================

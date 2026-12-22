@@ -8,6 +8,10 @@ Verifies Theorems 1-6, Corollaries 1.1-1.3 & 4.1, Lemma 2.1, Proposition 2.2,
 and explicit negative controls under `python3 -B -I -W error verify.py`.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import time
@@ -255,12 +259,33 @@ def exact_min_pauli1_norm_lp(M, E0, gamma, delta=1.0):
     return float(res.fun)
 
 
+def psi_lower_bound(y):
+    """Repaired piecewise lower bound Psi(y) from Lemma 2.1 / Theorem 2 (valid for all L >= 0)."""
+    thresh = math.exp(math.pi / 4.0)
+    if y <= thresh:
+        return y
+    return max(thresh, math.exp((math.pi / (4.0 * math.e)) * y))
+
+
 def verify_theorem_2():
-    print("=== Check 2: Lemma 2.1 & Theorem 2 (Exponential Pauli 1-Norm Blowup) ===")
-    # 2a. Verify Lemma 2.1 on Chebyshev polynomials T_d(x) and Möbius-shifted T_d
-    # For T_d(z): max_{|z|=1} |T_d(z)| = |T_d(i)| = ((1+sqrt(2))^d + (1-sqrt(2))^d)/2
+    print("=== Check 2: Lemma 2.1 & Theorem 2 (Piecewise & Exponential Pauli 1-Norm Bounds) ===")
+    # 2a. Verify repaired piecewise Lemma 2.1 across BOTH L < e^{pi/4} (including L < 1) and L >= e^{pi/4}
+    thresh_L = math.exp(math.pi / 4.0)
+    # Sub-unit-norm referee counterexample to old Eq. (5):
+    # E0 = 0.9, gamma = 0.01, f(x) = x^5 / 3, M = 120000
+    e0_ce, gam_ce = 0.9, 0.01
+    delta_ce = ((e0_ce + gam_ce) ** 5 - (e0_ce - gam_ce) ** 5) / 3.0
+    m_req_ce = math.ceil(2.0 * math.log(8.0 / delta_ce) / (gam_ce ** 2))
+    assert m_req_ce <= 120000
+    l_ce = 1.0 / 3.0  # ||(H_M)^5 / 3||_{P,1} <= 1/3 (exact equality 1/3 for pure-Z positive coeffs)
+    old_eq5_ce = math.exp((math.pi / (64.0 * math.e)) * ((1.0 - e0_ce ** 2) * delta_ce / gam_ce) - 1.0)
+    y0_ce = (1.0 - e0_ce ** 2) * delta_ce / (16.0 * gam_ce)
+    new_eq5_ce = psi_lower_bound(y0_ce)
+    assert old_eq5_ce > l_ce, "Old Eq. (5) must fail on referee's L < 1 counterexample"
+    assert new_eq5_ce <= l_ce, f"Repaired Eq. (5) violated: {new_eq5_ce} > {l_ce}"
+
+    # Verify repaired Lemma 2.1 on Chebyshev polynomials T_d(x) (and scaled 0.3 * T_d(x) for L < 1)
     for d in range(1, 13):
-        # Compute Chebyshev monomial coeffs explicitly
         if d == 1:
             coeffs = np.array([0.0, 1.0])
         else:
@@ -276,32 +301,38 @@ def verify_theorem_2():
         L_exact = 0.5 * ((1.0 + math.sqrt(2.0)) ** d + (1.0 - math.sqrt(2.0)) ** d)
         assert abs(L_mono - L_exact) < 1e-9 * L_exact, f"Chebyshev monomial 1-norm mismatch at d={d}"
 
-        # Check Lemma 2.1 at multiple interior points x0 in (-1, 1)
         dcoeffs = np.array([j * coeffs[j] for j in range(1, d + 1)])
-        for x0 in (-0.8, -0.5, 0.0, 0.3, 0.7):
-            deriv = abs(sum(dcoeffs[j] * (x0 ** j) for j in range(len(dcoeffs))))
-            rhs = (4.0 * math.e / math.pi) * math.log(math.e * L_exact) / (1.0 - x0 ** 2)
-            assert deriv <= rhs + 1e-12, f"Lemma 2.1 failed at d={d}, x0={x0}"
+        for scale in (1.0, 0.3 / L_exact):
+            L_sc = scale * L_exact
+            phi_L = L_sc if L_sc < thresh_L else (4.0 * math.e / math.pi) * math.log(L_sc)
+            for x0 in (-0.8, -0.5, 0.0, 0.3, 0.7):
+                deriv = abs(scale * sum(dcoeffs[j] * (x0 ** j) for j in range(len(dcoeffs))))
+                rhs = phi_L / (1.0 - x0 ** 2)
+                assert deriv <= rhs + 1e-12, f"Repaired Lemma 2.1 failed at d={d}, scale={scale}, x0={x0}"
 
-    # 2b. Verify exact Krawtchouk LP on H_M = (1/M) sum Z_j vs Theorem 2 lower bound
-    # Check Krawtchouk accuracy on H_4 first
+    # 2b. Verify exact Krawtchouk LP on H_M = (1/M) sum Z_j vs repaired Theorem 2 lower bound
     K4 = krawtchouk_matrix(4)
     y_h4 = np.array([(4 - 2 * k) / 4.0 for k in range(5)])
     a_h4 = K4 @ y_h4
     assert np.allclose(a_h4, [0.0, 0.25, 0.0, 0.0, 0.0], atol=1e-14)
 
-    lp_summary = {}
+    lp_summary = {
+        "referee_L_lt_1_ce": {
+            "delta": round(delta_ce, 7),
+            "true_L": round(l_ce, 6),
+            "old_eq5_invalid": round(old_eq5_ce, 6),
+            "repaired_eq5_valid": round(new_eq5_ce, 6),
+        }
+    }
     for M in (16, 20, 24):
         gamma = 2.0 / M
         v0 = exact_min_pauli1_norm_lp(M, E0=0.0, gamma=gamma, delta=1.0)
         v5 = exact_min_pauli1_norm_lp(M, E0=0.5, gamma=gamma, delta=1.0)
         vff = exact_min_pauli1_norm_lp(M, E0=1.0 - gamma, gamma=gamma, delta=1.0)
-        # Analytic Theorem 2 lower bound (5) at E0=0 and E0=0.5
-        lb0 = math.exp((math.pi / (64.0 * math.e)) * (1.0 / gamma) - 1.0)
-        lb5 = math.exp((math.pi / (64.0 * math.e)) * (0.75 / gamma) - 1.0)
-        assert v0 > lb0, f"LP min {v0} <= Theorem 2 lower bound {lb0}"
-        assert v5 > lb5, f"LP min {v5} <= Theorem 2 lower bound {lb5}"
-        # Negative control: frustration-free endpoint E0 = 1 - gamma stays O(1) (<= 1.5001)
+        lb0 = psi_lower_bound((1.0 - 0.0) * 1.0 / (16.0 * gamma))
+        lb5 = psi_lower_bound((1.0 - 0.25) * 1.0 / (16.0 * gamma))
+        assert v0 > lb0, f"LP min {v0} <= repaired Theorem 2 lower bound {lb0}"
+        assert v5 > lb5, f"LP min {v5} <= repaired Theorem 2 lower bound {lb5}"
         assert abs(vff - 1.5) < 1e-3, f"Frustration-free negative control unexpected: {vff}"
         ratio_exp = math.log(v5) / math.log(v0)
         lp_summary[f"M={M}"] = {
@@ -316,10 +347,10 @@ def verify_theorem_2():
             f"E0=0.5 -> {v5:7.3f} (ln ratio={ratio_exp:.4f} ~ 1-0.5^2=0.75), FF={vff:.4f}"
         )
 
-    # Confirm exponential growth at E0=0: M=24 > 6 * (M=16) and ln ratio approaches 0.75
     assert lp_summary["M=24"]["min_norm_E0_0"] > 6.0 * lp_summary["M=16"]["min_norm_E0_0"]
     assert abs(lp_summary["M=24"]["exp_ratio_vs_0.75"] - 0.75) < 0.02
-    print("  PASS: Lemma 2.1, Theorem 2 exponential blowup, exact (1-E0^2) scaling, and FF negative control verified")
+    print(f"  PASS: Sub-unit counterexample f(x)=x^5/3: old LB={old_eq5_ce:.5f} > L=1/3, repaired LB={new_eq5_ce:.5f} <= L=1/3")
+    print("  PASS: Repaired piecewise Lemma 2.1, Theorem 2 exponential blowup, exact (1-E0^2) scaling, and FF negative control verified")
     return lp_summary
 
 
@@ -799,9 +830,26 @@ def verify_theorem_6():
             break
     assert sd_basis is not None, "GF(16) must admit a self-dual basis over GF(2)"
 
+    # 6d. Reproduce referee's skewed-distribution counterexample to old Theorem 6(3)
+    # and verify repaired Eq. (17) in terms of arithmetic mean bias over independent parities:
+    r_ce = 20
+    mu_skew = [0.5] + [0.5 / (r_ce - 1)] * (r_ce - 1)
+    deltas_ce = [0.5] + [0.0] * (r_ce - 1)  # Alice sends only M_A = a_1 (L = 1 bit)
+    avg_bias_skew = sum(m * d for m, d in zip(mu_skew, deltas_ce))
+    assert abs(avg_bias_skew - 0.25) < 1e-15
+    delta_ind_ce = sum(deltas_ce) / r_ce  # 1 / (2 r_ce)
+    repaired_lb_ce = (2.0 * r_ce / math.log(2.0)) * (delta_ind_ce ** 2)
+    assert repaired_lb_ce <= 1.0 + 1e-12  # Valid: L = 1 >= 1 / (2 r ln 2)
+
     print(f"  PASS: [[3,1,2]]_GF4 verified (dim=4, distance=2, exact rho_t=I/4, logical qubit algebra, stabilizer support)")
     print(f"  PASS: [[3,1,2]]_GF16 verified (w={w16}, self-dual GF(2)-basis={sd_basis}); k=2 impossibility verified")
-    return {"gf4_code_dim": dim_C, "gf16_self_dual_basis": list(sd_basis)}
+    print(f"  PASS: Thm 6(3) skewed CE (r={r_ce}): avg_bias={avg_bias_skew:.2f} with L=1; repaired LB={repaired_lb_ce:.5f} <= 1")
+    return {
+        "gf4_code_dim": dim_C,
+        "gf16_self_dual_basis": list(sd_basis),
+        "thm6_3_skewed_ce_avg_bias": avg_bias_skew,
+        "thm6_3_repaired_lb": round(repaired_lb_ce, 6),
+    }
 
 
 # ---------------------------------------------------------------------------

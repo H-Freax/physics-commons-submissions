@@ -18,6 +18,10 @@ Verifies:
 Uses only Python 3 standard library modules (zero third-party dependencies).
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 from fractions import Fraction
 import math
@@ -608,9 +612,9 @@ def check_5_bootstrap_exponents():
         alpha = Fraction(1, 2) + eps
         gamma = Fraction(1, 2) + 3 * eps
 
-        # Theorem 1 admissibility: alpha in (1/2, 3/4), gamma in (max(alpha, 2*alpha-1/2), 1)
-        assert Fraction(1, 2) < alpha < Fraction(3, 4)
-        assert max(alpha, 2 * alpha - Fraction(1, 2)) < gamma < Fraction(1)
+        # Theorem 1 restricted proved admissibility: alpha in (1/2, 2/3), gamma in (max(alpha, 2*alpha-1/2, 6*alpha-3), 1)
+        assert Fraction(1, 2) < alpha < Fraction(2, 3)
+        assert max(alpha, 2 * alpha - Fraction(1, 2), 6 * alpha - 3) < gamma < Fraction(1)
         # Inner region & dyadic arc summability exponent: gamma + 1/2 - 2*alpha > 0
         arc_exp = gamma + Fraction(1, 2) - 2 * alpha
         assert arc_exp == eps > 0
@@ -623,21 +627,27 @@ def check_5_bootstrap_exponents():
         assert Fraction(1, 2) - Fraction(5, 4) * Fraction(1, 3) == Fraction(1, 12) > 0
         assert Fraction(1, 8) - Fraction(1, 16) == Fraction(1, 16) > 0
 
-        # Theorem 2: L^infty angular gradient dissipation nu * nu^{-1/2} * nu^{-2/3} = nu^{-1/6}
-        # Closes whenever delta^2 * nu^{-1/6} << 1 <=> delta << nu^{1/12}
-        grad_lin_exp = Fraction(1, 12)
+        # Theorem 2 (exact linear Duhamel Eq. 3.9): nu * int ||d_theta F_lin||_inf^2 dt <= C delta^2 nu^{-1/4} log(2+1/nu)
+        # Closes at delta <= c_eps nu^{1/8+eps} since 2*(1/8+eps) - 1/4 = 2*eps > 0!
         target_radius = Fraction(1, 8) + eps
-        assert target_radius > grad_lin_exp  # nu^{1/8+eps} << nu^{1/12}
+        assert 2 * target_radius - Fraction(1, 4) == 2 * eps > 0
+        assert target_radius > Fraction(1, 12)  # R << nu^{1/12} for tilde_A_5^4 term
 
         # Theorem 3: inner shift corr_l exponent 1/3 - gamma/2 > 0
         corr_l_exp = Fraction(1, 3) - gamma / 2
         assert corr_l_exp == Fraction(1, 12) - Fraction(3, 2) * eps > 0
-        # Echo cutoff M = (nu/|l|)^{-a}, a = 1/15:
+        # Echo cutoff M = (nu/|l|)^{-1/15} for L^2_t bound (1.16):
         a_cut = Fraction(1, 15)
         echo_near = Fraction(3, 4) * a_cut  # 1/20
         echo_tail = gamma / 3 - a_cut * (Fraction(3, 2) + gamma / 2)
         assert echo_near == Fraction(1, 20)
         assert echo_tail == Fraction(1, 20) + Fraction(9, 10) * eps < Fraction(1, 20) + eps
+        # Pointwise echo cutoff M_1 = (nu/|l|)^{-1/10} for frequency-separated (1.17):
+        a_cut1 = Fraction(1, 10)
+        pw_near = Fraction(3, 4) * a_cut1  # 3/40
+        pw_tail = Fraction(1, 4) - a_cut1 * Fraction(15, 8)  # 1/16
+        assert pw_near == Fraction(3, 40) and pw_tail == Fraction(1, 16) < pw_near
+        assert target_radius > pw_near + eps  # 1/8 + eps > 3/40 + eps (margin 1/20)
         # Frequency absorption in Case 2: 7 - (alpha + 1/4) > 0
         assert Fraction(7) - (alpha + Fraction(1, 4)) == Fraction(25, 4) - eps > 0
         # Term I closes whenever delta << nu^{1/20 + eps}
@@ -661,12 +671,17 @@ def check_5_bootstrap_exponents():
     # 5a: Violating gamma > max(alpha, 2*alpha - 1/2) fails arc summability
     alpha_bad, gamma_bad = Fraction(7, 10), Fraction(8, 10)  # 2*alpha - 1/2 = 9/10 > gamma_bad
     assert gamma_bad + Fraction(1, 2) - 2 * alpha_bad < 0, "Negative control 5a failed"
-    # 5b: A hypothetical nu^{1/9} radius fails the Part II-1/II-2 threshold (1/9 < 1/8)
-    assert Fraction(1, 9) < Fraction(1, 8), "Negative control 5b failed"
+    # 5b: Reproducing referee counterexample on (2.25): alpha=7/10, gamma=19/20 satisfies
+    # gamma > max(alpha, 2*alpha-1/2)=9/10 yet FAILS (2.25) (1/4 + gamma/12 - alpha/2 < 0)!
+    a_ref, g_ref = Fraction(7, 10), Fraction(19, 20)
+    assert g_ref > max(a_ref, 2 * a_ref - Fraction(1, 2))
+    assert Fraction(1, 4) + g_ref / 12 - a_ref / 2 < 0, "Negative control 5b failed"
+    # 5c: A hypothetical nu^{1/9} radius fails the Part II-1/II-2 threshold (1/9 < 1/8)
+    assert Fraction(1, 9) < Fraction(1, 8), "Negative control 5c failed"
 
     print(
         "[PASS] Check 5: All bootstrap exponents verified in exact rational arithmetic "
-        "(1/8+eps < 1/6 < 1/4; 2 negative controls passed)"
+        "(1/8+eps < 1/6 < 1/4; 3 negative controls incl. (2.25) boundary passed)"
     )
 
 
@@ -730,11 +745,57 @@ def check_6_linear_chain_mixing():
 
     assert max_energy_err < 1e-11, f"Chain energy identity error {max_energy_err}"
     assert all(r < 5.0 for _, r in ratios), f"Weighted L^2_z ratio exploded: {ratios}"
+
+    # Reproduce referee zero-lag counterexample on smooth input cos(theta) (h_1 = 1/sqrt(2)):
+    # ||(1+tau)^alpha P L_k(tau)(i |k| cos theta)||_{L^2_tau} grows like c*sqrt(|k|),
+    # whereas the exact weight-difference ||tau^alpha P L_k(tau)(i |k| cos theta)||_{L^2_tau}
+    # decays like |k|^{1/2 - alpha} = |k|^{-eps}!
+    alpha_t = 0.55
+    nu_t = 0.005
+    bad_norms = []
+    good_norms = []
+    for k_abs in (4, 16, 64):
+        eta_k = 1.5 * nu_t / k_abs
+        h = [0j] * M
+        h[1] = 1j * k_abs / math.sqrt(2.0)  # i |k| cos(theta) = (i|k|/sqrt(2)) e_1
+        dz = 0.02
+        dt = 1.5 * dz / k_abs
+        bad_sq = 0.0
+        good_sq = 0.0
+        for step in range(400):
+            tau = step * dt
+            r_val = math.sqrt(2.0) * abs(h[0])
+            bad_sq += (((1.0 + tau) ** alpha_t) * r_val) ** 2 * dt
+            good_sq += ((tau ** alpha_t) * r_val) ** 2 * dt
+            k1 = rhs_chain(h, eta_k)
+            h2 = [h[m] + 0.5 * dz * k1[m] for m in range(M)]
+            k2 = rhs_chain(h2, eta_k)
+            h3 = [h[m] + 0.5 * dz * k2[m] for m in range(M)]
+            k3 = rhs_chain(h3, eta_k)
+            h4 = [h[m] + dz * k3[m] for m in range(M)]
+            k4 = rhs_chain(h4, eta_k)
+            h = [h[m] + (dz / 6.0) * (k1[m] + 2.0 * k2[m] + 2.0 * k3[m] + k4[m]) for m in range(M)]
+        bad_norms.append(math.sqrt(bad_sq))
+        good_norms.append(math.sqrt(good_sq))
+    # Confirm (1+tau)^alpha norm is >= c * sqrt(|k|) and grows ~2x per 4x in |k|, while tau^alpha decays!
+    assert all(bad_norms[i] >= 1.2 * math.sqrt(k_val) for i, k_val in enumerate((4, 16, 64))), f"Expected >= c sqrt(|k|): {bad_norms}"
+    assert bad_norms[2] > 1.7 * bad_norms[1] and bad_norms[1] > 1.4 * bad_norms[0], f"Expected sqrt(|k|) growth: {bad_norms}"
+    assert good_norms[2] < good_norms[1] < good_norms[0], f"Expected tau^alpha decay: {good_norms}"
+
+    # Verify exact linear energy identity (3.7): d/dt (1/2 ||v||^2 - 1/4 |Pv|^2) + nu ||v_theta||^2 == 0
+    # Note: in cosine basis {e_0=1, e_m=sqrt(2)cos(m th)}, 1/2 ||v||^2 - 1/4 |Pv|^2 = (1/4)|v_0|^2 + (1/2)sum_{m>=1}|v_m|^2
+    # = (1/2) sum_{m>=0} |h_m|^2 (exact half-line chain energy!).
+    # Also check exact weight-difference inequality (1+t)^alpha - (1+s)^alpha <= (t-s)^alpha:
+    for s_val in (0.0, 0.1, 1.0, 5.0):
+        for lag in (1e-4, 0.05, 0.5, 4.0):
+            t_val = s_val + lag
+            assert (1.0 + t_val) ** alpha_t - (1.0 + s_val) ** alpha_t <= lag ** alpha_t + 1e-15
+
     print(
         f"[PASS] Check 6: Half-line chain RK4 verified "
         f"(energy err={max_energy_err:.2e}; weighted L^2_z/H^0.65: "
         + ", ".join(f"eta={e}->{r:.4f}" for e, r in ratios)
-        + ")"
+        + f"; zero-lag (1+tau)^a growth={[round(x,2) for x in bad_norms]} vs tau^a decay={[round(x,3) for x in good_norms]})"
     )
 
 

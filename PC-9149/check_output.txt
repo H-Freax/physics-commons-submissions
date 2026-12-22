@@ -7,14 +7,14 @@ PC-9149 ZERO-TRUST INTERVAL-ARITHMETIC VERIFICATION (STRICT OUTWARD ROUNDING)
 [1] Building mpmath.iv-certified arcsin lookup table (N=4000)...
 
 [2] Verifying all 8 upper-bound certificates over ALL of [0, inf)^2:
-  PASS 2D_Coulomb         (d=2, s=  1) | C_LO <= 4.39511037 (c_LO <= 2.19755519) | boxes=(9183,67495) | 88.50s
-  PASS 3D_InverseSquare   (d=3, s=  2) | C_LO <= 9.67175568 (c_LO <= 4.83587784) | boxes=(22166,51066) | 232.52s
-  PASS 3D_Coulomb         (d=3, s=  1) | C_LO <= 3.13200831 (c_LO <= 1.56600416) | boxes=(13243,93283) | 80.08s
-  PASS 2D_Riesz_s05       (d=2, s=0.5) | C_LO <= 2.50941552 (c_LO <= 1.25470776) | boxes=(161428,4000) | 32.40s
-  PASS 2D_Riesz_s15       (d=2, s=1.5) | C_LO <= 11.62363929 (c_LO <= 5.81181965) | boxes=(139574,4000) | 29.41s
-  PASS 3D_Riesz_s05       (d=3, s=0.5) | C_LO <= 2.25968922 (c_LO <= 1.12984461) | boxes=(157812,4000) | 16.71s
-  PASS 3D_Riesz_s15       (d=3, s=1.5) | C_LO <= 6.31805629 (c_LO <= 3.15902815) | boxes=(161257,4000) |  6.59s
-  PASS 3D_Riesz_s25       (d=3, s=2.5) | C_LO <= 25.59016649 (c_LO <= 12.79508325) | boxes=(154294,4000) | 29.31s
+  PASS 2D_Coulomb         (d=2, s=  1) | C_LO <= 4.39511037 (c_LO <= 2.19755519) | boxes=(10731,68340) | 18.06s
+  PASS 3D_InverseSquare   (d=3, s=  2) | C_LO <= 9.67175568 (c_LO <= 4.83587784) | boxes=(22794,51168) | 33.86s
+  PASS 3D_Coulomb         (d=3, s=  1) | C_LO <= 3.13200831 (c_LO <= 1.56600416) | boxes=(13524,93722) | 14.62s
+  PASS 2D_Riesz_s05       (d=2, s=0.5) | C_LO <= 2.50941552 (c_LO <= 1.25470776) | boxes=(161428,4000) |  4.62s
+  PASS 2D_Riesz_s15       (d=2, s=1.5) | C_LO <= 11.62363929 (c_LO <= 5.81181965) | boxes=(139574,4000) |  5.01s
+  PASS 3D_Riesz_s05       (d=3, s=0.5) | C_LO <= 2.25968922 (c_LO <= 1.12984461) | boxes=(157812,4000) |  5.46s
+  PASS 3D_Riesz_s15       (d=3, s=1.5) | C_LO <= 6.31805629 (c_LO <= 3.15902815) | boxes=(161257,4000) |  6.06s
+  PASS 3D_Riesz_s25       (d=3, s=2.5) | C_LO <= 25.59016649 (c_LO <= 12.79508325) | boxes=(154294,4000) |  8.23s
 
 [3] Verifying Theorem 1 universal analytic FdlL upper bound (mpmath.iv, outward ceiling):
   PASS (d=2, s=0.5): C_LO <=    2.873295 (c_LO <=   1.436648)
@@ -38,8 +38,8 @@ PC-9149 ZERO-TRUST INTERVAL-ARITHMETIC VERIFICATION (STRICT OUTWARD ROUNDING)
   PASS 3D BCC (s=1.5): C_LO >=  4.920601616 (c_LO >= 2.460300808) [rigorous via s in [d-2,d)]
   PASS 3D BCC (s=  2): C_LO >=  9.073805886 (c_LO >= 4.536902943) [rigorous via s in [d-2,d)]
   PASS 3D BCC (s=2.5): C_LO >= 21.629783251 (c_LO >= 10.814891625) [rigorous via s in [d-2,d)]
-  PASS 3D N=1 ball (s=0.5): C_LO >=  1.343161364 (c_LO >= 0.671580682) [elementary N=1 lower bound]
-  INFO 3D BCC jellium ref (s=0.5): -zeta_BCC(0.5) >=  1.721376803
+  PASS 3D BCC (s=0.5): C_LO >=  1.721376803 (c_LO >= 0.860688401) [rigorous via LLS 2019 arXiv:1905.09138 Sec. VI Thm. 2: max(0,d-4) < s < d]
+  PASS 3D N=1 ball (s=0.5): C_LO >=  1.343161364 (c_LO >= 0.671580682) [auxiliary elementary N=1 lower bound]
 
-ALL CHECKS PASSED in 565.97s!
-{"problem": "PC-9149", "valid": true, "all_8_certificates_verified": true, "universal_analytic_theorem_verified": true, "lattice_lower_bounds_verified": true, "key_bounds_ordered_pair_outward_dec": {"C_LO(1, 2)_upper": "4.39511037", "C_LO(1, 2)_lower": "3.921031578", "C_LO(2, 3)_upper": "9.67175568", "C_LO(2, 3)_lower": "9.073805886", "C_LO(1, 3)_upper": "3.13200831", "C_LO(1, 3)_lower": "2.888461503", "C_LO(0.5, 2)_upper": "2.50941552", "C_LO(0.5, 2)_lower": "1.929351485", "C_LO(1.5, 2)_upper": "11.62363929", "C_LO(1.5, 2)_lower": "10.117741276", "C_LO(0.5, 3)_upper": "2.25968922", "C_LO(0.5, 3)_lower": "1.343161364", "C_LO(1.5, 3)_upper": "6.31805629", "C_LO(1.5, 3)_lower": "4.920601616", "C_LO(2.5, 3)_upper": "25.59016649", "C_LO(2.5, 3)_lower": "21.629783251"}, "elapsed_seconds": 565.97}
+ALL CHECKS PASSED in 110.75s!
+{"problem": "PC-9149", "valid": true, "all_8_certificates_verified": true, "universal_analytic_theorem_verified": true, "lattice_lower_bounds_verified": true, "key_bounds_ordered_pair_outward_dec": {"C_LO(1, 2)_upper": "4.39511037", "C_LO(1, 2)_lower": "3.921031578", "C_LO(2, 3)_upper": "9.67175568", "C_LO(2, 3)_lower": "9.073805886", "C_LO(1, 3)_upper": "3.13200831", "C_LO(1, 3)_lower": "2.888461503", "C_LO(0.5, 2)_upper": "2.50941552", "C_LO(0.5, 2)_lower": "1.929351485", "C_LO(1.5, 2)_upper": "11.62363929", "C_LO(1.5, 2)_lower": "10.117741276", "C_LO(0.5, 3)_upper": "2.25968922", "C_LO(0.5, 3)_lower": "1.721376803", "C_LO(1.5, 3)_upper": "6.31805629", "C_LO(1.5, 3)_lower": "4.920601616", "C_LO(2.5, 3)_upper": "25.59016649", "C_LO(2.5, 3)_lower": "21.629783251"}, "elapsed_seconds": 110.75}

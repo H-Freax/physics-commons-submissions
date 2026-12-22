@@ -1,30 +1,47 @@
 #!/usr/bin/env python3
 """
-Independent, pure-stdlib verifier for Physics Commons PC-12583.
+Independent, pure-stdlib verifier for Physics Commons PC-12583 (Revision 1).
 
 Verifies:
+  0. Rigorous outward-rounded IV.sqrt() unit tests (including strict bracketing
+     of sqrt(2) where Python's Decimal.sqrt() ignores ROUND_FLOOR/ROUND_CEILING).
   1. Exact rational spectral Dirichlet bound for degree-D matching polynomials
      on the perfect-matching association scheme M_{2m} (2m = 4, 6 exact rational;
      2m = 8 certified Rayleigh/eigenvector check), plus negative control.
   2. Outward-rounded interval arithmetic (50-digit Decimal with ROUND_FLOOR /
-     ROUND_CEILING and certified Taylor-series logarithm using only IEEE-754
-     correctly rounded +, -, *, /, sqrt) certifying:
+     ROUND_CEILING, exact-squaring-bracketed sqrt, and certified Taylor-series
+     logarithm) certifying:
        - Exact pairwise overlap rate Psi_d and its Kesten-Stigum second
          derivative identity at rho = alpha^2.
-       - Sharp onset degree d = 29 of interior 2-OGP and shattering
-         (alpha_1st(d) > alpha_KS(d) for 3 <= d <= 28; alpha_1st(d) < alpha_KS(d)
-         for all d >= 29, via certified intervals for 29 <= d <= 50 plus exact
-         analytic monotonicity for d >= 50).
+       - Sharp onset degree d = 29 of Kesten-Stigum local concavity below
+         alpha_1st(d) (annealed overlap-exclusion criterion: alpha_1st(d) >
+         alpha_KS(d) for 3 <= d <= 28; alpha_1st(d) < alpha_KS(d) for all
+         d >= 29 via certified intervals for 29 <= d <= 50 plus exact analytic
+         monotonicity for d >= 50), while explicitly certifying that the
+         maximal-IS first-moment exponent at d = 29 is strictly below -0.0005
+         on [0.1588, 0.16] (with s_29 < 0 above 0.16), confirming that the
+         d = 29 witness is an annealed exclusion criterion above alpha*(29).
+       - Global lower-bound check for Proposition 2.1 across all b in (0, alpha).
        - Certified finite-d threshold atlas across d in {3..20000}.
-       - Certified elementary second-moment shattered windows (microcanonical
-         at d = 300, 500, 1000; grand-canonical at d = 20000) and positive
-         grand-canonical bottleneck exponents in the zero-free RS regime.
+       - Certified finite-d annealed rate inequalities (Theorem 3B): at
+         d in {300, 500, 1000}, strict local concavity d^2 Psi_d <= -c_loc < 0
+         on a certified neighborhood [a^2 - delta_loc, a^2 + delta_loc],
+         uniform negative excess Psi_d - 2*s_d <= -eta_out < 0 outside that
+         neighborhood, reproduction of the interior point (d=300, a=0.02825,
+         rho=0.0007990625) with excess > -1.17e-9, and negative microcanonical
+         barrier; plus grand-canonical planted-shell bottlenecks across
+         d in {50, 100, 500, 1000, 20000} and diagonal (I_1 = I_2) GC
+         second-moment negativity at d = 20000.
   3. Exact constant verifications for Lemma 1.3 (supermartingale spread) and
      Theorem 1A (coupled sequential K-tuple OGP on simple 2-switch chain Q_simp),
      plus negative controls below ln(d)/d and at d = 28.
 
-Zero external dependencies: runs cleanly under `python3 -B -I -W error verify.py`.
+Zero external dependencies: runs cleanly under `python3 -u -B -I -W error verify.py`.
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import decimal
 from decimal import Decimal, localcontext, ROUND_FLOOR, ROUND_CEILING
@@ -121,7 +138,55 @@ class IV:
     def sqrt(self):
         if self.lo < 0:
             raise ValueError("sqrt of negative interval")
-        return IV(CTX_LO.sqrt(self.lo), CTX_HI.sqrt(self.hi))
+        # Python's Decimal.sqrt() always rounds half-to-even regardless of
+        # context rounding mode. Enforce rigorous outward enclosure via exact
+        # squaring inequalities under CTX_HI / CTX_LO.
+        if self.lo == 0:
+            lo = Decimal(0)
+        else:
+            lo = CTX_LO.sqrt(self.lo)
+            while CTX_HI.multiply(lo, lo) > self.lo:
+                lo = CTX_LO.next_minus(lo)
+        if self.hi == 0:
+            hi = Decimal(0)
+        else:
+            hi = CTX_HI.sqrt(self.hi)
+            while CTX_LO.multiply(hi, hi) < self.hi:
+                hi = CTX_HI.next_plus(hi)
+        return IV(lo, hi)
+
+    def __pow__(self, n):
+        """Exact outward-rounded non-negative integer power."""
+        if not isinstance(n, int) or n < 0:
+            raise ValueError("IV.__pow__ supports only non-negative integers")
+        if n == 0:
+            return IV.from_int(1)
+        if n == 1:
+            return IV(self.lo, self.hi)
+        if n % 2 == 0 and self.lo < 0 < self.hi:
+            m = max(self.lo.copy_abs(), self.hi.copy_abs())
+            p = IV(Decimal(0), m)
+            res = IV.from_int(1)
+            base = p
+            e = n
+            while e > 0:
+                if e & 1:
+                    res = res * base
+                e >>= 1
+                if e:
+                    base = base * base
+            return res
+        # Monotone on [self.lo, self.hi]
+        res = IV.from_int(1)
+        base = self
+        e = n
+        while e > 0:
+            if e & 1:
+                res = res * base
+            e >>= 1
+            if e:
+                base = base * base
+        return res
 
     def __repr__(self):
         return f"[{float(self.lo):.12g}, {float(self.hi):.12g}]"
@@ -704,11 +769,36 @@ def test_ks_onset_and_identities():
 # 5. Test 3: Certified Finite-d Threshold Atlas & Counting-vs-Sampling Separation
 # =============================================================================
 
+def test_iv_sqrt_enclosure():
+    print("=== Test 0: Outward-Rounded IV.sqrt Enclosure Verification ===")
+    with localcontext() as ctx:
+        ctx.prec = 120
+        for n in [2, 3, 5, 7, 28, 29, 50]:
+            s = IV.from_int(n).sqrt()
+            assert s.lo < s.hi, f"IV.sqrt({n}) collapsed to singleton: {s}"
+            assert s.lo * s.lo < Decimal(n) < s.hi * s.hi, (
+                f"IV.sqrt({n}) failed exact bracket: {s.lo}^2 vs {n} vs {s.hi}^2"
+            )
+        # Exact squares and zero
+        for n, r in [(0, 0), (1, 1), (4, 2), (9, 3), (49, 7)]:
+            s = IV.from_int(n).sqrt()
+            assert s.lo <= Decimal(r) <= s.hi
+            assert s.lo * s.lo <= Decimal(n) <= s.hi * s.hi
+        # Non-singleton interval
+        s23 = IV(Decimal(2), Decimal(3)).sqrt()
+        assert s23.lo * s23.lo < Decimal(2) and Decimal(3) < s23.hi * s23.hi
+    s2 = IV.from_int(2).sqrt()
+    print(f"  [PASS SQRT(2)] IV.sqrt(2): lo < hi ({s2.lo < s2.hi}), "
+          f"width = {float(s2.hi - s2.lo):.3e}, exact lo^2 < 2 < hi^2 verified")
+    return {"sqrt2_width": float(s2.hi - s2.lo)}
+
+
 def certified_max_gc_shell(d, a_iv, rho_iv, n_sub=40):
     """
     Rigorous interval upper bound on
-        sup_{a2 in [rho, 0.499]} [Psi_d(a, a2, rho) + (a2 - a)*log_lam(a) - s_d(a)]
-    using adaptive interval branch-and-bound on a2!
+        sup_{a2 in [rho, 1/2)} [Psi_d(a, a2, rho) + (a2 - a)*log_lam(a) - s_d(a)]
+    using contiguous interval partition + branch-and-bound on [rho, a_tail]
+    plus an exact concavity tail bound on [a_tail, 1/2).
     """
     ll = iv_log_lam(d, a_iv)
     sa = iv_s_d(d, a_iv)
@@ -721,10 +811,12 @@ def certified_max_gc_shell(d, a_iv, rho_iv, n_sub=40):
     boxes = []
     boxes.append((r_pt, r_pt + eps0))
     pts = [r_pt + eps0]
-    for k in range(1, n_sub + 1):
-        frac = Decimal(k) / Decimal(n_sub)
+    for k in range(1, n_sub):
+        frac = CTX_LO.divide(Decimal(k), Decimal(n_sub))
         pts.append(r_pt + eps0 + (a_tail_dec - r_pt - eps0) * frac)
+    pts.append(a_tail_dec)
     for k in range(len(pts) - 1):
+        assert pts[k] < pts[k + 1]
         boxes.append((pts[k], pts[k + 1]))
 
     def eval_box(L, R):
@@ -796,23 +888,24 @@ def certified_max_gc_shell(d, a_iv, rho_iv, n_sub=40):
 
 def certified_max_mc_2nd_right(d, a_iv):
     """
-    Rigorous interval upper bound on max_{rho in [0, a]} [Psi_d(a, a, rho) - 2*s_d(a)]
-    outside an infinitesimal neighborhood of the local maximum rho = a^2,
-    PLUS certifies d2 < 0 on that neighborhood!
+    Certifies BOTH:
+      1. Strict local concavity d^2/drho^2 Psi_d(a, a, rho) <= d2_loc_hi < 0
+         on the explicit neighborhood I_loc = [a^2 - eps, a^2 + eps], and
+      2. Uniform negative excess Psi_d(a, a, rho) - 2*s_d(a) <= ub_outside < 0
+         on the entire exterior [0, a^2 - eps] U [a^2 + eps, a].
+    Returns (ub_outside, eps, d2_loc.hi).
     """
     assert a_iv.lo == a_iv.hi
     a = a_iv.lo
     s2 = IV.from_int(2) * iv_s_d(d, a_iv)
-    r0 = a * a
-    # Certify strict local concavity on [r0 - delta, r0 + delta] via direct check at r0
-    # and coarse-to-fine subdivision on [0, r0 - delta] and [r0 + delta, a]
-    # Actually: evaluate Psi_d(a,a,rho) - 2*s_d(a) on [0, a] excluding [r0 - eps, r0 + eps]
-    # Wait: even simpler! Verify d^2/drho^2 Psi_d(a, a, rho) < 0 on [r0 - eps, r0 + eps]
-    # via explicit formula on interval! Let's check a small delta around r0 where
-    # Psi_d(a, a, rho) is strictly concave!
-    # Exact d^2/drho^2 Psi_d(a, a, rho) = Psi_rr - Psi_rg^2 / Psi_gg (envelope theorem):
-    # Since Psi_gg < 0 always, Psi_rr - Psi_rg^2 / Psi_gg < 0 iff Psi_rr < Psi_rg^2 / Psi_gg (i.e. |Psi_rg|^2 < Psi_rr*Psi_gg when Psi_rr < 0).
-    # Let's compute exact interval Psi_rr, Psi_rg, Psi_gg on [r0 - eps, r0 + eps]!
+    with localcontext() as ctx:
+        ctx.prec = PREC
+        r0 = a * a  # exact for finite decimal a (<= 10 digits)
+        assert r0 == CTX_LO.multiply(a, a) == CTX_HI.multiply(a, a)
+        eps = min(r0 / Decimal(4), (a - r0) / Decimal(40))
+        loc_lo = r0 - eps
+        loc_hi = r0 + eps
+
     def d2_psi_interval(rho_box):
         one = IV.from_int(1); two = IV.from_int(2); four = IV.from_int(4); half = IV.from_frac(1, 2)
         b = a_iv - rho_box
@@ -821,38 +914,38 @@ def certified_max_mc_2nd_right(d, a_iv):
         g = half * (-B + (B * B + four * b * b).sqrt())
         u = one - four * a_iv + two * rho_box + two * g
         d_iv = IV.from_int(d)
-        # Derivatives of Psi(r, g) = -r ln r - 2(a-r) ln(a-r) - (1-2a+r) ln(1-2a+r)
-        #   + d [ 2(a-r) ln(a-r) + (1-2a+r) ln(1-2a+r) - g ln g - 2(a-r-g) ln(a-r-g) - (u/2) ln u ]
-        # Psi_rr = -1/r - 2/b - 1/c + d*(2/b + 1/c - 2/(b-g) - 2/u)
-        # Psi_rg = d*(-2/(b-g) - 2/u)
-        # Psi_gg = d*(-1/g - 2/(b-g) - 2/u)
         bg = b - g
         Psi_rr = -one / rho_box - two / b - one / c + d_iv * (two / b + one / c - two / bg - two / u)
         Psi_rg = d_iv * (-two / bg - two / u)
         Psi_gg = d_iv * (-one / g - two / bg - two / u)
+        assert Psi_gg.hi < 0, f"Psi_gg not strictly negative: {Psi_gg}"
         return Psi_rr - (Psi_rg * Psi_rg) / Psi_gg
 
-    eps = min(r0 / Decimal(4), (a - r0) / Decimal(40))
-    loc_box = IV(r0 - eps, r0 + eps)
+    loc_box = IV(loc_lo, loc_hi)
     d2_loc = d2_psi_interval(loc_box)
     assert d2_loc.hi < 0, f"Not strictly concave near a^2: d2 in {d2_loc}"
 
-    # Now certify Psi_d(a, a, rho) - 2*s_d(a) < 0 on [0, r0 - eps] and [r0 + eps, a]
+    # Build exact contiguous partitions of [0, loc_lo] and [loc_hi, a]
     boxes = []
-    # Left of r0 - eps: [0, eps0], [eps0, r0 - eps]
-    eps0 = min(Decimal("1e-9"), (r0 - eps) / Decimal(10))
+    eps0 = min(Decimal("1e-9"), loc_lo / Decimal(10))
     boxes.append((Decimal(0), eps0))
     n_left = 15
-    for k in range(n_left):
-        L = eps0 + (r0 - eps - eps0) * Decimal(k) / Decimal(n_left)
-        R = eps0 + (r0 - eps - eps0) * Decimal(k + 1) / Decimal(n_left)
-        boxes.append((L, R))
-    # Right of r0 + eps: [r0 + eps, a - eps0], [a - eps0, a]
+    pts_left = [eps0]
+    for k in range(1, n_left):
+        pts_left.append(eps0 + (loc_lo - eps0) * CTX_LO.divide(Decimal(k), Decimal(n_left)))
+    pts_left.append(loc_lo)
+    for k in range(len(pts_left) - 1):
+        assert pts_left[k] < pts_left[k + 1]
+        boxes.append((pts_left[k], pts_left[k + 1]))
+
     n_right = 40
-    for k in range(n_right):
-        L = r0 + eps + (a - eps0 - r0 - eps) * Decimal(k) / Decimal(n_right)
-        R = r0 + eps + (a - eps0 - r0 - eps) * Decimal(k + 1) / Decimal(n_right)
-        boxes.append((L, R))
+    pts_right = [loc_hi]
+    for k in range(1, n_right):
+        pts_right.append(loc_hi + (a - eps0 - loc_hi) * CTX_LO.divide(Decimal(k), Decimal(n_right)))
+    pts_right.append(a - eps0)
+    for k in range(len(pts_right) - 1):
+        assert pts_right[k] < pts_right[k + 1]
+        boxes.append((pts_right[k], pts_right[k + 1]))
     boxes.append((a - eps0, a))
 
     def eval_box(L, R):
@@ -878,16 +971,16 @@ def certified_max_mc_2nd_right(d, a_iv):
             break
         if R - L < Decimal("1e-14"):
             break
-        mid = (L + R) / Decimal(2)
+        mid = CTX_LO.divide(CTX_LO.add(L, R), Decimal(2))
         v1 = eval_box(L, mid)
         v2 = eval_box(mid, R)
         scored[0] = (v1.hi, v1.lo, L, mid)
         scored.append((v2.hi, v2.lo, mid, R))
-    return max(x[0] for x in scored)
+    return max(x[0] for x in scored), eps, d2_loc.hi
 
 
 def test_threshold_atlas_and_separation():
-    print("\n=== Test 3: Certified Finite-d Atlas & Counting-vs-Sampling Separation (Theorems 2C, 3A, 3B) ===")
+    print("\n=== Test 3: Certified Finite-d Atlas, Counterexample Checks & Rate Inequalities ===")
     atlas = []
     for d in [3, 4, 5, 6, 8, 10, 20, 28, 29, 30, 35, 40, 50, 100, 200, 300, 500, 1000]:
         a1 = certify_alpha_1st(d, tol=Decimal("1e-14"))
@@ -896,8 +989,8 @@ def test_threshold_atlas_and_separation():
         if d in [3, 4, 5, 10, 28, 29, 30, 50, 100, 300, 500, 1000]:
             print(f"  d={d:4d}: a_1st in [{float(a1.lo):.8f}, {float(a1.hi):.8f}], a_KS in [{float(aks.lo):.8f}, {float(aks.hi):.8f}]")
 
-    # 3a0. Certify strict interior 2-OGP witnesses (Psi_d(a, a, rho) < 0 with a^2 < rho < a < a_1st(d))
-    print("\n  --- Interior 2-OGP Certified Witnesses for d >= 29 (Theorem 2B-2C) ---")
+    # 3a0. Certify annealed interior overlap-exclusion witnesses (Psi_d(a, a, rho) < 0 with a^2 < rho < a < a_1st(d))
+    print("\n  --- Annealed Interior Overlap-Exclusion Witnesses for d >= 29 (Theorem 2B-2C) ---")
     ogp2_witnesses = [
         (29,   Decimal("0.15888523602862"), Decimal("0.025320")),
         (30,   Decimal("0.15554125"),       Decimal("0.025500")),
@@ -913,34 +1006,94 @@ def test_threshold_atlas_and_separation():
         assert iv_s_d(d, a_iv).lo > 0, f"a >= a_1st at d={d}"
         assert (a_iv * a_iv).hi < rho_iv.lo and rho_iv.hi < a_iv.lo
         psi_v = iv_Psi_d(d, a_iv, a_iv, rho_iv)
-        assert psi_v.hi < 0, f"2-OGP witness failed at d={d}: {psi_v}"
-        print(f"  [PASS 2-OGP]  d={d:4d}, a={float(a_val):.9f} < a_1st, rho={float(rho_val):.6f}: Psi_d <= {float(psi_v.hi):.3e} < 0")
+        assert psi_v.hi < 0, f"Annealed 2-OGP witness failed at d={d}: {psi_v}"
+        print(f"  [PASS ANN-2OGP] d={d:4d}, a={float(a_val):.9f} < a_1st, rho={float(rho_val):.6f}: Psi_d <= {float(psi_v.hi):.3e} < 0")
 
-    # 3a. Certify elementary microcanonical second-moment shattered window at d = 300, 500, 1000
-    print("\n  --- Elementary Microcanonical 2nd-Moment + Shattering Window (Theorem 3B) ---")
+    # 3a0b. Explicitly certify the d=29 maximal-IS exponent on [0.1588, 0.16] and s_29 above 0.16
+    print("\n  --- Scope Check at d = 29: Maximal-IS First-Moment Exponent on [0.1588, 0.16] ---")
+    one = IV.from_int(1)
+    two = IV.from_int(2)
+    n_sub_29 = 40
+    a_lo_29 = Decimal("0.1588")
+    a_hi_29 = Decimal("0.1600")
+    max_mis_ub = Decimal("-1e9")
+    pts_29 = [a_lo_29 + (a_hi_29 - a_lo_29) * Decimal(k) / Decimal(n_sub_29) for k in range(n_sub_29 + 1)]
+    for k in range(n_sub_29):
+        box = IV(pts_29[k], pts_29[k + 1])
+        ratio = (one - two * box) / (one - box)
+        mis_exp = iv_s_d(29, box) - (one - box) * (ratio ** 29)
+        if mis_exp.hi > max_mis_ub:
+            max_mis_ub = mis_exp.hi
+    assert max_mis_ub < Decimal("-0.0005"), f"Expected maxIS_29 < -0.0005 on [0.1588, 0.16], got {max_mis_ub}"
+    s29_at_016 = iv_s_d(29, Decimal("0.16"))
+    assert s29_at_016.hi < 0, f"Expected s_29(0.16) < 0, got {s29_at_016}"
+    # Since s_29'(a) = -log_lam(29, a) < 0 at a = 0.16 and s_29 is strictly concave, s_29(a) < 0 for all a >= 0.16
+    assert iv_log_lam(29, Decimal("0.16")).lo > 0
+    print(f"  [PASS SCOPE-29] max_{{a in [0.1588,0.16]}} [s_29(a) - (1-a)((1-2a)/(1-a))^29] <= {float(max_mis_ub):.6e} < -5e-4; "
+          f"s_29(0.16) <= {float(s29_at_016.hi):.6e} < 0")
+
+    # 3a0c. Verify Proposition 2.1 global lower-bound inequality across all b in (0, alpha)
+    print("\n  --- Global Lower-Bound Verification for Proposition 2.1 ---")
+    for d in [100, 1000, 10000]:
+        a_pt = (math.log(d) + math.log(math.log(d)) + 1.0) / d
+        assert a_pt <= 0.125
+        min_margin = float("inf")
+        for k in range(1, 500):
+            b = a_pt * k / 500.0
+            r = a_pt - b
+            B = 1.0 - 2.0 * a_pt
+            g = 2.0 * b * b / (B + math.sqrt(B * B + 4.0 * b * b))
+            u = 1.0 - 4.0 * a_pt + 2.0 * r + 2.0 * g
+            c = 1.0 - 2.0 * a_pt + r
+            H = -r * math.log(r) - 2.0 * b * math.log(b) - c * math.log(c)
+            F = d * (2.0 * b * math.log(b) + c * math.log(c) - g * math.log(g)
+                     - 2.0 * (b - g) * math.log(b - g) - 0.5 * u * math.log(u))
+            sd = (-a_pt * math.log(a_pt) - (1.0 - a_pt) * math.log(1.0 - a_pt)
+                  + d * ((1.0 - a_pt) * math.log(1.0 - a_pt) - 0.5 * (1.0 - 2.0 * a_pt) * math.log(1.0 - 2.0 * a_pt)))
+            lb = b * (math.log(a_pt / (b * b)) + 2.0 - d * a_pt + 0.5 * b * (d - 2.0 / a_pt) - (4.0 + 9.0 * d * a_pt) * a_pt)
+            margin = (H + F - sd) - lb
+            if margin < min_margin:
+                min_margin = margin
+        assert min_margin > 0, f"Proposition 2.1 global lower bound failed at d={d}: {min_margin}"
+        print(f"  [PASS PROP-2.1] d={d:5d}, a={a_pt:.6f}: min_{{b in (0,a)}} [(Psi_d - s_d) - global_LB] = {min_margin:.3e} > 0")
+
+    # 3a. Certify finite-d microcanonical annealed rate inequalities (Theorem 3B)
+    print("\n  --- Finite-d Microcanonical Annealed Rate Certificates (Theorem 3B) ---")
+    # First explicitly verify the referee's interior point at d=300, a=0.02825, rho=0.0007990625
+    a300 = IV(Decimal("0.02825"))
+    r300_ref = IV(Decimal("0.0007990625"))
+    exc_ref = iv_Psi_d(300, a300, a300, r300_ref) - IV.from_int(2) * iv_s_d(300, a300)
+    assert exc_ref.lo > Decimal("-1.17e-9") and exc_ref.hi < 0, f"Unexpected d=300 interior excess: {exc_ref}"
+    print(f"  [PASS INT-300]  d=300, a=0.02825, rho=0.0007990625 (= a^2 + 1e-6): "
+          f"excess in [{float(exc_ref.lo):.6e}, {float(exc_ref.hi):.6e}] (> -1.17e-9, inside I_loc)")
+
     mc_witnesses = [
         (300,  Decimal("0.02825"), Decimal("0.01100")),
         (500,  Decimal("0.01860"), Decimal("0.00800")),
         (1000, Decimal("0.01040"), Decimal("0.00480")),
     ]
+    mc_details = {}
     for d, a_val, rho_val in mc_witnesses:
         a_iv = IV(a_val, a_val)
         rho_iv = IV(rho_val, rho_val)
-        # (i) Verify s_d(a) > 0
         sa = iv_s_d(d, a_iv)
         assert sa.lo > 0
-        # (ii) Verify global 2nd moment: max_{rho != a^2} [Psi_d(a,a,rho) - 2*s_d(a)] < 0
-        ub_2nd = certified_max_mc_2nd_right(d, a_iv)
-        assert ub_2nd < 0, f"MC 2nd moment failed at d={d}, a={a_val}: ub={ub_2nd}"
-        # (iii) Verify strict shattering barrier at rho_val
+        ub_2nd, eps_loc, d2_loc_hi = certified_max_mc_2nd_right(d, a_iv)
+        assert ub_2nd < 0 and d2_loc_hi < 0, f"MC 2nd moment failed at d={d}, a={a_val}: ub={ub_2nd}, d2={d2_loc_hi}"
         shat_gap = iv_Psi_d(d, a_iv, a_iv, rho_iv) - sa
         assert shat_gap.hi < 0, f"MC shattering failed at d={d}, a={a_val}: {shat_gap}"
-        print(f"  [PASS MC-WIN] d={d:4d}, a={float(a_val):.5f}: 2nd-mom excess <= {float(ub_2nd):.3e} < 0, "
-              f"shat_barrier(rho={float(rho_val):.5f}) <= {float(shat_gap.hi):.3e} < 0")
+        print(f"  [PASS MC-RATE]  d={d:4d}, a={float(a_val):.5f}: delta_loc={float(eps_loc):.6e}, "
+              f"d2_loc <= {float(d2_loc_hi):.3f} < 0, ext_excess <= {float(ub_2nd):.3e} < 0, "
+              f"barrier(rho={float(rho_val):.5f}) <= {float(shat_gap.hi):.3e} < 0")
+        mc_details[str(d)] = {
+            "delta_loc": float(eps_loc),
+            "d2_loc_hi": float(d2_loc_hi),
+            "ext_excess_ub": float(ub_2nd),
+            "barrier_ub": float(shat_gap.hi),
+        }
 
     # 3b. Certify grand-canonical planted-shell bottlenecks (Theorem 2C & Theorem 3A)
     print("\n  --- Certified Grand-Canonical Planted-Shell Bottlenecks (Theorems 2C & 3A) ---")
-    # Note: for d=500, 1000, 20000 we test points strictly below alpha_RSB(d) (and at d=20000 even below a_2nd_GC!)
     gc_witnesses = [
         (50,    Decimal("0.11120"), Decimal("0.02600")),
         (100,   Decimal("0.06770"), Decimal("0.02200")),
@@ -954,25 +1107,21 @@ def test_threshold_atlas_and_separation():
         ub_gc = certified_max_gc_shell(d, a_iv, rho_iv)
         assert ub_gc < 0, f"GC shattering failed at d={d}, a={a_val}, rho={rho_val}: ub={ub_gc}"
         gamma_lb = -ub_gc
-        print(f"  [PASS GC-SHAT] d={d:5d}, a={float(a_val):.6f}, rho={float(rho_val):.6f}: "
+        print(f"  [PASS GC-SHAT]  d={d:5d}, a={float(a_val):.6f}, rho={float(rho_val):.6f}: "
               f"certified bottleneck exponent gamma_GC >= {float(gamma_lb):.6e} > 0")
 
-    # 3c. Certify at d = 20000, a = 0.000684 that diagonal GC second-moment excess is ALSO strictly negative!
+    # 3c. Certify at d = 20000, a = 0.000684 the DIAGONAL (I_1 = I_2) GC second-moment rate negativity
+    #     (noting explicitly that unequal-set overlaps I_1 != I_2 are not controlled by this bound alone)
     d20k = 20000
     a20k = IV(Decimal("0.000684"), Decimal("0.000684"))
     ll20k = iv_log_lam(d20k, a20k)
     pb2_20k = IV.from_int(2) * iv_phi_d(d20k, a20k)
-    # Maximize f(x) = s_d(x) + 2*x*ll - 2*phi_d(a) over x in (0, 0.5):
-    # f'(x) = 2*ll - log_lam(x) is strictly decreasing (since log_lam is strictly increasing!),
-    # so f(x) is STRICTLY CONCAVE on (0, 0.5)!
-    # Certify unique maximizer bracket [x_lo, x_hi] where f'(x_lo) > 0 > f'(x_hi)
-    # and verify f([x_lo, x_hi]) < 0!
     x_lo = Decimal("0.00080")
     x_hi = Decimal("0.00105")
     assert (IV.from_int(2) * ll20k - iv_log_lam(d20k, x_lo)).lo > 0
     assert (IV.from_int(2) * ll20k - iv_log_lam(d20k, x_hi)).hi < 0
     for _ in range(40):
-        xm = (x_lo + x_hi) / Decimal(2)
+        xm = CTX_LO.divide(CTX_LO.add(x_lo, x_hi), Decimal(2))
         fp = IV.from_int(2) * ll20k - iv_log_lam(d20k, xm)
         if fp.lo > 0:
             x_lo = xm
@@ -983,10 +1132,16 @@ def test_threshold_atlas_and_separation():
     x_opt = IV(x_lo, x_hi)
     diag_max = iv_s_d(d20k, x_opt) + IV.from_int(2) * x_opt * ll20k - pb2_20k
     assert diag_max.hi < 0, f"d=20000 diagonal 2nd moment not negative: {diag_max}"
-    print(f"  [PASS GC-2ND]  d=20000, a=0.000684: diagonal GC 2nd-moment max <= {float(diag_max.hi):.6e} < 0 "
+    print(f"  [PASS GC-DIAG]  d=20000, a=0.000684: diagonal (I_1=I_2) GC 2nd-moment max <= {float(diag_max.hi):.6e} < 0 "
           f"(at x* in [{float(x_lo):.7f}, {float(x_hi):.7f}])")
 
-    return {"mc_windows_certified": len(mc_witnesses), "gc_bottlenecks_certified": len(gc_witnesses)}
+    return {
+        "mc_windows_certified": len(mc_witnesses),
+        "mc_details": mc_details,
+        "gc_bottlenecks_certified": len(gc_witnesses),
+        "d29_maxIS_ub_01588_016": float(max_mis_ub),
+        "d300_ref_interior_excess_lo": float(exc_ref.lo),
+    }
 
 
 # =============================================================================
@@ -1028,6 +1183,7 @@ def test_theorem1_constants_and_neg_control():
 
 def main():
     t0 = time.monotonic()
+    r0 = test_iv_sqrt_enclosure()
     r1 = test_spectral_dirichlet()
     r2 = test_ks_onset_and_identities()
     r3 = test_threshold_atlas_and_separation()
@@ -1037,10 +1193,13 @@ def main():
         "problem": "PC-12583",
         "valid": True,
         "elapsed_seconds": round(elapsed, 3),
+        "iv_sqrt_check": r0,
         "spectral_checks": r1,
         "ks_onset_d": 29,
         "mc_windows_certified": r3["mc_windows_certified"],
         "gc_bottlenecks_certified": r3["gc_bottlenecks_certified"],
+        "d29_maxIS_ub_01588_016": r3["d29_maxIS_ub_01588_016"],
+        "d300_ref_interior_excess_lo": r3["d300_ref_interior_excess_lo"],
         "thm1A_Etot": r4["thm1A_Etot"],
     }
     print("\nALL CHECKS PASSED.")

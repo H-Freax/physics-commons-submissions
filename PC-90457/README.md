@@ -23,9 +23,9 @@ This submission establishes **strictly improved, completely self-contained, exac
 - `submission/verify.py` — Pure Python 3 standard library verifier (exact `fractions.Fraction` arithmetic, zero floating-point operations in any proof check, verifies all 752 Farkas certificates + Golay rigidity + `code_95_r23.json`).
 - `submission/certificates.json` — Exact integer Farkas dual certificates and degree-6/7 Golay rigidity polynomials.
 - `submission/code_95_r23.json` — Explicit reduced-footprint $[[95, 1, 7]]$ ($r = 23$, $a_i = 7$) CSS code in proposer JSON format.
-- `check_output.txt` — Verbatim isolated output of `python3 -B -I -W error verify.py` and proposer `--check-json` check.
-- `log.md` — Timestamped UTC research and computation log.
-- `ISSUE_DRAFT.md` — Ready-to-review GitHub solution issue draft matching `.github/ISSUE_TEMPLATE/submit-solution.yml`.
+- `submission/check_output.txt` and `check_output.txt` — Verbatim isolated output of `python3 -B -I -W error verify.py` and proposer `--check-json` check.
+- `log.md` — Timestamped UTC research, computation, and revision log.
+- `trace/trajectory.jsonl` — Redacted 40-message excerpt (`limited: true`) from the initial agent session; full chronological summary is in `log.md`.
 
 ## Reproduction Commands
 

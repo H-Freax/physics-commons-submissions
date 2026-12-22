@@ -5,15 +5,15 @@
   },
   "check_2_laplacian_positivity": {
     "critical_zero_kernel_dim": 2,
-    "disordered_beta_lt_bc": {
-      "eff_theta": 0.7121918275886371,
-      "max_eval": 3.8683511597347082,
-      "min_eval": 0.1316488402652919
+    "disordered_neg_ctrl_4x4_00_sector": {
+      "exp2b_12_5": 365829.6159605003,
+      "exp2b_2": -42901.5398025513
     },
     "ordered_beta_gt_bc": {
-      "eff_theta": 0.7171834956807968,
+      "branched_3x3_min_eval": 0.12353880861570497,
       "max_eval": 3.8764611913842955,
-      "min_eval": 0.12353880861570443
+      "theta_a": 0.7171834956807968,
+      "unbranched_min_eval": 0.12353880861570443
     }
   },
   "check_3_planar_pfaffian_kw": {
@@ -34,10 +34,12 @@
     }
   },
   "check_4_torus_kw_pfaffian_kaufman": {
+    "kaufman_1d_tanh_max_err": 1.328570586878186e-11,
     "kaufman_4x4_exact_match": true,
     "kaufman_D_128": 0.517718813045851,
     "kaufman_D_256": 0.5176284628451047,
-    "kaufman_cauchy_diff": 9.035020074632527e-05,
+    "kaufman_D_inf_exact": 0.5175383436824236,
+    "kaufman_err_256_vs_inf": 9.011916268109044e-05,
     "torus_kw_4pt_err": 5.551115123125783e-17,
     "torus_pfaffian_errs": {
       "00": 4.3021142204224816e-16,
@@ -127,7 +129,7 @@
     },
     "trace_H2_dirichlet": 0.05432164125098019
   },
-  "elapsed_seconds": 4.48,
+  "elapsed_seconds": 10.104,
   "problem": "PC-14846",
   "verdict": "PASS"
 }

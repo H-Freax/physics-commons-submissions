@@ -53,3 +53,21 @@
   - Stage 5: Tiny-tip slab $d_0 \in (0, 0.004000]$ certified in 8.83s (13,161 leaves, `TREE_OK=TRUE`).
   - Stage 6: Main 3D $[0.004000, 0.800000]^3$ certified in 224.25s (72,344 leaves, `TREE_OK=TRUE`).
 - Saved complete unedited output to `check_output.txt`.
+
+## 7. Review Revision (2026-12-22 — Addressing Issue #3758 Needs-Changes Points 1–2)
+
+- **Review Point 1 (FE_UPWARD interval arithmetic throughout upper-bound verifier):**
+  - Rewrote `sincos_lin_ser5` in pure `FE_UPWARD` `iv` arithmetic (removing scalar `-b2/2.0`, `±b3/6.0`, `b4/24.0` divisions).
+  - Updated `iv::mid()` to clamp into `[lo(), hi]` and `iv::rad()` to compute `rad_around(mid()) = max(hi - m, mlo + m)` for certified centered radii everywhere.
+  - Replaced scalar quadrature midpoints, half-widths, offsets, ramp values, and Filon phase products (`0.5*(s0+s1)`, `0.5*(s1-s0)`, `1.0-s1`, `sm-km`, `sm-0.5`, `psi_val_slope`, `hp = aj_mid*dsh`, `tm_p = aj_mid*sm_c`, coarse-grid `sm`/`hs`) with certified `iv` intervals (`sm_iv`, `dsh_iv`, `dsm_iv`, `sm_c_iv`, `psi_val_slope_iv`, `sincos_iv(hp)`, `sincos_iv(tm_p)`).
+  - Replaced decimal `SQRT3_2` and `0.4` with exact hex constants verified against 128-bit Arb in Stage 1 (`7/7` hex constants); made `parseval_E` and `l2B`/`l2p` NaN-safe; fixed sign-change-safe `s2_vt`/`s2_cvt` (in `eval_slab_grad_box`) and `sg_box` (in `eval_hybrid_v2_box` and `eval_slab_grad_box`).
+  - Upgraded `sqrt_nonneg`, `cbrt_nonneg`, and `acos_iv` so every capped 64-step `nextafter` loop verifies its final bracket condition and uses certified bisection / conservative fallback bounds (`0.0`, verified `max(1.0, ah)` or `+inf`, `PI_IV.hi`) if not satisfied.
+  - Added single-thread BLAS/OMP environment guard at the top of `submission/verify.py` and wrapped `subprocess.Popen` in a context manager for clean zero-warning execution under `python3 -u -B -I -W error`.
+- **Review Point 2 (2D kernel derivative certificate: `W_m1`/`C_m1` cubic term & coarse-boundary grid refinement):**
+  - Restored the missing cubic contribution `(2/5) h^5 c_3 / alpha_j` and rigorous degree-5 remainder `dsh * ew_c` in `W_m1` and `C_m1` (in both `eval_hybrid_v2_box` and `eval_slab_grad_box`).
+  - Added `refine_grid_with_coarse` to split every fine quadrature grid at every active coarse breakpoint of `GRID_K2D_HI / LO / VLO`, enforced by an always-active runtime check `s0 >= grid_k[idx] && s1 <= grid_k[idx+1]` on every fine cell.
+  - Added Stage 4 Arb cross-checks (`1511/1511` total) reproducing the exact tip-cell `[9/32, 5/16]` counterexample at `d_0 = d_2 = d_4 = 7/32`: old omitted-cubic `W_m1` ends at `5.216571e-7 < Arb 5.2192313e-7`, whereas repaired `W_m1` (`[5.219080e-7, 5.219377e-7]`) and broad ramp `C_m1` (`[1.895774e-4, 1.895795e-4]` vs. Arb `1.895784e-4`) strictly enclose the exact integrals; verified `GRID_REFINE=OK`.
+  - Aligned the $\psi(s)$ breakpoint notation in `submission/solution.md` Section 5.1 (`9/32, 5/16, 11/16, 23/32`, slope `32`) with `submission/verify.py`.
+- **Isolated End-to-End Re-Certification (`python3 -u -B -I -W error`, zero warnings, exit code 0, 174.07s):**
+  - Stage 1: 0.01s (`7/7` hex constants); Stage 2: 0.39s (`T_* > 0.7508113792`); Stage 3: 20.53s (`568` Arb points, bridge `T(0.7882) = 0.75412813624 > 0.7540`, `T_*^sym <= 0.7508170666`); Stage 4: 13.89s (`1511/1511` Arb checks); Stage 5: 9.28s (`13,270` slab leaves, `splits=12902`, `TREE_OK=TRUE`); Stage 6: 129.97s (`72,290` main 3D leaves, `splits=72289`, `TREE_OK=TRUE`).
+  - Full stdout captured verbatim to `check_output.txt` and `submission/check_output.txt`.

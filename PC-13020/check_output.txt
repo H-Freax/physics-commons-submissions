@@ -28,20 +28,22 @@
   Witness [vertex v2=(1/2,1/2,0,0)]: alpha=(1/2, 1/2, 0, 0) in U_D4 cap (R_full\R_tilde); projectors verified.
   Negative control verified: setting m_j=0 at alpha_j in {0, 1/2} fails admissibility.
 
-=== Suite 5: Joint Weight-Residue Angular Operator Spectral Gap ===
-  Uniform joint gap for |m_j|=0.25: min_gap = 0.500000 == min(1, 8|m_j|^2) = 0.500000 > 0.
-  Uniform joint gap for |m_j|=0.75: min_gap = 1.000000 == min(1, 8|m_j|^2) = 1.000000 > 0.
-  Negative control verified: naive (m_j=0) gap collapses to 0 at boundary weights.
+=== Suite 5: Actual Joint Weight-Residue Frequency Gap ===
+  Boundary segment |m_j|=0.25: min(gamma_joint)^2 = 0.500000 == min(1, 8|m_j|^2) = 0.500000 > 0.
+  Boundary segment |m_j|=0.75: min(gamma_joint)^2 = 1.000000 == min(1, 8|m_j|^2) = 1.000000 > 0.
+  Compact family alpha=(1/4,1/8,1/16,1/32), m=(t,0,0,0), t in [0,1]:
+    inf gamma_gap_1^joint = 0.500000 (== 1/2), inf min_j gamma_gap_j^joint = 0.062500 (== 1/16) > 0.
+  Negative control verified: gap collapses to 0 iff alpha_j in {0, 1/2} and m_j = 0.
 
 === Suite 6: D4 Spectral Curve, Discriminant Degree, & Local Expansions ===
   Verified deg_z(P)=4, deg_u(disc)=6, all 4 local expansions, and O(|u|^-1) simple-zero asymptotics.
 
 === Suite 7: Moser Operator, Commutator Identity, & Genus-Zero Spectral Model ===
   Verified Moser ODE + exact 1/(2k+1) norm, [Phi_mod, S] = -E12 dw - phi_sf,
-  genus-zero connection residues (1/2 + alpha + (1-alpha) = 3/2), and Hitchin commutator.
+  corrected Section 2.1 genus-zero connection residues, commuting gauge G_j, T_comm, & Hitchin commutator.
 
 === Suite 8: Coercivity Identities & Volume-Form Lower Bound ===
-  Verified exact Donaldson-Simpson coercivity identities and exact volume-form lower bound.
+  Verified exact Donaldson-Simpson coercivity, Freed I-holomorphic Kahler potential (det G_sf == 1), and volume-form lower bound.
 
 === Suite 9: High-Precision Period Asymptotics & Modular Cross-Ratio ===
   Square (p0=1/2, tau~i)      : tau_inf=(-4.427694574e-33 + 1.0j), |lam-S3(p0)|=4.93e-31, |u||dtau|=0.101457
@@ -52,4 +54,4 @@
 === Suite 10: Local Model Radial Harmonic Metric ODE (Rapid Decay Check) ===
   Radial ODE residual=4.06e-13; K_0(2s) exponential decay ratio rel_err=0.0094 < 0.02.
 
-ALL 10 VERIFICATION SUITES PASSED in 7.46s.
+ALL 10 VERIFICATION SUITES PASSED in 14.03s.

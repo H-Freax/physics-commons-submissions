@@ -1,23 +1,33 @@
 #!/usr/bin/env python3
 """Independent verifier for Physics Commons PC-12585.
 
-Certifies Theorems 1-4 of submission/solution.md using:
+Verifies Theorems 1-4 of submission/solution.md using:
   1. Exact rational arithmetic (fractions.Fraction) for all polynomial,
-     Gegenbauer-recurrence, primal-dual LP, and infinite-family positivity proofs.
-  2. Outward-rounded interval arithmetic for all elliptic-integral identities,
-     derivatives, cap-defect monotonicity, boundary asymptotics, and Barg-Musin
-     thresholds (uses mpmath.iv when available, and also includes a self-contained
-     outward-rounded Decimal/AGM interval engine so bare `python3 -B -I` works
-     with zero third-party packages).
+     Gegenbauer-recurrence, primal-dual LP, fourth/sixth-moment Laplace,
+     and infinite-family positivity proofs (Theorems 3 and 4).
+  2. High-precision numerical cross-checks (using a self-contained 55-digit
+     outward-rounded Decimal/AGM engine with verified directed sqrt, exact
+     copy_negate(), justified AGM tail precondition, and endpoint-verified
+     monotone inversion, plus optional mpmath cross-check) for the elliptic
+     identities, decreasing involution of Lemma 2.1, strict Shannon comparison
+     of Lemma 2.2, boundary asymptotics, and Barg-Musin / slice thresholds.
+     (All global claims in Theorems 1-2 are established by the analytic proofs
+     in submission/solution.md.)
   3. Optional independent finite-d LP cross-check via scipy.optimize.linprog
      when scipy is installed.
-  4. Explicit negative / falsification controls confirming load-bearing thresholds.
+  4. Explicit negative / falsification controls confirming load-bearing thresholds,
+     including the exact distinction between the d=25 fourth-moment sufficient
+     cutoff and the fact that LP equality D_S(24, 1/24) = 73 already holds at d=24.
 
 Exit code 0 iff all checks and negative controls pass.
 Final stdout line is a structured `VERDICT_JSON: {...}` payload.
 """
 
 from __future__ import annotations
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import decimal
 from decimal import Decimal
@@ -44,8 +54,8 @@ except Exception:
 
 
 # =============================================================================
-# Self-contained outward-rounded Decimal interval arithmetic + AGM elliptic engine
-# (zero external dependencies; guarantees strict enclosure [lo, hi])
+# High-precision outward-rounded Decimal interval arithmetic + AGM elliptic engine
+# (zero external dependencies; avoids default-context rounding on negation/sqrt/pow)
 # =============================================================================
 
 _PREC = 55
@@ -53,8 +63,45 @@ _CTX_LO = decimal.Context(prec=_PREC, rounding=decimal.ROUND_FLOOR)
 _CTX_HI = decimal.Context(prec=_PREC, rounding=decimal.ROUND_CEILING)
 
 
+def _to_dec(x) -> Decimal:
+    if isinstance(x, Decimal):
+        return x
+    if isinstance(x, int):
+        return Decimal(x)
+    return Decimal(str(x))
+
+
+def _sqrt_lo(x: Decimal) -> Decimal:
+    """Directed-downward sqrt: guarantees lo >= 0 and lo^2 <= x (in exact/CEILING)."""
+    if x < 0:
+        raise ValueError("sqrt of negative number")
+    if x == 0:
+        return Decimal(0)
+    # Python Decimal.sqrt() always uses ROUND_HALF_EVEN; adjust downward until verified.
+    r = _CTX_LO.sqrt(x)
+    while _CTX_HI.multiply(r, r) > x:
+        r = _CTX_LO.next_minus(r)
+    if r < 0:
+        r = Decimal(0)
+    assert _CTX_HI.multiply(r, r) <= x
+    return r
+
+
+def _sqrt_hi(x: Decimal) -> Decimal:
+    """Directed-upward sqrt: guarantees hi^2 >= x (in exact/FLOOR)."""
+    if x < 0:
+        raise ValueError("sqrt of negative number")
+    if x == 0:
+        return Decimal(0)
+    r = _CTX_HI.sqrt(x)
+    while _CTX_LO.multiply(r, r) < x:
+        r = _CTX_HI.next_plus(r)
+    assert _CTX_LO.multiply(r, r) >= x
+    return r
+
+
 class IV:
-    """Outward-rounded closed interval [lo, hi] using Decimal."""
+    """Outward-rounded closed interval [lo, hi] using 55-digit Decimal."""
     __slots__ = ("lo", "hi")
 
     def __init__(self, lo, hi=None):
@@ -62,12 +109,12 @@ class IV:
             self.lo, self.hi = lo.lo, lo.hi
             return
         if hi is None:
-            d = Decimal(str(lo)) if not isinstance(lo, Decimal) else lo
+            d = _to_dec(lo)
             self.lo = _CTX_LO.plus(d)
             self.hi = _CTX_HI.plus(d)
         else:
-            dlo = Decimal(str(lo)) if not isinstance(lo, Decimal) else lo
-            dhi = Decimal(str(hi)) if not isinstance(hi, Decimal) else hi
+            dlo = _to_dec(lo)
+            dhi = _to_dec(hi)
             self.lo = _CTX_LO.plus(dlo)
             self.hi = _CTX_HI.plus(dhi)
         if self.lo > self.hi:
@@ -75,14 +122,15 @@ class IV:
 
     @property
     def mid(self) -> float:
-        return float((self.lo + self.hi) / Decimal(2))
+        return float(_CTX_LO.divide(_CTX_LO.add(self.lo, self.hi), Decimal(2)))
 
     @property
     def width(self) -> float:
-        return float(self.hi - self.lo)
+        return float(_CTX_HI.subtract(self.hi, self.lo))
 
     def __neg__(self) -> IV:
-        return IV(-self.hi, -self.lo)
+        # copy_negate() flips the sign bit exactly without invoking default-context rounding.
+        return IV(self.hi.copy_negate(), self.lo.copy_negate())
 
     def __add__(self, other) -> IV:
         o = other if isinstance(other, IV) else IV(other)
@@ -128,13 +176,13 @@ class IV:
     def sqrt(self) -> IV:
         if self.lo < 0:
             raise ValueError("sqrt of negative interval")
-        return IV(_CTX_LO.sqrt(self.lo), _CTX_HI.sqrt(self.hi))
+        return IV(_sqrt_lo(self.lo), _sqrt_hi(self.hi))
 
     def ln(self) -> IV:
         if self.lo <= 0:
             raise ValueError("ln of non-positive interval")
-        # Python's Decimal.ln() is accurate to < 1 ULP (round-to-nearest);
-        # pad outward by 2 ULPs on each side for rigorous outward rounding.
+        # Python's Decimal.ln() is accurate to < 1 ULP in the given context;
+        # pad outward by 2 ULPs on each side for conservative numerical enclosures.
         lo = _CTX_LO.next_minus(_CTX_LO.next_minus(_CTX_LO.ln(self.lo)))
         hi = _CTX_HI.next_plus(_CTX_HI.next_plus(_CTX_HI.ln(self.hi)))
         return IV(lo, hi)
@@ -151,24 +199,36 @@ class IV:
             return IV(1)
         if n == 1:
             return self
-        if n % 2 == 0:
+        if n == 2:
             if self.lo >= 0:
-                return IV(_CTX_LO.power(self.lo, n), _CTX_HI.power(self.hi, n))
+                return IV(_CTX_LO.multiply(self.lo, self.lo), _CTX_HI.multiply(self.hi, self.hi))
             if self.hi <= 0:
-                return IV(_CTX_LO.power(-self.hi, n), _CTX_HI.power(-self.lo, n))
-            m = max(-self.lo, self.hi)
-            return IV(Decimal(0), _CTX_HI.power(m, n))
-        return IV(_CTX_LO.power(self.lo, n), _CTX_HI.power(self.hi, n))
+                a_lo = self.hi.copy_negate()
+                a_hi = self.lo.copy_negate()
+                return IV(_CTX_LO.multiply(a_lo, a_lo), _CTX_HI.multiply(a_hi, a_hi))
+            m = max(self.lo.copy_negate(), self.hi)
+            return IV(Decimal(0), _CTX_HI.multiply(m, m))
+        # General small nonnegative integer power via binary exponentiation on IV
+        res = IV(1)
+        base = self
+        exp_n = n
+        while exp_n > 0:
+            if exp_n & 1:
+                res = res * base
+            exp_n >>= 1
+            if exp_n > 0:
+                base = base ** 2
+        return res
 
     def contains(self, x: float | Decimal) -> bool:
-        d = Decimal(str(x)) if not isinstance(x, Decimal) else x
+        d = _to_dec(x)
         return self.lo <= d <= self.hi
 
     def overlaps(self, other: IV) -> bool:
         return not (self.hi < other.lo or other.hi < self.lo)
 
 
-# 60-digit certified pi enclosure
+# 58-digit certified pi enclosure
 IV_PI = IV(
     Decimal("3.14159265358979323846264338327950288419716939937510582097"),
     Decimal("3.14159265358979323846264338327950288419716939937510582098"),
@@ -181,35 +241,43 @@ def iv_ellip_KE(m: IV) -> tuple[IV, IV]:
     For m in (0, 1):
       a_0 = 1, b_0 = sqrt(1 - m), c_0 = sqrt(m)
       a_{n+1} = (a_n + b_n)/2, b_{n+1} = sqrt(a_n b_n), c_{n+1} = (a_n - b_n)/2
-      b_n <= AGM(1, sqrt(1-m)) <= a_n, so K(m) = pi / (2 * AGM) lies strictly in
-      [pi/(2*a_n), pi/(2*b_n)].
-      And E(m) = K(m) * (1 - (1/2) * sum_{j=0}^{inf} 2^j c_j^2), where the tail
-      sum_{j>N} 2^j c_j^2 is bounded strictly by 2^{N+1} c_{N+1}^2 * 2 (since
-      c_{j+1} = c_j^2 / (4 a_{j+1}) <= c_j^2 / (4 b_N) shrinks super-geometrically).
+      b_N <= AGM(1, sqrt(1-m)) <= a_N, so K(m) = pi / (2 * AGM) lies in
+      [pi/(2*a_N), pi/(2*b_N)].
+      For E(m) = K(m) * (1 - (1/2) * sum_{j=0}^{inf} 2^j c_j^2), after N steps
+      with c_{N+1} = (a_N - b_N)/2 < b_N:
+        c_{j+1} = c_j^2 / (4 a_{j+1}) <= c_j^2 / (4 b_N) <= c_j / 4  (j >= N+1)
+      by induction, whence 2^{j+1} c_{j+1}^2 <= (1/8) * 2^j c_j^2, so the tail
+      sum_{j >= N+1} 2^j c_j^2 is bounded above by (8/7) * 2^{N+1} c_{N+1}^2
+      <= 2 * 2^{N+1} c_{N+1}^2 = 4 * 2^N * c_{N+1}^2.
+      We explicitly assert the precondition 0 < c_{N+1}.hi < b_N.lo.
     """
     if m.lo <= 0 or m.hi >= 1:
         raise ValueError("Parameter m must lie strictly in (0, 1)")
     a = IV(1)
     b = (IV(1) - m).sqrt()
     s = m  # 2^0 * c_0^2 = m
-    two_pow = Decimal(1)
-    for _ in range(18):
+    two_pow_int = 1
+    for _ in range(25):
         c_next = (a - b) * IV("0.5")
         a_next = (a + b) * IV("0.5")
         b_next = (a * b).sqrt()
-        two_pow *= Decimal(2)
-        s = s + IV(two_pow) * (c_next ** 2)
+        two_pow_int *= 2
+        s = s + IV(two_pow_int) * (c_next ** 2)
         a, b = a_next, b_next
-        if float(a.hi - b.lo) < 1e-46:
+        if float(_CTX_HI.subtract(a.hi, b.lo)) < 1e-46:
             break
     # Strict AGM enclosure: b_N <= AGM <= a_N
     agm_iv = IV(b.lo, a.hi)
     K = IV_PI / (IV(2) * agm_iv)
-    # Rigorous tail bound on sum_{j>N} 2^j c_j^2:
-    # Since c_{N+1} = (a_N - b_N)/2 and c_{j+1} <= c_j / 4 once c_j < b_N,
-    # 2^{N+1} c_{N+1}^2 * (1 + 1/8 + ...) <= 2 * 2^{N+1} c_{N+1}^2.
+    # Justified AGM tail bound: explicitly verify c_{N+1} < b_N
     c_tail = (a - b) * IV("0.5")
-    tail_hi = _CTX_HI.multiply(Decimal(4) * two_pow, _CTX_HI.power(c_tail.hi, 2))
+    assert b.lo > 0 and c_tail.hi < b.lo, (
+        f"AGM tail precondition failed: c_tail.hi={c_tail.hi} vs b.lo={b.lo}"
+    )
+    tail_hi = _CTX_HI.multiply(
+        Decimal(4 * two_pow_int),
+        _CTX_HI.multiply(c_tail.hi, c_tail.hi),
+    )
     s_full = IV(s.lo, _CTX_HI.add(s.hi, tail_hi))
     E = K * (IV(1) - IV("0.5") * s_full)
     return K, E
@@ -246,26 +314,41 @@ def iv_salmon_at_m(m: IV) -> dict[str, IV]:
 
 
 def iv_invert_s(s_str: str) -> IV:
-    """Find a tight enclosing interval for m = k^2 such that s(sqrt(m)) = s_target."""
-    target = Decimal(s_str)
-    # Bisect in u = -ln(1 - m) so m = 1 - exp(-u) handles s near 1 accurately
+    """Find and certify an enclosing interval for m = k^2 with s(sqrt(m)) = s_target.
+
+    Uses 55-digit bisection in u = -ln(1 - m) and explicitly certifies the final
+    endpoints via strict monotonicity of s(sqrt(m)) (Theorem 1(1)):
+      s(m_lo).hi <= target <= s(m_hi).lo.
+    """
+    target = _to_dec(s_str)
     u_lo = Decimal("1e-12")
     u_hi = Decimal("160")
-    for _ in range(170):
-        u_mid = (u_lo + u_hi) / Decimal(2)
+    for _ in range(180):
+        u_mid = _CTX_LO.divide(_CTX_LO.add(u_lo, u_hi), Decimal(2))
+        if u_mid <= u_lo or u_mid >= u_hi:
+            break
         m_mid = IV(1) - (-IV(u_mid)).exp()
         K, E = iv_ellip_KE(m_mid)
         s_mid = (K - E) / (m_mid.sqrt() * K)
-        if s_mid.hi < target:
+        if s_mid.hi <= target:
             u_lo = u_mid
-        elif s_mid.lo > target:
+        elif s_mid.lo >= target:
             u_hi = u_mid
         else:
+            # Interval around u_mid already brackets target; tighten by bisection stop
             break
-    # Return rigorous interval [m(u_lo), m(u_hi)] guaranteed to contain true m*
-    m_lo = (IV(1) - (-IV(u_lo)).exp()).lo
-    m_hi = (IV(1) - (-IV(u_hi)).exp()).hi
-    return IV(m_lo, m_hi)
+    # Explicitly verify endpoint monotonicity bracket at m_lo and m_hi
+    m_lo_iv = IV(1) - (-IV(u_lo)).exp()
+    m_hi_iv = IV(1) - (-IV(u_hi)).exp()
+    K_lo, E_lo = iv_ellip_KE(m_lo_iv)
+    s_lo = (K_lo - E_lo) / (m_lo_iv.sqrt() * K_lo)
+    K_hi, E_hi = iv_ellip_KE(m_hi_iv)
+    s_hi = (K_hi - E_hi) / (m_hi_iv.sqrt() * K_hi)
+    assert s_lo.hi <= target <= s_hi.lo, (
+        f"Inversion bracket verification failed for s={s_str}: "
+        f"s_lo.hi={s_lo.hi}, target={target}, s_hi.lo={s_hi.lo}"
+    )
+    return IV(m_lo_iv.lo, m_hi_iv.hi)
 
 
 # =============================================================================
@@ -273,16 +356,7 @@ def iv_invert_s(s_str: str) -> IV:
 # =============================================================================
 
 def exact_gegenbauer_P(d: int, k_max: int, t: Fraction) -> list[Fraction]:
-    """Return [P_0^d(t), P_1^d(t), ..., P_{k_max}^d(t)] in exact Fraction arithmetic.
-
-    Normalized Gegenbauer polynomials satisfy P_0^d(t) = 1, P_1^d(t) = t, and
-      (k + d - 3) P_k^d(t) = (2k + d - 4) t P_{k-1}^d(t) - (k - 1) P_{k-2}^d(t)
-    Wait: check recurrence for P_k^d(t) = C_k^{lam}(t) / C_k^{lam}(1), lam = (d-2)/2!
-    For C_k^lam: k C_k = 2(k + lam - 1) t C_{k-1} - (k + 2 lam - 2) C_{k-2}.
-    And C_k(1) / C_{k-1}(1) = (k + 2 lam - 1) / k = (k + d - 3) / k.
-    Dividing by C_k(1):
-      (k + d - 3) P_k(t) = (2k + d - 4) t P_{k-1}(t) - (k - 1) P_{k-2}(t)   (k >= 2).
-    """
+    """Return [P_0^d(t), P_1^d(t), ..., P_{k_max}^d(t)] in exact Fraction arithmetic."""
     P = [Fraction(1), t]
     for k in range(2, k_max + 1):
         pk = ((2 * k + d - 4) * t * P[k - 1] - (k - 1) * P[k - 2]) / (k + d - 3)
@@ -291,41 +365,80 @@ def exact_gegenbauer_P(d: int, k_max: int, t: Fraction) -> list[Fraction]:
 
 
 def exact_phi4(d: int, t: Fraction) -> Fraction:
-    """Exact rational Laplace degree->=4 bound Phi_4^d(t)."""
+    """Exact rational fourth-moment Laplace bound Phi_4^d(t) (for all k >= 4)."""
     t2 = t * t
     omt2 = Fraction(1) - t2
     return t2 * t2 + Fraction(2, d - 1) * t2 * omt2 + Fraction(3, (d - 1) * (d + 1)) * omt2 * omt2
 
 
+def exact_phi6(d: int, t: Fraction) -> Fraction:
+    """Exact rational sixth-moment Laplace bound Phi_6^d(t) (for all k >= 6)."""
+    t2 = t * t
+    omt2 = Fraction(1) - t2
+    return (
+        t2 * t2 * t2
+        + Fraction(3, d - 1) * t2 * t2 * omt2
+        + Fraction(9, (d - 1) * (d + 1)) * t2 * omt2 * omt2
+        + Fraction(15, (d - 1) * (d + 1) * (d + 3)) * omt2 * omt2 * omt2
+    )
+
+
 # =============================================================================
-# CHECK 1: Theorem 1 — Elliptic calculus, strict convexity, cap-defect, Lemma 2.1
+# CHECK 1: Elliptic calculus, Lemma 2.1 decreasing involution, Lemma 2.2 Shannon
+# (High-precision numerical cross-checks supporting the analytic proofs)
 # =============================================================================
 
 def check_theorem1_elliptic() -> dict:
-    print("[Check 1] Theorem 1: Elliptic calculus, convexity, cap-defect, Lemma 2.1...")
+    print("[Check 1] Elliptic cross-checks, Lemma 2.1 decreasing involution, Lemma 2.2 Shannon...")
     k_grid = ["0.01", "0.1", "0.3", "0.5", "0.7", "0.9", "0.99", "0.999"]
     max_fd_err = 0.0
     h = Decimal("1e-12")
 
+    # Sanity-check IV negation and sqrt directed rounding directly (55-digit precision preserved)
+    test_val = Decimal("1.234567890123456789012345678901234567890123456789012345")
+    neg_iv = -IV(test_val)
+    assert neg_iv.lo == test_val.copy_negate() and neg_iv.hi == test_val.copy_negate()
+    sq_iv = IV(2).sqrt()
+    assert _CTX_HI.multiply(sq_iv.lo, sq_iv.lo) <= Decimal(2) <= _CTX_LO.multiply(sq_iv.hi, sq_iv.hi)
+
     for k_str in k_grid:
-        k = Decimal(k_str)
-        res = iv_salmon_at_m(IV(k * k))
-        # Strict signs certified by outward-rounded intervals
+        k = _to_dec(k_str)
+        k2 = _CTX_LO.multiply(k, k)
+        res = iv_salmon_at_m(IV(k2))
         assert res["dsdk"].lo > 0, f"ds/dk not positive at k={k_str}"
         assert res["dFds"].lo > 0, f"F_S' not positive at k={k_str}"
         assert res["d2Fds2"].lo > 0, f"F_S'' not positive at k={k_str}"
         assert res["dGds"].hi < 0, f"G_S' not negative at k={k_str}"
+        # Strict Shannon comparison F_S(s) > -0.5 * ln(1 - s^2) (Lemma 2.2)
+        r_csw = -IV("0.5") * (IV(1) - res["s"] ** 2).ln()
+        assert res["F"].lo > r_csw.hi, f"Strict Shannon comparison failed at k={k_str}"
         # Cross-check F_S'(s) and G_S'(s) against high-precision Decimal central difference
-        rp = iv_salmon_at_m(IV((k + h) ** 2))
-        rm = iv_salmon_at_m(IV((k - h) ** 2))
-        ds_dec = (rp["s"].lo + rp["s"].hi - rm["s"].lo - rm["s"].hi) / Decimal(2)
-        dF_dec = (rp["F"].lo + rp["F"].hi - rm["F"].lo - rm["F"].hi) / Decimal(2)
-        dG_dec = (rp["G"].lo + rp["G"].hi - rm["G"].lo - rm["G"].hi) / Decimal(2)
-        fd_F = float(dF_dec / ds_dec)
-        fd_G = float(dG_dec / ds_dec)
+        kp = _CTX_LO.add(k, h)
+        km = _CTX_LO.subtract(k, h)
+        rp = iv_salmon_at_m(IV(_CTX_LO.multiply(kp, kp)))
+        rm = iv_salmon_at_m(IV(_CTX_LO.multiply(km, km)))
+        ds_dec = _CTX_LO.divide(
+            _CTX_LO.subtract(_CTX_LO.add(rp["s"].lo, rp["s"].hi), _CTX_LO.add(rm["s"].lo, rm["s"].hi)),
+            Decimal(2),
+        )
+        dF_dec = _CTX_LO.divide(
+            _CTX_LO.subtract(_CTX_LO.add(rp["F"].lo, rp["F"].hi), _CTX_LO.add(rm["F"].lo, rm["F"].hi)),
+            Decimal(2),
+        )
+        dG_dec = _CTX_LO.divide(
+            _CTX_LO.subtract(_CTX_LO.add(rp["G"].lo, rp["G"].hi), _CTX_LO.add(rm["G"].lo, rm["G"].hi)),
+            Decimal(2),
+        )
+        fd_F = float(_CTX_LO.divide(dF_dec, ds_dec))
+        fd_G = float(_CTX_LO.divide(dG_dec, ds_dec))
         max_fd_err = max(max_fd_err, abs(fd_F - res["dFds"].mid), abs(fd_G - res["dGds"].mid))
         assert abs(fd_F - res["dFds"].mid) < 1e-12
         assert abs(fd_G - res["dGds"].mid) < 1e-12
+
+    # Verify Lemma 2.2 analytic threshold ingredients: s(1/2) > sqrt(3)/8 > 1/5 > pi/e - 1
+    s_half_k = iv_salmon_at_m(IV("0.25"))["s"]
+    s0_iv = IV_PI / IV(1).exp() - IV(1)
+    assert s_half_k.lo > (IV(3).sqrt() / IV(8)).hi > Decimal("0.20") > s0_iv.hi
 
     # Cross-check with mpmath (65 dps) if available
     mp_checked = False
@@ -342,22 +455,49 @@ def check_theorem1_elliptic() -> dict:
                 + _mp.mpf("0.25") * _mp.log(k_mp)
                 + K_m * ((1 + m_mp) * Kc_m - 2 * Ec_m) / (2 * _mp.pi)
             )
-            res = iv_salmon_at_m(IV(Decimal(k_str) ** 2))
+            kd = _to_dec(k_str)
+            res = iv_salmon_at_m(IV(_CTX_LO.multiply(kd, kd)))
             assert res["F"].contains(Decimal(_mp.nstr(F_mp, 60))), (
-                f"Decimal IV [{res['F'].lo}, {res['F'].hi}] failed to enclose mpmath F_S={_mp.nstr(F_mp, 60)} at k={k_str}"
+                f"Decimal IV failed to enclose mpmath F_S at k={k_str}"
             )
         mp_checked = True
 
-    # Verify Lemma 2.1 involution identity via high-order Simpson quadrature
+    # Verify Lemma 2.1 decreasing involution tan(sigma) = cot(t) / sqrt(1 - x^2),
+    # absolute Jacobian |dsigma/dt| = sqrt(1 - x^2) / f(t)^2, and integral identity!
+    max_inv_err = 0.0
     max_lem21_err = 0.0
     for x_str in ["0.2", "0.5", "0.8", "0.95"]:
-        x = Decimal(x_str)
-        m = IV(x * x)
-        K, E = iv_ellip_KE(m)
-        lhs = (E - (IV(1) - m).sqrt() * K).mid
-        # Composite Simpson with N=2000 panels on [0, pi/2]
+        x = _to_dec(x_str)
         xf = float(x)
         s1mx2 = math.sqrt(1.0 - xf * xf)
+        # Check pointwise involution properties on interior points t in (0, pi/2)
+        for t in [0.15, 0.4, 0.7853981633974483, 1.1, 1.42]:
+            sigma = math.atan((1.0 / math.tan(t)) / s1mx2)
+            sigma2 = math.atan((1.0 / math.tan(sigma)) / s1mx2)
+            ft = math.sqrt(1.0 - xf * xf * math.sin(t) ** 2)
+            fsig = math.sqrt(1.0 - xf * xf * math.sin(sigma) ** 2)
+            # 4th-order central difference for dsigma/dt (must be negative and equal -sqrt(1-x^2)/f(t)^2)
+            ht = 1e-4
+            sig_p1 = math.atan((1.0 / math.tan(t + ht)) / s1mx2)
+            sig_m1 = math.atan((1.0 / math.tan(t - ht)) / s1mx2)
+            sig_p2 = math.atan((1.0 / math.tan(t + 2.0 * ht)) / s1mx2)
+            sig_m2 = math.atan((1.0 / math.tan(t - 2.0 * ht)) / s1mx2)
+            dsig_dt = (sig_m2 - 8.0 * sig_m1 + 8.0 * sig_p1 - sig_p2) / (12.0 * ht)
+            assert dsig_dt < 0.0, "Lemma 2.1 involution must be strictly decreasing"
+            exact_dsig = -s1mx2 / (ft * ft)
+            max_inv_err = max(
+                max_inv_err,
+                abs(sigma2 - t),
+                abs(fsig - s1mx2 / ft),
+                abs(abs(dsig_dt) / fsig - 1.0 / ft),
+                abs(dsig_dt - exact_dsig),
+            )
+        assert max_inv_err < 1e-11, f"Involution check error too large: {max_inv_err}"
+
+        # Check integral identity via composite Simpson with N=2000 panels
+        m = IV(_CTX_LO.multiply(x, x))
+        K, E = iv_ellip_KE(m)
+        lhs = (E - (IV(1) - m).sqrt() * K).mid
         N = 2000
         a0, b0 = 0.0, math.pi / 2.0
         dt = (b0 - a0) / N
@@ -372,19 +512,27 @@ def check_theorem1_elliptic() -> dict:
         max_lem21_err = max(max_lem21_err, err)
         assert err < 1e-12, f"Lemma 2.1 mismatch at x={x_str}: {err}"
 
-    print(f"  PASS: F_S'>0, F_S''>0, G_S'<0 certified (max FD err={max_fd_err:.2e}, Lemma 2.1 err={max_lem21_err:.2e}, mpmath_cross={mp_checked})")
-    return {"passed": True, "max_fd_err": max_fd_err, "max_lem21_err": max_lem21_err, "mpmath_cross": mp_checked}
+    print(
+        f"  PASS: numerical elliptic cross-checks, Lemma 2.1 decreasing involution (err={max_inv_err:.2e}, "
+        f"quad err={max_lem21_err:.2e}), Lemma 2.2 Shannon comparison, FD err={max_fd_err:.2e}, mpmath={mp_checked}"
+    )
+    return {
+        "passed": True,
+        "max_fd_err": max_fd_err,
+        "max_inv_err": max_inv_err,
+        "max_lem21_err": max_lem21_err,
+        "mpmath_cross": mp_checked,
+    }
 
 
 # =============================================================================
-# CHECK 2: Theorem 1 — Boundary asymptotics s -> 1- and s -> 0+
+# CHECK 2: Boundary asymptotics s -> 1- and s -> 0+ (numerical cross-checks)
 # =============================================================================
 
 def check_theorem1_asymptotics() -> dict:
-    print("[Check 2] Theorem 1: s -> 1- instanton expansion and s -> 0+ KL comparison...")
+    print("[Check 2] Boundary asymptotics cross-checks (s -> 1- instanton & s -> 0+ KL comparison)...")
     G_lim = IV("0.5") * (IV(1).exp() / IV_PI).ln()
 
-    # s -> 1-: m' = exp(-u)
     inst_ratios = {}
     for u in [10, 15, 20, 30]:
         mp1 = (-IV(u)).exp()
@@ -395,22 +543,18 @@ def check_theorem1_asymptotics() -> dict:
         ratio = diff / pred
         inst_ratios[u] = ratio.mid
         assert diff.lo > 0, f"G_S - G_lim not positive at u={u}"
-    # Ratio must converge rapidly to 1 (within 1e-6 by u=20, 1e-10 by u=30)
     assert abs(inst_ratios[20] - 1.0) < 1e-6, f"Instanton ratio at u=20: {inst_ratios[20]}"
     assert abs(inst_ratios[30] - 1.0) < 1e-10, f"Instanton ratio at u=30: {inst_ratios[30]}"
 
-    # s -> 0+: F_S(s) and R_KL(s) - F_S(s) = s^4 / 16 + O(s^6 ln(1/s))
     kl_diff_ratios = {}
     for s_str in ["0.001", "0.005", "0.01", "0.05"]:
         m_iv = iv_invert_s(s_str)
         res = iv_salmon_at_m(m_iv)
         s_iv = IV(s_str)
-        # KL1 = bose((1/sqrt(1-s^2) - 1)/2)
         a_kl = (IV(1) / (IV(1) - s_iv ** 2).sqrt() - IV(1)) * IV("0.5")
         kl1 = (a_kl + IV(1)) * (a_kl + IV(1)).ln() - a_kl * a_kl.ln()
         diff_ratio = (kl1 - res["F"]) / (s_iv ** 4)
         kl_diff_ratios[s_str] = diff_ratio.mid
-        # Verify asymptotic formula for F_S(s)
         Ls = (IV(2) / s_iv).ln()
         F_asymp = IV("0.5") * (s_iv ** 2) * (Ls + IV("0.5")) + IV(3) / IV(8) * (s_iv ** 4) * (Ls - IV(1) / IV(12))
         rel_err = abs(res["F"].mid - F_asymp.mid) / res["F"].mid
@@ -423,32 +567,39 @@ def check_theorem1_asymptotics() -> dict:
 
 
 # =============================================================================
-# CHECK 3: Theorem 2 — Barg-Musin thresholds & slice-weighted barrier
+# CHECK 3: Theorem 2 — Restricted Barg-Musin thresholds, w=-1 antipodal check,
+# and independent-slice diagonal threshold Psi_s(u) > F_S(s)
 # =============================================================================
 
 def check_theorem2_barrier() -> dict:
-    print("[Check 3] Theorem 2: Unconditional Barg-Musin thresholds and slice-weighted barrier...")
+    print("[Check 3] Theorem 2: Restricted Barg-Musin thresholds & independent-slice barrier...")
     table = {}
     for s_str in ["0.05", "0.10", "0.25", "0.50", "0.75", "0.90", "0.95"]:
         m_iv = iv_invert_s(s_str)
         res = iv_salmon_at_m(m_iv)
         s_iv = IV(s_str)
-        # Verify 0 < c_SW(s) < sqrt(s) and F_S(s) < -0.5 ln(1-s)
         assert res["c_sw"].lo > 0
         assert res["c_sw"].hi < s_iv.sqrt().lo
         neg_half_ln = -IV("0.5") * (IV(1) - s_iv).ln()
         assert res["F"].hi < neg_half_ln.lo
         table[s_str] = {"F_S": res["F"].mid, "c_SW": res["c_sw"].mid}
 
-    # Kissing angle s = 0.50: check Salmon's value and Musin's cap cos(pi/4) = 1/sqrt(2) > c_SW(1/2)
     assert abs(table["0.50"]["F_S"] - 0.27490279919) < 1e-9
     assert table["0.50"]["c_SW"] < 0.6395 < math.sqrt(0.5)
 
-    # Verify Psi_s(u) = F_S^+((s-u^2)/(1-u^2)) - 0.5*ln(1-u^2) > F_S(s) for all nonzero u in [-1, s]
+    # Verify w(u) = -1 at u = -sqrt((1+s)/2) permits two antipodal projected points (inner product = s)
+    for s_f in [0.25, 0.50, 0.75]:
+        u_anti = -math.sqrt(0.5 * (1.0 + s_f))
+        w_anti = (s_f - u_anti * u_anti) / (1.0 - u_anti * u_anti)
+        assert abs(w_anti - (-1.0)) < 1e-15
+        # Two antipodal projected points y_+, y_- = (-u_anti)e +/- sqrt(1-u_anti^2) e_2 have <y_+, y_-> = 2 u_anti^2 - 1 = s_f
+        assert abs((2.0 * u_anti * u_anti - 1.0) - s_f) < 1e-15
+
+    # Verify diagonal slice barrier Psi_s(u) = F_S^+(w(u)) - 0.5*ln(1-u^2) > F_S(s) for all nonzero u in (-1, s]
     for s_str in ["0.25", "0.50", "0.75"]:
         s_f = float(s_str)
         F_s = table[s_str]["F_S"]
-        for u in [-0.95, -0.7, -0.5, -0.3, -0.1, 0.1, 0.2, s_f]:
+        for u in [-0.999, -0.95, -0.7, -0.5, -0.3, -0.1, 0.1, 0.2, s_f]:
             if u > s_f:
                 continue
             w = (s_f - u * u) / (1.0 - u * u)
@@ -459,27 +610,28 @@ def check_theorem2_barrier() -> dict:
             psi = F_w - 0.5 * math.log(1.0 - u * u)
             assert psi > F_s + 1e-9, f"Slice barrier failed at s={s_str}, u={u}: psi={psi} vs F_S={F_s}"
 
-    print(f"  PASS: c_SW(1/2)={table['0.50']['c_SW']:.8f} < sqrt(1/2)={math.sqrt(0.5):.8f}; Psi_s(u) > F_S(s) certified.")
+    print(f"  PASS: c_SW(1/2)={table['0.50']['c_SW']:.8f} < sqrt(1/2)={math.sqrt(0.5):.8f}; w=-1 antipodal check & Psi_s(u) > F_S(s) verified.")
     return {"passed": True, "F_S_half": table["0.50"]["F_S"], "c_SW_half": table["0.50"]["c_SW"]}
 
 
 # =============================================================================
-# CHECK 4: Theorem 3 — Exact rational infinite-degree Delsarte LP proof
+# CHECK 4: Theorem 3 — Exact rational infinite-degree Levenshtein LP proofs
 # =============================================================================
 
 def check_theorem3_exact_lp() -> dict:
-    print("[Check 4] Theorem 3: Exact rational infinite-degree Delsarte LP proofs...")
+    print("[Check 4] Theorem 3: Exact rational fourth-moment sufficient criterion & d=24 vs d=25...")
 
-    # 4a. Verify exact algebraic identities (a0..a3, primal-dual equality, k=1,2,3 vanishing, a1 > 0)
-    test_pairs = [(8, Fraction(1, 16)), (16, Fraction(1, 16)), (25, Fraction(1, 25)),
-                  (32, Fraction(1, 32)), (64, Fraction(1, 64)), (128, Fraction(1, 16))]
+    # 4a. Verify exact algebraic identities (classical degree-3 Levenshtein data + Lemma 4.1)
+    test_pairs = [
+        (8, Fraction(1, 16)), (16, Fraction(1, 16)), (24, Fraction(1, 24)),
+        (25, Fraction(1, 25)), (32, Fraction(1, 32)), (64, Fraction(1, 64)), (128, Fraction(1, 16)),
+    ]
     for d, s in test_pairs:
         b = (Fraction(1) + s) / (d * s + Fraction(1))
         a3 = Fraction(d - 1, d + 2)
         a2 = Fraction(d - 1, d) * (2 * b - s)
         a1 = Fraction(3, d + 2) + b * b - 2 * b * s
         a0 = (2 * b - s) / d - s * b * b
-        # Check exact rearrangement of a1:
         x = d * s * s
         lhs_a1 = (d + 2) * (d * s + 1) ** 2 * a1
         rhs_a1 = d * (1 + x) + (5 - 5 * x - 2 * x / d) + d * s * (6 - 2 * x - 4 * x / d)
@@ -490,29 +642,25 @@ def check_theorem3_exact_lp() -> dict:
         closed_val = d * (1 - s) * (2 + (d + 1) * s) / (1 - d * s * s)
         assert dual_val == closed_val
 
-        # Exact 2-atom primal measure
         denom = (1 + 2 * s + d * s * s) * (1 - d * s * s)
         xb = (1 - s) * (d * s + 1) ** 3 / denom
         xs = (d - 1) * (2 + (d + 1) * s) / denom
         assert xb > 0 and xs > 0
         assert 1 + xb + xs == closed_val
 
-        # Verify exact vanishing for k = 1, 2, 3 via Gegenbauer recurrence!
         Pb = exact_gegenbauer_P(d, 15, -b)
         Ps = exact_gegenbauer_P(d, 15, s)
         for k in (1, 2, 3):
             assert 1 + xb * Pb[k] + xs * Ps[k] == 0, f"Primal k={k} nonzero at d={d}, s={s}"
 
-        # Verify Lemma 4.1 bound |P_k^d(t)| <= Phi_4^d(t) for k = 4..15
         phi4_b = exact_phi4(d, -b)
         phi4_s = exact_phi4(d, s)
         for k in range(4, 16):
             assert abs(Pb[k]) <= phi4_b, f"Lemma 4.1 violated at d={d}, k={k}, t=-b"
             assert abs(Ps[k]) <= phi4_s, f"Lemma 4.1 violated at d={d}, k={k}, t=s"
 
-    # 4b. Verify EXACT integer polynomial identity proving 1 - L(25 + m, 1/(25 + m)) > 0 for ALL d >= 25!
-    # The denominator of 1 - L(d, 1/d) is 2 d^3 (d-1)(d+1)(d+3), and numerator has degree 6 in d.
-    # Checking exact equality at 8 distinct integers m = 0..7 uniquely proves polynomial identity (deg 6)!
+    # 4b. Verify EXACT integer polynomial identity proving 1 - L(25 + m, 1/(25 + m)) > 0 for ALL d >= 25
+    # (showing d = 25 is the exact sufficient cutoff of the fourth-moment test L(d, 1/d) <= 1).
     expected_coeffs = [1, 128, 6559, 168440, 2177416, 11577056, 4166400]
     assert all(c > 0 for c in expected_coeffs)
     for m in range(8):
@@ -527,15 +675,31 @@ def check_theorem3_exact_lp() -> dict:
         assert Fraction(1) - lap == expected_diff, f"Polynomial identity failed at m={m}"
         assert lap < 1
 
-    # 4c. Optional independent SciPy LP numerical check at d = 16, 32, 64 (s = 1/d)
+    # 4c. Explicitly verify that at d = 24, s = 1/24, LP equality D_S(24, 1/24) = 73 ALREADY holds
+    # via exact k=4,5 positivity + sixth-moment Laplace bound Phi_6^{24}, even though L(24, 1/24) > 1.
+    d24 = 24
+    s24 = Fraction(1, d24)
+    b24 = Fraction(d24 + 1, 2 * d24)
+    xb24 = Fraction(8 * d24, d24 + 3)
+    xs24 = Fraction(d24 * (3 * d24 + 1), d24 + 3)
+    Pb24 = exact_gegenbauer_P(d24, 6, -b24)
+    Ps24 = exact_gegenbauer_P(d24, 6, s24)
+    assert 1 + xb24 * Pb24[4] + xs24 * Ps24[4] > 0
+    assert 1 + xb24 * Pb24[5] + xs24 * Ps24[5] > 0
+    lap6_24 = xb24 * exact_phi6(d24, -b24) + xs24 * exact_phi6(d24, s24)
+    assert lap6_24 == Fraction(8197469, 29859840) and lap6_24 < 1
+
+    # 4d. Optional independent SciPy LP numerical check at d = 16, 24, 32, 64 (s = 1/d)
     scipy_checked = False
     if HAS_SCIPY:
-        for d in [16, 32, 64]:
+        for d in [16, 24, 32, 64]:
             s_f = 1.0 / d
             deg = 16
             lam = d / 2.0 - 1.0
-            u = _np.unique(_np.concatenate([_np.linspace(-1.0, s_f, 500),
-                                            0.5 * (-1 + s_f) + 0.5 * (s_f + 1) * _np.cos(_np.linspace(0, _np.pi, 300))]))
+            u = _np.unique(_np.concatenate([
+                _np.linspace(-1.0, s_f, 500),
+                0.5 * (-1 + s_f) + 0.5 * (s_f + 1) * _np.cos(_np.linspace(0, _np.pi, 300)),
+            ]))
             P = _np.zeros((len(u), deg))
             for k in range(1, deg + 1):
                 P[:, k - 1] = _eval_gegenbauer(k, lam, u) / _eval_gegenbauer(k, lam, 1.0)
@@ -545,20 +709,20 @@ def check_theorem3_exact_lp() -> dict:
             assert abs(lp_val - (3 * d + 1)) < 1e-3, f"SciPy LP mismatch at d={d}: {lp_val} vs {3*d+1}"
         scipy_checked = True
 
-    print(f"  PASS: D_S(d, 1/d) = 3d + 1 proved identically for ALL d >= 25 (all 7 integer coeffs > 0; scipy_cross={scipy_checked}).")
-    return {"passed": True, "exact_lp_d0": 25, "scipy_cross": scipy_checked}
+    print(
+        f"  PASS: fourth-moment test L(d,1/d) < 1 proved for ALL d >= 25 (all 7 coeffs > 0); "
+        f"LP equality at d=24 certified via L_6(24,1/24)={float(lap6_24):.5f}<1 (scipy_cross={scipy_checked})."
+    )
+    return {"passed": True, "fourth_moment_cutoff_d0": 25, "d24_lap6": float(lap6_24), "scipy_cross": scipy_checked}
 
 
 # =============================================================================
-# CHECK 5: Theorem 4 — Exact rational 3-point Musin-Gram separation proof
+# CHECK 5: Theorem 4 — Local 3-point Musin-Gram bound & separation (2/3 < alpha < 1)
 # =============================================================================
 
 def check_theorem4_separation() -> dict:
-    print("[Check 5] Theorem 4: Local 3-point Musin-Gram bound and polynomial-factor separation...")
+    print("[Check 5] Theorem 4: Local 3-point Musin-Gram bound and polynomial separation (2/3 < alpha < 1)...")
 
-    # 5a. Exact rational degree-7 polynomial identity for (3d + 1) - B_4(d, 1/d) at t = 167/50 + u!
-    # With d = 2 t^3, s = 1/(2 t^3), b = 1/t, denominator is t^2 (t - 1) (2t - 1) and numerator has degree 7.
-    # Verifying exact equality at 9 distinct rational values u = 0, 1, ..., 8 uniquely proves the identity!
     p_coeffs = [
         Fraction(4, 1),
         Fraction(1938, 25),
@@ -571,7 +735,6 @@ def check_theorem4_separation() -> dict:
     ]
     assert all(c > 0 for c in p_coeffs)
     t0 = Fraction(167, 50)
-    # Also verify 2 * t0^3 < 75 so d >= 75 => t = (d/2)^(1/3) > t0!
     assert 2 * (t0 ** 3) < Fraction(75, 1)
 
     for u_int in range(9):
@@ -587,7 +750,6 @@ def check_theorem4_separation() -> dict:
         assert diff == expected, f"Thm 4 polynomial identity failed at u={u_int}"
         assert diff > 0
 
-    # 5b. Check against explicit simplex-block constructions N = 2d + 2k at s = k/d
     for d, k in [(20, 1), (50, 1), (75, 1), (100, 1), (1000, 1), (1000, 3), (1000, 5)]:
         s = k / d
         b = (2.0 / d) ** (1.0 / 3.0)
@@ -596,7 +758,6 @@ def check_theorem4_separation() -> dict:
         if k == 1 and d >= 75:
             assert B4 < 3 * d + 1, f"B4 failed to beat 3d+1 at d={d}"
 
-    # 5c. Verify polynomial-factor separation at s = d^(-alpha), alpha in {0.75, 0.80}
     sep_ratios = {}
     for alpha in [0.75, 0.80]:
         ratios = []
@@ -606,12 +767,11 @@ def check_theorem4_separation() -> dict:
             B4 = d * (1 - s) / (1 - d * s * b) * (2 + s + (1 - b + s) * s / (b * b - s))
             D_lp = d * (1 - s) * (2 + (d + 1) * s) / (1 - d * s * s)
             ratios.append(D_lp / B4)
-        # Ratio must grow as ~ 0.5 * d^(1 - alpha)
         assert ratios[2] > ratios[1] > ratios[0] > 1.0
         sep_ratios[str(alpha)] = ratios[-1]
 
-    print(f"  PASS: A(d, arccos(1/d)) <= B_4 < 3d+1 proved identically for ALL d >= 75; D_LP/B_4(d=1e6, alpha=0.75)={sep_ratios['0.75']:.2f}x.")
-    return {"passed": True, "strict_sep_d1": 75, "sep_ratio_1e6_a075": sep_ratios["0.75"]}
+    print(f"  PASS: B_4(d,1/d) < 3d+1 proved for ALL d >= 75; D_LP/B_4(d=1e6, alpha=0.75)={sep_ratios['0.75']:.2f}x (unbounded for 2/3<alpha<1).")
+    return {"passed": True, "strict_sep_B4_d1": 75, "sep_ratio_1e6_a075": sep_ratios["0.75"]}
 
 
 # =============================================================================
@@ -623,7 +783,7 @@ def check_negative_controls() -> dict:
 
     # Control N1: At d=8, s=1/4 (=2/d), L(8, 1/4) > 1 AND the 2-atom primal measure FAILS at k=4!
     d, s = 8, Fraction(1, 4)
-    b = (1 + s) / (d * s + 1)  # 5/12
+    b = (1 + s) / (d * s + 1)
     denom = (1 + 2 * s + d * s * s) * (1 - d * s * s)
     xb = (1 - s) * (d * s + 1) ** 3 / denom
     xs = (d - 1) * (2 + (d + 1) * s) / denom
@@ -631,21 +791,21 @@ def check_negative_controls() -> dict:
     Pb = exact_gegenbauer_P(d, 4, -b)
     Ps = exact_gegenbauer_P(d, 4, s)
     k4_res = 1 + xb * Pb[4] + xs * Ps[4]
-    assert lap_8 > 1, "Control N1 failed: expected lap_8 > 1"
-    assert k4_res < 0, f"Control N1 failed: expected k=4 violation < 0, got {k4_res}"
+    assert lap_8 > 1 and k4_res < 0
 
-    # Control N2: At d=24, s=1/24, L(24, 1/24) > 1 (confirming d0 = 25 is exact threshold of Thm 3(3))
+    # Control N2: At d=24, s=1/24, L(24, 1/24) > 1 (confirming d=25 is exact cutoff of the
+    # fourth-moment test, while LP equality D_S(24, 1/24) = 73 already holds via Check 4c!)
     d24 = 24
     b24 = Fraction(d24 + 1, 2 * d24)
     lap_24 = Fraction(8 * d24, d24 + 3) * exact_phi4(d24, -b24) + Fraction(d24 * (3 * d24 + 1), d24 + 3) * exact_phi4(d24, Fraction(1, d24))
-    assert lap_24 > 1, f"Control N2 failed: expected L(24, 1/24) > 1, got {float(lap_24)}"
+    assert lap_24 > 1
 
-    # Control N3: At d=74, s=1/74, B_4(74, 1/74) > 3*74 + 1 = 223 (confirming d1 = 75 is exact threshold of Thm 4(2))
+    # Control N3: At d=74, s=1/74, B_4(74, 1/74) > 3*74 + 1 = 223 (confirming d=75 is exact cutoff of B_4)
     d74 = 74
     s74 = 1.0 / d74
     b74 = (2.0 / d74) ** (1.0 / 3.0)
     B4_74 = d74 * (1 - s74) / (1 - d74 * s74 * b74) * (2 + s74 + (1 - b74 + s74) * s74 / (b74 * b74 - s74))
-    assert B4_74 > 3 * d74 + 1, f"Control N3 failed: expected B4(74) > 223, got {B4_74}"
+    assert B4_74 > 3 * d74 + 1
 
     # Control N4: Below Barg-Musin critical cosine c = 0.60 < c_SW(1/2), R_crit(1/2, 0.60) < F_S(1/2)
     s_half = 0.5
@@ -653,9 +813,13 @@ def check_negative_controls() -> dict:
     Q_below = (1.0 - s_half) * (1.0 + s_half - 2.0 * c_below * c_below) / (1.0 - c_below * c_below)
     R_crit_below = -0.5 * math.log(Q_below)
     F_half = iv_salmon_at_m(iv_invert_s("0.50"))["F"].mid
-    assert R_crit_below < F_half, f"Control N4 failed: expected R_crit < F_S(1/2), got {R_crit_below} vs {F_half}"
+    assert R_crit_below < F_half
 
-    print(f"  PASS: All 4 falsification controls triggered as expected (N1: k4={float(k4_res):.4f}<0; N2: L(24)={float(lap_24):.5f}>1; N3: B4(74)={B4_74:.3f}>223; N4: R_crit(0.60)={R_crit_below:.5f}<F_S(1/2)).")
+    print(
+        f"  PASS: All 4 falsification controls triggered as expected "
+        f"(N1: k4={float(k4_res):.4f}<0; N2: L(24)={float(lap_24):.5f}>1 [4th-moment cutoff]; "
+        f"N3: B4(74)={B4_74:.3f}>223; N4: R_crit(0.60)={R_crit_below:.5f}<F_S(1/2))."
+    )
     return {"passed": True, "controls_passed": 4}
 
 
@@ -678,20 +842,21 @@ def main() -> int:
         "status": "PASS" if all_ok else "FAIL",
         "elapsed_sec": round(elapsed, 3),
         "checks": {
-            "theorem1_elliptic": r1["passed"],
-            "theorem1_asymptotics": r2["passed"],
-            "theorem2_barrier": r3["passed"],
-            "theorem3_exact_lp": r4["passed"],
-            "theorem4_separation": r5["passed"],
+            "theorem1_elliptic_crosschecks": r1["passed"],
+            "theorem1_asymptotics_crosschecks": r2["passed"],
+            "theorem2_restricted_barrier": r3["passed"],
+            "theorem3_fourth_moment_lp": r4["passed"],
+            "theorem4_local_gram_separation": r5["passed"],
             "negative_controls": r6["passed"],
         },
-        "key_certified_values": {
+        "key_values": {
             "F_S_half": round(r3["F_S_half"], 11),
             "c_SW_half": round(r3["c_SW_half"], 10),
             "instanton_ratio_u30": round(r2["instanton_ratio_u30"], 12),
             "kl_minus_FS_over_s4_at_1e-3": round(r2["kl_diff_s1e3"], 8),
-            "exact_LP_3d_plus_1_threshold_d0": r4["exact_lp_d0"],
-            "strict_3pt_separation_threshold_d1": r5["strict_sep_d1"],
+            "fourth_moment_cutoff_d0": r4["fourth_moment_cutoff_d0"],
+            "d24_sixth_moment_L6": round(r4["d24_lap6"], 6),
+            "strict_sep_B4_cutoff_d1": r5["strict_sep_B4_d1"],
             "sep_ratio_d1e6_alpha075": round(r5["sep_ratio_1e6_a075"], 3),
         },
     }

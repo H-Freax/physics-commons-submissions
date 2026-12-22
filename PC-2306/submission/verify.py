@@ -23,8 +23,15 @@ Verifies:
 
 import json
 import math
+import os
 import sys
 import time
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
 import numpy as np
 from scipy.optimize import brentq
 import mpmath as mp
@@ -370,6 +377,7 @@ def check_2_theorem1_residues_and_fourier():
                     continue
 
                 integrand = lambda z, om_=om, gf=g_fn: gf(z) * mp.exp(-1j * om_ * z)
+                integrand_deriv = lambda z, om_=om, gf=g_fn: mp.diff(gf, z) * mp.exp(-1j * om_ * z)
                 res_p = contour_residue(integrand, zp, rad=mp.mpf("0.12"), npts=48)
                 res_m = contour_residue(integrand, zm, rad=mp.mpf("0.12"), npts=48)
                 cancel_err = abs(res_p + res_m)
@@ -377,6 +385,13 @@ def check_2_theorem1_residues_and_fourier():
                     max_focal_cancel_err = cancel_err
 
                 res_0 = contour_residue(integrand, z0, rad=mp.mpf("0.15"), npts=64)
+                # Also verify local derivative-residue identity Res[g_+'(z) e^{-i*om*z}] == i*om * Res[g_+(z) e^{-i*om*z}]
+                # (crucial for odd cosine modes where g_+(+inf) != g_+(-inf) and contour integration uses g_+' directly)
+                if k in (1, 3, 4) and m <= 2:
+                    res_0_deriv = contour_residue(integrand_deriv, z0, rad=mp.mpf("0.15"), npts=64)
+                    assert abs(res_0_deriv - 1j * om * res_0) < mp.mpf("1e-24"), (
+                        f"Derivative residue mismatch at k={k}, is_sin={is_sin}, m={m}"
+                    )
                 if not is_sin:
                     M_pred = (mp.pi * om / (2 * h * mp.sinh(mp.pi * om / 2))) * mp.exp(-mp.pi * om / 2) * res_0
                 else:

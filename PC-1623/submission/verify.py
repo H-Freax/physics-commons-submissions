@@ -19,6 +19,10 @@ Performs:
 Run cleanly on a fresh copy with: python3 -B -I verify.py
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import sys
@@ -180,7 +184,27 @@ def _eval_origin_rigorous(a_iv, r0=iv.mpf("0.25"), K=18):
     dv_r0 += iv.mpf([-hi_mp(eps_dv), hi_mp(eps_dv)])
     v_box_0 = P_v_rng + iv.mpf([-hi_mp(eps_v), hi_mp(eps_v)])
 
-    return [u_r0, du_r0, M_r0, v_r0, dv_r0], u_box_0, v_box_0
+    # Exact moment H(r0) = 2*pi * int_0^{r0} t^3 (u'(t))^2 dt
+    # u'(t) = sum_{k=1}^K 2*k*c_k*t^{2k-1} + delta'(t), |delta'(t)| <= eps_du on [0, r0]
+    du_c = [iv.mpf(2 * k) * c[k] for k in range(1, K + 1)]  # coeff of t^{2k-1}, k=1..K
+    du2 = [iv.mpf(0)] * (2 * K - 1)  # coeff of t^{2j+2} for j=0..2K-2
+    for i in range(K):
+        for j in range(K):
+            du2[i + j] += du_c[i] * du_c[j]
+    H_r0 = iv.mpf(0)
+    rpow = r0_2 * r0_2 * r0_2  # r0^6
+    for j in range(2 * K - 1):
+        H_r0 += du2[j] * rpow / iv.mpf(2 * j + 6)
+        rpow *= r0_2
+    P_du_rng = iv.mpf(0)
+    rpow = r0
+    for k in range(1, K + 1):
+        P_du_rng += iv.mpf(2 * k) * c[k] * iv.mpf([0, hi_mp(rpow)])
+        rpow *= r0_2
+    H_err = (iv.mpf(2) * abs(P_du_rng) * eps_du + eps_du * eps_du) * (r0_2 * r0_2 / 4)
+    H_r0 = iv.mpf(2) * iv.pi * (H_r0 + iv.mpf([-hi_mp(H_err), hi_mp(H_err)]))
+
+    return [u_r0, du_r0, M_r0, v_r0, dv_r0, H_r0], u_box_0, v_box_0
 
 
 def _taylor_step(r, h, y, K=14):
@@ -190,14 +214,19 @@ def _taylor_step(r, h, y, K=14):
         M = [iv.mpf(0)] * (ordK + 1)
         V = [iv.mpf(0)] * (ordK + 1)
         dV = [iv.mpf(0)] * (ordK + 1)
-        U[0], dU[0], M[0], V[0], dV[0] = y_iv
+        H = [iv.mpf(0)] * (ordK + 1)
+        U[0], dU[0], M[0], V[0], dV[0], H[0] = y_iv
         inv_r = [iv.mpf(0)] * (ordK + 1)
         inv_r[0] = iv.mpf(1) / r_iv
         for k in range(1, ordK + 1):
             inv_r[k] = -inv_r[k - 1] / r_iv
         U2 = [iv.mpf(0)] * (ordK + 1)
         U2[0] = U[0] * U[0]
+        dU2 = [iv.mpf(0)] * (ordK + 1)
+        dU2[0] = dU[0] * dU[0]
         two_pi = iv.mpf(2) * iv.pi
+        r2 = r_iv * r_iv
+        r3 = r2 * r_iv
         for k in range(ordK):
             U[k + 1] = dU[k] / iv.mpf(k + 1)
             V[k + 1] = dV[k] / iv.mpf(k + 1)
@@ -209,10 +238,18 @@ def _taylor_step(r, h, y, K=14):
             term_invV = sum(inv_r[j] * dV[k - j] for j in range(k + 1))
             term_u2V = sum(U2[j] * V[k - j] for j in range(k + 1))
             dV[k + 1] = (-term_invV - term_u2V) / iv.mpf(k + 1)
+            term_r3dU2 = (
+                r3 * dU2[k]
+                + (iv.mpf(3) * r2 * dU2[k - 1] if k >= 1 else iv.mpf(0))
+                + (iv.mpf(3) * r_iv * dU2[k - 2] if k >= 2 else iv.mpf(0))
+                + (dU2[k - 3] if k >= 3 else iv.mpf(0))
+            )
+            H[k + 1] = two_pi * term_r3dU2 / iv.mpf(k + 1)
             U2[k + 1] = sum(U[j] * U[k + 1 - j] for j in range(k + 2))
-        return U, dU, M, V, dV
+            dU2[k + 1] = sum(dU[j] * dU[k + 1 - j] for j in range(k + 2))
+        return U, dU, M, V, dV, H
 
-    U, dU, M, V, dV = derivs(r, y, K)
+    U, dU, M, V, dV, H = derivs(r, y, K)
     h_box = iv.mpf([0, hi_mp(h)])
 
     def eval_poly(C, x):
@@ -221,7 +258,7 @@ def _taylor_step(r, h, y, K=14):
             s = s * x + c
         return s
 
-    B0 = [eval_poly(C, h_box) for C in (U, dU, M, V, dV)]
+    B0 = [eval_poly(C, h_box) for C in (U, dU, M, V, dV, H)]
     r_box = r + h_box
     infl = mp.mpf("1e-12")
     for _ in range(14):
@@ -235,29 +272,31 @@ def _taylor_step(r, h, y, K=14):
             )
             for b in B0
         ]
-        uB, duB, MB, vB, dvB = B_try
+        uB, duB, MB, vB, dvB, HB = B_try
         P_img = [
             y[0] + h_box * duB,
             y[1] + h_box * (-duB / r_box + uB - uB * uB * uB),
             y[2] + h_box * (iv.mpf(2) * iv.pi * r_box * uB * uB),
             y[3] + h_box * dvB,
             y[4] + h_box * (-dvB / r_box - uB * uB * vB),
+            y[5] + h_box * (iv.mpf(2) * iv.pi * (r_box ** 3) * duB * duB),
         ]
         if all(
             (lo_mp(P_img[i]) >= lo_mp(B_try[i]) and hi_mp(P_img[i]) <= hi_mp(B_try[i]))
             for i in range(5)
         ):
-            B = B_try
+            B = list(B_try)
+            B[5] = P_img[5]
             break
         infl *= mp.mpf(10)
     else:
         raise RuntimeError(f"Picard enclosure failed at r={iv_str(r)}")
 
-    U_b, dU_b, M_b, V_b, dV_b = derivs(r_box, B, K + 1)
+    U_b, dU_b, M_b, V_b, dV_b, H_b = derivs(r_box, B, K + 1)
     h_Kp1 = h ** (K + 1)
     y_next = [
         eval_poly(C, h) + Cb[K + 1] * h_Kp1
-        for C, Cb in zip((U, dU, M, V, dV), (U_b, dU_b, M_b, V_b, dV_b))
+        for C, Cb in zip((U, dU, M, V, dV, H), (U_b, dU_b, M_b, V_b, dV_b, H_b))
     ]
     return y_next, B
 
@@ -313,7 +352,7 @@ def check_townes_and_spectrum():
     a_cert = iv.mpf([lo_mp(a_lo), hi_mp(a_hi)])
     R = iv.mpf("9.0")
     _, y_end, upos, v_st = _integrate_interval(a_cert, 9.0, K=14, track_v=True)
-    Q_R, dQ_R, M_R, v_R, dv_R = y_end
+    Q_R, dQ_R, M_R, v_R, dv_R, H_R = y_end
     assert upos and v_st == "neg" and lo_mp(Q_R) > 0 and hi_mp(v_R) < 0 and hi_mp(R * dv_R) < 0
 
     # Elementary maximum-principle tail bound on [R, inf) for w = sqrt(r)*Q
@@ -324,12 +363,28 @@ def check_townes_and_spectrum():
     L12_1 = iv.mpf(1) / (iv.mpf(2) * M_tot)
     L_ratio = (iv.mpf(4) * iv.pi) / M_tot
 
+    # Elementary tail enclosure for H_Q(1) = (2*pi/M) * int_0^inf r^3 (Q')^2 dr:
+    # Since mu_min*w <= -w' <= w on [R, inf) and |Q'| = r^(-1/2)|w'| + (1/2)r^(-3/2)w,
+    # mu_min*r^(-1/2)*w(R)*e^{-(r-R)} <= |Q'(r)| <= (1 + 1/(2R))*r^(-1/2)*w(R)*e^{-mu_min(r-R)}.
+    wR2 = R * Q_R * Q_R
+    H_tail_lo = (
+        iv.mpf(2) * iv.pi * (mu_min ** 2) * wR2
+        * (R * R / iv.mpf(2) + R / iv.mpf(2) + iv.mpf(1) / iv.mpf(4))
+    )
+    H_tail_hi = (
+        iv.mpf(2) * iv.pi * ((iv.mpf(1) + iv.mpf(1) / (iv.mpf(2) * R)) ** 2) * wR2
+        * (R * R / (iv.mpf(2) * mu_min) + R / (iv.mpf(2) * mu_min ** 2) + iv.mpf(1) / (iv.mpf(4) * mu_min ** 3))
+    )
+    H_tot = H_R + iv.mpf([lo_mp(H_tail_lo), hi_mp(H_tail_hi)])
+    C_H = H_tot / M_tot
+    tau_1 = (iv.mpf(1) + iv.sqrt(iv.mpf(1) + iv.mpf(4) / C_H)) / iv.mpf(2)
+    tau_2 = (iv.mpf(1) + iv.sqrt(iv.mpf(1) + iv.mpf(16) / C_H)) / iv.mpf(2)
+
     # Certify ||Q||_2^2 < 4*pi (implies N_-(H_m) = 0 for all |m| >= 1 via Corollary 1.2)
     four_pi = iv.mpf(4) * iv.pi
     assert hi_mp(M_tot) < lo_mp(four_pi), "Failed to certify ||Q||_2^2 < 4*pi"
 
     # Certify v(r) has no second zero on [R, inf)
-    wR2 = R * Q_R * Q_R
     rvp_R = R * dv_R
     delta_rvp = wR2 * (
         abs(v_R) / (iv.mpf(2) * mu_min) + abs(rvp_R) / (iv.mpf(4) * R * mu_min * mu_min)
@@ -344,6 +399,9 @@ def check_townes_and_spectrum():
     print(f"  K_2^(1)        in {iv_str(K2_1, 14)}")
     print(f"  L_{{1,2}}^(1)    in {iv_str(L12_1, 14)}")
     print(f"  L^(1)/L^cl     in {iv_str(L_ratio, 14)}")
+    print(f"  C_H = H_Q(1)   in {iv_str(C_H, 12)}")
+    print(f"  tau_1 (m=+-1)  in {iv_str(tau_1, 12)}  (> 1: uniform m!=0 gap PASS)")
+    print(f"  tau_2 (m=+-2)  in {iv_str(tau_2, 12)}")
     print(f"  N_-(-Delta - Q^2) = 1: |m|>=1 via ||Q||_2^2 < 4*pi, m=0 via single zero & r*v'(r) <= {mp.nstr(rvp_inf_hi, 8)} < 0 [PASS]")
 
     return {
@@ -352,6 +410,9 @@ def check_townes_and_spectrum():
         "K2_1_interval": [float(lo_mp(K2_1)), float(hi_mp(K2_1))],
         "L12_1_interval": [float(lo_mp(L12_1)), float(hi_mp(L12_1))],
         "L12_ratio_interval": [float(lo_mp(L_ratio)), float(hi_mp(L_ratio))],
+        "C_H_interval": [float(lo_mp(C_H)), float(hi_mp(C_H))],
+        "tau_1_interval": [float(lo_mp(tau_1)), float(hi_mp(tau_1))],
+        "tau_2_interval": [float(lo_mp(tau_2)), float(hi_mp(tau_2))],
         "M2_lt_4pi_certified": True,
         "N_minus_certified": 1,
         "rvp_inf_upper": float(rvp_inf_hi),
@@ -634,14 +695,143 @@ def check_theorem3():
 
     C_rep = 2.0 * (math.pi ** 3) * (kappa ** 4) / (M ** 2)
     print(f"  Exact tail amplitude kappa = {kappa:.6f}, repulsion coeff C_rep = {C_rep:.6f} [PASS]")
-    return {"kappa": kappa, "C_rep": C_rep, "DeltaE": deltas}
+
+    # Revision check (Review Point 3):
+    # (i) Verify exact 2D elliptic-coordinate Jacobian and |x|+|x-Re_1|=R*xi on random points
+    rng_e = np.random.default_rng(42)
+    R_test = 10.0
+    for _ in range(20):
+        xi = 1.0 + rng_e.exponential(1.5)
+        zeta = rng_e.uniform(-0.99, 0.99)
+        x1 = 0.5 * R_test * (1.0 + xi * zeta)
+        x2 = 0.5 * R_test * math.sqrt((xi * xi - 1.0) * (1.0 - zeta * zeta))
+        r1 = math.hypot(x1, x2)
+        r2 = math.hypot(x1 - R_test, x2)
+        assert abs(r1 - 0.5 * R_test * (xi + zeta)) < 1e-12
+        assert abs(r2 - 0.5 * R_test * (xi - zeta)) < 1e-12
+        assert abs((r1 + r2) - R_test * xi) < 1e-12
+    # (ii) Reproduce referee diagnostic: inside B(0, R/4) U B(R*e1, R/4), Q(x)*Q(x-Re1) contributes
+    #      a non-vanishing Omega(R^(1/2)*e^(-R)) fraction of M*s(R), NOT O(R^(-1/2)*e^(-R))!
+    #      In contrast, |eta(x)| = |Q(x) - kappa*K0(|x|)| <= C*|x|^(-3/2)*e^(-|x|) for |x| >= 1,
+    #      and exact elliptic coordinates bound both the cross term and J_{22}(R) <= 2*pi*C^2*K0(2R).
+    mask_tail = r_grid >= 1.0
+    eta_scaled = np.abs(Q[mask_tail] - kappa * k0(r_grid[mask_tail])) * (r_grid[mask_tail] ** 1.5) * np.exp(r_grid[mask_tail])
+    eta_sup = float(np.max(eta_scaled))
+    assert eta_sup < 10.0, f"|eta(x)| * |x|^(3/2) * e^|x| unexpectedly large: {eta_sup}"
+    # Check ball contribution fraction at R = 8.0
+    R_diag = 8.0
+    Qp_d = eval_Q(np.hypot(X - R_diag / 2, Y))
+    Qm_d = eval_Q(np.hypot(X + R_diag / 2, Y))
+    ball_mask = (np.hypot(X - R_diag / 2, Y) <= R_diag / 4) | (np.hypot(X + R_diag / 2, Y) <= R_diag / 4)
+    ball_frac = float(np.sum((Qp_d * Qm_d)[ball_mask]) / np.sum(Qp_d * Qm_d))
+    assert ball_frac > 0.25, f"Expected non-vanishing R/4-ball fraction, got {ball_frac}"
+    # Check exact elliptic-coordinate bound J22(R) <= 2*pi*C_Q^2*K0(2R)
+    C_Q = float(np.max((Q ** 2) * (1.0 + r_grid) * np.exp(2.0 * r_grid)))
+    J22_bound_8 = 2.0 * math.pi * (C_Q ** 2) * float(k0(2.0 * 8.0))
+    J22_actual_8 = float(np.sum((Qp_d ** 2) * (Qm_d ** 2)) * dA)
+    assert J22_actual_8 <= J22_bound_8
+    print(
+        f"  Elliptic-coord overlap audit: sup |eta|*|x|^(3/2)*e^|x|={eta_sup:.3f}, "
+        f"B(0,R/4)U B(Re1,R/4) frac at R=8 is {ball_frac:.3f} (reproducing referee diag), "
+        f"J22(8)={J22_actual_8:.3e} <= 2*pi*C_Q^2*K0(16)={J22_bound_8:.3e} [PASS]"
+    )
+    return {"kappa": kappa, "C_rep": C_rep, "DeltaE": deltas, "eta_sup": eta_sup, "ball_frac_R8": ball_frac}
 
 
 # ---------------------------------------------------------------------------
-# Check 7: Negative / Falsification Controls
+# Check 7: Review Points 1 & 2 (Corollary 1.3 factor + Uniform m != 0 gap)
+# ---------------------------------------------------------------------------
+def check_corollary13_and_uniform_m_gap(r1_dict):
+    print("\n=== CHECK 7: Corollary 1.3 Scalar-Density Factor & Uniform m != 0 Gap ===")
+    # Point 1: Exact SymPy reproduction of referee's counterexample to unweighted scalar density
+    r_s, th_s = sp.symbols("r theta", real=True, positive=True)
+    f_ex = r_s * sp.exp(-r_s ** 2 / 2) / sp.sqrt(sp.pi)
+    chi_ex = (1 + 2 * sp.cos(th_s) + 2 * sp.cos(2 * th_s)) / sp.sqrt(5)
+    int_chi2 = sp.simplify(sp.integrate(chi_ex ** 2, (th_s, 0, 2 * sp.pi)))
+    int_chi4 = sp.simplify(sp.integrate(chi_ex ** 4, (th_s, 0, 2 * sp.pi)))
+    norm2 = sp.simplify(sp.integrate(f_ex ** 2 * r_s, (r_s, 0, sp.oo)) * int_chi2)
+    T_rad_ex = sp.simplify(sp.integrate(sp.diff(f_ex, r_s) ** 2 * r_s, (r_s, 0, sp.oo)) * int_chi2)
+    int_rho2_ex = sp.simplify(sp.integrate(f_ex ** 4 * r_s, (r_s, 0, sp.oo)) * int_chi4)
+    ratio_ex = sp.simplify(T_rad_ex / int_rho2_ex)
+    factor_ex = sp.simplify(2 * sp.pi / int_chi4)
+    assert norm2 == 1 and int_chi2 == 2 * sp.pi and int_chi4 == sp.Rational(34, 5) * sp.pi
+    assert ratio_ex == sp.Rational(20, 17) * sp.pi and factor_ex == sp.Rational(5, 17)
+    K2_1_lo, K2_1_hi = r1_dict["K2_1_interval"]
+    assert float(ratio_ex) < K2_1_lo, "Expected referee example radial ratio < K_2^(1)"
+    assert float(ratio_ex) > float(factor_ex) * K2_1_hi, "Corrected Corollary 1.3 bound must hold"
+    print(
+        f"  Point 1 referee example: T_rad/int(rho^2) = 20*pi/17 = {float(ratio_ex):.6f} < K_2^(1) = {K2_1_lo:.6f}, "
+        f"while (2*pi/int|chi|^4)*K_2^(1) = (5/17)*K_2^(1) = {float(factor_ex)*K2_1_hi:.6f} < 20*pi/17 [PASS]"
+    )
+
+    # Point 2: Verify H_Q(s)/s <= H_Q(1) = C_H and uniform flux-scaling bound K_2^(m) >= tau_m * K_2^(1)
+    _, r_grid, Q, dQ, M = _solve_townes_float()
+    c_star = M / (4.0 * np.pi)
+    qQ = -r_grid * dQ / Q
+    mQ = np.zeros_like(r_grid)
+    integ = (2.0 * np.pi / M) * (Q ** 2) * r_grid
+    mQ[1:] = np.cumsum(0.5 * (integ[:-1] + integ[1:]) * np.diff(r_grid))
+    mQ /= mQ[-1]
+    HQ = np.zeros_like(mQ)
+    HQ[1:] = np.cumsum(0.5 * (qQ[:-1] ** 2 + qQ[1:] ** 2) * np.diff(mQ))
+    # Verify H_Q(s)/s is non-decreasing and bounded by C_H = H_Q(1)
+    ratios_H = HQ[10:] / mQ[10:]
+    assert np.all(np.diff(ratios_H) >= -1e-10)
+    C_H_num = float(HQ[-1])
+    C_H_lo, C_H_hi = r1_dict["C_H_interval"]
+    assert abs(C_H_num - C_H_lo) < 1e-4
+
+    # Test random orthonormal families in m=1, 2 sectors (vanishing at y=0 via y^{|m|/2} Laguerre basis)
+    Y_max = 45.0
+    Ny = 4501
+    y = np.linspace(0.0, Y_max, Ny)
+    dy = y[1] - y[0]
+    y_pos = y[1:]
+    rng = np.random.default_rng(1623)
+    for m_sec, tau_lo in [(1, r1_dict["tau_1_interval"][0]), (2, r1_dict["tau_2_interval"][0])]:
+        K_bas = 8
+        B = np.zeros((K_bas, Ny))
+        dB = np.zeros((K_bas, Ny))
+        # Basis: y^(m/2) * L_k^(m)(y) * exp(-y/2) (orthonormal with exact norm sqrt(k!/(k+m)!))
+        for k in range(K_bas):
+            norm_k = math.sqrt(math.factorial(k) / math.factorial(k + m_sec))
+            Lk = eval_genlaguerre(k, m_sec, y_pos)
+            dLk = -eval_genlaguerre(k - 1, m_sec + 1, y_pos) if k > 0 else np.zeros_like(y_pos)
+            B[k, 1:] = norm_k * (y_pos ** (0.5 * m_sec)) * Lk * np.exp(-0.5 * y_pos)
+            dB[k, 1:] = norm_k * (y_pos ** (0.5 * m_sec - 1.0)) * (
+                (0.5 * m_sec - 0.5 * y_pos) * Lk + y_pos * dLk
+            ) * np.exp(-0.5 * y_pos)
+        for N in [1, 2, 3]:
+            C = (rng.normal(size=(N, K_bas)) + 1j * rng.normal(size=(N, K_bas))) * np.exp(-0.35 * np.arange(K_bas))
+            G = C @ C.conj().T
+            ev, U = eigh(G)
+            C = U @ np.diag(1.0 / np.sqrt(ev)) @ U.conj().T @ C
+            Phi = C @ B
+            dPhi = C @ dB
+            T_rad = float(np.trapz(np.sum(2.0 * y_pos[None, :] * (np.abs(dPhi[:, 1:]) ** 2), axis=0), y_pos))
+            trP = np.sum(np.abs(Phi) ** 2, axis=0)
+            trA = np.zeros(Ny)
+            trA[1:] = np.cumsum(0.5 * (trP[:-1] + trP[1:]) * dy)
+            tr_P_over_y = float(np.trapz(trP[1:] / y_pos, y_pos))
+            tr_A_over_y2 = float(np.trapz(trA[1:] / (y_pos * y_pos), y_pos))
+            bdry_term = float(trA[-1]) / Y_max - float(trA[1]) / dy
+            assert abs(tr_P_over_y - (tr_A_over_y2 + bdry_term)) / tr_P_over_y < 1e-3
+            T_cent = 0.5 * m_sec * m_sec * tr_P_over_y
+            int_rho2_R2 = float(np.trapz(trP ** 2, y)) / (2.0 * math.pi)
+            ratio_m = (T_rad + T_cent) / int_rho2_R2
+            assert ratio_m >= tau_lo * K2_1_lo
+        print(
+            f"  Point 2 uniform gap (m={m_sec}, N=1..3): T/int(rho^2) >= tau_{m_sec}*K_2^(1) = "
+            f"{tau_lo * K2_1_lo:.4f} (tau_{m_sec} >= {tau_lo:.6f} > 1) [PASS]"
+        )
+    return {"referee_ratio_20pi_over_17": float(ratio_ex), "C_H_num": C_H_num}
+
+
+# ---------------------------------------------------------------------------
+# Check 8: Negative / Falsification Controls
 # ---------------------------------------------------------------------------
 def check_negative_controls():
-    print("\n=== CHECK 7: Negative / Falsification Controls ===")
+    print("\n=== CHECK 8: Negative / Falsification Controls ===")
     _, r_grid, Q, dQ, M = _solve_townes_float()
     c_star = M / (4.0 * np.pi)
 
@@ -712,7 +902,8 @@ def main():
     r2 = check_lemmas_and_theorem1()
     r3 = check_theorem2()
     r4 = check_theorem3()
-    r5 = check_negative_controls()
+    r5 = check_corollary13_and_uniform_m_gap(r1)
+    r6 = check_negative_controls()
     elapsed = time.time() - t0
 
     verdict = {
@@ -724,12 +915,17 @@ def main():
         "K2_1_interval": r1["K2_1_interval"],
         "L12_1_interval": r1["L12_1_interval"],
         "L12_ratio_interval": r1["L12_ratio_interval"],
+        "C_H_interval": r1["C_H_interval"],
+        "tau_1_interval": r1["tau_1_interval"],
+        "tau_2_interval": r1["tau_2_interval"],
         "M2_lt_4pi_certified": r1["M2_lt_4pi_certified"],
         "N_minus_certified": r1["N_minus_certified"],
         "theorem1_cases_passed": r2["cases_passed"],
         "theorem2_liouville_exact": r3["C_liouville"],
         "theorem2_gaussian_4ln43": round(r3["C_gaussian"], 10),
         "theorem3_C_rep": round(r4["C_rep"], 6),
+        "theorem3_ball_frac_R8": round(r4["ball_frac_R8"], 6),
+        "corollary13_referee_ratio": round(r5["referee_ratio_20pi_over_17"], 6),
         "negative_controls_passed": 4,
     }
     print(f"\nAll checks completed in {elapsed:.2f}s.")

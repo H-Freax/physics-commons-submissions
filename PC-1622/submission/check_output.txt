@@ -1,0 +1,15 @@
+=== PC-1622 Independent Certified Verifier (Zero-Dependency Directed Rounding) ===
+[PASS] Theorem 1: Exact H_2(S^3) moment identities (1, 1, 3, 6, 15) & rational Beckner ratios verified [0.02s]
+[PASS] Theorem 2: grid=200x600 (rho x a), rho_0=0.1504, m_0=0.2670, max_viol=-6.680646e-04 < 0
+       C_{3,BE}^{pos} >= 0.0349068150  |  C_{3,BE} >= 0.0174534075  |  M_thresh >= 1.0547417248 [1.15s]
+[PASS] Theorem 3: Certified 24 (A, q) configs over ALL r in [-1, inf) [1.37s]
+[INFO] Theorem 3 piecewise cells: total=90, strict_below_(M/2)^(2/3)=82 (through M=1.04721575), rank2_fallback_cells=8 ([82, 83, 84, 85, 86, 87, 88, 89])
+[PASS] Theorem 4: M_* >= 2.0540321098 (limiting: I_25+I_80)
+       L_{0,3}^{(3)} / L_{0,3}^{cl} <= 6.74595416  (strictly beats Lieb 1980 opt 6.846856 & 1976 pub 6.86924!)
+       L_{0,3}^{(3)} <= 0.1139180101  (cf. Lieb 0.115622 / 0.116)
+       E_3(S^3) / E_1(S^3) >= 1.6158640506  (strictly beats Ammann-Humbert/FGL 2^(2/3) = 1.587401!) [25.01s]
+[PASS] Theorem 5: Exact multi-bubble repulsion c_0 = 16/(3*pi) in [1.69765273, 1.69765273]
+[INFO] Optional mpmath cross-check: skipped_not_installed (stdlib directed-rounding engine is self-sufficient)
+[PASS] All 5 negative/boundary controls passed (ctrl1 viol=0.1689 > 0) [25.03s]
+
+VERDICT_JSON: {"C_3_BE_general_lower_bound": 0.017453407510431153, "C_3_BE_pos_lower_bound": 0.034906815020862306, "E_3_S3_over_E_1_S3_lower_bound": 1.6158640506403465, "L_0_3_rank3_abs_upper_bound": 0.1139180100837769, "L_0_3_rank3_over_L_cl_upper_bound": 6.745954162117119, "Lieb_1976_pub_over_L_cl": 6.869244663158193, "Lieb_1980_opt_over_L_cl": 6.8468555, "M_star_rank3_lower_bound": 2.054032109847955, "M_thresh_lower_bound": 1.0547417247990536, "Sobolev_conj_over_L_cl": 4.618802153517006, "claim_type": "partial_result_and_record_improvement", "mpmath_crosscheck": "skipped_not_installed", "negative_controls_passed": 5, "problem": "PC-1622", "runtime_seconds": 25.03, "status": "PASS", "strictly_beats_AH_FGL_for_E3_S3": true, "strictly_beats_Lieb_1980_for_rank3": true, "theorem2_grid_rho_x_a": "200x600", "theorem2_max_residual": -0.0006680645631378028, "theorem3_rank2_fallback_cells": 8, "theorem3_strict_cells": 82, "theorem3_strict_upper_M": 1.0472157513748281, "theorem3_total_cells": 90}

@@ -1,0 +1,99 @@
+[verify.py] Compiling C++17 interval verifier...
+[verify.py] Compilation succeeded (-Wall -Wextra -Werror, 0 warnings).
+=== PC-90415 RIGOROUS INTERVAL VERIFIER (ALL 9 OBSERVABLES) ===
+[Check 0] IEEE-754 FE_UPWARD interval arithmetic & trig self-test: PASS
+[Check 1] Rigorous Krawczyk proof of O = LR: PASS
+          p*_x in [2.147367631, 2.147367632] (rad <= 1.363e-12)
+          p*_y in [-2.078048212, -2.078048211] (rad <= 6.702e-13)
+          T_O  in [1.558652210, 1.558652211] (rad <= 1.989e-13)
+[Check 2] Global tubular diffeomorphism Psi on S^1 x B_{0.070}: PASS
+          (min det(DPsi) >= 0.288750, max_local_rho <= 0.5324, min_sep_margin >= 1.344e-07)
+[Check 3a] Floquet M-matrix dichotomy on [0, pi] (65536 subintervals): PASS
+           (At11 >= 0.894842, -At22 >= 14.538740, |At12| <= 0.065316, |At21| <= 0.433517, Delta >= 12.981561)
+  [z^4] Check 3b: |psi0|<=2.745e-07, |r|<=1.547e-08, M1<=2.936e-08, M2<=5.453e-10 (elapsed=18.18s)
+  [z^4] Check 4  (inner core): PASS (H11>=1.748e-01, det>=9.286e-08, elapsed=24.46s)
+  [z^4] Check 5  (annulus):    PASS (D_tilde>=5.331e-13, elapsed=116.18s)
+[Obs 1: z^4    ] PROVED EXACT OPTIMALITY & UNIQUENESS (134.43s)
+    <Phi>_O in [592827.338424, 592827.338427]
+    Check 3b (adjoint): |psi0|<=2.745e-07, |r|<=1.547e-08, M1<=2.936e-08, M2<=5.453e-10
+    Check 4  (inner):   H11 >= 1.748e-01, det(H) >= 9.286e-08
+    Check 5  (annulus): D_tilde >= 5.331e-13
+    Check 6  (octree):  439646 nodes (outB=1878, D>0=187160, inTube=31809)
+  [y^2] Check 3b: |psi0|<=5.197e-08, |r|<=3.305e-09, M1<=6.341e-09, M2<=1.180e-10 (elapsed=17.97s)
+  [y^2] Check 4  (inner core): PASS (H11>=5.224e-02, det>=5.040e-08, elapsed=25.19s)
+  [y^2] Check 5  (annulus):    PASS (D_tilde>=8.448e-13, elapsed=127.47s)
+[Obs 2: y^2    ] PROVED EXACT OPTIMALITY & UNIQUENESS (146.16s)
+    <Phi>_O in [83.676130, 83.676131]
+    Check 3b (adjoint): |psi0|<=5.197e-08, |r|<=3.305e-09, M1<=6.341e-09, M2<=1.180e-10
+    Check 4  (inner):   H11 >= 5.224e-02, det(H) >= 5.040e-08
+    Check 5  (annulus): D_tilde >= 8.448e-13
+    Check 6  (octree):  475830 nodes (outB=1865, D>0=201837, inTube=35237)
+  [y^2*z] Check 3b: |psi0|<=2.463e-08, |r|<=7.765e-10, M1<=1.519e-09, M2<=2.813e-11 (elapsed=18.15s)
+  [y^2*z] Check 4  (inner core): PASS (H11>=7.305e-02, det>=3.524e-09, elapsed=35.01s)
+  [y^2*z] Check 5  (annulus):    PASS (D_tilde>=6.440e-14, elapsed=179.95s)
+[Obs 3: y^2*z  ] PROVED EXACT OPTIMALITY & UNIQUENESS (199.95s)
+    <Phi>_O in [2020.783142, 2020.783143]
+    Check 3b (adjoint): |psi0|<=2.463e-08, |r|<=7.765e-10, M1<=1.519e-09, M2<=2.813e-11
+    Check 4  (inner):   H11 >= 7.305e-02, det(H) >= 3.524e-09
+    Check 5  (annulus): D_tilde >= 6.440e-14
+    Check 6  (octree):  383798 nodes (outB=1446, D>0=156788, inTube=34689)
+  [x^4] Check 3b: |psi0|<=6.962e-08, |r|<=7.029e-09, M1<=1.328e-08, M2<=2.455e-10 (elapsed=18.57s)
+  [x^4] Check 4  (inner core): PASS (H11>=6.672e-02, det>=2.807e-10, elapsed=70.51s)
+  [x^4] Check 5  (annulus):    PASS (D_tilde>=1.517e-13, elapsed=248.28s)
+[Obs 4: x^4    ] PROVED EXACT OPTIMALITY & UNIQUENESS (280.18s)
+    <Phi>_O in [9907.612183, 9907.612184]
+    Check 3b (adjoint): |psi0|<=6.962e-08, |r|<=7.029e-09, M1<=1.328e-08, M2<=2.455e-10
+    Check 4  (inner):   H11 >= 6.672e-02, det(H) >= 2.807e-10
+    Check 5  (annulus): D_tilde >= 1.517e-13
+    Check 6  (octree):  907544 nodes (outB=2644, D>0=402222, inTube=49930)
+  [x^2*y^2] Check 3b: |psi0|<=1.002e-07, |r|<=1.235e-08, M1<=2.331e-08, M2<=4.313e-10 (elapsed=19.95s)
+  [x^2*y^2] Check 4  (inner core): PASS (H11>=9.304e-02, det>=3.291e-11, elapsed=253.02s)
+  [x^2*y^2] Check 5  (annulus):    PASS (D_tilde>=6.096e-14, elapsed=467.62s)
+[Obs 5: x^2*y^2] PROVED EXACT OPTIMALITY & UNIQUENESS (507.71s)
+    <Phi>_O in [11910.566632, 11910.566633]
+    Check 3b (adjoint): |psi0|<=1.002e-07, |r|<=1.235e-08, M1<=2.331e-08, M2<=4.313e-10
+    Check 4  (inner):   H11 >= 9.304e-02, det(H) >= 3.291e-11
+    Check 5  (annulus): D_tilde >= 6.096e-14
+    Check 6  (octree):  1184372 nodes (outB=2795, D>0=533183, inTube=57232)
+  [x^2*z^2] Check 3b: |psi0|<=8.059e-08, |r|<=5.659e-09, M1<=1.070e-08, M2<=1.980e-10 (elapsed=18.98s)
+  [x^2*z^2] Check 4  (inner core): PASS (H11>=5.785e-02, det>=2.608e-08, elapsed=44.02s)
+  [x^2*z^2] Check 5  (annulus):    PASS (D_tilde>=1.733e-13, elapsed=171.21s)
+[Obs 6: x^2*z^2] PROVED EXACT OPTIMALITY & UNIQUENESS (196.08s)
+    <Phi>_O in [62426.212013, 62426.212014]
+    Check 3b (adjoint): |psi0|<=8.059e-08, |r|<=5.659e-09, M1<=1.070e-08, M2<=1.980e-10
+    Check 4  (inner):   H11 >= 5.785e-02, det(H) >= 2.608e-08
+    Check 5  (annulus): D_tilde >= 1.733e-13
+    Check 6  (octree):  591164 nodes (outB=2035, D>0=255274, inTube=39297)
+  [x*y^3] Check 3b: |psi0|<=1.897e-07, |r|<=2.100e-08, M1<=3.967e-08, M2<=7.335e-10 (elapsed=18.55s)
+  [x*y^3] Check 4  (inner core): PASS (H11>=1.469e-01, det>=3.262e-09, elapsed=450.37s)
+  [x*y^3] Check 5  (annulus):    PASS (D_tilde>=9.366e-15, elapsed=694.44s)
+[Obs 7: x*y^3  ] PROVED EXACT OPTIMALITY & UNIQUENESS (739.22s)
+    <Phi>_O in [15545.496442, 15545.496443]
+    Check 3b (adjoint): |psi0|<=1.897e-07, |r|<=2.100e-08, M1<=3.967e-08, M2<=7.335e-10
+    Check 4  (inner):   H11 >= 1.469e-01, det(H) >= 3.262e-09
+    Check 5  (annulus): D_tilde >= 9.366e-15
+    Check 6  (octree):  1368308 nodes (outB=2893, D>0=619265, inTube=63020)
+  [y^4] Check 3b: |psi0|<=3.767e-07, |r|<=3.655e-08, M1<=6.957e-08, M2<=1.287e-09 (elapsed=17.90s)
+  [y^4] Check 4  (inner core): PASS (H11>=2.947e-01, det>=3.411e-08, elapsed=728.34s)
+  [y^4] Check 5  (annulus):    PASS (D_tilde>=6.768e-13, elapsed=1002.99s)
+[Obs 8: y^4    ] PROVED EXACT OPTIMALITY & UNIQUENESS (1047.17s)
+    <Phi>_O in [21492.831660, 21492.831661]
+    Check 3b (adjoint): |psi0|<=3.767e-07, |r|<=3.655e-08, M1<=6.957e-08, M2<=1.287e-09
+    Check 4  (inner):   H11 >= 2.947e-01, det(H) >= 3.411e-08
+    Check 5  (annulus): D_tilde >= 6.768e-13
+    Check 6  (octree):  1531842 nodes (outB=2857, D>0=697024, inTube=67064)
+  [y^2*z^2] Check 3b: |psi0|<=4.305e-08, |r|<=2.999e-09, M1<=5.706e-09, M2<=1.058e-10 (elapsed=18.71s)
+  [y^2*z^2] Check 4  (inner core): PASS (H11>=6.586e-02, det>=4.203e-10, elapsed=388.96s)
+  [y^2*z^2] Check 5  (annulus):    PASS (D_tilde>=3.690e-14, elapsed=696.61s)
+[Obs 9: y^2*z^2] PROVED EXACT OPTIMALITY & UNIQUENESS (722.83s)
+    <Phi>_O in [55028.884282, 55028.884284]
+    Check 3b (adjoint): |psi0|<=4.305e-08, |r|<=2.999e-09, M1<=5.706e-09, M2<=1.058e-10
+    Check 4  (inner):   H11 >= 6.586e-02, det(H) >= 4.203e-10
+    Check 5  (annulus): D_tilde >= 3.690e-14
+    Check 6  (octree):  694190 nodes (outB=1979, D>0=295838, inTube=50302)
+
+====================================================================
+ALL 9 / 9 TARGET OBSERVABLES OF PC-90415 RIGOROUSLY PROVED!
+Total verification wall time: 3975.14 seconds
+====================================================================
+{"valid": true, "problem": "PC-90415", "settled_count": 9, "expected_count": 9, "total_observables": 9, "full_problem_settled": true, "observables": {"z^4": {"index": 0, "enclosure": ["592827.338424", "592827.338427"], "seconds": 134.43}, "y^2": {"index": 1, "enclosure": ["83.676130", "83.676131"], "seconds": 146.16}, "y^2*z": {"index": 2, "enclosure": ["2020.783142", "2020.783143"], "seconds": 199.95}, "x^4": {"index": 3, "enclosure": ["9907.612183", "9907.612184"], "seconds": 280.18}, "x^2*y^2": {"index": 4, "enclosure": ["11910.566632", "11910.566633"], "seconds": 507.71}, "x^2*z^2": {"index": 5, "enclosure": ["62426.212013", "62426.212014"], "seconds": 196.08}, "x*y^3": {"index": 6, "enclosure": ["15545.496442", "15545.496443"], "seconds": 739.22}, "y^4": {"index": 7, "enclosure": ["21492.831660", "21492.831661"], "seconds": 1047.17}, "y^2*z^2": {"index": 8, "enclosure": ["55028.884282", "55028.884284"], "seconds": 722.83}}, "wall_seconds": 3978.13}

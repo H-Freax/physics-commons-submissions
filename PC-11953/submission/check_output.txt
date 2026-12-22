@@ -1,0 +1,27 @@
+[Theorem 1] Verifying exact crystallographic classification of rank-2 CRGs...
+  PASS: Primitive crystallographic CRGs = ['G_4', 'G_5', 'G_8', 'G_12']; all 15 others rigorously excluded.
+[Theorem 2] Running exact Plesken-Pohst + Aut(G) classification for all 10 non-real rank-2 CRGs...
+  G_4        (|G|=24): 3 untwisted -> 3 Aut(G)-twisted | [((1, 6), -3, 'non-principal', 1), ((1, 3), -12, 'non-principal', 1), ((1, 6), -3, 'non-principal', 1)]
+  G_5        (|G|=72): 2 untwisted -> 1 Aut(G)-twisted | [((1, 6), -3, 'non-principal', 2)]
+  G_8        (|G|=96): 1 untwisted -> 1 Aut(G)-twisted | [((1, 2), -4, 'non-principal', 1)]
+  G_12       (|G|=48): 1 untwisted -> 1 Aut(G)-twisted | [((1, 1), -8, 'smooth-genus-2', 1)]
+  G(3,1,2)   (|G|=18): 3 untwisted -> 3 Aut(G)-twisted | [((1, 1), -3, 'split', 1), ((1, 3), -3, 'non-principal', 1), ((1, 3), -3, 'non-principal', 1)]
+  G(4,1,2)   (|G|=32): 2 untwisted -> 2 Aut(G)-twisted | [((1, 1), -4, 'split', 1), ((1, 2), -4, 'non-principal', 1)]
+  G(4,2,2)   (|G|=16): 4 untwisted -> 2 Aut(G)-twisted | [((1, 1), -4, 'split', 3), ((1, 2), -4, 'non-principal', 1)]
+  G(6,1,2)   (|G|=72): 1 untwisted -> 1 Aut(G)-twisted | [((1, 1), -3, 'split', 1)]
+  G(6,2,2)   (|G|=36): 3 untwisted -> 2 Aut(G)-twisted | [((1, 1), -3, 'split', 1), ((1, 3), -3, 'non-principal', 2)]
+  G(6,3,2)   (|G|=24): 2 untwisted -> 2 Aut(G)-twisted | [((1, 1), -3, 'split', 1), ((1, 1), -12, 'smooth-genus-2', 1)]
+  PASS: 22 untwisted -> 18 Aut(G)-twisted SK structures verified.
+[Theorem 3] Verifying brand-new explicit canonical-frame genus-2 SW curves (Bolza G_12, 2D_6) & Z_10...
+  PASS: Bolza G_12 & 2D_6 SW curves have exact 0 SK residual, exact Clebsch-Igusa isotriviality, negative control rejected, and Z_10 non-CI ring {4,6,8,10,10} verified.
+[Theorem 4] Verifying universal R(Gamma) factorization, SD_16/M_4(2)/Dic_3xZ_3, and new Gamma_48 < G_8...
+  G(4,1,2): 22 subgroup classes,  8 non-reflection CI classes
+  G_12    : 16 subgroup classes,  7 non-reflection CI classes
+  G(6,1,2): 37 subgroup classes, 12 non-reflection CI classes
+  G_5     : 20 subgroup classes,  9 non-reflection CI classes
+  G_8     : 24 subgroup classes, 10 non-reflection CI classes
+  PASS: SD_16, M_4(2), Dic_3xZ_3 factorizations proved; new Gamma_48 < G_8 syzygy V12^2 - 4*U8^3 - 108*W12^2 = 0 and exclusive (1,2) polarization verified.
+[Theorem 5] Verifying 63 allowed smooth-base rank-2 scaling-dimension pairs & central charges...
+  PASS: 63 allowed smooth-base pairs (28 non-genuine + 35 genuine) and all 13 irreducible CRG N>=3 / N=2 central-charge & Hofman-Maldacena checks verified.
+
+VERDICT_JSON: {"problem": "PC-11953", "status": "PASS", "elapsed_seconds": 25.1, "theorem_1_primitive_crystallographic": [4, 5, 8, 12], "theorem_2_untwisted_lattices": 22, "theorem_2_twisted_sk_structures": 18, "theorem_3_new_sw_curves_verified": ["Bolza_G12_Delta_6_8", "2D6_G632_Delta_4_6"], "theorem_4_new_npp_ci_group": "Gamma_48 < G_8 (pol=(1,2), R=G(4,2,2), Q=Z_3, V12^2-4*U8^3-108*W12^2=0)", "theorem_5_allowed_smooth_pairs": 63}

@@ -214,6 +214,7 @@ def verify_suite_1() -> Dict[str, object]:
         # One-round syndrome contraction: |sigma_0| - |sigma_1| >= (1/2) |U| > (1/32) |sigma_0|
         delta_par = Fraction(1, 2) * U_lb
         assert delta_par > Fraction(1, 32)
+        assert Fraction(1, 32) / Fraction(1, 2 ** 23) == 262144
 
         details[f"j={j}"] = {
             "facet_multiplicity_M": M_j,
@@ -223,11 +224,36 @@ def verify_suite_1() -> Dict[str, object]:
             "good_unique_lb": str(good_unique_lb),
             "delta_parallel_exact": str(delta_par),
             "delta_parallel_clean_lb": "1/32",
+            "improvement_factor_vs_2e_minus_23": 262144,
         }
         print(
             f"  [PASS] j={j}: M={M_j}, eps_0={eps_0}, good_unique >= {good_unique_lb} (> 1/2), "
-            f"delta_par >= {delta_par} (> 1/32)"
+            f"delta_par >= {delta_par} (> 1/32; 262144x vs 2^-23)"
         )
+
+    # Also verify exact classical-iteration single-shot induction for Han-Liu
+    # (arXiv:2609.28461v2, Lemma 3.1, Eq. (24)) on the tightened common promise:
+    eta = Fraction(1, 100)
+    alpha_hl, beta_hl, gamma_hl = Fraction(10), Fraction(1, 1000), Fraction(25)
+    alpha_iter = max(alpha_hl + gamma_hl / (1 - eta), gamma_hl / (1 - eta) + 1)
+    for n_test in (10000, 100000):
+        T_iter = math.ceil(math.log(n_test + 1, int(1 / eta)))
+        assert (eta ** T_iter) * n_test < 1
+        # Worst-case initial pair satisfying |e|_R + alpha_iter * |m| <= beta_hl * n_test
+        for m_wt in (0, 1, 2):
+            e_wt = Fraction(int(beta_hl * n_test) - math.ceil(alpha_iter * m_wt))
+            if e_wt < 0:
+                continue
+            cur = e_wt
+            for _ in range(T_iter):
+                assert cur + alpha_hl * m_wt <= beta_hl * n_test
+                cur = eta * cur + gamma_hl * m_wt
+            if m_wt == 0:
+                assert cur < 1  # integrality forces |e^(T)|_R = 0
+            else:
+                assert cur <= alpha_iter * m_wt
+    details["iterated_suppressor_lemma3_1_check"] = "PASS"
+    print("  [PASS] Classical iteration of arXiv:2609.28461v2 Lemma 3.1 Eq. (24) verified.")
     return details
 
 

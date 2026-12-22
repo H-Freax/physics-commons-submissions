@@ -7,6 +7,10 @@ and Full Resolution of Boalch's Modularity Conjecture for Quadratic Volume Growt
 Runs cleanly under `python3 -B -I -W error verify.py` in < 20 seconds.
 """
 
+import os
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
 import math
 import time
 import numpy as np
@@ -429,28 +433,57 @@ def suite_4_boundary_witnesses_and_projectors():
 
 
 def suite_5_joint_indicial_spectral_gap():
-    """Verify uniform positive spectral gap of the joint weight-residue angular operator
-    at boundary weights as weight difference -> 0, contrasted with naive m_j = 0 collapse."""
-    print("=== Suite 5: Joint Weight-Residue Angular Operator Spectral Gap ===")
-    for m_abs in [0.25, 0.75]:
-        eps_grid = np.linspace(0.0, 0.25, 26)
-        ks = np.arange(-10, 11)
-        min_gap = float("inf")
-        for eps in eps_grid:
-            eigs_off = [(k + 2 * eps)**2 + 8.0 * m_abs**2 for k in ks] + \
-                       [(k - 2 * eps)**2 + 8.0 * m_abs**2 for k in ks]
-            eigs_diag_nz = [k**2 for k in ks if k != 0]
-            gap = min(min(eigs_off), min(eigs_diag_nz))
-            min_gap = min(min_gap, gap)
-        expected_gap = min(1.0, 8.0 * m_abs**2)
-        assert abs(min_gap - expected_gap) < 1e-12
-        assert min_gap > 0.0
-        print(f"  Uniform joint gap for |m_j|={m_abs}: min_gap = {min_gap:.6f} == min(1, 8|m_j|^2) = {expected_gap:.6f} > 0.")
+    """Verify uniform positive actual joint frequency gap gamma_gap^{joint} across
+    both boundary weights (alpha_j -> {0, 1/2}, m_j != 0) and the admissible compact
+    family alpha = (1/4, 1/8, 1/16, 1/32), m = (t, 0, 0, 0), 0 <= t <= 1."""
+    print("=== Suite 5: Actual Joint Weight-Residue Frequency Gap ===")
+    ks = np.arange(-10, 11)
 
-    # Negative control: when m_j = 0, the k=0 off-diagonal eigenvalue collapses to 0 as eps -> 0!
-    naive_gap_at_0 = min((0 + 2 * 0.0)**2, 1.0)
-    assert naive_gap_at_0 == 0.0
-    print("  Negative control verified: naive (m_j=0) gap collapses to 0 at boundary weights.\n")
+    def exact_ang_gap_sq(alpha_j, m_abs):
+        eigs_off = [(k + (1.0 - 2.0 * alpha_j))**2 + 8.0 * m_abs**2 for k in ks] + \
+                   [(k - (1.0 - 2.0 * alpha_j))**2 + 8.0 * m_abs**2 for k in ks]
+        eigs_diag_nz = [k**2 for k in ks if k != 0]
+        return min(min(eigs_off), min(eigs_diag_nz))
+
+    def gamma_joint_formula(alpha_j, m_abs):
+        return min(1.0, math.sqrt(min(2.0 * alpha_j, 1.0 - 2.0 * alpha_j)**2 + 8.0 * m_abs**2))
+
+    # 1. Boundary weight segments alpha_j -> {0, 1/2} at fixed m_j != 0
+    for m_abs in [0.25, 0.75]:
+        alpha_grid = np.linspace(0.0, 0.5, 51)
+        min_gap_sq = float("inf")
+        for aj in alpha_grid:
+            g_sq = exact_ang_gap_sq(aj, m_abs)
+            f_sq = gamma_joint_formula(aj, m_abs)**2
+            assert abs(g_sq - f_sq) < 1e-12
+            min_gap_sq = min(min_gap_sq, g_sq)
+        expected_gap_sq = min(1.0, 8.0 * m_abs**2)
+        assert abs(min_gap_sq - expected_gap_sq) < 1e-12
+        assert min_gap_sq > 0.0
+        print(f"  Boundary segment |m_j|={m_abs}: min(gamma_joint)^2 = {min_gap_sq:.6f} == min(1, 8|m_j|^2) = {expected_gap_sq:.6f} > 0.")
+
+    # 2. Reviewer's admissible compact family: alpha = (1/4, 1/8, 1/16, 1/32), m = (t, 0, 0, 0), 0 <= t <= 1
+    alpha_fam = (0.25, 0.125, 0.0625, 0.03125)
+    t_grid = np.linspace(0.0, 1.0, 101)
+    min_g1 = float("inf")
+    min_all = float("inf")
+    for t in t_grid:
+        m_fam = (t, 0.0, 0.0, 0.0)
+        gaps = []
+        for aj, mj in zip(alpha_fam, m_fam):
+            g_num = math.sqrt(exact_ang_gap_sq(aj, abs(mj)))
+            g_form = gamma_joint_formula(aj, abs(mj))
+            assert abs(g_num - g_form) < 1e-12
+            gaps.append(g_form)
+        min_g1 = min(min_g1, gaps[0])
+        min_all = min(min_all, min(gaps))
+    assert abs(min_g1 - 0.5) < 1e-12 and abs(min_all - 0.0625) < 1e-12
+    print(f"  Compact family alpha=(1/4,1/8,1/16,1/32), m=(t,0,0,0), t in [0,1]:")
+    print(f"    inf gamma_gap_1^joint = {min_g1:.6f} (== 1/2), inf min_j gamma_gap_j^joint = {min_all:.6f} (== 1/16) > 0.")
+
+    # 3. Negative control: boundary weight alpha_j in {0, 1/2} AND m_j = 0 collapses gap to 0!
+    assert exact_ang_gap_sq(0.0, 0.0) == 0.0 and exact_ang_gap_sq(0.5, 0.0) == 0.0
+    print("  Negative control verified: gap collapses to 0 iff alpha_j in {0, 1/2} and m_j = 0.\n")
 
 
 def suite_6_spectral_curve_and_local_expansions():
@@ -549,15 +582,41 @@ def suite_7_moser_commutator_and_genus_zero_model():
     lie_Phi = sp.simplify(sp.diff(w * Phi_mod, w))
     assert sp.simplify(lie_Phi - (-E12)) == sp.zeros(2, 2)
 
-    # Verify genus-zero decoupled connection residues sum to 3/2 (matching c=0 collision)
-    zeta, alpha = sp.symbols("zeta alpha")
-    A_d = sp.Rational(1, 2) / zeta + alpha / (zeta - c) + (1 - alpha) / (zeta + c)
+    # Verify genus-zero decoupled connection with corrected Section 2.1 residue-weight assignment:
+    # Res_{xi=0} Phi_mod * (zeta, 1)^T = zeta * (zeta, 1)^T at zeta = +/- c:
+    #   zeta = +c has residue +c (Gr_1 = F_j, weight 1 - alpha)
+    #   zeta = -c has residue -c (Gr_0, weight alpha)
+    zeta, alpha, ah = sp.symbols("zeta alpha ah")
+    Res0 = sp.Matrix([[0, c**2], [1, 0]])
+    s_plus = sp.Matrix([zeta, 1])
+    assert sp.simplify((Res0 * s_plus - c * s_plus).subs(zeta, c)) == sp.zeros(2, 1)
+    assert sp.simplify((Res0 * s_plus + c * s_plus).subs(zeta, -c)) == sp.zeros(2, 1)
+    A_d = sp.Rational(1, 2) / zeta + alpha / (zeta + c) + (1 - alpha) / (zeta - c)
     assert sp.simplify(A_d.subs(c, 0) - sp.Rational(3, 2) / zeta) == 0
     # Verify total residue at infinity is -3/2 (cancels sum of finite residues +3/2)
     q_inf = sp.Symbol("q_inf")
     A_d_inf = sp.simplify(A_d.subs(zeta, 1 / q_inf) * (-1 / q_inf**2))
     res_inf = sp.limit(q_inf * A_d_inf, q_inf, 0)
     assert res_inf == -sp.Rational(3, 2)
+
+    # Verify holomorphic commuting gauge G_j(xi) = E(zeta) diag(e^eta, e^-eta) E(zeta)^{-1}
+    # has det G_j == 1 and commutes identically with Phi_mod (Proposition 3.3)
+    E_mat = sp.Matrix([[zeta, -zeta], [1, 1]])
+    E_inv = E_mat.inv()
+    eta = sp.Function("eta")(zeta)
+    Phi_mod_z = Phi_mod.subs(w, c**2 - zeta**2)
+    G_j = sp.simplify(E_mat * sp.diag(sp.exp(eta), sp.exp(-eta)) * E_inv)
+    assert sp.simplify(G_j.det() - 1) == 0
+    assert sp.simplify(Phi_mod_z * G_j - G_j * Phi_mod_z) == sp.zeros(2, 2)
+
+    # Verify commuting part of the varying parallel spectral frame at nonzero residue (Theorem 2 Step 1):
+    # At fixed x_j, d_u xi = ah * xi => d_u zeta = ah * (zeta^2 - c^2) / (2 * zeta)
+    dz_du = ah * (zeta**2 - c**2) / (2 * zeta)
+    dlogk_du = sp.simplify(A_d * dz_du)
+    odd_comm = sp.simplify((dlogk_du - dlogk_du.subs(zeta, -zeta)) / 2)
+    assert sp.simplify(odd_comm - ah * (1 - 2 * alpha) * c / (2 * zeta)) == 0
+    T_comm = sp.simplify(E_mat * sp.diag(odd_comm, -odd_comm) * E_inv)
+    assert sp.simplify(Phi_mod_z * T_comm - T_comm * Phi_mod_z) == sp.zeros(2, 2)
 
     # Verify off-diagonal Hitchin commutator [diag(lam,-lam), H^{-1} diag(lam_b,-lam_b) H]_{12} = 4|lam|^2 d b / Delta
     a, b, bb, d, lam, lamb = sp.symbols("a b bb d lam lamb")
@@ -568,7 +627,7 @@ def suite_7_moser_commutator_and_genus_zero_model():
     Delta = a * d - b * bb
     assert sp.simplify(comm[0, 1] - 4 * lam * lamb * d * b / Delta) == 0
     print("  Verified Moser ODE + exact 1/(2k+1) norm, [Phi_mod, S] = -E12 dw - phi_sf,")
-    print("  genus-zero connection residues (1/2 + alpha + (1-alpha) = 3/2), and Hitchin commutator.\n")
+    print("  corrected Section 2.1 genus-zero connection residues, commuting gauge G_j, T_comm, & Hitchin commutator.\n")
 
 
 def suite_8_coercivity_and_volume_lower_bound():
@@ -610,7 +669,28 @@ def suite_8_coercivity_and_volume_lower_bound():
             m2_val = 1.0 / m1_val
             assert m1_val <= 1.0 + ev + 1e-12 and m2_val <= 1.0 + ev + 1e-12
             assert m1_val >= 1.0 / (1.0 + ev) - 1e-12 and m2_val >= 1.0 / (1.0 + ev) - 1e-12
-    print("  Verified exact Donaldson-Simpson coercivity identities and exact volume-form lower bound.\n")
+    # Verify Freed's exact I-holomorphic Kahler potential & metric G_sf in (a, z_hol) (Theorem 2 Step 3):
+    # K_sf = Im(ab * aD)/2 - (zh - zhb)^2 / (2 * Im(tau(a))) gives exact det(G_sf) == 1 even when tau(a) varies!
+    a_s, ab_s, zh_s, zhb_s = sp.symbols("a_s ab_s zh_s zhb_s")
+    tau_f = sp.Function("tau")(a_s)
+    taub_f = sp.Function("taub")(ab_s)
+    aD_f = sp.Function("aD")(a_s)
+    aDb_f = sp.Function("aDb")(ab_s)
+    Imtau_s = (tau_f - taub_f) / (2 * sp.I)
+    K_sf = (ab_s * aD_f - a_s * aDb_f) / (2 * sp.I) - (zh_s - zhb_s)**2 / (2 * Imtau_s)
+    subs_aD = {sp.diff(aD_f, a_s): tau_f, sp.diff(aDb_f, ab_s): taub_f}
+    g_aa = sp.simplify(sp.diff(K_sf, a_s, ab_s).subs(subs_aD))
+    g_az = sp.simplify(sp.diff(K_sf, a_s, zhb_s).subs(subs_aD))
+    g_za = sp.simplify(sp.diff(K_sf, zh_s, ab_s).subs(subs_aD))
+    g_zz = sp.simplify(sp.diff(K_sf, zh_s, zhb_s).subs(subs_aD))
+    G_sf_mat = sp.Matrix([[g_aa, g_az], [g_za, g_zz]])
+    theta_e_s = (zhb_s - zh_s) / (tau_f - taub_f)
+    assert sp.simplify(g_aa - (Imtau_s + theta_e_s**2 * sp.diff(tau_f, a_s) * sp.diff(taub_f, ab_s) / Imtau_s)) == 0
+    assert sp.simplify(g_az - theta_e_s * sp.diff(tau_f, a_s) / Imtau_s) == 0
+    assert sp.simplify(g_za - theta_e_s * sp.diff(taub_f, ab_s) / Imtau_s) == 0
+    assert sp.simplify(g_zz - 1 / Imtau_s) == 0
+    assert sp.simplify(G_sf_mat.det() - 1) == 0
+    print("  Verified exact Donaldson-Simpson coercivity, Freed I-holomorphic Kahler potential (det G_sf == 1), and volume-form lower bound.\n")
 
 
 def suite_9_numerical_moduli_and_semiflat_asymptotics():

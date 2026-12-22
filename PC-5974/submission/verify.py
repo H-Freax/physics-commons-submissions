@@ -10,6 +10,10 @@ certifications, concrete finite-prime algorithmic runs, and negative/falsificati
 controls for Theorems 1-5, ending with a structured VERDICT_JSON line.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 import fractions
 import itertools
@@ -86,6 +90,22 @@ def check_theorem_1():
         assert arc_val > bp - 1e-6, "Negative control failed: arc did not violate tightened bound"
         arc_checks.append({"p": p, "r": r, "beta_p": round(bp, 10), "max_exhaustive": round(max_val, 10)})
     details["lemma_1_1_exhaustive"] = arc_checks
+
+    # 1a-bis. Exact rational identity for Prange mean center with actual rate R = n/m
+    rate_identity_checks = []
+    for p in (41, 43, 47, 53, 61, 101):
+        m = p - 1
+        n = m // 10
+        R = Fraction(n, m)
+        center_exact = R + (1 - R) * Fraction(p - 1, 2 * p)
+        center_expanded = Fraction(55, 100) - Fraction(9, 20 * p) + (R - Fraction(1, 10)) * Fraction(p + 1, 2 * p)
+        assert center_exact == center_expanded, f"Rate expansion identity failed at p={p}"
+        rate_identity_checks.append({
+            "p": p, "n": n, "R_equals_0.1": R == Fraction(1, 10),
+            "center_exact": float(center_exact),
+            "rate_offset_term": float((R - Fraction(1, 10)) * Fraction(p + 1, 2 * p)),
+        })
+    details["rate_expansion_identity"] = rate_identity_checks
 
     # 1b. Exact rational enumeration of all r^n Prange draws for p=7 (n=3) and p=11 (n=3)
     exact_enum = []
@@ -322,8 +342,15 @@ def check_theorem_1():
             gf_hits += 1
         gf_total += 1
     assert gf_hits == 0 and gf_total == 8 ** 3
+    # Verify that an F_{2^s}-linear hyperplane in F_{2^t} has size 2^{t-s} != q/2 for s > 1 (e.g. t=4, s=2)
+    # Subfield F_4 inside GF(16) = {0, a, a^2, a^3} where a is root of x^2 + x + 1 = 0 -> order 3 -> 5-th power of generator
+    t_ext, s_sub = 4, 2
+    q_ext = 2 ** t_ext
+    hyp_size = 2 ** (t_ext - s_sub)
+    assert hyp_size == 4 and hyp_size != q_ext // 2 and (q_ext - hyp_size) != q_ext // 2
     details["neg_ctrl_gf16_trace_hyperplane"] = {
-        "q": 16, "n": 3, "draws_checked": gf_total, "hits_at_y0": gf_hits
+        "q": 16, "n": 3, "draws_checked": gf_total, "hits_at_y0": gf_hits,
+        "f4_hyperplane_size_in_f16": hyp_size, "balanced_size": q_ext // 2,
     }
     return details
 
@@ -777,27 +804,49 @@ def check_theorem_5():
                 })
     details["structured_centroid_bw"] = structured_runs
 
-    # Negative/Falsification control: Centroid BW breaks down completely on random & sign-flipped OPI
+    # Negative/Falsification controls for Theorem 5(3) and Remark:
+    # (a) Uniform random OPI: centroid agreement fails completely (< 0.55)
+    # (b) Equal-centroid sign-flipped OPI (QR_p, NQR_p): 100% centroid agreement with Q=0,
+    #     yet best constant-shift OPI score equals max(#+, #-)/m (concentrating near 0.50 < 0.55)
     p, m, n, r = 101, 100, 10, 50
     inv_r = gf_inv(r, p)
     xs = list(range(1, p))
-    breakdown = {}
-    for mode in ("uniform_random", "sign_flipped"):
-        if mode == "uniform_random":
-            lists = [set(rng.sample(range(p), r)) for _ in range(m)]
-        else:
-            F_pos, F_neg = set(range(r)), set(range(r, 2 * r))
-            lists = [F_pos if rng.randrange(2) == 0 else F_neg for _ in range(m)]
-        centroids = [(sum(F) * inv_r) % p for F in lists]
-        Q_rec, rem = berlekamp_welch(xs, centroids, n, p)
-        # Check if Q_rec agrees with centroids on > 0.55 m points (must fail)
-        agree = sum(1 for idx, y in enumerate(xs) if eval_poly(Q_rec, y, p) == centroids[idx])
-        assert agree < 0.55 * m, f"Unexpected centroid agreement on {mode}: {agree}/{m}"
-        breakdown[mode] = {
-            "remainder_is_zero": rem == [0],
-            "centroid_agreement_frac": agree / m,
-        }
-    details["neg_ctrl_centroid_breakdown"] = breakdown
+    lists_unif = [set(rng.sample(range(p), r)) for _ in range(m)]
+    centroids_unif = [(sum(F) * inv_r) % p for F in lists_unif]
+    Q_unif, rem_unif = berlekamp_welch(xs, centroids_unif, n, p)
+    agree_unif = sum(1 for idx, y in enumerate(xs) if eval_poly(Q_unif, y, p) == centroids_unif[idx])
+    assert agree_unif < 0.55 * m, f"Unexpected centroid agreement on uniform_random: {agree_unif}/{m}"
+
+    qr_set = {(u * u) % p for u in range(1, p)}
+    nqr_set = set(range(1, p)) - qr_set
+    assert len(qr_set) == r and len(nqr_set) == r and qr_set.isdisjoint(nqr_set)
+    assert (sum(qr_set) * inv_r) % p == 0 and (sum(nqr_set) * inv_r) % p == 0
+    signs = [1 if rng.randrange(2) == 0 else -1 for _ in range(m)]
+    lists_qr_sf = [qr_set if s == 1 else nqr_set for s in signs]
+    centroids_qr_sf = [(sum(F) * inv_r) % p for F in lists_qr_sf]
+    assert all(c == 0 for c in centroids_qr_sf)
+    Q_qr, rem_qr = berlekamp_welch(xs, centroids_qr_sf, n, p)
+    agree_qr = sum(1 for idx, y in enumerate(xs) if eval_poly(Q_qr, y, p) == centroids_qr_sf[idx])
+    assert rem_qr == [0] and agree_qr == m  # Perfect 100% centroid agreement with Q=0!
+    best_const_hits = max(
+        sum(1 for idx in range(m) if (eval_poly(Q_qr, xs[idx], p) + shift) % p in lists_qr_sf[idx])
+        for shift in range(p)
+    )
+    expected_const_hits = max(sum(1 for s in signs if s == 1), sum(1 for s in signs if s == -1))
+    assert best_const_hits == expected_const_hits
+    details["neg_ctrl_centroid_breakdown"] = {
+        "uniform_random": {
+            "remainder_is_zero": rem_unif == [0],
+            "centroid_agreement_frac": agree_unif / m,
+        },
+        "sign_flipped_QR_NQR_counterexample": {
+            "mu_QR": 0, "mu_NQR": 0,
+            "remainder_is_zero": rem_qr == [0],
+            "centroid_agreement_frac": agree_qr / m,
+            "best_const_shift_opi_score": best_const_hits / m,
+            "exact_max_sign_frac": expected_const_hits / m,
+        },
+    }
     return details
 
 

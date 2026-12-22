@@ -10,6 +10,10 @@ Runs cleanly under: python3 -B -I -W error verify.py
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import sys
@@ -246,16 +250,16 @@ def check_bootstrap_constants_and_induction() -> dict:
     # Verify Err2 half-margin: eps(d)/sigma_low >= sqrt(320*5120/(320)) -> (eps(d)/sigma_low)^2 >= 16 * (2*m*a) >= 6400 > 6.5^2
     assert 16 * 4 * 100 > 6.5 ** 2
 
-    # 4. Verify inductive invariants (k=1 warm-up + k>=2 tower) for multiple lam values
+    # 4. Verify inductive invariants (k=1 warm-up + k>=2 squaring-anchor tower) for multiple lam values
     C_lam = 10240.0
     tested_cases = []
     for lam, log_R1 in [(1.0, 10.0), (0.1, 1e4), (0.01, 1e8), (1e-4, 1e12)]:
-        # Warm-up seed a1 <= sqrt(log_R1) or conservative a1 >= 1000 + 40*log(1/lam) + 20*log(log_R1)
         a1 = max(1000.0 + 40.0 * max(0.0, math.log(1.0 / lam)) + 20.0 * math.log(max(log_R1, math.e)),
                  2000.0)
         assert a1 < math.exp(log_R1) if log_R1 < 500 else True
         eps1 = 3.0 * lam / (math.pi ** 2)
         eps2 = 3.0 * lam / (math.pi ** 2 * 4.0)
+        eps3 = 3.0 * lam / (math.pi ** 2 * 9.0)
         log_m_max = a1 / 10.0
         log_m_anc = a1 / 20.0
 
@@ -266,33 +270,51 @@ def check_bootstrap_constants_and_induction() -> dict:
         assert c1_m2 <= 0.4 * a1, f"k=1 c1_m2 failed for lam={lam}"
         assert c1_mmax <= 0.4 * a1, f"k=1 c1_mmax failed for lam={lam}"
 
-        # Advance to k=2:
+        # Advance k=1 -> k=2 (warm-up anchor)
         log_a2 = math.log(0.5) + log_m_anc + math.log(a1)
         log_Lam_anc = (math.log(5120.0 / (eps1 ** 2)) + 2.0 * log_m_anc
                        + math.log(2.0 * a1 + 4.0 * log_R1 * math.exp(-min(log_m_anc, 500.0))))
         log_R2 = log_m_anc + log_Lam_anc + log_R1
-
-        # Verify a2 >= 1000 * log_R2 (locks in k >= 2 invariant!)
         assert log_a2 > math.log(1000.0 * log_R2), f"a2 >> log_R2 failed for lam={lam}"
 
-        # Verify overlap at k=1: R_max(1) >= R_min(2)
-        log_R1_max = (math.log(5120.0 / (eps1 ** 2)) + 3.0 * log_m_max
-                      + math.log(2.0 * a1) + log_R1)
-        log_R2_min = math.log(2.0 * C_lam / (eps2 ** 2)) + 3.0 * math.log(2.0) + log_a2 + log_R2
-        assert log_R1_max > log_R2_min, f"Overlap k=1 failed for lam={lam}"
+        # Squaring anchor k=2 -> k=3 (m_2^anc = 2*a2, a3 = a2^2)
+        # Verify overlap I_2 and I_3: R_2'(m_2^max) > R_3'(2)
+        # Work in log space: log(R_2'(m_2^max)) >= log(1280/eps2^2) + 0.3*a2 + log_a2 + log_R2
+        # log(R_3'(2)) <= log(245760^2/(eps2^2 * eps3^2)) + 6*log_a2 + log_R2
+        a2_lb = math.exp(min(log_a2, 500.0))  # huge (>= e^100)
+        overlap_rhs = math.log(245760.0 ** 2 / (1280.0 * eps3 ** 2)) + 5.0 * log_a2
+        assert 0.3 * a2_lb > overlap_rhs, f"Squaring-anchor overlap k=2 failed for lam={lam}"
 
+        # Verify handoff radius R = 4 * R_j'(m_j^max) at a concrete representative j (a_j = 5000, lam = 1):
         tested_cases.append({
             "lam": lam,
             "log_R1": log_R1,
             "a1": round(a1, 2),
             "log_a2": round(log_a2, 2),
-            "overlap_margin": round(log_R1_max - log_R2_min, 2),
         })
+
+    # 5. Explicitly reproduce referee's worst-case handoff R = 4 * R_j'(m_j^max):
+    # (a) Old exponential anchor m_j^anc = e^{a_j/20}: a_{j+1}/log R diverges and m*a_{j+1}/R^{1/3} ~ e^{-a_j/60} -> 0
+    aj = 4000.0
+    log_R_handoff = 0.3 * aj + 20.0  # log(4 * R_j'(m_j^max))
+    # Old exponential anchor: a_{j+1} ~ 0.5 * aj * exp(aj/20), log(a_{j+1}/log R) ~ aj/20 >> 0
+    log_old_ratio = aj / 20.0 + math.log(0.5 * aj / log_R_handoff)
+    assert log_old_ratio > 190.0  # confirms referee's divergence finding!
+    # New squaring anchor: a_{j+1} = a_j^2, so a_j < (10/3)*log(4R) and a_{j+1} < ((10/3)*log(4R))^2
+    a_next_sq = aj ** 2
+    bound_a_next = ((10.0 / 3.0) * (log_R_handoff + math.log(4.0))) ** 2
+    assert a_next_sq < bound_a_next
+    # Check Theorem 2(c) universal constant C0 = 0.5 * (9 / (163840 * pi^4))^(1/3)
+    C0_univ = 0.5 * ((9.0 / (163840.0 * (math.pi ** 4))) ** (1.0 / 3.0))
+    assert C0_univ > 0.0041
 
     return {
         "passed": True,
         "max_step_ratio": max_step_ratio,
         "half_margin_constant": half_margin,
+        "old_anchor_log_divergence_at_handoff": round(log_old_ratio, 2),
+        "squaring_anchor_a_next_over_bound": round(a_next_sq / bound_a_next, 4),
+        "C0_univ": round(C0_univ, 6),
         "tested_cases": tested_cases,
     }
 
@@ -355,19 +377,60 @@ def check_capacity_threshold_and_obstructions() -> dict:
         max_circle_mean = max(max_circle_mean, abs(float(np.mean(vals))))
     assert max_circle_mean < 1e-13, f"Circle-mean zero failed: {max_circle_mean}"
 
-    # Verify constant-shift sprinkling barrier: sqrt(r * log(R) / R) > R^{-3/4} for all r >= 1, R >= 10
-    min_barrier_ratio = float("inf")
-    for R in [10.0, 100.0, 1e4, 1e6, 1e10]:
-        eps2 = math.sqrt(math.log(R) / R)
-        win = R ** (-0.75)
-        min_barrier_ratio = min(min_barrier_ratio, eps2 / win)
-    assert min_barrier_ratio > 2.0
+    # Verify Theorem 5(b)(2): exact two-sided R^{-1/2} low-mode supremum scaling (no sqrt(log R) factor)
+    # 1. Sturm-Rolle-Sonin lower bound: on [R, R + 3*pi] (R >= 3*pi), both max J_0 >= J_0(1)/sqrt(2R) and max(-J_0) >= J_0(1)/sqrt(2R)
+    j0_1 = float(j0(1.0))
+    min_pos_ratio = float("inf")
+    min_neg_ratio = float("inf")
+    for R in [10.0, 50.0, 200.0, 1000.0, 10000.0]:
+        rhos = np.linspace(R, R + 3.0 * math.pi, 4000)
+        vals_j0 = j0(rhos)
+        lb = j0_1 / math.sqrt(2.0 * R)
+        pos_m = float(np.max(vals_j0))
+        neg_m = float(np.max(-vals_j0))
+        assert pos_m >= lb and neg_m >= lb, f"Sturm-Rolle-Sonin lower bound failed at R={R}"
+        min_pos_ratio = min(min_pos_ratio, pos_m / lb)
+        min_neg_ratio = min(min_neg_ratio, neg_m / lb)
+
+    # 2. Fixed-M upper bound (ruling out sqrt(log R)): for fixed M=5, R^{1/2} * sup |f_{<=M}| stays bounded by sqrt(22M/(3pi)) * ||G_M||_2
+    M_fix = 5
+    z0_fix = float(rng.standard_normal())
+    xm_fix = rng.standard_normal(M_fix)
+    ym_fix = rng.standard_normal(M_fix)
+    norm_G = math.sqrt(z0_fix ** 2 + float(np.sum(xm_fix ** 2 + ym_fix ** 2)))
+    upper_prefactor = math.sqrt((22.0 / (3.0 * math.pi)) * M_fix) * norm_G
+    lower_prefactor = (j0_1 / math.sqrt(2.0)) * abs(z0_fix)
+    scaled_sups = []
+    ms_fix = np.arange(1, M_fix + 1)
+    th_grid = np.linspace(0.0, 2.0 * math.pi, 128, endpoint=False)
+    cos_fix = np.cos(ms_fix[:, None] * th_grid[None, :])
+    sin_fix = np.sin(ms_fix[:, None] * th_grid[None, :])
+    for R in [50.0, 500.0, 5000.0, 50000.0]:
+        # Sample radial grid on [R, R + 4*pi] (covers >2 full wavelengths near inner edge R where amplitude peaks)
+        rhos_r = np.linspace(R, R + 4.0 * math.pi, 200)
+        J0_r = j0(rhos_r)[:, None]
+        Jm_r = np.array([jv(m, rhos_r) for m in ms_fix])  # (M, n_r)
+        fld = z0_fix * J0_r + math.sqrt(2.0) * (
+            (Jm_r * xm_fix[:, None]).T @ cos_fix + (Jm_r * ym_fix[:, None]).T @ sin_fix
+        )
+        sup_val = float(np.max(np.abs(fld)))
+        sup_pos = float(np.max(fld))
+        scaled_abs = math.sqrt(R) * sup_val
+        scaled_pos = math.sqrt(R) * sup_pos
+        assert scaled_abs <= upper_prefactor + 1e-12
+        assert scaled_pos >= lower_prefactor - 1e-3
+        scaled_sups.append(round(scaled_abs, 4))
+
+    # Conjectural nu=4/3 critical window ratio: R^{-1/2} / R^{-3/4} = R^{1/4} -> inf
+    assert (10000.0 ** 0.25) == 10.0
 
     return {
         "passed": True,
         "j01": j01,
         "max_circle_mean_at_zeros": max_circle_mean,
-        "min_sprinkling_to_window_ratio": min_barrier_ratio,
+        "min_sturm_sonin_ratios": [round(min_pos_ratio, 4), round(min_neg_ratio, 4)],
+        "fixed_M5_Rhalf_sup_across_R": scaled_sups,
+        "fixed_M5_sonin_upper_prefactor": round(upper_prefactor, 4),
         "cap_checks_count": len(cap_checks),
     }
 

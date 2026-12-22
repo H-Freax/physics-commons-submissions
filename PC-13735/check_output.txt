@@ -7,7 +7,8 @@
   "check_2_koashi_imoto_structure": {
     "passed": true,
     "max_marginal_err": 1.1123233983050977e-16,
-    "max_entropy_S_star": 1.7064794473426645
+    "max_entropy_S_star": 1.7064794473426645,
+    "thin_region_fixed_space_strict_containment_gap": 0.26113928505322914
   },
   "check_3_hypergroup_and_pair_of_pants": {
     "passed": true,
@@ -18,7 +19,9 @@
     "pure_models_verified": [
       "Fibonacci"
     ],
-    "continuous_hypergroup_w_checked": 7
+    "continuous_hypergroup_w_checked": 7,
+    "lemma4_1_3layer_merge_marg_err": 2.7755575615628914e-17,
+    "lemma4_1_3layer_merge_cmi": 0.0
   },
   "check_4_classical_figure_eight_quantization": {
     "passed": true,
@@ -32,6 +35,13 @@
       2,
       3,
       4
+    ],
+    "corollary5_1_cq_buffer_cmi": 0.0,
+    "corollary5_1_petz_err": 1.3877898608038726e-16,
+    "corollary5_1_same_lambda_3_annuli": [
+      2.0,
+      2.0,
+      2.0
     ]
   },
   "check_6_canonical_purification_A0_and_A1": {
@@ -76,4 +86,4 @@
     }
   }
 }
-VERDICT: {"problem": "PC-13735", "status": "PASS", "checks_passed": 7, "checks_total": 7, "elapsed_seconds": 0.2017}
+VERDICT: {"problem": "PC-13735", "status": "PASS", "checks_passed": 7, "checks_total": 7, "elapsed_seconds": 0.1891}

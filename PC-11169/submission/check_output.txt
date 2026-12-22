@@ -1,0 +1,10 @@
+=== PC-11169 VERIFICATION SUMMARY ===
+Suite 1 (Thm 1 classification & negative controls): PASS (max_l1_err=4.44e-16, ||Q_prop,H||_1=1.207107)
+Suite 2 (Thm 2 overlapping MGG & AGHP sparsification): PASS (min_gap=0.27401 >= 0.05469, err=0.00127)
+Suite 3 (Thm 3 sparse stoquastic PCP & MA expander): PASS (YES=1.07e-16, NO=0.20800, MA_s=9)
+Suite 4 (Thm 4A unbiased entrywise barrier): PASS (MC MSE=1.9867 >= CS_LB=1.9688)
+Suite 5 (Thm 4B unconditional exp(Omega(sqrt(L))) barrier & LPs): PASS (L=49 Q_prop,H opt=45.489 >= lb=0.208; I4-pp opt=391.615 >= lb=0.177)
+Suite 6 (Thm 4C Chebyshev-L1 upper bound & sampler): PASS (L=2 sampler err=0.13502)
+Suite 7 (Thm 5 local-basis immunity & exact minimax): PASS (alpha*=1.186363148, (1+alpha*)/2=1.093181574, num=1.093190722)
+Elapsed: 2.50s
+{"problem": "PC-11169", "status": "ALL_CHECKS_PASSED", "suites_passed": 7, "elapsed_sec": 2.498}

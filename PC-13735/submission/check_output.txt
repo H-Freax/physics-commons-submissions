@@ -1,0 +1,89 @@
+{
+  "check_1_simplex_and_mass_gap": {
+    "passed": true,
+    "benchmarks_checked": 10,
+    "max_gamma_err": 2.220446049250313e-16
+  },
+  "check_2_koashi_imoto_structure": {
+    "passed": true,
+    "max_marginal_err": 1.1123233983050977e-16,
+    "max_entropy_S_star": 1.7064794473426645,
+    "thin_region_fixed_space_strict_containment_gap": 0.26113928505322914
+  },
+  "check_3_hypergroup_and_pair_of_pants": {
+    "passed": true,
+    "groups_verified": [
+      "S_3",
+      "A_4"
+    ],
+    "pure_models_verified": [
+      "Fibonacci"
+    ],
+    "continuous_hypergroup_w_checked": 7,
+    "lemma4_1_3layer_merge_marg_err": 2.7755575615628914e-17,
+    "lemma4_1_3layer_merge_cmi": 0.0
+  },
+  "check_4_classical_figure_eight_quantization": {
+    "passed": true,
+    "S3_N": 6,
+    "nonflat_split_max_cmi_err": 2.220446049250313e-16,
+    "nonflat_split_max_gamma_err": 5.551115123125783e-17
+  },
+  "check_5_single_block_quantum_figure_eight": {
+    "passed": true,
+    "verified_integer_lambdas": [
+      2,
+      3,
+      4
+    ],
+    "corollary5_1_cq_buffer_cmi": 0.0,
+    "corollary5_1_petz_err": 1.3877898608038726e-16,
+    "corollary5_1_same_lambda_3_annuli": [
+      2.0,
+      2.0,
+      2.0
+    ]
+  },
+  "check_6_canonical_purification_A0_and_A1": {
+    "passed": true,
+    "nilpotent_dbl_A0_sep1": 0.00035063853993361205,
+    "nilpotent_dbl_A0_sep2": -6.522560269672795e-16,
+    "nilpotent_dbl_A1_w2": -6.938893903907228e-18,
+    "eight_party_A0_dbl": -8.881784197001252e-16,
+    "eight_party_A1_dbl": 6.43941017730576e-08
+  },
+  "check_7_continuous_deformation_obstructions": {
+    "passed": true,
+    "biased_plaquette_P0_at_half": 1.7763568394002505e-15,
+    "biased_plaquette_P0_nonzero": {
+      "0.1": 3.997304134628621e-05,
+      "0.2": 0.0008142801632686769,
+      "0.3": 0.0014641150252714397,
+      "0.4": 0.00037788956749551517
+    },
+    "finite_Tm_M0_lower_bounds": {
+      "0.2": 1.2779525461549578e-06,
+      "0.5": 0.0018323232767056673,
+      "0.8": 0.05164043205572476
+    },
+    "hypergroup_3_1_ratios": {
+      "1.0": {
+        "ratio_000": 2.0,
+        "ratio_011": 2.0
+      },
+      "1.5": {
+        "ratio_000": 2.0,
+        "ratio_011": 2.1666666666666665
+      },
+      "2.0": {
+        "ratio_000": 2.0,
+        "ratio_011": 2.5
+      },
+      "3.0": {
+        "ratio_000": 2.0,
+        "ratio_011": 3.333333333333333
+      }
+    }
+  }
+}
+VERDICT: {"problem": "PC-13735", "status": "PASS", "checks_passed": 7, "checks_total": 7, "elapsed_seconds": 0.1891}

@@ -1,22 +1,22 @@
 === PC-5149 Independent Verification Suite ===
-[PASS] Check 1 (Symbolic & reduced lengths n=0..12): L_0..L_12 = [4, 8, 16, 32, 62, 124, 248, 496, 990, 1980, 3960, 7920, 15838]
-[PASS] Check 2 (Outward-rounded mpmath.iv & tower lemma): kappa0 in [1.1374669513782, 1.1374669513782], C_Trib in [2.48761848924, 2.48761848924], min_sweep/d >= 2.51037, max(L_n/d_n^k0) <= 2.49576
+[PASS] Check 1 (Symbolic, commutator Eq.3.0, & boundary-cancelling SLP n=0..12): L_0..L_12 = [4, 8, 16, 32, 62, 124, 248, 496, 990, 1980, 3960, 7920, 15838]
+[PASS] Check 2 (Outward-rounded mpmath.iv, base procedures, stable half-angle solver & tower lemma): kappa0 in [1.1374669513782, 1.1374669513782], C_Trib in [2.48761848924, 2.48761848924], min_sweep/d >= 2.51037, max(L_n/d_n^k0) <= 2.49576
 [PASS] Check 3 (Relative-error Lemma 2.3 for n=1..8 at psi=1e-6): max(rel_err / bound) = 0.06571 <= 1
 [PASS] Check 4 (Structural barriers): Perron=1.83928676, S(u) L=2..5 optima={2: 18, 3: 10, 4: 33, 5: 10}, iota_p-Elkasapy->phi=1.61803399
-[PASS] Check 5 (End-to-end non-algebraic benchmark): ZB certified up to t=220 bits (op_err=3.282e-68, len=670602, slp=9063), SB* certified up to t=1000 bits (len=460288, slp=288, slope=0.8416)
-       ZB  t= 10 bits: op_err=0.0002482 <= 2^-10  | len=     246 | slp=   86
-       ZB  t= 20 bits: op_err=1.434e-7  <= 2^-20  | len=    1834 | slp=  296
-       ZB  t= 40 bits: op_err=8.447e-14 <= 2^-40  | len=   12634 | slp=  904
-       ZB  t= 80 bits: op_err=9.021e-26 <= 2^-80  | len=   56628 | slp= 2235
-       ZB  t=140 bits: op_err=2.382e-43 <= 2^-140 | len=  252742 | slp= 4864
-       ZB  t=220 bits: op_err=3.282e-68 <= 2^-220 | len=  670602 | slp= 9063
-       SB* t=  20 bits: -log2(d)= 19.4988 in (19,20) | len=    2704 | slp=  126
-       SB* t=  40 bits: -log2(d)= 39.5035 in (39,40) | len=    4992 | slp=  110
-       SB* t=  80 bits: -log2(d)= 79.4984 in (79,80) | len=   39200 | slp=  203
-       SB* t= 160 bits: -log2(d)=159.5000 in (159,160) | len=  118208 | slp=  302
-       SB* t= 320 bits: -log2(d)=319.5012 in (319,320) | len=  137888 | slp=  194
-       SB* t= 640 bits: -log2(d)=639.4965 in (639,640) | len=  205096 | slp=  236
-       SB* t=1000 bits: -log2(d)=999.5025 in (999,1000) | len=  460288 | slp=  288
+[PASS] Check 5 (End-to-end non-algebraic benchmark on verified U_target): ZB certified up to t=220 bits (op_err=8.595e-68, len=637196, slp=8295), SB* certified up to t=1000 bits (len=986048, slp=385, slope=1.1508); len<=10 net counterexample (8,3,9,0)/sqrt(154) geo_dist=0.124308 > 0.12 confirmed
+       ZB  t= 10 bits: op_err=0.0008056 <= 2^-10  | len=      64 | slp=   41
+       ZB  t= 20 bits: op_err=1.627e-7  <= 2^-20  | len=    1474 | slp=  244
+       ZB  t= 40 bits: op_err=2.57e-13  <= 2^-40  | len=   10908 | slp=  881
+       ZB  t= 80 bits: op_err=2.826e-25 <= 2^-80  | len=   58922 | slp= 2537
+       ZB  t=140 bits: op_err=2.076e-43 <= 2^-140 | len=  252264 | slp= 4753
+       ZB  t=220 bits: op_err=8.595e-68 <= 2^-220 | len=  637196 | slp= 8295
+       SB* t=  20 bits: -log2(d)= 19.5036 in (19,20) | len=    2720 | slp=  127
+       SB* t=  40 bits: -log2(d)= 39.4955 in (39,40) | len=    5088 | slp=  113
+       SB* t=  80 bits: -log2(d)= 79.4976 in (79,80) | len=   35328 | slp=  189
+       SB* t= 160 bits: -log2(d)=159.4974 in (159,160) | len=   83648 | slp=  258
+       SB* t= 320 bits: -log2(d)=319.4993 in (319,320) | len=  185380 | slp=  218
+       SB* t= 640 bits: -log2(d)=639.4959 in (639,640) | len=  207080 | slp=  238
+       SB* t=1000 bits: -log2(d)=999.4966 in (999,1000) | len=  986048 | slp=  385
 [PASS] Check 6 (Negative controls): abelian_comm=2.76e-51, tau_only_stall=3, coarse_conjugator_shift=4.78 bits (> 1 bit window)
-=== All 6/6 checks PASSED in 65.83s ===
-VERDICT_JSON: {"certified_C_Trib": "2.4876184892386517476", "certified_kappa0": "1.1374669513782495746", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 65.83, "problem": "PC-5149", "sb_empirical_slope": 0.8416, "sb_max_bits_verified": 1000, "status": "PASS", "uniform_bound": "O_A((log_2(1/eps))^kappa0 * K^(log*(log_2(1/eps)))) for every K > C_Trib", "zb_max_bits_verified": 220}
+=== All 6/6 checks PASSED in 4.61s ===
+VERDICT_JSON: {"certified_C_Trib": "2.4876184892386517476", "certified_kappa0": "1.1374669513782495746", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 4.61, "problem": "PC-5149", "sb_empirical_slope": 1.1508, "sb_max_bits_verified": 1000, "status": "PASS", "uniform_bound": "O_A((log_2(1/eps))^kappa0 * K^(log*(log_2(1/eps)))) for every K > C_Trib", "zb_max_bits_verified": 220}

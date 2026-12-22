@@ -1,0 +1,51 @@
+=== CHECK 1 & 2: Outward-Rounded Certification of Townes Constants & N_-(-Delta - Q^2)=1 ===
+  Lower shoot a_lo=2.206200864650: u(14.5) > 0, E(14.5) <= -2.64027e-14 < 0 [PASS]
+  Upper shoot a_hi=2.206200864656: u(15.0) <= -2.9045e-7 < 0 [PASS]
+  Q(0)           in [2.20620086465, 2.206200864656]
+  ||Q||_2^2      in [11.700896326202, 11.700896722707]  (< 4*pi = 12.5663706144: PASS)
+  K_2^(1)        in [5.8504481631012, 5.8504483613537]
+  L_{1,2}^(1)    in [0.042731767645609, 0.042731769093648]
+  L^(1)/L^cl     in [1.0739664584828, 1.073966494876]
+  C_H = H_Q(1)   in [1.59375058168, 1.59375301169]
+  tau_1 (m=+-1)  in [1.43672290177, 1.43672341243]  (> 1: uniform m!=0 gap PASS)
+  tau_2 (m=+-2)  in [2.16126433142, 2.16126548316]
+  N_-(-Delta - Q^2) = 1: |m|>=1 via ||Q||_2^2 < 4*pi, m=0 via single zero & r*v'(r) <= -0.79528498 < 0 [PASS]
+
+=== CHECK 3 & 4: Symbolic Lemmas 1-2 & Theorem 1 Vector-Valued Step-by-Step Verification ===
+  Symbolic Lemma 2 Euler-Lagrange identity (2.13) == 0: [PASS]
+  Lemma 1 min(q_Q' - c_*) = 0.548524 > 0, Lemma 2 HJ residual = 1.11e-16, dS/du err = 1.69e-07 [PASS]
+  Thm 1 (N=1, dimH=1): T/TrP2=5.4728 >= c* | 1.032 >= 0.104 >= 0.104 >= 0.103 >= 0 [PASS]
+  Thm 1 (N=2, dimH=1): T/TrP2=6.9740 >= c* | 4.494 >= 0.280 >= 0.276 >= 0.100 >= 0 [PASS]
+  Thm 1 (N=3, dimH=1): T/TrP2=3.1534 >= c* | 4.584 >= 0.700 >= 0.682 >= 0.226 >= 0 [PASS]
+  Thm 1 (N=5, dimH=1): T/TrP2=4.6389 >= c* | 11.820 >= 1.259 >= 1.215 >= 0.355 >= 0 [PASS]
+  Thm 1 (N=2, dimH=3): T/TrP2=4.3396 >= c* | 3.200 >= 0.175 >= 0.174 >= 0.072 >= 0 [PASS]
+  Thm 1 (N=4, dimH=3): T/TrP2=4.1369 >= c* | 5.934 >= 0.510 >= 0.504 >= 0.148 >= 0 [PASS]
+  Thm 1 (N=3, dimH=4): T/TrP2=7.0427 >= c* | 4.738 >= 0.237 >= 0.236 >= 0.106 >= 0 [PASS]
+
+=== CHECK 5: Theorem 2 (2D Coulomb-Matrix / Menger-Curvature Identity) ===
+  Menger curvature cyclic-sum identity max err = 3.33e-16 [PASS]
+  Liouville soliton 8*pi*C = 1 (exact Fermi/semiclassical saturation) [PASS]
+  Gaussian 8*pi*C = 4*ln(4/3) = 1.15072829 (< 2/sqrt(3) = 1.15470054) [PASS]
+  Townes Q 8*pi*C = 1.10318474 (< 2/sqrt(3)) [PASS]
+
+=== CHECK 6: Theorem 3 (Two-Soliton Repulsion at Critical Threshold d=2, gamma=1) ===
+  Symbolic two-soliton identity (4.1) == 0: [PASS]
+  R=4.0: s=9.05501e-02, J22/(2*s*J3)=0.6266, DeltaE=+3.08023e-03 > 0 [PASS]
+  R=6.0: s=1.53762e-02, J22/(2*s*J3)=0.6015, DeltaE=+6.42645e-05 > 0 [PASS]
+  R=8.0: s=2.43140e-03, J22/(2*s*J3)=0.5690, DeltaE=+1.29579e-06 > 0 [PASS]
+  Exact tail amplitude kappa = 2.807006, repulsion coeff C_rep = 28.119987 [PASS]
+  Elliptic-coord overlap audit: sup |eta|*|x|^(3/2)*e^|x|=0.334, B(0,R/4)U B(Re1,R/4) frac at R=8 is 0.410 (reproducing referee diag), J22(8)=2.002e-05 <= 2*pi*C_Q^2*K0(16)=6.361e-05 [PASS]
+
+=== CHECK 7: Corollary 1.3 Scalar-Density Factor & Uniform m != 0 Gap ===
+  Point 1 referee example: T_rad/int(rho^2) = 20*pi/17 = 3.695991 < K_2^(1) = 5.850448, while (2*pi/int|chi|^4)*K_2^(1) = (5/17)*K_2^(1) = 1.720720 < 20*pi/17 [PASS]
+  Point 2 uniform gap (m=1, N=1..3): T/int(rho^2) >= tau_1*K_2^(1) = 8.4055 (tau_1 >= 1.436723 > 1) [PASS]
+  Point 2 uniform gap (m=2, N=1..3): T/int(rho^2) >= tau_2*K_2^(1) = 12.6444 (tau_2 >= 2.161264 > 1) [PASS]
+
+=== CHECK 8: Negative / Falsification Controls ===
+  Control A (over-tight 1.001*c_* falsified by Q): 0.931128 < 0.932059 [PASS]
+  Control B (shooting falsification at a=2.20619 and a=2.20621): [PASS]
+  Control C (||V_-||_1 = 2*M > 4*pi yields m=1 bound state E=-0.023506 < 0): [PASS]
+  Control D (non-orthogonal duplicate violates Thm 1: 0.465564 < c_*=0.931127): [PASS]
+
+All checks completed in 21.63s.
+VERDICT_JSON: {"C_H_interval": [1.5937505816783533, 1.5937530116865988], "K2_1_interval": [5.850448163101248, 5.850448361353658], "L12_1_interval": [0.042731767645609264, 0.042731769093648064], "L12_ratio_interval": [1.0739664584828166, 1.073966494876001], "M2_interval": [11.700896326202496, 11.700896722707316], "M2_lt_4pi_certified": true, "N_minus_certified": 1, "Q0_interval": [2.20620086465, 2.206200864656], "corollary13_referee_ratio": 3.695991, "elapsed_seconds": 21.63, "negative_controls_passed": 4, "problem": "PC-1623", "status": "PASS", "tau_1_interval": [1.4367229017747174, 1.436723412426815], "tau_2_interval": [2.161264331416583, 2.1612654831646103], "theorem1_cases_passed": 7, "theorem2_gaussian_4ln43": 1.1507282898, "theorem2_liouville_exact": 1.0, "theorem3_C_rep": 28.119987, "theorem3_ball_frac_R8": 0.410401}

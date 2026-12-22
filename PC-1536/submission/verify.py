@@ -25,6 +25,10 @@ Verification layers:
            insufficiency, and tightness at d_0(q) - 1).
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import sys
@@ -310,6 +314,46 @@ def iv_harper_elementary(d, alpha_iv):
     return (a_lo / denom).lower_iv()
 
 
+def incremental_harper_iv(d_start, d_end, alpha_num, alpha_den):
+    """
+    Yield (d, harper_lb_iv) for every integer d in [d_start, d_end] using exact
+    integer Pascal recurrences for n = 2d -> 2d + 2 and outward-rounded downward
+    bit-shift division. Matches iv_harper_exact(2d, alpha_num, alpha_den) identically.
+    """
+    n = 2 * d_start
+    two_n = 1 << n
+    target = alpha_num * two_n
+    cum = 0
+    binom = 1
+    j = 0
+    while True:
+        cum += binom
+        if cum * alpha_den >= target:
+            break
+        binom = binom * (n - j) // (j + 1)
+        j += 1
+    for d in range(d_start, d_end + 1):
+        b_next = binom * (n - j) // (j + 1)
+        b_min = binom if binom <= b_next else b_next
+        shift = max(0, n - 200)
+        num_dn = b_min >> shift
+        den_up = two_n >> shift
+        yield d, (IV(num_dn) / IV(den_up)).lower_iv()
+        if d == d_end:
+            break
+        b_prev = binom * j // (n - j + 1) if j > 0 else 0
+        b_prev2 = b_prev * (j - 1) // (n - j + 2) if j > 1 else 0
+        cum = 4 * cum - 3 * binom - b_prev
+        binom = binom + 2 * b_prev + b_prev2
+        n += 2
+        two_n <<= 2
+        target <<= 2
+        while cum * alpha_den < target:
+            binom = binom * (n - j) // (j + 1)
+            j += 1
+            cum += binom
+
+
 # ---------------------------------------------------------------------------
 # LAYER 1: Lemma 1 (Non-dominant Hamming penalty) exhaustive + algebraic check
 # ---------------------------------------------------------------------------
@@ -486,7 +530,7 @@ def certify_pair_exact_iv(q, d, alpha_num, alpha_den, beta_num=9, beta_den=20):
     alpha_H_num = 25 * beta_num
     alpha_H_den = 801 * beta_den * k_max
 
-    harper_lb = iv_harper_exact(2 * d, alpha_H_num, alpha_H_den)
+    harper_lb = iv_min(IV(alpha_H_num) / IV(alpha_H_den), iv_harper_exact(2 * d, alpha_H_num, alpha_H_den)).lower_iv()
     eps_min = (harper_lb / (IV(2) * sep_factor)).lower_iv()
     D_min = (delta_eff * eps_min).lower_iv()
 
@@ -771,8 +815,279 @@ def certify_pair_analytic_iv(q, d, alpha_num=1, alpha_den=4, beta_num=9, beta_de
     return True, {"q": q, "d": d, "total_ratio_upper": round(total_ratio.upper(), 6)}
 
 
+def cont_delta_params_iv(q, d):
+    """
+    Outward-rounded continuous-monotone lower bounds on delta_min, delta_comb_rare_cont(m),
+    and upper bounds on C_nd, K_rare_max_cont(m). Because delta_rare_cont(a,b,c; m) =
+    (1 - 2/m) log(1/(1-p_min)) - log((a+b)*m^2)/m is strictly increasing in m >= 2,
+    these bounds are valid for ALL d' >= d.
+    """
+    M = (q // 2) * ((q + 1) // 2)
+    M2 = M * M
+    m = 2 * d - 2
+    min_d = None
+    min_d_over_s = None
+    valid_triples = []
+    for a in range(1, q):
+        for b in range(a, q):
+            for c in range(max(0, a + b - q), a + 1):
+                miss = q - a - b + c
+                g1 = a * b - c
+                g2 = (q - a) * (q - b) - miss
+                if g1 <= 0 or g2 <= 0:
+                    continue
+                prod = g1 * g2
+                delta_nd = IV(0) if prod == M2 else (IV(M2) / IV(prod)).log()
+                s = c + miss
+                valid_triples.append((a, b, c, g1, delta_nd))
+                if prod < M2:
+                    min_d = delta_nd if min_d is None else iv_min(min_d, delta_nd)
+                    if s > 0:
+                        dos = delta_nd / IV(s)
+                        min_d_over_s = dos if min_d_over_s is None else iv_min(min_d_over_s, dos)
+
+    C_nd = (IV(1) / min_d_over_s).upper_iv()
+    min_comb_rare = None
+    K_rare_max = IV(0)
+    for (a, b, c, g1, delta_nd) in valid_triples:
+        nums = []
+        if a > c:
+            nums.append(b)
+        if c > 0 and b >= 2:
+            nums.append(b - 1)
+        if b > c:
+            nums.append(a)
+        if c > 0 and a >= 2:
+            nums.append(a - 1)
+        if not nums:
+            continue
+        p_num = min(nums)
+        if p_num == g1:
+            continue
+        inv_qav = IV(g1) / IV(g1 - p_num)
+        dr_cont = ((IV(m - 2) / IV(m)) * inv_qav.log() - (IV(a + b) * IV(m) * IV(m)).log() / IV(m)).lower_iv()
+        comb = (delta_nd + dr_cont).lower_iv()
+        min_comb_rare = comb if min_comb_rare is None else iv_min(min_comb_rare, comb)
+        if comb.gt(0):
+            rat = ((IV(3) * C_nd * delta_nd + IV(9)) / comb).upper_iv()
+            K_rare_max = iv_max(K_rare_max, rat)
+        else:
+            return None
+    return min_d.lower_iv(), C_nd.upper_iv(), min_comb_rare.lower_iv(), K_rare_max.upper_iv()
+
+
+def certify_smooth_tail_iv(q, d1, alpha_num, alpha_den, beta_num=9, beta_den=20):
+    """
+    Stage 1 (Section 8): Certify the smooth continuous upper bound R^{cont}(q, d1) < 1
+    with all entropy-envelope arguments <= 1/e, plus Case B, label-cost, and Peierls
+    conditions. By Section 8 Stage 1, passing at d1 rigorously proves long-range order
+    for EVERY integer d >= d1!
+    """
+    m = 2 * d1 - 2
+    k_max = (q + 1) // 2
+    alpha_iv = IV(alpha_num) / IV(alpha_den)
+    beta_iv = IV(beta_num) / IV(beta_den)
+
+    # Continuous lower bound t - 2 >= 2*alpha*(d-1)/k_max - 3, and require 2*alpha*(d-1)/k_max <= d/2
+    t_cont_m2 = (alpha_iv * IV(m) / IV(k_max) - IV(3)).lower_iv()
+    if not t_cont_m2.gt(2):
+        return False, {"reason": "t_cont_low"}
+    if not (IV(2) * alpha_iv * IV(m) / IV(k_max)).lt(IV(d1)):
+        return False, {"reason": "2t_gt_d"}
+
+    params = cont_delta_params_iv(q, d1)
+    if params is None:
+        return False, {"reason": "nonpos_rare_cont"}
+    delta_min, C_nd, delta_r1, K_rare_max = params
+    if not delta_r1.gt(0):
+        return False, {"reason": "delta_r1<=0"}
+
+    kl_unbal = iv_d_bin(alpha_iv / IV(k_max), IV(1) / IV(k_max))
+    delta_u1 = (kl_unbal - IV(q).log() / IV(m)).lower_iv()
+    if not delta_u1.gt(0):
+        return False, {"reason": "delta_u1<=0"}
+
+    delta_eff = iv_min(delta_min, iv_min(delta_u1, delta_r1)).lower_iv()
+    K1 = iv_max(IV(3) * C_nd, K_rare_max).upper_iv()
+
+    sep_mult = 1 if (q % 2 == 0) else 3
+    sep_cont = (IV(sep_mult) * (IV(4 * d1) / t_cont_m2) * (IV(1) + IV(d1) / IV(d1 - 1))).upper_iv()
+
+    delta_blk = IV(100 * beta_num) / IV(801 * beta_den * k_max)
+    alpha_H = (delta_blk / IV(4)).lower_iv()
+    harp_elem = iv_harper_elementary(d1, alpha_H)
+    eps_min = (harp_elem / (IV(2) * sep_cont)).lower_iv()
+    D1 = (delta_eff * eps_min).lower_iv()
+
+    # Check all smooth entropy-envelope arguments <= 1/e so that g_geom, g_bin >= 2!
+    inv_e = (IV(1) / IV(1).exp()).lower_iv()
+    x1 = (K1 * D1 / IV(2)).upper_iv()
+    x2 = (K1 * D1).upper_iv()
+    ur = (D1 / delta_r1).upper_iv()
+    uu = (D1 / delta_u1).upper_iv()
+    if not (x2.lt(inv_e) and ur.lt(inv_e) and uu.lt(inv_e)):
+        return False, {"reason": "envelope_arg_gt_inv_e"}
+
+    # Smooth monotone envelopes g_geom(u) = log(1/u) + 1 + u and g_bin(u) = 1 + log(1/u)
+    x1_lo = (K1 * D1 / IV(2)).lower_iv()
+    x2_lo = (K1 * D1).lower_iv()
+    ur_lo = (D1 / delta_r1).lower_iv()
+    uu_lo = (D1 / delta_u1).lower_iv()
+    opt1 = K1 * (IV(q).log() + (IV(1) / x1_lo).log() + IV(1) + x1)
+    opt2 = K1 * (IV(2 * q).log() + (IV(1) / x2_lo).log() + IV(1) + x2)
+    T_over_D = iv_min(opt1, opt2).upper_iv()
+    ind_over_D = ((IV(1) + (IV(1) / ur_lo).log()) / delta_r1 + (IV(1) + (IV(1) / uu_lo).log()) / delta_u1).upper_iv()
+    R_cont = ((T_over_D + ind_over_D) / IV(2 * (d1 - 1))).upper_iv()
+    if not R_cont.lt(1):
+        return False, {"reason": "R_cont>=1", "R_cont_upper": R_cont.upper()}
+
+    drop_A = ((IV(1) - R_cont) * D1 / IV(4)).lower_iv()
+    gamma_0 = IV(1) / IV(20)
+    if not eps_min.lt(gamma_0 / IV(32)):
+        return False, {"reason": "eps_min_vs_gamma0"}
+    p_Ty = (IV(1) - beta_iv / IV(k_max) - gamma_0).lower_iv()
+    u_B = (beta_iv / (p_Ty * IV(k_max))).upper_iv()
+    if not u_B.lt(IV(1) / IV(k_max)):
+        return False, {"reason": "u_B"}
+    kl_B = iv_d_bin(u_B, IV(1) / IV(k_max)).lower_iv()
+    drop_B = (p_Ty * kl_B / IV(64) - D1 / IV(4)).lower_iv()
+    if not drop_B.gt(0):
+        return False, {"reason": "drop_B<=0"}
+
+    drop1 = iv_min(drop_A, drop_B).lower_iv()
+    label_num = (IV(q) * IV(2).log() + IV(4 * d1 * q + 1).log()).upper_iv()
+    if not (label_num.log() - IV(d1) * IV(2).log()).lt((drop1 / IV(2)).log()):
+        return False, {"reason": "label"}
+    net_drop1 = (drop1 / IV(4)).lower_iv()
+    e_iv = IV(1).exp()
+    peierls_req = ((IV(16 * d1) * e_iv).log() + IV(2)).log().upper_iv()
+    if not (IV(d1) * IV(2).log() + net_drop1.log()).gt(peierls_req):
+        return False, {"reason": "peierls"}
+    return True, {"q": q, "d1": d1, "R_cont_upper": round(R_cont.upper(), 6)}
+
+
+def certify_all_d_from_d0_iv(q, d0, alpha_num, alpha_den, beta_num=9, beta_den=20):
+    """
+    Gap-free two-stage outward-rounded certification for ALL integers d >= d0:
+      Stage 1: Find smooth monotone tail threshold d1 >= d0 via certify_smooth_tail_iv.
+      Stage 2: Certify EVERY SINGLE integer d in [d0, d1 - 1] individually using
+               incremental exact integer Harper + outward-rounded intervals.
+    """
+    # Stage 1: find d1 >= d0 where smooth monotone tail holds
+    ok1, info1 = certify_smooth_tail_iv(q, d0, alpha_num, alpha_den, beta_num, beta_den)
+    if ok1:
+        return True, {
+            "q": q, "d": d0, "d1_cont": d0, "alpha": alpha_num / alpha_den,
+            "stage2_checked": 0, "max_ratio_upper": info1["R_cont_upper"],
+        }
+    hi = max(d0 + 50, int(d0 * 1.4) + 50)
+    while not certify_smooth_tail_iv(q, hi, alpha_num, alpha_den, beta_num, beta_den)[0]:
+        hi = int(hi * 1.3) + 50
+    lo = d0
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if certify_smooth_tail_iv(q, mid, alpha_num, alpha_den, beta_num, beta_den)[0]:
+            hi = mid
+        else:
+            lo = mid + 1
+    d1 = lo
+    ok_d1, info_d1 = certify_smooth_tail_iv(q, d1, alpha_num, alpha_den, beta_num, beta_den)
+    assert ok_d1
+
+    # Stage 2: individually certify EVERY integer d in [d0, d1 - 1]
+    # Precompute continuous rare lower bound at d0 (rigorously valid for all d >= d0);
+    # fall back to exact_delta_params_iv(q, d) at any d where cont_rare(d0) is not tight enough.
+    k_max = (q + 1) // 2
+    alpha_iv = IV(alpha_num) / IV(alpha_den)
+    beta_iv = IV(beta_num) / IV(beta_den)
+    sep_mult = 1 if (q % 2 == 0) else 3
+    alpha_H_num = 25 * beta_num
+    alpha_H_den = 801 * beta_den * k_max
+    alpha_H_iv = IV(alpha_H_num) / IV(alpha_H_den)
+    kl_unbal = iv_d_bin(alpha_iv / IV(k_max), IV(1) / IV(k_max))
+    gamma_0 = IV(1) / IV(20)
+    p_Ty = (IV(1) - beta_iv / IV(k_max) - gamma_0).lower_iv()
+    u_B = (beta_iv / (p_Ty * IV(k_max))).upper_iv()
+    assert u_B.lt(IV(1) / IV(k_max))
+    kl_B = iv_d_bin(u_B, IV(1) / IV(k_max)).lower_iv()
+    D_avg_min_half = (p_Ty * kl_B / IV(64)).lower_iv()
+    e_iv = IV(1).exp()
+
+    base_params = cont_delta_params_iv(q, d0)
+    max_ratio = info_d1["R_cont_upper"]
+    exact_fallbacks = 0
+
+    for d, harp_raw in incremental_harper_iv(d0, d1 - 1, alpha_H_num, alpha_H_den):
+        m = 2 * d - 2
+        t = (alpha_num * m) // (alpha_den * k_max)
+        if t < 5 or 2 * t > d:
+            return False, {"reason": "t_bounds", "d": d}
+        delta_unbal = (kl_unbal - IV(q).log() / IV(m)).lower_iv()
+        if not delta_unbal.gt(0):
+            return False, {"reason": "delta_unbal<=0", "d": d}
+        sep_factor = (IV(sep_mult) * (IV(4 * d) / IV(t - 2)) * (IV(1) + IV(d) / IV(d - 1))).upper_iv()
+        harp_lb = iv_min(alpha_H_iv, harp_raw).lower_iv()
+        eps_min = (harp_lb / (IV(2) * sep_factor)).lower_iv()
+        if not eps_min.lt(gamma_0 / IV(32)):
+            return False, {"reason": "eps_min_vs_gamma0", "d": d}
+
+        passed_d = False
+        ratio_d = None
+        for use_exact in (False, True):
+            if use_exact:
+                exact_fallbacks += 1
+                params = exact_delta_params_iv(q, d)
+            else:
+                params = base_params
+            if params is None:
+                continue
+            delta_min, C_nd, delta_r, K_rare_max = params
+            if not delta_r.gt(0):
+                continue
+            delta_eff = iv_min(delta_min, iv_min(delta_unbal, delta_r)).lower_iv()
+            K_tot = iv_max(IV(3) * C_nd, K_rare_max).upper_iv()
+            D_min = (delta_eff * eps_min).lower_iv()
+            opt1 = K_tot * IV(q).log() * D_min + IV(2) * iv_h_geom(K_tot * D_min / IV(2))
+            opt2 = K_tot * IV(2 * q).log() * D_min + iv_h_geom(K_tot * D_min)
+            T_ent = iv_min(opt1, opt2).upper_iv()
+            ind_ent = (iv_h_bin(D_min / delta_r) + iv_h_bin(D_min / delta_unbal)).upper_iv()
+            total_ratio = ((T_ent + ind_ent) / (IV(2 * (d - 1)) * D_min)).upper_iv()
+            if not total_ratio.lt(1):
+                ratio_d = total_ratio.upper()
+                continue
+            drop_A = ((IV(1) - total_ratio) * D_min / IV(4)).lower_iv()
+            drop_B = (D_avg_min_half - D_min / IV(4)).lower_iv()
+            if not drop_B.gt(0):
+                continue
+            drop = iv_min(drop_A, drop_B).lower_iv()
+            label_num = (IV(q) * IV(2).log() + IV(4 * d * q + 1).log()).upper_iv()
+            if not (label_num.log() - IV(d) * IV(2).log()).lt((drop / IV(2)).log()):
+                continue
+            net_drop_lb = (drop / IV(4)).lower_iv()
+            peierls_req = ((IV(16 * d) * e_iv).log() + IV(2)).log().upper_iv()
+            if not (IV(d) * IV(2).log() + net_drop_lb.log()).gt(peierls_req):
+                continue
+            passed_d = True
+            ratio_d = total_ratio.upper()
+            break
+        if not passed_d:
+            return False, {"reason": "stage2_fail", "d": d, "ratio_upper": ratio_d}
+        if ratio_d > max_ratio:
+            max_ratio = ratio_d
+
+    return True, {
+        "q": q,
+        "d": d0,
+        "d1_cont": d1,
+        "alpha": alpha_num / alpha_den,
+        "stage2_checked": d1 - d0,
+        "exact_fallbacks": exact_fallbacks,
+        "max_ratio_upper": round(max_ratio, 6),
+    }
+
+
 def verify_layer2():
-    print("[Layer 2A] Outward-rounded certification of sharp explicit thresholds d_0(q) for q = 3..30...")
+    print("[Layer 2A] Gap-free two-stage outward-rounded certification of d_0(q) for q = 3..30...")
     targets = [
         (3,  146, 1, 5),
         (4,  148, 3, 20),
@@ -784,46 +1099,37 @@ def verify_layer2():
         (10, 699, 1, 5),
         (11, 1112, 1, 5),
         (12, 1003, 1, 4),
-        (13, 1522, 1, 4),
+        (13, 1529, 1, 4),
         (14, 1386, 1, 4),
         (15, 2017, 1, 4),
         (16, 1827, 1, 4),
         (17, 2579, 1, 4),
         (18, 2344, 1, 4),
         (19, 3223, 1, 4),
-        (20, 2930, 1, 4),
+        (20, 2941, 1, 4),
         (25, 5628, 1, 4),
-        (30, 6980, 3, 10),
+        (30, 6981, 3, 10),
     ]
     certified_table = {}
     for (q, d_cand, an, ad) in targets:
-        d_cur = d_cand
-        ok, info = certify_pair_exact_iv(q, d_cur, an, ad)
-        while not ok and d_cur <= d_cand + 10:
-            d_cur += 1
-            ok, info = certify_pair_exact_iv(q, d_cur, an, ad)
-        assert ok, f"Failed to certify q={q} near d={d_cand}: {info}"
+        ok, info = certify_all_d_from_d0_iv(q, d_cand, an, ad)
+        assert ok, f"Failed gap-free certification for q={q} from d0={d_cand}: {info}"
         certified_table[q] = info
-        print(f"  q={q:2d}: CERTIFIED d_0({q}) = {d_cur:5d} (alpha={an/ad:.2f}, ratio<={info['total_ratio_upper']:.5f}, d_0/(q^2 log q)={d_cur/(q*q*math.log(q)):.3f})")
+        print(f"  q={q:2d}: CERTIFIED ALL d >= {d_cand:5d} (d1_cont={info['d1_cont']:5d}, checked {info['stage2_checked']:4d} ints, max_ratio<={info['max_ratio_upper']:.6f})")
 
-    # Also certify d_univ(q) = ceil(3 q^2 log q + 250) for ALL q = 3..44 individually!
-    print("[Layer 2A'] Certifying universal bound d >= 3 q^2 log q + 250 for ALL q = 3..44...")
+    # Gap-free certification of d >= 3 q^2 log q + 250 for ALL q = 3..44 (every d >= d_u!)
+    print("[Layer 2A'] Gap-free certification of d >= 3 q^2 log q + 250 for ALL q = 3..44...")
+    total_univ_ints = 0
     for q in range(3, 45):
         d_u = int(math.ceil(3.0 * q * q * math.log(q) + 250.0))
-        ok = False
-        if q >= 24:
-            ok, info = certify_pair_analytic_iv(q, d_u, 1, 4, use_exact_harper=True)
-        if not ok:
-            ok, info = certify_pair_exact_iv(q, d_u, 1, 4)
-            if not ok:
-                ok, info = certify_pair_exact_iv(q, d_u, 1, 5)
-        assert ok, f"Universal formula 3 q^2 log q + 250 failed at q={q}, d={d_u}: {info}"
-    print("  PASSED: d >= 3 q^2 log q + 250 certified for every integer q in [3, 44].")
+        an, ad = (1, 4) if q >= 12 else (1, 5)
+        ok, info = certify_all_d_from_d0_iv(q, d_u, an, ad)
+        assert ok, f"Gap-free universal formula failed at q={q}, d_u={d_u}: {info}"
+        total_univ_ints += info["stage2_checked"]
+    print(f"  PASSED: ALL d >= ceil(3 q^2 log q + 250) certified gap-free for every q in [3, 44] ({total_univ_ints} Stage-2 ints checked).")
 
     tail_info = verify_universal_tail_iv(q0=45, C_num=3, C_den=1)
 
-    # Also verify asymptotic constant 3/2: check C = 1.6 works at large q0 = 10^8 via analytic tail!
-    # Wait: let's check C = 1.75 at q0 = 10^6 and C = 1.60 at q0 = 10^10!
     print("[Layer 2C] Certifying asymptotic constant C -> 3/2 (checking C=1.60 at q0=10^30)...")
     tail_asym = verify_universal_tail_iv(q0=10**30, C_num=16, C_den=10)
     return certified_table, tail_info, tail_asym
@@ -1035,9 +1341,9 @@ def verify_layer4(certified_table):
     unit_cube_root = (IV(3) / IV(4)).sqrt()
     assert unit_cube_root.gt(IV(1) / IV(3))
 
-    # Control 4C: Tightness / falsification at d_0(q) - 1 for q = 3, 4, 5, 6, 8, 10!
+    # Control 4C: Tightness / falsification at d_0(q) - 1 for q = 3, 4, 5, 6, 8, 10, 13, 20!
     tight_failures = {}
-    for q in (3, 4, 5, 6, 8, 10):
+    for q in (3, 4, 5, 6, 8, 10, 13, 20):
         d0 = certified_table[q]["d"]
         a_frac = certified_table[q]["alpha"]
         an = int(round(a_frac * 20))
@@ -1050,13 +1356,41 @@ def verify_layer4(certified_table):
     ok_low, info_low = certify_pair_exact_iv(3, 2, 1, 5)
     assert not ok_low
 
+    # Control 4E: Reproduce referee counterexample to old [alpha, 1 - alpha] Lemma 5.3
+    # At q=3, d=153 (n=306), alpha=5/712: W = layers <= 131 U (layer 132 with x_1=x_2=0), U = W^c.
+    n_ce = 306
+    two_n_ce = 1 << n_ce
+    mu_W_int = sum(math.comb(n_ce, r) for r in range(132)) + math.comb(n_ce - 4, 132)
+    mu_U_iv = IV(two_n_ce - mu_W_int) / IV(two_n_ce)
+    alpha_ce = IV(5) / IV(712)
+    assert mu_U_iv.gt(alpha_ce) and mu_U_iv.lt(IV(1) - alpha_ce)
+    bdry_U_ub_iv = IV(math.comb(n_ce, 131) + math.comb(n_ce - 4, 132)) / IV(two_n_ce)
+    h_harp_ce = iv_harper_exact(n_ce, 5, 712)
+    assert bdry_U_ub_iv.lt(h_harp_ce), "Failed to reproduce Lemma 5.3 counterexample!"
+    # By contrast, W itself has measure in [alpha, 1/2], so corrected Lemma 5.3 applies to W.
+    mu_W_iv = IV(mu_W_int) / IV(two_n_ce)
+    assert mu_W_iv.gt(alpha_ce) and mu_W_iv.lt(IV(1) / IV(2))
+
+    # Control 4F: Reproduce referee non-monotonicity counterexample at q=20, alpha=1/4, beta_face=9/20
+    # Exact-parameter ratio jumps from < 1 at d=2930 (~0.99999368) to > 1.0012 at d=2938!
+    ok_2930, info_2930 = certify_pair_exact_iv(20, 2930, 1, 4)
+    ok_2938, info_2938 = certify_pair_exact_iv(20, 2938, 1, 4)
+    assert ok_2930 and (not ok_2938) and info_2938["total_ratio_upper"] > 1.0012
+
     print(f"  PASSED: Bond-RP fails exactly (<F*theta F> = -1/9 < 0), unit-cube root {unit_cube_root.lower():.4f} > 1/3,")
-    print(f"          tightness verified at d_0(q)-1 for q in (3,4,5,6,8,10), (q=3,d=2) rejected ({info_low['reason']}).")
+    print(f"          tightness verified at d_0(q)-1 for q in (3,4,5,6,8,10,13,20), (q=3,d=2) rejected ({info_low['reason']}),")
+    print(f"          Lemma 5.3 complement counterexample reproduced ({bdry_U_ub_iv.upper():.9f} < {h_harp_ce.lower():.9f}),")
+    print(f"          q=20 non-monotonicity reproduced (d=2930 ok, d=2938 ratio={info_2938['total_ratio_upper']:.8f} > 1).")
     return {
         "bond_rp_exact_value": "-1/9",
         "unit_cube_q4_root_lower": round(unit_cube_root.lower(), 6),
         "tightness_rejections": tight_failures,
         "low_dim_q3_d2_rejected": True,
+        "lemma53_counterexample_mu_U": round(mu_U_iv.lower(), 12),
+        "lemma53_counterexample_bdry_ub": round(bdry_U_ub_iv.upper(), 12),
+        "lemma53_h_harp_306": round(h_harp_ce.lower(), 12),
+        "q20_d2930_ratio": info_2930["total_ratio_upper"],
+        "q20_d2938_ratio": round(info_2938["total_ratio_upper"], 8),
     }
 
 

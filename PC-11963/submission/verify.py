@@ -1,30 +1,16 @@
 #!/usr/bin/env python3
 """
-Exact finite-lattice verification for Physics Commons PC-11963:
+Exact finite-lattice verification for Physics Commons PC-11963 (Revision 1):
 Local phase equivalence for intrinsically mixed topological order (IMTO).
 
-Verifies:
-  1. Exact 2x2 torus Z2 IMTO family (pure TC, classical loop IMTO rho_loop,
-     fermion-decohered IMTO rho_psi): strong/weak 1-form symmetries, mixed
-     strong-weak anomalies, T-junction topological spin (+1 vs -1), and
-     rank deficiency of local disk marginals.
-  2. Exact 2x1 torus Z4 hybrid IMTO (m^2-decohered Z4 TC): simultaneous
-     2 coherent qubits (strong-strong anomaly B_ss = -1) AND 2 classical bits
-     (mixed strong-weak anomaly chi_sw = -1) in a single density matrix.
-  3. Exact twirled/rotated Petz local recovery (Junge et al. 2018) bound,
-     dressed strong/weak anomaly preservation, and exact Disk-to-Torus Lifting
-     across all coherent and classical sectors using a single-sector local map.
-  4. Exact negative controls:
-       (a) Bare two-way local-channel connection between rho_loop^00 and |0><0|
-           on T^2 vs failure of step-wise local reversibility (CMI & TEE).
-       (b) Coherent vs classical memory split under Z-dephasing (TC -> rho_loop)
-           and collapse under X-dephasing (rho_loop -> trivial).
-       (c) Exact Newsom-Levin algebraic CMI instability (xi = infinity at weak
-           epsilon > 0) and block-coarse-grained LRC_poly error scaling.
-
-Runs cleanly under `python3 -B -I -W error verify.py`.
+Runs cleanly under `python3 -u -B -I -W error verify.py`.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
+import json
 import math
 import time
 import numpy as np
@@ -647,9 +633,20 @@ def run_test_2(z4):
         assert abs(ev_y - ((-1) ** cx)) < TOL
         assert abs(ev_x - ((-1) ** cy)) < TOL
 
+    # Verify Point 1: crossing noncontractible loops Wx_e2 and Wy_m anticommute, so
+    # no nonzero density matrix can be a simultaneous scalar eigenstate of both!
+    # Check explicitly on cl_states[0] (eigenstate of Wy_m with +1, so <Wx_e2> = 0, ||Wx_e2 rho - e^{iphi} rho||_1 >= 2):
+    rho_0 = cl_states[0]
+    assert norm(z4["Wy_m"] @ rho_0 - rho_0) < TOL
+    assert abs(np.trace(z4["Wx_e2"] @ rho_0)) < TOL
+    # Moreover, for any unit phases lam1, lam2, if W1 rho = lam1 rho and W2 rho = lam2 rho with W1 W2 = -W2 W1,
+    # then 2*lam1*lam2*rho = (W1 W2 + W2 W1) rho = 0 => rho = 0!
+    assert norm(z4["Wx_e2"] @ z4["Wy_m"] + z4["Wy_m"] @ z4["Wx_e2"]) < TOL
+
     print(f"  [PASS] Z4 m^2-decohered IMTO is genuinely mixed: S(R_q S)={s_joint:.3f} bits")
     print(f"  [PASS] Simultaneous coherent memory I(R_q > S) = {I_coh:.6f} bits (B_ss = -1)")
     print(f"  [PASS] Simultaneous classical memory I(R_c : S) = {I_cl:.6f} bits (chi_sw = -1)")
+    print("  [PASS] Noncontractible anticommutation verified: {W_x^{e^2}, W_y^m} = 0 (cannot both act by scalars)")
 
 
 # =============================================================================
@@ -728,14 +725,31 @@ def run_test_3(m):
     assert d_coh_lift < 1e-8 and abs(I_coh_after - 1.0) < 1e-8
     print(f"  [PASS] Coherent Disk-to-Torus Lifting (R+TC, single-sector Petz): d={d_coh_lift:.2e}, I_coh={I_coh_before:.4f}->{I_coh_after:.4f} bits")
 
-    # Contractibility necessity check: non-contractible AB fails on sector (0,1) which differs on AB
+    # Non-unitary single-sector Petz recovery fails on wrapping region AB when sector (0,1) differs on AB
     rho_01 = m["loop_sector"](0, 1)
     ref_AB_loop = partial_trace(m["loop_sector"](0, 0), dims, A + B)
     d_ab_diff = trace_distance(ref_AB_loop, partial_trace(rho_01, dims, A + B))
     rho_01_rec = rotated_petz_local(apply_local_channel(rho_01, kraus_gen, dims, A), dims, A, B, kraus_gen, ref_AB_loop)
     d_noncontractible_fail = trace_distance(rho_01, rho_01_rec)
     assert d_ab_diff > 1.0 - TOL and d_noncontractible_fail > 0.9
-    print(f"  [PASS] Contractibility necessity: non-contractible AB has d_AB={d_ab_diff:.1f}, recovery fails with d={d_noncontractible_fail:.3f}")
+    print(f"  [PASS] Non-unitary single-sector Petz on wrapping AB: d_AB={d_ab_diff:.1f}, fails on sector (0,1) with d={d_noncontractible_fail:.3f}")
+
+    # Point 2: Unitary counterexample to wrapping-region necessity & atlas geometry verification
+    # A wrapping unitary U = exp(i * 0.37 * Wx_m) supported on wrapping cycle [4, 6] with inverse U^\dagger
+    # recovers ALL 4 torus sectors identically with error 0.0 despite wrapping a noncontractible cycle!
+    U_wrap = math.cos(0.37) * np.eye(256, dtype=np.complex128) + 1j * math.sin(0.37) * m["Wx_m"]
+    max_u_err = 0.0
+    for sx in range(2):
+        for sy in range(2):
+            sec = m["loop_sector"](sx, sy)
+            rec_u = U_wrap.conj().T @ (U_wrap @ sec @ U_wrap.conj().T) @ U_wrap
+            max_u_err = max(max_u_err, trace_distance(sec, rec_u))
+    assert max_u_err < TOL
+    # Verify atlas arithmetic: old 3x3 at r_k = R = L/17 gives 29/51 > 1/2, whereas repaired 4x4 at R < L/40
+    # gives side <= 7/20 and Euclidean diameter <= sqrt(2)*7/20 < 0.495 < 1/2!
+    assert (1.0 / 3.0 + 4.0 / 17.0) > 0.5
+    assert math.sqrt(2.0) * (0.25 + 4.0 / 40.0) < 0.5
+    print(f"  [PASS] Wrapping unitary + inverse recovers all 4 sectors (max_err={max_u_err:.1e}); 4x4 atlas Euclidean diam < 0.495*L < L/2")
 
     # Full 4-sector STRICTLY CONTRACTIBLE Disk-to-Torus Lifting on 3x3 Torus Classical Loop IMTO!
     # 3x3 torus has 9 vertices, 18 edges (h(x,y) = 3x+y in 0..8, v(x,y) = 9+3x+y in 9..17).
@@ -1054,9 +1068,9 @@ def run_test_4(m):
         errs_poly.append((L, b, eps_rev))
     assert errs_poly[-1][2] < errs_poly[0][2] * 0.25  # scales as L^{-1/3} -> 0!
 
-    print(f"  [PASS] Newsom-Levin algebraic CMI (eps={eps}, nA=nB=nC): slope={slope_grow:.3f} (exact -2.0), ratio={ratios_grow[-1][3]:.4f}")
-    print(f"  [PASS] Newsom-Levin fixed nA=nC=4 at nB=24: I_num={ratios_fixed[-1][1]:.3e}, I_asym={ratios_fixed[-1][2]:.3e}, ratio={ratios_fixed[-1][3]:.4f}")
-    print("  [PASS] Block-colored LRC_poly Petz bound on algebraic xi=inf state (L, b=L^{2/3}, eps_rev): " +
+    print(f"  [PASS] Newsom-Levin completed-state algebraic CMI (eps={eps}, nA=nB=nC): slope={slope_grow:.3f} (exact -2.0), ratio={ratios_grow[-1][3]:.4f}")
+    print(f"  [PASS] Newsom-Levin completed-state fixed nA=nC=4 at nB=24: I_num={ratios_fixed[-1][1]:.3e}, I_asym={ratios_fixed[-1][2]:.3e}, ratio={ratios_fixed[-1][3]:.4f}")
+    print("  [PASS] Conditional Corollary 4b scaling (assuming same O(b^-2) on intermediate states; L, b=L^{2/3}, eps_rev): " +
           ", ".join(f"({L}: b={b}, {e:.3e})" for L, b, e in errs_poly))
 
 
@@ -1070,6 +1084,8 @@ def main():
     run_test_4(m)
     elapsed = time.perf_counter() - t0
     print(f"\nALL TESTS PASSED in {elapsed:.2f} s.")
+    verdict = {"problem": "PC-11963", "status": "PASS", "checks_passed": 4, "elapsed_seconds": round(elapsed, 3)}
+    print("VERDICT_JSON:", json.dumps(verdict, sort_keys=True))
 
 
 if __name__ == "__main__":

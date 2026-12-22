@@ -378,6 +378,80 @@ Because $\operatorname{supp}(f_{n,k}) \subset [0, L_k]^{2n}$ has Lebesgue volume
 
 *(Remark on stronger growth violations.)* Replacing $m_k = e^{k^2}$ by $m_k = \exp(k (\ln(k+2))^2)$ still satisfies $\ln m_k \gg k \ln k$ (preserving Part 1–3 verbatim) while pushing the violation of $(E0')$ to $\exp\bigl(n \ln n \cdot \exp(c_s \sqrt{\ln n})\bigr)$, which beats $\exp(n (\ln n)^M)$ for every fixed $M > 0$.
 
+### 5.5. Comparison with Jaffe (1965) and Smirnov–Soloviev (`arXiv:math-ph/0010001v3`): Massive 2D Single-Field Wick Entire Series vs. the Independent-Mass Tower
+
+To place Theorem 3.1 in exact historical and structural context, we compare it with the classical class of normally ordered entire functions of a **single** massive free scalar field $\phi$ of mass $m > 0$ in $d = 2$,
+$$
+\varphi(x) = \sum_{k=0}^\infty d_k :\!\phi(x)^k\!:
+\tag{5.10}
+$$
+analyzed by Jaffe [Jaf65] and Smirnov–Soloviev [SS01, Section 1 and Eq. (12)]. As recalled in [SS01, Section 1], Jaffe [Jaf65] proved that in $d = 2$, normally ordered entire functions of exponential type of a massive free scalar field $\phi$ are well-defined operator-valued tempered distributions in the Borchers class of $\phi$, satisfying all Wightman axioms (with strict mass gap and cluster decomposition). By Wick's theorem, as recorded in [SS01, Eq. (12)], the $n$-point vacuum expectation value of (5.10) is given by the multi-index series
+$$
+\langle \Psi_0, \varphi(x_1) \cdots \varphi(x_n) \Psi_0 \rangle = \sum_{K} D_K \, W^K, \qquad
+W^K := \prod_{1 \le j < \ell \le n} w(x_j - x_\ell)^{k_{j\ell}}, \qquad
+D_K := \frac{\kappa!}{K!} \prod_{j=1}^n d_{\kappa_j},
+\tag{5.11}
+$$
+where $K = (k_{j\ell})_{1 \le j < \ell \le n} \in \mathbb{Z}_{\ge 0}^{\binom{n}{2}}$, $\kappa_j := \sum_{\ell \neq j} k_{j\ell}$ is the total number of contractions incident to vertex $j$, $\kappa! := \prod_{j=1}^n \kappa_j!$, and $K! := \prod_{1 \le j < \ell \le n} k_{j\ell}!$.
+
+**Proposition 5.2 (Violation of $(E0')$ and Sub-Polynomial Singularities for the Single-Field Wick Series $d_{2k} = 1/((2k)!)^2$).**
+*Let $\phi$ be a single real massive free scalar field of mass $m > 0$ in $d = 2$, and define the even Wick entire series*
+$$
+\varphi_{\mathrm{Wick}}(x) := \sum_{k=1}^\infty d_{2k} :\!\phi(x)^{2k}\!:, \qquad d_{2k} := \frac{1}{((2k)!)^2} \quad (d_0 = d_{2k+1} = 0).
+\tag{5.12}
+$$
+*Then:*
+1. *(Wightman axioms & sub-polynomial Euclidean singularities)* $\varphi_{\mathrm{Wick}}$ *is an entire function of order $\rho = \frac{1}{2} < 1$ (minimal exponential type), hence defines a tempered massive Hermitian scalar Wightman field in $d = 2$ by Jaffe [Jaf65] (and directly by Lemma 4.1). Its Euclidean Schwinger functions*
+   $$
+   S_n^{\mathrm{Wick}}(x_1, \dots, x_n) = \sum_{\substack{K \in \mathbb{Z}_{\ge 0}^{\binom{n}{2}} \\ \text{all } \kappa_j \ge 2 \text{ even}}} \frac{1}{K!\,\kappa!} \prod_{1 \le j < \ell \le n} G_m(x_j - x_\ell)^{k_{j\ell}}
+   \tag{5.13}
+   $$
+   *are real-analytic on $\mathbb{R}^{2n}_{\neq}$ and have sub-polynomial diagonal singularities:*
+   $$
+   0 < S_n^{\mathrm{Wick}}(x_1, \dots, x_n) \le I_0\!\left(2\sqrt{M_m(\delta)}\right)^{\binom{n}{2}} \le \exp\!\left(2\binom{n}{2}\sqrt{M_m(\delta)}\right) = O_{n,\varepsilon}(\delta^{-\varepsilon}) \qquad \forall\, \varepsilon > 0,
+   \tag{5.14}
+   $$
+   *where $\delta := \min_{j < \ell} |x_j - x_\ell|$ and $M_m(\delta) := \frac{1}{2\pi} K_0(m\delta) = O_m(1 + \ln_+(1/\delta))$. In particular, $S_n^{\mathrm{Wick}} \in L^1_{\mathrm{loc}}(\mathbb{R}^{2n}) \cap \mathcal{S}'(\mathbb{R}^{2n})$ satisfies $(E0)$–$(E4)$.*
+2. *(Violation of $(E0')$ via positive bipartite contractions)* *For every integer $s \ge 1$ and constants $\alpha, \beta > 0$, placing $n = 2r$ disjoint bumps $f_n = \bigotimes_{j=1}^n \psi_j \in C_c^\infty(\mathbb{R}^{2n}_{\neq})$ (as in Section 5.2 with fixed box side $L := 1/(\sqrt{2} m)$ independent of $k$, so $\ln(\alpha (n!)^\beta |f_n|_{ns}) = O_{s,\beta,m}(n \ln n)$) yields*
+   $$
+   S_n^{\mathrm{Wick}}(f_n) \ge \frac{(nk)!}{((2k)!)^{2n}} \, \kappa_0^{nk} \qquad \forall\, k \ge 1,
+   \tag{5.15}
+   $$
+   *and choosing $k = k(n) := \lfloor (\frac{e^2 \kappa_0}{16} n)^{1/3} \rfloor$ gives*
+   $$
+   \ln\!\left(\frac{S_n^{\mathrm{Wick}}(f_n)}{\alpha (n!)^\beta \, |f_n|_{ns}}\right) \ge c_0 \, n^{4/3} - O_{s,\beta,m}(n \ln n) \longrightarrow +\infty, \qquad c_0 := \left(\frac{e^2 \kappa_0}{16}\right)^{1/3} \approx 0.3139 > 0.
+   \tag{5.16}
+   $$
+
+*Proof.*
+(1) Substituting $d_{\kappa_j} = (\kappa_j!)^{-2}$ into (5.11) gives $D_K = \frac{\kappa!}{K!} (\kappa!)^{-2} = (K!\,\kappa!)^{-1}$. For every vertex $j$, supermultiplicativity of factorials yields $\kappa_j! = (\sum_{\ell \neq j} k_{j\ell})! \ge \prod_{\ell \neq j} k_{j\ell}!$, and taking the product over $j = 1, \dots, n$ gives $\kappa! \ge (K!)^2 \ge K!$. Hence $(K!\,\kappa!)^{-1} \le (K!)^{-3} \le (K!)^{-2}$. Dropping the parity constraint on $\kappa_j$ and bounding every $G_m(x_j - x_\ell) \le M_m(\delta)$ yields
+$$
+S_n^{\mathrm{Wick}}(x) \le \sum_{K \in \mathbb{Z}_{\ge 0}^{\binom{n}{2}}} \prod_{1 \le j < \ell \le n} \frac{M_m(\delta)^{k_{j\ell}}}{(k_{j\ell}!)^2} = \left(\sum_{k=0}^\infty \frac{M_m(\delta)^k}{(k!)^2}\right)^{\binom{n}{2}} = I_0\!\left(2\sqrt{M_m(\delta)}\right)^{\binom{n}{2}} \le \exp\!\left(2\binom{n}{2}\sqrt{M_m(\delta)}\right),
+$$
+since $I_0(u) = \sum_{k=0}^\infty \frac{(u/2)^{2k}}{(k!)^2} \le \sum_{k=0}^\infty \frac{u^k}{k!} = e^u$. Because $\sqrt{M_m(\delta)} = O_m(\sqrt{1 + \ln_+(1/\delta)}) \ll \varepsilon \ln(1/\delta)$ as $\delta \downarrow 0$, (5.14) follows. (Temperedness of $W_n^{\mathrm{Wick}}$ also follows directly from Lemma 4.1: for fixed $n$ and total edge count $E = \frac{1}{2}\sum_{j=1}^n \kappa_j$, convexity of $x \mapsto x\ln x$ gives $\prod_{j=1}^n \kappa_j! \ge ((2E/n)!)^n$, so $(\kappa!)^{-2} \le C_n^E (2E)^{-4E}$, overwhelming the multigraph and phase-space factors $(2E-1)!! (E/(2\pi e))^E \le C^E (2E)^{2E}$ super-exponentially.)
+
+(2) Every term of (5.13) is strictly positive on $\mathbb{R}^{2n}_{\neq}$. For $n = 2r$ and any $k \ge 1$, restrict the sum in (5.13) to bipartite matrices $K$ between $L = \{1, \dots, r\}$ and $R = \{r+1, \dots, 2r\}$ (i.e. $k_{ii'} = k_{r+j,r+j'} = 0$) whose row and column sums are all equal to $2k$. Grouping the $(2rk)! = (nk)!$ bijections between the $2rk$ labelled half-edges of $L$ and the $2rk$ labelled half-edges of $R$ by their $r \times r$ contingency matrix $K = (k_{i, r+j})$ yields the exact identity
+$$
+\sum_{\substack{K \text{ bipartite} \\ \kappa_v = 2k \;\forall v}} \frac{\kappa!}{K!} = (2rk)! = (nk)!,
+\tag{5.17}
+$$
+because each matrix $K$ arises from $\prod_{i=1}^r \frac{(2k)!}{\prod_j k_{i,r+j}!} \cdot \prod_{j=1}^r \frac{(2k)!}{\prod_i k_{i,r+j}!} \cdot \prod_{i,j} k_{i,r+j}! = \frac{((2k)!)^{2r}}{K!} = \frac{\kappa!}{K!}$ half-edge bijections. Since $G_m(x_i - x_j) \ge \kappa_0 = \frac{1}{2\pi} K_0(1)$ on $[0, 1/(\sqrt{2}m)]^2$ and $\prod_{v=1}^n d_{2k} = ((2k)!)^{-2n}$, we obtain (5.15). Using $(nk)! \ge (nk/e)^{nk}$ and $(2k)! \le 2ek(2k/e)^{2k}$ gives
+$$
+\ln S_n^{\mathrm{Wick}}(f_n) \ge nk \ln\!\left(\frac{e^3 \kappa_0 \, n}{16 k^3}\right) - 2n \ln(2ek).
+$$
+For $k(n) := \lfloor (\frac{e^2 \kappa_0}{16} n)^{1/3} \rfloor$ (valid for all sufficiently large even $n$), $\frac{e^3 \kappa_0 n}{16 k(n)^3} \ge e$, yielding $\ln S_n^{\mathrm{Wick}}(f_n) \ge n k(n) - 2n \ln(2e k(n)) \ge c_0 n^{4/3} - O(n \ln n)$. Because the box side $L = 1/(\sqrt{2}m)$ is independent of $k$, the exact estimate (5.4)–(5.5) with $m_k$ replaced by $m$ gives $\ln(\alpha (n!)^\beta |f_n|_{ns}) = O_{s,\beta,m}(n \ln n)$, proving (5.16). $\square$
+
+**Precise new contribution of Theorem 3.1 relative to [Jaf65, SS01].** Proposition 5.2 shows that the bare failure of $(E0')$ in $d = 2$ (with sub-polynomial fixed-order Euclidean singularities) already occurs inside Jaffe's massive 2D single-field Wick entire-field class via Smirnov–Soloviev's expansion (5.11)—a consequence that had not been explicitly noted in the OS-equivalence reviews [Zin95, Sch98, Sum12, KQR21, AMT24]. Theorem 3.1's independent-mass Wick-power tower $\Phi = \sum_{k=1}^\infty ((2k)!)^{-1/2} :\!\phi_k^{2k}\!:$ with $m_k = e^{k^2}$ contributes three distinct structural advances beyond the single-field Wick entire class:
+
+| Feature | Single-field Wick entire series [Jaf65, SS01] ($d_{2k} = ((2k)!)^{-2}$, fixed mass $m$) | Independent-mass Wick-power tower (Theorem 3.1, $c_k = ((2k)!)^{-1/2}$, $m_k = e^{k^2}$) |
+| :--- | :--- | :--- |
+| Cross-degree contractions | Present (all mixed-degree $\kappa_1, \dots, \kappa_n$ interact via $W^K$) | **Absent** (exact partition decomposition (2.4) over decoupled sectors $\mathcal{F}(\phi_k)$) |
+| Coefficient decay required for temperedness | Rapid decay ($d_{2k} \ll ((2k)!)^{-1}$; $c_k = ((2k)!)^{-1/2}$ is *not* tempered for a single field) | Slow decay $c_k = ((2k)!)^{-1/2}$ stabilized purely by super-exponential mass separation $m_k = e^{k^2}$ |
+| Scale structure & $(E0')$-violation tuning | Fixed UV scale $1/m$; fixed-box violation $\exp(\Omega(n^{4/3}))$ for $d_{2k} = ((2k)!)^{-2}$ | Decoupled UV scales $1/m_k$ allow dialing the $(E0')$-violation smoothly down to $\exp\bigl(\frac{1}{4(s+2)} n (\ln n)^2\bigr)$ (or $\exp(n (\ln n)^{1+\eta})$ for $m_k = \exp(k^{1+1/\eta})$), probing the sharp boundary of $(E0')$ |
+| Hilbert-space / spectral structure | Single-field Borchers class on $\mathcal{F}(\phi)$, single mass threshold $2m$ | Infinite tensor product $\bigotimes_{k=1}^\infty (\mathcal{F}(\phi_k), \Omega_k)$ with decoupled mass thresholds $2m_k$ |
+
+Together, Theorem 3.1 and Proposition 5.2 give a complete, transparent account of how $d = 2$ logarithmic phase space breaks $(E0')$ both via single-field Wick entire functions and via decoupled multi-mass Wick towers.
+
 ---
 
 ## 6. Companion Results and Structural Negative Controls
@@ -390,17 +464,30 @@ Because $\operatorname{supp}(f_{n,k}) \subset [0, L_k]^{2n}$ has Lebesgue volume
 $$
 0 \le S_2(x) \le A (1 + |x|^{-r}) \qquad \forall\, x \in \mathbb{R}^d \setminus \{0\}.
 $$
-Now let $f \in {}^0\mathcal{S}(\mathbb{R}^{2nd})$. By Wick's theorem, $S_{2n}(x) = \sum_{P} \prod_{j=1}^n S_2(x_{i_j} - x_{l_j})$ summed over all $(2n-1)!!$ pairings $P = \{(i_1, l_1), \dots, (i_n, l_n)\}$ ($S_{2n+1} = 0$). Fix a pairing $P$ and change variables to $u_j = x_{i_j} - x_{l_j}$, $v_j = x_{l_j}$ ($j = 1, \dots, n$, Jacobian $1$); let $g(u, v) := f(x(u, v))$. For $J := \{j : |u_j| < 1\}$, iterating the $r$-th order radial Taylor remainder along $t_j \mapsto t_j u_j$ independently for each $j \in J$ (using that $g$ vanishes with all derivatives whenever $u_j = 0$) gives
+Now let $f \in {}^0\mathcal{S}(\mathbb{R}^{2nd})$. By Wick's theorem, $S_{2n}(x) = \sum_{P} \prod_{j=1}^n S_2(x_{i_j} - x_{l_j})$ summed over all $(2n-1)!!$ pairings $P = \{(i_1, l_1), \dots, (i_n, l_n)\}$ ($S_{2n+1} = 0$). Fix a pairing $P$ and change variables to $u_j = x_{i_j} - x_{l_j}$, $v_j = x_{l_j}$ ($j = 1, \dots, n$, Jacobian $1$), so $x_{i_j} = v_j + u_j$, $x_{l_j} = v_j$, and let $g(u, v) := f(x(u, v))$. Note that $\partial_{u_j}^{\alpha_j} g(u, v) = (\partial_{x_{i_j}}^{\alpha_j} f)(x(u, v))$. For $J := \{j \in \{1, \dots, n\} : |u_j| < 1\}$, iterating the $r$-th order integral radial Taylor remainder along $\tau_j \mapsto \tau_j u_j$ independently for each $j \in J$ (using that $g$ vanishes with all derivatives whenever $u_j = 0$, together with $\sum_{|\alpha_j| = r} \frac{r!}{\alpha_j!} |u_j^{\alpha_j}| = (\sum_{a=1}^d |u_{j,a}|)^r \le d^{r/2} |u_j|^r$ and $\int_0^1 \frac{(1-\tau)^{r-1}}{(r-1)!}\,d\tau = \frac{1}{r!}$) gives
 $$
-|g(u, v)| \le \left(\prod_{j \in J} \frac{d^r}{r!} |u_j|^r\right) \sup_{t \in [0,1]^J} \sup_{|\alpha_j| = r} \left|\left(\prod_{j \in J} \partial_{u_j}^{\alpha_j}\right) g(t \odot u, v)\right|.
+|g(u, v)| \le \left(\prod_{j \in J} \frac{d^{r/2}}{r!} |u_j|^r\right) \sup_{t \in [0,1]^J} \sup_{|\alpha_j| = r} \left|\left(\prod_{j \in J} \partial_{x_{i_j}}^{\alpha_j}\right) f(x(t \odot u, v))\right|,
 $$
-For every $j \in J$ ($|u_j| < 1$) and $t_j \in [0, 1]$, $|v_j + u_j|^2 + |v_j|^2 \le 3|v_j|^2 + 2|u_j|^2 < 3|v_j|^2 + 2$, hence $1 + |v_j + u_j|^2 + |v_j|^2 \le 3(1 + |v_j + t_j u_j|^2 + |v_j|^2)$. Summing over $j = 1, \dots, n$ yields $1 + |x(u, v)|^2 \le 3(1 + |x(t \odot u, v)|^2)$. Setting $s := r + 2d + 2$ (so total derivative order $|J| r \le nr \le 2ns$ and weight exponent $ns \ge n(d+1)$), AM–GM gives
+where $(t \odot u)_j := t_j u_j$ for $j \in J$ and $(t \odot u)_j := u_j$ (i.e. $t_j = 1$) for $j \notin J$.
+
+To compare weights cleanly across all $n$ pairs, we bound each pair individually and take their product (note that one may *not* naively sum the pair inequality into $1 + |x(u,v)|^2 \le 3(1 + |x(t\odot u, v)|^2)$, which fails already for $n = 4$ pairs with $v_j = (0, j/100)$, $u_j = (0.9, 0)$, $t_j = 0.1$, where $1 + |x(u,v)|^2 = 4.246 > 3.1152 = 3(1 + |x(t\odot u, v)|^2)$). For each $j \in J$ ($|u_j| < 1$) and $t_j \in [0, 1]$, we have $|v_j + u_j|^2 + |v_j|^2 \le 2|v_j|^2 + 2|u_j|^2 + |v_j|^2 < 3|v_j|^2 + 2$, whence
 $$
-(1 + |x(t \odot u, v)|^2)^{-ns} \le 3^{ns} (1 + |x(u, v)|^2)^{-n(d+1)} \le 3^{ns} \prod_{j=1}^n \bigl(1 + |x_{i_j}|^2 + |x_{l_j}|^2\bigr)^{-(d+1)}.
+1 + |x_{i_j}|^2 + |x_{l_j}|^2 = 1 + |v_j + u_j|^2 + |v_j|^2 \le 3(1 + |v_j|^2) \le 3\bigl(1 + |v_j + t_j u_j|^2 + |v_j|^2\bigr);
 $$
-Multiplying by $\prod_{j=1}^n (1 + |u_j|^{-r}) \prod_{j \in J} |u_j|^r \le 2^n$ cancels every singularity $|u_j|^{-r}$, and integrating over $\mathbb{R}^{2nd}$ gives
+for $j \notin J$ ($t_j = 1$), the same inequality holds trivially with factor $1 \le 3$. Taking the product over $j = 1, \dots, n$, raising to the power $d + 1$, and applying the arithmetic-geometric mean inequality to the $n$ quantities $a_j := 1 + |v_j + t_j u_j|^2 + |v_j|^2 \ge 1$ (whose sum is $n + |x(t \odot u, v)|^2$) yields
 $$
-|S_{2n}(f)| \le (2n-1)!! \left(2 A \, 3^s \frac{d^r}{r!} \frac{\pi^d}{d!}\right)^n |f|_{2n \cdot s}.
+\prod_{j=1}^n \bigl(1 + |x_{i_j}|^2 + |x_{l_j}|^2\bigr)^{d+1}
+\le 3^{n(d+1)} \prod_{j=1}^n \bigl(1 + |v_j + t_j u_j|^2 + |v_j|^2\bigr)^{d+1}
+\le 3^{n(d+1)} \left(1 + \frac{|x(t \odot u, v)|^2}{n}\right)^{n(d+1)}
+\le 3^{n(d+1)} \bigl(1 + |x(t \odot u, v)|^2\bigr)^{n(d+1)}.
+$$
+Set $s := r + d + 1$, so the total derivative order satisfies $|J| r \le n r \le 2 n s$ and the Schwartz weight exponent satisfies $ns \ge n(d+1)$. Inverting the product bound gives
+$$
+\bigl(1 + |x(t \odot u, v)|^2\bigr)^{-ns} \le \bigl(1 + |x(t \odot u, v)|^2\bigr)^{-n(d+1)} \le 3^{n(d+1)} \prod_{j=1}^n \bigl(1 + |x_{i_j}|^2 + |x_{l_j}|^2\bigr)^{-(d+1)}.
+$$
+Multiplying by $\prod_{j=1}^n (1 + |u_j|^{-r}) \prod_{j \in J} |u_j|^r \le 2^n$ cancels every singularity $|u_j|^{-r}$, and integrating over $\mathbb{R}^{2nd}$ (using $\int_{\mathbb{R}^{2d}} (1 + |z|^2)^{-(d+1)} d^{2d}z = \pi^d / d!$) yields
+$$
+|S_{2n}(f)| \le (2n-1)!! \left(2 A \, 3^{d+1} \frac{d^{r/2}}{r!} \frac{\pi^d}{d!}\right)^n |f|_{2n \cdot s}.
 $$
 Since $(2n-1)!! \, C^n \le \alpha ((2n)!)^1$, $(E0')$ holds. $\square$
 
@@ -420,19 +507,21 @@ Because every term in $\widehat{W_2}$ is non-negative and $c_k > 0$, for any fix
 
 ## 7. Numerical Verification
 
-The accompanying standalone pure-Python 3 verification script `verify.py` independently verifies every quantitative ingredient of the proof (`python3 -B -I -W error verify.py`, runtime $\approx 0.53$ s):
+The accompanying standalone pure-Python 3 verification script `verify.py` independently verifies every quantitative ingredient of the proof (`python3 -u -B -I -W error verify.py`, runtime $< 1$ s):
 1. $K_0(1) = 0.4210244382407082$ (integral vs. Frobenius series agreement $1.7 \times 10^{-16}$), $\kappa_0 = 0.0670081205 > 0.067$, monotonicity, and $K_0(u) \le \sqrt{\pi/(2u)} e^{-u}$;
 2. exact loopless multigraph enumeration $|\mathcal{G}(m, 2k)|$ via inclusion-exclusion matching $(2rk)! \le |\mathcal{G}(2r, 2k)| \le (2mk-1)!!$ for small $(m, k)$ and elementary factorial bounds up to $M = 500$;
 3. Gevrey-2 bump constant $I_\eta = 0.4439938162 > 1/4$, Cauchy real-part bound $\operatorname{Re}(1/(1-z^2)) \ge \frac{1}{9(1-|t|)}$ on $|z-t| = (1-|t|)/2$, and exact ODE derivative verification $\|\eta^{(m)}\|_\infty \le 18^m (m!)^2$ for $m \le 16$;
 4. $\operatorname{arsinh}(u) \le \ln(3u) \le (E/e)(3u)^{1/E}$ and super-exponential convergence of $\sum_{k=1}^\infty M(m, k)$ for $m = 2, 3, 4, 5, 6, 8, 10$;
 5. explicit positive log-violation margins (including finite integer witness $n = 2^{91}, k = 10$ for $(s, \alpha, \beta) = (1, 10^{10}, 1)$ with exact log-margin $+8.77 \times 10^{27}$) and asymptotic convergence of the coefficient to $1/(4(s+2))$;
-6. both negative controls (Proposition 6.1 weight inequality & pairing bound; Proposition 6.2 phase-space UV exponent $0.11$ in $d=2$ vs. $1.00$ in $d=3$ and $2.00$ in $d=4$).
+6. both negative controls, including explicit reproduction of the 4-pair counterexample ($v_j = (0, j/100), u_j = (0.9, 0), t_j = 0.1$) to the old summed weight inequality ($4.246 > 3.1152$) together with verification of the repaired Proposition 6.1 product-weight estimate across multi-pair configurations, and Proposition 6.2 phase-space UV exponent $0.11$ in $d=2$ vs. $1.00$ in $d=3$ and $2.00$ in $d=4$;
+7. Proposition 5.2 verification for the Jaffe / Smirnov–Soloviev single-field massive 2D Wick entire series $d_{2k} = 1/((2k)!)^2$: exact bipartite combinatorial identity $\sum_K \kappa!/K! = (2rk)!$, factorial bound $\kappa! \ge (K!)^2$, sub-polynomial singularity bound $I_0(2\sqrt{M_m(\delta)})^{\binom{n}{2}}$, and asymptotic $\Omega(n^{4/3})$ $(E0')$-violation margin converging to $c_0 = (e^2 \kappa_0 / 16)^{1/3} \approx 0.3139$.
 
 ---
 
 ## References
 
 *Directly opened primary arXiv sources:*
+- **[SS01]** A. G. Smirnov and M. A. Soloviev, *Test function space for Wick power series*, Theor. Math. Phys. **127** (2001), 632–645, https://arxiv.org/abs/math-ph/0010001v3 (Section 1 and Eq. (12)).
 - **[Zin95]** Yu. M. Zinoviev, *Equivalence of the Euclidean and Wightman field theories*, Comm. Math. Phys. **174** (1995), 1–28, https://arxiv.org/abs/hep-th/9408009.
 - **[Sch98]** A. U. Schmidt, *Euclidean reconstruction in quantum field theory: between tempered distributions and Fourier hyperfunctions*, https://arxiv.org/abs/math-ph/9811002.
 - **[Sum12]** S. J. Summers, *A perspective on constructive quantum field theory*, https://arxiv.org/abs/1203.3991.
@@ -440,6 +529,7 @@ The accompanying standalone pure-Python 3 verification script `verify.py` indepe
 - **[AMT24]** M. S. Adamo, Y. Moriwaki, and Y. Tanimoto, *Osterwalder–Schrader axioms for unitary full vertex operator algebras*, https://arxiv.org/abs/2407.18222 (Sec. 2.5).
 
 *Foundational works referenced via the primary sources above:*
+- **[Jaf65]** A. Jaffe, *Entire functions of the free field*, Ann. Phys. **32** (1965), 127–156 (cited via [SS01, Section 1 & Ref. 1]).
 - **[OS73]** K. Osterwalder and R. Schrader, *Axioms for Euclidean Green's functions*, Comm. Math. Phys. **31** (1973), 83–112.
 - **[OS75]** K. Osterwalder and R. Schrader, *Axioms for Euclidean Green's functions. II*, Comm. Math. Phys. **42** (1975), 281–305.
 - **[SW64]** R. F. Streater and A. S. Wightman, *PCT, Spin and Statistics, and All That*, Benjamin, 1964.

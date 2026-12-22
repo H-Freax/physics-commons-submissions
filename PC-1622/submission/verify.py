@@ -17,6 +17,10 @@ Zero-dependency standalone certification using:
 Run cleanly with: python3 -B -I verify.py
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 from decimal import Decimal, Context, ROUND_FLOOR, ROUND_CEILING
 from fractions import Fraction
 import json
@@ -37,7 +41,7 @@ def d_dn(x):
     if isinstance(x, Decimal):
         return CTX_DN.plus(x)
     if isinstance(x, Fraction):
-        return CTX_DN.divide(Decimal(x.numerator), Decimal(x.denominator))
+        return frac_to_dec_dn(x)
     return CTX_DN.create_decimal(str(x))
 
 
@@ -45,8 +49,57 @@ def d_up(x):
     if isinstance(x, Decimal):
         return CTX_UP.plus(x)
     if isinstance(x, Fraction):
-        return CTX_UP.divide(Decimal(x.numerator), Decimal(x.denominator))
+        return frac_to_dec_up(x)
     return CTX_UP.create_decimal(str(x))
+
+
+def frac_to_dec_dn(f):
+    """Exact integer-arithmetic lower bound Decimal <= Fraction f (no pre-rounding of >PREC-digit ints)."""
+    assert f.denominator > 0
+    if f.numerator == 0:
+        return ZERO
+    # Compute floor(num * 10^shift / den) * 10^(-shift) so ~PREC significant digits are retained
+    num, den = f.numerator, f.denominator
+    neg = num < 0
+    anum = -num if neg else num
+    # Estimate base-10 magnitude of anum / den
+    mag = (anum.bit_length() - den.bit_length()) * 30103 // 100000
+    shift = (PREC - 1) - mag
+    if shift >= 0:
+        scale = 10 ** shift
+        q = (num * scale) // den  # Python // is exact floor division even for negative num
+    else:
+        scale = 10 ** (-shift)
+        q = num // (den * scale)
+    res = CTX_DN.plus(Decimal(f"{q}e{-shift}"))
+    while Fraction(res) > f:
+        res = CTX_DN.next_minus(res)
+    assert Fraction(res) <= f
+    return res
+
+
+def frac_to_dec_up(f):
+    """Exact integer-arithmetic upper bound Decimal >= Fraction f (no pre-rounding of >PREC-digit ints)."""
+    assert f.denominator > 0
+    if f.numerator == 0:
+        return ZERO
+    num, den = f.numerator, f.denominator
+    neg = num < 0
+    anum = -num if neg else num
+    mag = (anum.bit_length() - den.bit_length()) * 30103 // 100000
+    shift = (PREC - 1) - mag
+    if shift >= 0:
+        scale = 10 ** shift
+        # Exact ceiling division: -((-num * scale) // den)
+        q = -((-num * scale) // den)
+    else:
+        scale = 10 ** (-shift)
+        q = -((-num) // (den * scale))
+    res = CTX_UP.plus(Decimal(f"{q}e{-shift}"))
+    while Fraction(res) < f:
+        res = CTX_UP.next_plus(res)
+    assert Fraction(res) >= f
+    return res
 
 
 def add_dn(a, b): return CTX_DN.add(a, b)
@@ -57,8 +110,30 @@ def mul_dn(a, b): return CTX_DN.multiply(a, b)
 def mul_up(a, b): return CTX_UP.multiply(a, b)
 def div_dn(a, b): return CTX_DN.divide(a, b)
 def div_up(a, b): return CTX_UP.divide(a, b)
-def sqrt_dn(a): return ZERO if a <= ZERO else CTX_DN.sqrt(a)
-def sqrt_up(a): return ZERO if a <= ZERO else CTX_UP.sqrt(a)
+
+
+def sqrt_dn(a):
+    """Certified lower bound y <= sqrt(a) verified by directed squaring: mul_up(y, y) <= a.
+    (Note: Python's Decimal.sqrt always uses ROUND_HALF_EVEN regardless of context rounding.)"""
+    if a <= ZERO:
+        return ZERO
+    y = CTX_DN.sqrt(a)
+    while mul_up(y, y) > a:
+        y = CTX_DN.next_minus(y)
+    assert mul_up(y, y) <= a
+    return y
+
+
+def sqrt_up(a):
+    """Certified upper bound y >= sqrt(a) verified by directed squaring: mul_dn(y, y) >= a.
+    (Note: Python's Decimal.sqrt always uses ROUND_HALF_EVEN regardless of context rounding.)"""
+    if a <= ZERO:
+        return ZERO
+    y = CTX_UP.sqrt(a)
+    while mul_dn(y, y) < a:
+        y = CTX_UP.next_plus(y)
+    assert mul_dn(y, y) >= a
+    return y
 
 
 def pow_int_dn(a, n):
@@ -103,7 +178,11 @@ def root_int_dn(a, q):
     if q == 2:
         return sqrt_dn(a)
     if q == 4:
-        return sqrt_dn(sqrt_dn(a))
+        y = sqrt_dn(sqrt_dn(a))
+        while pow_int_up(y, 4) > a:
+            y = CTX_DN.next_minus(y)
+        assert pow_int_up(y, 4) <= a
+        return y
     # Initial float seed + Newton refinement in high precision
     y = Decimal(str(float(a) ** (1.0 / q)))
     q_dec = Decimal(q)
@@ -135,7 +214,11 @@ def root_int_up(a, q):
     if q == 2:
         return sqrt_up(a)
     if q == 4:
-        return sqrt_up(sqrt_up(a))
+        y = sqrt_up(sqrt_up(a))
+        while pow_int_dn(y, 4) < a:
+            y = CTX_UP.next_plus(y)
+        assert pow_int_dn(y, 4) >= a
+        return y
     y = Decimal(str(float(a) ** (1.0 / q)))
     q_dec = Decimal(q)
     for _ in range(10):
@@ -166,28 +249,28 @@ def pow_rat_up(a, p, q):
 
 def certify_pi():
     """Certify pi via Machin's formula: pi/4 = 4*arctan(1/5) - arctan(1/239)
-    with alternating-series remainder bounds in directed rounding."""
-    def atan_inv(m, n_terms):
+    constructing ALL series and remainder denominators as exact Python integers
+    inside exact Fraction arithmetic, then outward-rounding the final rational enclosure."""
+    def atan_inv_exact(m, n_terms):
         # arctan(1/m) = sum_{k=0}^{n-1} (-1)^k / ((2k+1) * m^(2k+1))
-        # Alternating decreasing terms: partial sum of even count < exact < partial sum of odd count
-        s_dn = ZERO
-        s_up = ZERO
+        # Exact alternating decreasing series: for even n_terms, s < exact < s + rem.
+        assert n_terms % 2 == 0
+        s = Fraction(0)
         for k in range(n_terms):
-            denom = Decimal(2 * k + 1) * (Decimal(m) ** (2 * k + 1))
-            if k % 2 == 0:
-                s_dn = add_dn(s_dn, div_dn(ONE, denom))
-                s_up = add_up(s_up, div_up(ONE, denom))
-            else:
-                s_dn = sub_dn(s_dn, div_up(ONE, denom))
-                s_up = sub_up(s_up, div_dn(ONE, denom))
-        # Remainder bounded by next term
-        rem = div_up(ONE, Decimal(2 * n_terms + 1) * (Decimal(m) ** (2 * n_terms + 1)))
-        return sub_dn(s_dn, rem), add_up(s_up, rem)
+            denom_int = (2 * k + 1) * (m ** (2 * k + 1))
+            term = Fraction(1, denom_int)
+            s = s + term if (k % 2 == 0) else s - term
+        rem_denom_int = (2 * n_terms + 1) * (m ** (2 * n_terms + 1))
+        rem = Fraction(1, rem_denom_int)
+        return s, s + rem
 
-    a5_lo, a5_hi = atan_inv(5, 30)
-    a239_lo, a239_hi = atan_inv(239, 12)
-    pi_lo = mul_dn(Decimal(4), sub_dn(mul_dn(Decimal(4), a5_lo), a239_hi))
-    pi_hi = mul_up(Decimal(4), sub_up(mul_up(Decimal(4), a5_hi), a239_lo))
+    a5_lo, a5_hi = atan_inv_exact(5, 30)
+    a239_lo, a239_hi = atan_inv_exact(239, 12)
+    pi_lo_frac = 4 * (4 * a5_lo - a239_hi)
+    pi_hi_frac = 4 * (4 * a5_hi - a239_lo)
+    assert pi_lo_frac < pi_hi_frac
+    pi_lo = frac_to_dec_dn(pi_lo_frac)
+    pi_hi = frac_to_dec_up(pi_hi_frac)
     assert Decimal("3.14159265358979323846264338327") < pi_lo < pi_hi < Decimal("3.14159265358979323846264338329")
     return pi_lo, pi_hi
 
@@ -487,7 +570,8 @@ def main():
     # ---- Step 2: Theorem 2 (Explicit 3D Bianchi-Egnell) ----
     rho0_str = "0.1504"
     m0_str = "0.2670"
-    max_viol = certify_theorem_2(c_up, rho0_str=rho0_str, m0_str=m0_str, n_a=600, n_rho=200)
+    n_a_t2, n_rho_t2 = 600, 200
+    max_viol = certify_theorem_2(c_up, rho0_str=rho0_str, m0_str=m0_str, n_a=n_a_t2, n_rho=n_rho_t2)
     assert max_viol < ZERO, f"Theorem 2 failed: max_viol = {max_viol}"
     rho0 = Decimal(rho0_str)
     m0 = Decimal(m0_str)
@@ -496,7 +580,7 @@ def main():
     c_be_gen_lo = div_dn(eta_cert_lo, Decimal(2))
     # M_thresh = (1 - eta)^(-3/2) >= (1 - eta_lo)^(-3/2)
     M_thresh_lo = div_dn(ONE, pow_rat_up(sub_up(ONE, eta_cert_lo), 3, 2))
-    print(f"[PASS] Theorem 2: rho_0={rho0_str}, m_0={m0_str} (max_viol={float(max_viol):.3e} < 0)")
+    print(f"[PASS] Theorem 2: grid={n_rho_t2}x{n_a_t2} (rho x a), rho_0={rho0_str}, m_0={m0_str}, max_viol={float(max_viol):.6e} < 0")
     print(f"       C_{{3,BE}}^{{pos}} >= {float(eta_cert_lo):.10f}  |  C_{{3,BE}} >= {float(c_be_gen_lo):.10f}  |  M_thresh >= {float(M_thresh_lo):.10f} [{time.time()-t0:.2f}s]")
 
     # ---- Step 3: Theorem 3 (Certified psi_A table on all r in [-1, inf)) ----
@@ -560,6 +644,8 @@ def main():
             rho_boxes.append((r_lo, r_hi, u2_max_hi, tails))
 
     Phi_hi_list = []
+    strict_cells = []
+    fallback_cells = []
     q2_dn_list = [pow_int_dn(q, 2) for _, q, _ in cert_table]
     A_list = [A for A, _, _ in cert_table]
     # Float copies ONLY for selecting the single best free parameter index ic (every bound is
@@ -575,8 +661,9 @@ def main():
     for k in range(n_M):
         M_lo, M_hi = M_edges[k], M_edges[k + 1]
         M23_hi = pow_rat_up(M_hi, 2, 3)
+        ah_lo = pow_rat_dn(div_dn(M_lo, Decimal(2)), 2, 3)
         ah_hi = pow_rat_up(div_up(M_hi, Decimal(2)), 2, 3)
-        worst = Decimal("0.2")
+        worst_1step = Decimal("0.2")
         for r_lo, r_hi, u2_max_hi, tails, tails_f in rho_boxes_f:
             u2_min_lo = div_dn(add_dn(ONE, r_lo), M23_hi)
             if u2_min_lo > u2_max_hi:
@@ -606,10 +693,17 @@ def main():
                 a_part = div_up(alpha_hi, Decimal(5))
                 inside = add_up(mul_up(A_list[best_ic], D_hi),
                                 mul_up(pow_rat_up(alpha_hi, 3, 2), tails[best_ic]))
-                val_hi = min(ah_hi, add_up(a_part, pow_rat_up(inside, 2, 3)))
-                if val_hi > worst:
-                    worst = val_hi
-        Phi_hi_list.append(min(worst, ah_hi))
+                val_1step = add_up(a_part, pow_rat_up(inside, 2, 3))
+                if val_1step > worst_1step:
+                    worst_1step = val_1step
+        if worst_1step < ah_lo:
+            strict_cells.append(k)
+        if worst_1step >= ah_hi:
+            fallback_cells.append(k)
+        Phi_hi_list.append(min(worst_1step, ah_hi))
+
+    M_strict_hi = M_edges[strict_cells[-1] + 1] if strict_cells else ONE
+    print(f"[INFO] Theorem 3 piecewise cells: total={n_M}, strict_below_(M/2)^(2/3)={len(strict_cells)} (through M={float(M_strict_hi):.8f}), rank2_fallback_cells={len(fallback_cells)} ({fallback_cells})")
 
     # Certify M_* = inf { M1 + M2 : 1 <= M1 <= M2, Phi(M1) + Phi(M2) >= 1 } across all 3 cases
     M_star = mul_dn(Decimal(2), M_thresh_lo)
@@ -683,13 +777,28 @@ def main():
     assert Fraction(15) > Fraction(1499, 100)
     # Control 4: 3 separated Aubin-Talenti bubbles give M = 3 => L_{0,3}^{(3)} >= L_{0,3}^{sob}
     assert L3_cl_hi > L_sob_cl_lo
-    print(f"[PASS] All 4 negative/falsification controls passed (ctrl1 viol={float(viol_ctrl1):.4f} > 0) [{time.time()-t0:.2f}s]")
+    # Control 5: Directed-squaring check on sqrt_dn/sqrt_up & Proposition 4.1 s=1 boundary check
+    for test_x in (Decimal("2"), Decimal("3"), Decimal("15"), Decimal("0.1504")):
+        s_lo = sqrt_dn(test_x)
+        s_hi = sqrt_up(test_x)
+        assert mul_up(s_lo, s_lo) <= test_x <= mul_dn(s_hi, s_hi)
+    # Proposition 4.1 s=1 boundary: at t in (sqrt(1-A^-2), 1), g(1) = -A/2*(1-t)^2*(2+t) < 0 and 1 < s_-(t) < s_*(t)
+    A_b, t_b = Decimal("2"), Decimal("0.9")
+    g1_val = -A_b * (ONE + Decimal("0.5") * t_b**3 - Decimal("1.5") * t_b)
+    assert g1_val < ZERO and (A_b**2 * t_b**2 - (A_b**2 - ONE)) > ZERO
+    print(f"[PASS] All 5 negative/boundary controls passed (ctrl1 viol={float(viol_ctrl1):.4f} > 0) [{time.time()-t0:.2f}s]")
 
     elapsed = time.time() - t0
     verdict = {
         "problem": "PC-1622",
         "status": "PASS",
         "claim_type": "partial_result_and_record_improvement",
+        "theorem2_grid_rho_x_a": f"{n_rho_t2}x{n_a_t2}",
+        "theorem2_max_residual": float(max_viol),
+        "theorem3_total_cells": n_M,
+        "theorem3_strict_cells": len(strict_cells),
+        "theorem3_strict_upper_M": float(M_strict_hi),
+        "theorem3_rank2_fallback_cells": len(fallback_cells),
         "C_3_BE_pos_lower_bound": float(eta_cert_lo),
         "C_3_BE_general_lower_bound": float(c_be_gen_lo),
         "M_thresh_lower_bound": float(M_thresh_lo),
@@ -703,7 +812,7 @@ def main():
         "strictly_beats_Lieb_1980_for_rank3": bool(L3_cl_hi < lieb_1980_opt),
         "strictly_beats_AH_FGL_for_E3_S3": bool(E3_ratio_lo > Decimal("1.5874011")),
         "mpmath_crosscheck": mpmath_crosscheck,
-        "negative_controls_passed": 4,
+        "negative_controls_passed": 5,
         "runtime_seconds": round(elapsed, 2),
     }
     print(f"\nVERDICT_JSON: {json.dumps(verdict, sort_keys=True)}")

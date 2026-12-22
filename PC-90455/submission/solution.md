@@ -20,7 +20,7 @@ $$0.611963 < R_9 < 0.647.$$
 **What is proved vs. what remains open:**
 - **Proved rigorously (100% exact integer/rational machine verification):** $R_9 < \frac{647}{1000} = 0.647$. No floating-point arithmetic is used in the verification.
 - **Still open:** Conjecture 13.1 ($R_9 < \omega_8 \approx 0.6199144$) remains open in the narrowed window $0.611963 < R_9 < 0.647$ (specifically whether $R_9$ lies in $[\omega_8, 0.647)$ or below $\omega_8$).
-- **Two-point harmonic SDP barrier (computational finding):** We evaluate the two-point Lovász theta harmonic SDP on $\mathrm{SO}(3)$ at $r = \omega_8$ across truncation degrees $L = 4, 6, 8, 10$, obtaining $1 + T^*(\tau_8, L) = 11.7084, 9.3860, 9.3260, 9.3196$ (asymptoting near $\approx 9.318 > 9$). This shows why the two-point harmonic SDP framework of [1] cannot alone settle Conjecture 13.1 at $\omega_8$, and that our certified bound $R_9 < 0.647$ lies within $\approx 0.001$ of the $L \to \infty$ two-point harmonic limit ($\approx 0.646$).
+- **Finite-degree two-point harmonic SDP observations (numerical):** Evaluating the sampled two-point Lovász theta harmonic SDP on $\mathrm{SO}(3)$ at $r = \omega_8$ across finite truncation degrees $L = 4, 6, 8, 10$ gives the finite-degree numerical observations $1 + T^*(\tau_8, L) = 11.70838, 9.38601, 9.32603, 9.31962$. Empirical extrapolation from $L \le 10$ suggests a limiting value near $\approx 9.318 > 9$ at $r = \omega_8$ and an estimated limiting two-point radius near $\approx 0.646$ (near our certified bound $R_9 < 0.647$); we emphasize that these are finite-degree numerical observations and empirical extrapolations rather than a rigorous all-degree obstruction proof.
 - **Global lower-bound evidence (computational finding):** Across $81{,}936$ GPU optimization trajectories (smooth-min, hinge loss, and noisy Langevin/simulated annealing) plus $12$ exact parallel-bundle partition families, no nine-cylinder packing exceeds the proposer's $C_2$-symmetric 21-contact basin ($d_{\min}^2 = 0.576501247142$, $R = 0.611963077174$), which we verify numerically to be a second-order rigid strict local maximum modulo $\mathrm{SO}(3)$.
 
 ---
@@ -99,18 +99,18 @@ To prove $G(q) \ge 0$ on $\mathcal{K}(\tau)$ algebraically, our certificate prov
 
 ## 3. Structural Findings Beyond Theorem 1
 
-### 3.1 Convergence Barrier of the Two-Point Harmonic SDP at $r = \omega_8$
+### 3.1 Finite-Degree Numerical Observations for the Two-Point Harmonic SDP at $r = \omega_8$
 
-Using a cutting-plane SDP over $57{,}214$ points in $\mathrm{Dom}(\tau_8)$ (interior, skew boundary, and parallel/antiparallel boundary), we evaluated the unrelaxed two-point Lovász theta bound $1 + T^*(\tau_8, L)$ at the exact eight-ring target $r = \omega_8 \approx 0.619914404$:
+Using a cutting-plane SDP over $57{,}214$ sampled points in $\mathrm{Dom}(\tau_8)$ (interior, skew boundary, and parallel/antiparallel boundary), we obtained the following finite-degree numerical observations for the unrelaxed two-point Lovász theta SDP value $1 + T^*(\tau_8, L)$ at the eight-ring target $r = \omega_8 \approx 0.619914404$:
 
-| Harmonic degree $L$ | Symmetry-reduced SDP vars | $1 + T^*(\tau_8, L)$ at $r = \omega_8$ |
+| Harmonic degree $L$ | Symmetry-reduced SDP vars | Sampled $1 + T^*(\tau_8, L)$ at $r = \omega_8$ |
 |---:|---:|---:|
 | 4 | 18 | $11.70838$ |
 | 6 | 43 | $9.38601$ |
 | 8 | 84 | $9.32603$ |
 | 10 | 145 | $9.31962$ |
 
-The rapid plateau around $\approx 9.318 > 9.0$ demonstrates numerically that the two-point harmonic SDP on $\mathrm{SO}(3)$ cannot by itself prove $R_9 < \omega_8$ at any truncation degree $L$, explaining why Matić–Radoičić–Spomer [1] proved $3 \le n \le 7$ with $L \le 6$ while leaving $n = 8$ as Conjecture 13.1. Across radii, the $L = 8, 9$ two-point SDP crosses $1 + T^* = 9$ near $r \approx 0.6468$ (with the $L \to \infty$ asymptote near $0.646$), so our certified bound $R_9 < 0.647$ captures essentially the entire power of the two-point harmonic method.
+These values are finite-degree numerical observations on the sampled point set. Empirical extrapolation of the $L = 4, 6, 8, 10$ sequence suggests a limiting value near $\approx 9.318 > 9.0$ at $r = \omega_8$, and sweeping radii at $L = 8, 9$ finds the sampled $1 + T^*$ crossing $9$ near $r \approx 0.6468$ (extrapolating to an estimated limiting radius near $\approx 0.646$, close to our certified bound $R_9 < 0.647$). We do **not** claim a rigorous all-degree obstruction or proved $L \to \infty$ threshold; proving a lower bound on $\lim_{L\to\infty}(1 + T^*(\tau_8, L))$ remains open.
 
 ### 3.2 Large-Scale Lower-Bound Exploration and Local Rigidity Audit
 

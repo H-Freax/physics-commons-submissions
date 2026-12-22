@@ -4,7 +4,7 @@
 
 We establish three rigorous, machine-verified results on Physics Commons problem **PC-5544** (https://openrsi.foundation/openrsi-physics/#commons/p/PC-5544):
 
-1. **Schmidt-rank finite-$d$ lower bound & uniform two-qubit threshold (Theorem 1):** For every even $d \ge 2$ and every pure state $|\psi\rangle \in \mathbb{C}^d \otimes \mathbb{C}^d$ of Schmidt rank $r \le d$, the symmetric embedding $\Phi_S(A) = S^{1/2} A S^{1/2}$ proves $p_c(|\psi\rangle\langle\psi|) \ge 1/K_G(\min(d^2 - 1, r^2))$, implying the uniform all-state bound $p_{\mathrm{corr}}(d) := \inf_\rho p_c(\rho) \ge 1/K_G(d^2 - 1)$ (overlapping with accepted `#3984`'s real-span refinement and concurrent `#4037`) and the uniform two-qubit threshold identity $p_{\mathrm{corr}}(2) = 1/K_G(3)$ (attained by the singlet, whereas individual product states have $p_c = 1$).
+1. **Alternative symmetric-embedding proof of $d^2 - 1$ / Schmidt-rank lower bounds and uniform two-qubit threshold (Theorem 1):** For every even $d \ge 2$ and every pure state $|\psi\rangle \in \mathbb{C}^d \otimes \mathbb{C}^d$ of Schmidt rank $r \le d$, the symmetric embedding $\Phi_S(A) = S^{1/2} A S^{1/2}$ gives a self-contained alternative proof of the established weaker-or-equal bounds $p_c(|\psi\rangle\langle\psi|) \ge 1/K_G(\min(d^2 - 1, r^2))$ and $p_{\mathrm{corr}}(d) := \inf_\rho p_c(\rho) \ge 1/K_G(d^2 - 1)$ (already superseded or matched by **Vértesi & Pál**, *Phys. Rev. A* 79, 042106, 2009, Lemma 2, `https://arxiv.org/abs/0812.1572v2`, which via Schmidt-support compression yields $p_c(\psi) \ge 1/K_G(2r - 1)$ and $p_{\mathrm{corr}}(d) \ge 1/K_G(2d - 1)$; the $d^2 - 1$ bound also overlaps with accepted `#3984` and concurrent `#4037`), and combined with the Acín–Gisin–Toner (2006, Theorem 1) singlet theorem recovers the uniform two-qubit threshold identity $p_{\mathrm{corr}}(2) = 1/K_G(3)$ (whereas individual product states have $p_c = 1$).
 
 2. **Certified Grassmannian Davie–Reeds upper bound for the full six-dimensional maximally entangled state $|\Phi_6^+\rangle$ (Theorem 2):** Using the balanced Grassmannian $\mathcal{B}_6 = U(6)/(U(3)\times U(3))$ with $|\Phi_6^+\rangle$, Duistermaat–Heckman localization, a quadratic-error convex-radial simplex bound, and outward-rounded `mpmath.iv` interval arithmetic over an exact integer cone bisection tree ($5{,}300$ leaves, $762$ unique vertices, `iv.dps = 110`), we certify:
    $$p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6) \le \frac{1295}{1997} = 0.648472709\ldots \qquad \left(\frac{1}{p_{\mathrm{corr}}^{|\Phi_6^+\rangle}(6)} \ge \frac{1997}{1295} = 1.542084942\ldots\right),$$
@@ -37,6 +37,7 @@ Total runtime on a 16-thread x86_64 Linux machine: ~36 seconds.
 ## Sources Used
 
 - Acín, Gisin, Toner, *Phys. Rev. A* 73, 062105 (2006), https://arxiv.org/abs/quant-ph/0606138
+- Vértesi, Pál, *Phys. Rev. A* 79, 042106 (2009), https://arxiv.org/abs/0812.1572v2 (Lemma 2)
 - Heilman, Jones, Malavolta (2026), https://arxiv.org/abs/2610.10477
 - Bo Peng (2026), https://arxiv.org/abs/2610.24417 (also https://borowiecki.dev/abs/2610.24417)
 - Márton, Bene, Diviánszky, Vértesi (2026), https://arxiv.org/abs/2611.22893

@@ -27,14 +27,16 @@ Verifies:
        local star-dephasing channel |0><0| -> rho_loop^{00} (Z_2 classical loop gas)
        and depth-1 reset rho_loop^{00} -> |0><0|.
      - Exact depth-1 on-site unitary + trace + gauge-dephasing two-way channels
-       between Witt-distinct parent modular extensions of sVec:
-         rho_f^{TC(Z_2)}  <-->  rho_f^{U(1)_4 x U(1)_{-4}}
-       verified at exact 8x8 qudit operator level and on all 16 local C_e=+1 sectors
-       around every vertex, plus full lattice stabilizer commutation on 3x3 and 4x4 tori.
+       between distinct non-chiral (both Witt-trivial) parent modular extensions of sVec:
+         rho_f^{TC(Z_2),++}  <-->  rho_{sVec}^{U(1)_4 x U(1)_{-4},++} (on Z_8 qudits,
+       decohered by full 8-anyon commutant D_2 = sVec x U(1)_{-4}),
+       verified at exact 8x8 qudit operator level, on all 16 local C_e=+1 sectors,
+       plus exact Z_8 centralizer C(G_2) == S_2 (zero excess) and non-contractible loop
+       phase cancellation on 3x3 and 4x4 tori.
      - Exact depth-O(1) non-split transparent-boson surjection channel
-         rho_f^{TC(Z_2)}  -->  rho^{can}(Z_4^{(2)})
-       verified on exact Z_4 qudit operators (4x4 matrices) and full 2x2 torus
-       stabilizer projection.
+         rho_f^{TC(Z_2),++}  -->  rho^{can}(Z_4^{(2)},++)
+       verified on exact Z_4 qudit operators (4x4 matrices) and exact Z_4 centralizer
+       C(G_2) == S_2 (zero excess) on 3x3 and 4x4 tori.
   4. Theorem 4A & Negative Control (Torus Non-Extremal Sector Mixture & Y-Decohered TC):
      - Exact GF(2) verification on L=4, 6, 8 tori that rho_loop^{mix} has zero local
        Renyi-1 and Renyi-2 connected correlators for all 2x2 blocks separated by > 2,
@@ -924,11 +926,45 @@ def verify_loop_gas_2x2_exact():
     return {"support_size": len(support), "max_err": max(abs(p[s] - 0.125) for s in support)}
 
 
+def _z2k_subgroup_log2_order(rows, mod, dim):
+    """Exact log2(|<rows>|) inside (Z/mod Z)^{dim} for mod = 2^k via 2-adic elimination."""
+    M = [r[:] for r in rows]
+    m = len(M)
+    piv_row = 0
+    log2_order = 0
+    k_mod = mod.bit_length() - 1
+    for c in range(dim):
+        best, best_v = None, 99
+        for r in range(piv_row, m):
+            val = M[r][c] % mod
+            if val != 0:
+                v = (val & -val).bit_length() - 1
+                if v < best_v:
+                    best_v, best = v, r
+        if best is None:
+            continue
+        M[piv_row], M[best] = M[best], M[piv_row]
+        pv = M[piv_row][c] % mod
+        inv_odd = pow(pv >> best_v, -1, mod)
+        M[piv_row] = [(x * inv_odd) % mod for x in M[piv_row]]
+        pv = M[piv_row][c]
+        for r in range(piv_row + 1, m):
+            val = M[r][c] % mod
+            if val != 0:
+                q = val // pv
+                M[r] = [(M[r][j] - q * M[piv_row][j]) % mod for j in range(dim)]
+        log2_order += k_mod - best_v
+        piv_row += 1
+    return log2_order
+
+
 def verify_cross_extension_svec():
     """
     Exact verification of Theorem 2C(3): depth-1 on-site unitary + trace + gauge-dephasing
-    two-way channels between Witt-distinct parent modular extensions of sVec:
-      rho_f^{TC(Z_2)}  <-->  rho_f^{U(1)_4 x U(1)_{-4}} (on Z_8 qudits).
+    two-way channels between two distinct non-chiral (both Witt-trivial) parent modular
+    extensions of sVec:
+      rho_f^{TC(Z_2),++}  <-->  rho_{sVec}^{U(1)_4 x U(1)_{-4},++} (on Z_8 qudits,
+    decohered by the full 8-anyon commutant D_2 = sVec x U(1)_{-4} so D_2' = sVec).
     """
     w8 = cmath.exp(2j * math.pi / 8)
     X8 = mat_zero(8, 8)
@@ -1072,7 +1108,48 @@ def verify_cross_extension_svec():
             for e in set(f2) | set(c_prod):
                 assert f2.get(e, (0, 0)) == c_prod.get(e, (0, 0))
 
-    return {"max_phase_err": max_phase_err, "lattices_checked": [3, 4]}
+        # Verify exact full-commutant gauge group G_2 = <g_e^(s_bar), g_e^(f), B_p^2>
+        # and exact centralizer equality C(G_2) == S_2 = <F_r^(8), C_e, Wx^(f,1), Wy^(f,1)>!
+        def to_vec8(op):
+            vec = [0] * (2 * n_edges)
+            for e, (dx, dz) in op.items():
+                vec[e] = (vec[e] + dx) % 8
+                vec[n_edges + e] = (vec[n_edges + e] + dz) % 8
+            return vec
+
+        Wx_op = {}
+        Wy_op = {}
+        for k in range(L):
+            Wx_op[vi(k, 0)] = (2, 0)
+            Wx_op[hi(k, 1)] = (0, 6)
+            Wy_op[hi(0, k)] = (2, 0)
+            Wy_op[vi(1, k)] = (0, 2)
+        G_ops = []
+        for x in range(L):
+            for y in range(L):
+                G_ops.append({hi(x, y): (0, 1), vi(x + 1, y): (1, 0)})
+                G_ops.append({vi(x, y): (0, 1), hi(x, y + 1): (7, 0)})
+                G_ops.append({hi(x, y): (0, 2), vi(x + 1, y): (6, 0)})
+                G_ops.append({vi(x, y): (0, 2), hi(x, y + 1): (2, 0)})
+                G_ops.append({
+                    hi(x, y): (0, 2), vi(x + 1, y): (0, 2),
+                    hi(x, y + 1): (0, 6), vi(x, y): (0, 6),
+                })
+        S_full_ops = all_stabs + [Wx_op, Wy_op]
+        for g in G_ops:
+            for s in S_full_ops:
+                assert comm_mod8(g, s) == 0, f"Gauge/stabilizer mismatch in Z_8 model on L={L}"
+        for s1 in S_full_ops:
+            for s2 in S_full_ops:
+                assert comm_mod8(s1, s2) == 0, f"Non-commuting S_2 on L={L}"
+        l_Sloc = _z2k_subgroup_log2_order([to_vec8(op) for op in all_stabs], 8, 2 * n_edges)
+        l_Sfull = _z2k_subgroup_log2_order([to_vec8(op) for op in S_full_ops], 8, 2 * n_edges)
+        l_G = _z2k_subgroup_log2_order([to_vec8(op) for op in G_ops], 8, 2 * n_edges)
+        l_CG = 6 * n_edges - l_G
+        assert l_Sfull == l_Sloc + 2, f"Expected 2 surviving sVec anyons (log2=2) on L={L}"
+        assert l_CG == l_Sfull, f"Centralizer excess in Z_8 model on L={L}: {l_CG - l_Sfull}"
+
+    return {"max_phase_err": max_phase_err, "lattices_checked": [3, 4], "exact_centralizer_verified": True}
 
 
 def verify_nonsplit_extension_svec_to_z42():
@@ -1137,7 +1214,41 @@ def verify_nonsplit_extension_svec_to_z42():
         for a in F_ops:
             for b in F_ops:
                 assert comm_mod4(a, b) == 0
-    return {"exact_isometry": True, "lattices_checked": [3, 4]}
+        # Verify exact local gauge group G_2 and exact centralizer C(G_2) == S_2 = <F_v^(4), Wx^(4), Wy^(4)>!
+        n_edges = 2 * L * L
+        def to_vec4(op):
+            vec = [0] * (2 * n_edges)
+            for e, (dx, dz) in op.items():
+                vec[e] = (vec[e] + dx) % 4
+                vec[n_edges + e] = (vec[n_edges + e] + dz) % 4
+            return vec
+        Wx4 = {}
+        Wy4 = {}
+        for k in range(L):
+            Wx4[vi(k, 0)] = (1, 0)
+            Wx4[hi(k, 1)] = (0, 2)
+            Wy4[hi(0, k)] = (1, 0)
+            Wy4[vi(1, k)] = (0, 2)
+        G4_ops = []
+        for x in range(L):
+            for y in range(L):
+                G4_ops.append({
+                    hi(x, y): (0, 1), vi(x + 1, y): (0, 1),
+                    hi(x, y + 1): (0, 3), vi(x, y): (0, 3),
+                })
+                G4_ops.append({hi(x, y): (0, 2), vi(x + 1, y): (1, 0)})
+                G4_ops.append({vi(x, y): (0, 2), hi(x, y + 1): (1, 0)})
+        S4_full = F_ops + [Wx4, Wy4]
+        for g in G4_ops:
+            for s in S4_full:
+                assert comm_mod4(g, s) == 0
+        for s1 in S4_full:
+            for s2 in S4_full:
+                assert comm_mod4(s1, s2) == 0
+        l_S4 = _z2k_subgroup_log2_order([to_vec4(op) for op in S4_full], 4, 2 * n_edges)
+        l_G4 = _z2k_subgroup_log2_order([to_vec4(op) for op in G4_ops], 4, 2 * n_edges)
+        assert 4 * n_edges - l_G4 == l_S4, f"Centralizer excess in Z_4^(2) on L={L}"
+    return {"exact_isometry": True, "lattices_checked": [3, 4], "exact_centralizer_verified": True}
 
 
 def verify_gauge_dephasing_lemma_2x2():
@@ -1289,9 +1400,9 @@ def verify_module_3():
     r_gd = verify_gauge_dephasing_lemma_2x2()
     print(f"  [3B] 2x2 torus (dim={r_gd['hilbert_dim']}) Gauge-Dephasing Lemma on rho_f^{{TC}}: |S|={r_gd['stab_group_order']}, max_err={r_gd['max_err']:.2e}")
     r_svec = verify_cross_extension_svec()
-    print(f"  [3C] Cross-extension rho_f^{{TC(Z2)}} <-> rho_f^{{U(1)_4 x U(1)_{{-4}}}}: max_phase_err={r_svec['max_phase_err']:.2e}, tori L={r_svec['lattices_checked']}")
+    print(f"  [3C] Cross-extension rho_f^{{TC(Z2),++}} <-> rho_{{sVec}}^{{U(1)_4 x U(1)_{{-4}},++}}: max_phase_err={r_svec['max_phase_err']:.2e}, C(G2)==S2 verified on L={r_svec['lattices_checked']}")
     r_z42 = verify_nonsplit_extension_svec_to_z42()
-    print(f"  [3D] Non-split surjection sVec -> Z_4^(2): exact_isometry={r_z42['exact_isometry']}, tori L={r_z42['lattices_checked']}")
+    print(f"  [3D] Non-split surjection sVec -> Z_4^(2): exact_isometry={r_z42['exact_isometry']}, C(G2)==S2 verified on L={r_z42['lattices_checked']}")
     return {"loop_gas": r_loop, "gauge_dephasing_2x2": r_gd, "cross_ext_svec": r_svec, "svec_to_z42": r_z42}
 
 

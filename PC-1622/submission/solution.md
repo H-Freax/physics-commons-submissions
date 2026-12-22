@@ -42,7 +42,7 @@ Thus, for **unrestricted non-radial potentials at rank $N = 3$**, no upper bound
 
 ## 2. Main Results
 
-All numerical bounds below are certified by strict outward-rounded directed-rounding interval arithmetic (36-digit precision, zero external dependencies) in `verify.py`.
+All numerical bounds below are certified by strict outward-rounded directed-rounding interval arithmetic (36-digit precision, zero external dependencies, with directed-squaring verification of all square-root endpoints including rational powers and exact integer construction of all Machin series and remainder denominators) in `verify.py`.
 
 ### Theorem 1 (Exact Sharp Moments on $\mathcal{H}_2(S^3)$ and Exact Rational Beckner Ratios)
 Let $d\mu = \frac{d\sigma}{2\pi^2}$ denote the uniform probability measure on the unit 3-sphere $S^3 \subset \mathbb{R}^4$, and let $\mathcal{H}_\ell(S^3)$ denote the space of spherical harmonics of degree $\ell$.
@@ -90,7 +90,11 @@ For any $0 \le W \in L^{3/2}(\mathbb{R}^3)$ with $\mu_1(W) \ge 1$ and normalized
 $$
 \Phi(M) := \sup\left\{ \mu_2(W) : 0 \le W \in L^{3/2}(\mathbb{R}^3),\; \mu_1(W) \ge 1,\; L_{0,3}^{\mathrm{sob}} \int_{\mathbb{R}^3} W^{3/2}\, dx \le M \right\}.
 $$
-Then $\Phi(1) = \frac{1}{5}$, and for all $M \in [1, M_{\mathrm{thresh}})$ with $M_{\mathrm{thresh}} := (1 - \eta_{\mathrm{cert}})^{-3/2} \ge 1.054741724$, $\Phi(M)$ obeys the explicit certified upper bound $\Phi(M) \le \Phi_{\mathrm{cert}}(M) < \left(\frac{M}{2}\right)^{2/3}$ constructed via the closed-form 1-step pointwise inequality (Proposition 4.1) and Theorem 2.
+Then $\Phi(1) = \frac{1}{5}$, and on the 90-cell partition of $[1, M_{\mathrm{thresh}})$ with $M_{\mathrm{thresh}} := (1 - \eta_{\mathrm{cert}})^{-3/2} \ge 1.054741724$, $\Phi(M)$ obeys the explicit certified piecewise upper bound
+$$
+\Phi(M) \le \Phi_{\mathrm{cert}}(M) := \min\!\left(\Phi_{\mathrm{1step}}(M),\; \left(\frac{M}{2}\right)^{2/3}\right)
+$$
+constructed via the closed-form 1-step pointwise inequality (Proposition 4.1), Theorem 2, and the Ammann–Humbert / Frank–Gontier–Lewin rank-two bound $\Phi(M) \le (M/2)^{2/3}$. Specifically, `verify.py` certifies the strict improvement $\Phi_{\mathrm{1step}}(M) < (M/2)^{2/3}$ across the first 82 mass cells $[1, M_{\mathrm{strict}}]$ ($M_{\mathrm{strict}} \approx 1.04721575$), and uses the rank-two fallback $\Phi_{\mathrm{cert}}(M) = (M/2)^{2/3}$ on the final 8 mass cells $[M_{\mathrm{strict}}, M_{\mathrm{thresh}})$ (cells 82–89).
 
 ### Theorem 4 (First Strict Improvement over Lieb's Bound for the Unrestricted 3D Rank-Three CLR Constant and Third Yamabe Invariant $E_3(S^3)$)
 For every real-valued potential $V \in L^{3/2}(\mathbb{R}^3)$ (with no symmetry restriction),
@@ -223,7 +227,7 @@ The local stability inequality $\mathcal{E}(f) \ge m_0$ is equivalent (with zero
 $$
 \frac{X(\rho, a)}{\rho} \le 3(1 - m_0) + 3(1 - m_0)^2 \rho + (1 - m_0)^3 \rho^2 \qquad \forall (\rho, a) \in [0, \rho_0] \times [0, 1].
 $$
-In `verify.py`, covering $[0, \rho_0] \times [0, 1]$ with $160 \times 400$ boxes in 36-digit directed-rounding interval arithmetic certifies this inequality strictly at $\rho_0 = 0.1504$, $m_0 = 0.2670$ with maximum residual $-6.68 \times 10^{-4} < 0$. Hence $\Imu(\delta_0) \ge m_0 = 0.2670$.
+In `verify.py`, covering $[0, \rho_0] \times [0, 1]$ with $200 \times 600$ boxes in 36-digit directed-rounding interval arithmetic (with directed-squaring verification of all square-root endpoints, including those used inside rational powers) certifies this inequality strictly at $\rho_0 = 0.1504$, $m_0 = 0.2670$ with maximum residual $-6.680646 \times 10^{-4} < 0$. Hence $\Imu(\delta_0) \ge m_0 = 0.2670$.
 
 Finally, by **Theorem 3.1 (and Eq. 3.16 / Lemmas 3.2 & 3.4) of Dolbeault–Esteban–Figalli–Frank–Loss** (`arXiv:2209.08651`, *Invent. Math.* 2025), any nonnegative $0 \le f \in \dot{H}^1(\mathbb{R}^3) \setminus \mathcal{M}$ with $d^2(f) \ge \delta_0$ satisfies
 $$
@@ -244,15 +248,28 @@ $$
 (x^2 - \alpha)_+^{3/2} \;\le\; A\left(x^3 + \frac{1}{2} y^3 - \frac{3}{2} x^2 y\right) + \alpha^{3/2}\, \psi_A\!\left(\frac{y}{\sqrt{\alpha}}\right),
 $$
 *where for $t \ge 0$, $\psi_A(t) := \max\!\big(0,\; \sup_{s \ge 1} [(s^2 - 1)^{3/2} - A(s^3 + \frac{1}{2} t^3 - \frac{3}{2} s^2 t)]\big)$ satisfies:*
-1. *(Closed form)* If $t \le \sqrt{1 - A^{-2}}$, then $\psi_A(t) = 0$. If $t > \sqrt{1 - A^{-2}}$, the unique maximizer over $s \ge 1$ is
+1. *(Closed form)* If $t \le \sqrt{1 - A^{-2}}$, then $\psi_A(t) = 0$. If $t > \sqrt{1 - A^{-2}}$, the unique interior local maximizer on $(1, \infty)$ is
    $$
-   s_*(t) = \frac{A^2 t + \sqrt{A^2 t^2 - (A^2 - 1)}}{A^2 - 1} > t,
+   s_*(t) = \frac{A^2 t + \sqrt{A^2 t^2 - (A^2 - 1)}}{A^2 - 1} > \max(1, t),
    $$
    and $\psi_A(t) = \max\!\big(0,\; (s_*(t)^2 - 1)^{3/2} - A(s_*(t)^3 + \frac{1}{2} t^3 - \frac{3}{2} s_*(t)^2 t)\big)$.
 2. *(Monotonicity)* $\psi_A(t)$ is non-decreasing on $[0, \infty)$.
 3. *(Global cubic envelope)* For all $t \ge 0$, $\psi_A(t) \le c_\infty(A)\, t^3$, where $c_\infty(A) := \frac{A(2A - 1)}{2(A - 1)^2}$.
 
-*Proof.* By homogeneity, set $s = x/\sqrt{\alpha}$ and $t = y/\sqrt{\alpha}$. For $s \le 1$, $(s^2 - 1)_+^{3/2} = 0$ while $s^3 + \frac{1}{2} t^3 - \frac{3}{2} s^2 t = \frac{1}{2}(s - t)^2(2s + t) \ge 0$, so the inequality holds trivially. For $s > 1$, differentiating $g(s) := (s^2 - 1)^{3/2} - A(s^3 + \frac{1}{2} t^3 - \frac{3}{2} s^2 t)$ gives $g'(s) = 3 s \big(\sqrt{s^2 - 1} - A(s - t)\big)$. Notice $g'(s) = 0$ requires $s > t$ and $(A^2 - 1) s^2 - 2 A^2 t s + (A^2 t^2 + 1) = 0$, whose reduced discriminant is $\Delta / 4 = A^2 t^2 - (A^2 - 1)$. If $\Delta \le 0$, then $g'(s) \le 0$ for all $s > 1$, so $\sup_{s \ge 1} g(s) = g(1) \le 0$. If $\Delta > 0$, the larger root $s_*(t) > \frac{A^2}{A^2 - 1} t > t$ is the unique local maximum on $(1, \infty)$ (as $g(s) \sim -(A - 1) s^3 \to -\infty$), yielding (1). By the envelope theorem, at any point where $\psi_A(t) > 0$, $\psi_A'(t) = \frac{3}{2} A (s_*(t)^2 - t^2) > 0$, proving (2). Finally, using $(s^2 - 1)^{3/2} \le s^3$ for $s \ge 1$,
+*Proof.* By homogeneity, set $s = x/\sqrt{\alpha}$ and $t = y/\sqrt{\alpha}$. For $s \le 1$, $(s^2 - 1)_+^{3/2} = 0$ while $s^3 + \frac{1}{2} t^3 - \frac{3}{2} s^2 t = \frac{1}{2}(s - t)^2(2s + t) \ge 0$, so the inequality holds trivially. For $s \ge 1$, set $g(s) := (s^2 - 1)^{3/2} - A(s^3 + \frac{1}{2} t^3 - \frac{3}{2} s^2 t)$. At the boundary $s = 1$,
+$$
+g(1) = -A\left(1 + \frac{1}{2} t^3 - \frac{3}{2} t\right) = -\frac{A}{2}(1 - t)^2(2 + t) \le 0 \qquad \forall t \ge 0.
+$$
+For $s > 1$, differentiating gives $g'(s) = 3 s \big(\sqrt{s^2 - 1} - A(s - t)\big)$. Note that $g'(s) = 0$ requires $s > t$ and $q(s) := (A^2 - 1) s^2 - 2 A^2 t s + (A^2 t^2 + 1) = 0$, whose reduced discriminant is $\Delta / 4 = A^2 t^2 - (A^2 - 1)$.
+- If $\Delta \le 0$ (i.e., $t \le \sqrt{1 - A^{-2}}$), then $q(s) \ge 0$ for all $s > 1$; since $s > 1 > \sqrt{1 - A^{-2}} \ge t$, $A(s - t) > 0$ and $A^2(s - t)^2 - (s^2 - 1) = q(s) \ge 0$, whence $g'(s) \le 0$ for all $s > 1$. Thus $\sup_{s \ge 1} g(s) = g(1) \le 0$, giving $\psi_A(t) = \max(0, \sup_{s \ge 1} g(s)) = 0$.
+- If $\Delta > 0$ (i.e., $t > \sqrt{1 - A^{-2}}$), the quadratic $q(s)$ has two real roots $s_-(t) < s_*(t)$ symmetric about the vertex $s_{\mathrm{v}} = \frac{A^2}{A^2 - 1} t$. Since $t > \sqrt{1 - A^{-2}} = \frac{\sqrt{A^2 - 1}}{A}$ and $A > 1$, we have $s_{\mathrm{v}} > \frac{A}{\sqrt{A^2 - 1}} > 1$ and $s_{\mathrm{v}} > t$, so $s_*(t) > s_{\mathrm{v}} > \max(1, t)$ always lies in $(1, \infty)$ with $s_*(t) > t$. Moreover, $g(s) \sim -(A - 1) s^3 \to -\infty$ as $s \to \infty$, and $q(s) > 0$ for $s > s_*(t)$, so $g'(s) < 0$ on $(s_*(t), \infty)$.
+  - When $t \ge 1$: for $s \in (1, t]$, $A(s - t) \le 0 < \sqrt{s^2 - 1}$ so $g'(s) > 0$; for $s \in (t, s_*(t))$, $q(t) = 1 - t^2 \le 0$ implies $s_-(t) \le t < s < s_*(t)$, so $q(s) < 0$ and $g'(s) > 0$. Thus $g$ increases strictly on $[1, s_*(t)]$ and decreases on $[s_*(t), \infty)$, making $s_*(t)$ the unique global maximizer on $[1, \infty)$.
+  - When $\sqrt{1 - A^{-2}} < t < 1$: $q(1) = A^2(1 - t)^2 > 0$ while $q(s_{\mathrm{v}}) = -\frac{\Delta}{4(A^2 - 1)} < 0$ with $s_{\mathrm{v}} > 1$, so $1 < s_-(t) < s_{\mathrm{v}} < s_*(t)$ (and $s_-(t) > t$ since $q(t) = 1 - t^2 > 0$ and $t < 1 < s_-(t)$). Hence $g'(s) < 0$ on $(1, s_-(t))$, $g'(s) > 0$ on $(s_-(t), s_*(t))$, and $g'(s) < 0$ on $(s_*(t), \infty)$. Therefore $\sup_{s \ge 1} g(s) = \max\big(g(1), g(s_*(t))\big)$. Because $g(1) \le 0$, taking the positive part eliminates the boundary value $s = 1$:
+    $$
+    \psi_A(t) = \max\!\big(0,\; \sup_{s \ge 1} g(s)\big) = \max\!\big(0,\; g(1),\; g(s_*(t))\big) = \max\!\big(0,\; g(s_*(t))\big).
+    $$
+
+This proves (1) for all $t \ge 0$. By the envelope theorem, at any point where $\psi_A(t) > 0$ (so $g(s_*(t)) > 0 \ge g(1)$), $\psi_A'(t) = \frac{3}{2} A (s_*(t)^2 - t^2) > 0$, proving (2). Finally, using $(s^2 - 1)^{3/2} \le s^3$ for $s \ge 1$,
 $$
 g(s) \le -(A - 1) s^3 + \frac{3}{2} A t s^2 - \frac{1}{2} A t^3,
 $$
@@ -289,7 +306,7 @@ For any $w \ge 0$, let $C(A, q, w) := \sup_{r \ge -1} \frac{\psi_A(q(1+r)^2)}{w 
 $$
 \int_{S^3} \psi_A\!\big(q(1+r)^2\big)\, d\mu \le C(A, q, w) \left(w \int r^2\, d\mu + \int r_+^6\, d\mu\right) \le C(A, q, w) \left(w\, b_2(\rho, a) + r_6(\rho, a)^6\right).
 $$
-Minimizing over a finite certified table of free parameters $(A, q, w)$ and maximizing over all feasible $(\rho, a, U_2)$ via directed-rounding interval arithmetic produces the certified upper bound $\Phi(M) \le \Phi_{\mathrm{cert}}(M)$. (For $M \ge M_{\mathrm{thresh}}$, Ammann–Humbert / Frank–Gontier–Lewin $N=2$ gives the fallback $\Phi(M) \le (M/2)^{2/3}$.) $\square$
+Minimizing over a finite certified table of 24 free parameter pairs $(A, q)$ and weight grid $w$ and maximizing over all feasible $(\rho, a, U_2)$ via directed-rounding interval arithmetic on each of the 90 mass cells partitioning $[1, M_{\mathrm{thresh}})$ produces the 1-step upper bound $\Phi_{\mathrm{1step}}(M)$. Taking the pointwise minimum with the Ammann–Humbert / Frank–Gontier–Lewin rank-two bound $\Phi(M) \le (M/2)^{2/3}$ yields the certified piecewise upper bound $\Phi(M) \le \Phi_{\mathrm{cert}}(M) = \min(\Phi_{\mathrm{1step}}(M), (M/2)^{2/3})$: `verify.py` certifies $\Phi_{\mathrm{1step}}(M) < (M/2)^{2/3}$ strictly on the first 82 mass cells $[1, M_{\mathrm{strict}}]$ ($M_{\mathrm{strict}} = 1.04721575\dots$), and falls back to $(M/2)^{2/3}$ on the final 8 mass cells $[M_{\mathrm{strict}}, M_{\mathrm{thresh}})$ (cells 82–89) as well as for all $M \ge M_{\mathrm{thresh}}$. In Theorem 4 below, the limiting pair minimizing $M_1 + M_2$ subject to $\Phi_{\mathrm{cert}}(M_1) + \Phi_{\mathrm{cert}}(M_2) \ge 1$ occurs at cells $(I_{25}, I_{80})$, both strictly inside the 82-cell 1-step region. $\square$
 
 ### 4.3 Proof of Theorem 4
 By density of smooth positive potentials on $S^3$ in $L^{3/2}(S^3)$ (and continuity of $\mu_3(W)$ in $L^{3/2}$), it suffices to consider smooth $W > 0$ on $S^3$ normalized so that $\mu_3(W) = 1$, and prove $M := L_{0,3}^{\mathrm{sob}} \int_{S^3} W^{3/2} d\sigma \ge M_*$.

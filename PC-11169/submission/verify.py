@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-Independent computational verification for Physics Commons PC-11169:
+Independent computational verification for Physics Commons PC-11169 (Revision 1):
 "Sparse quantum PCP for efficiently accessible Hamiltonian matrices".
 
 Verifies all theorems, lemmas, explicit constants, constructive pipelines,
-tightness bounds, and negative controls in submission/solution.md.
-Runs cleanly under `python3 -B -I -W error verify.py`.
+reproduced referee counterexamples, and negative controls in submission/solution.md.
+Runs cleanly under `python3 -u -B -I -W error verify.py`.
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import json
 import math
@@ -347,9 +351,48 @@ def check_theorem_3_sparse_stoquastic_pcp() -> dict:
     lam_dl_yes = float(np.min(np.linalg.eigvalsh(H_dl_yes)))
     lam_dl_no = float(np.min(np.linalg.eigvalsh(H_dl_no)))
     assert abs(lam_dl_yes) < 1e-14
-    # Verify DL Theorem A.1 bound: w_min/(4g) * (1 - (1 + m*gamma/g^2)^(-t)), here g=2, m=2, w_min=1/2
-    dl_bound = (0.5 / 8.0) * (1.0 - (1.0 + 2.0 * lam_no / 4.0) ** (-2))
+    # Verify rederived DL bound Eq. (2.3): (w_min/g)*(1 - (1 + r_min*gamma/d_nc^2)^(-t/2))^2
+    # Here g=2, w_min=1/2, m1=m2=1 => r_min = min(1/0.5, 1/0.5) = 2, d_nc = 1, t = 2
+    dl_bound = (0.5 / 2.0) * ((1.0 - (1.0 + 2.0 * lam_no / 1.0) ** (-1.0)) ** 2)
     assert lam_dl_no >= dl_bound - 1e-12
+
+    # Reproduce Point 2 referee counterexample: 3 equally weighted layers of sizes 1, 1, n-1
+    # with equimodular rank-one projections of overlap s = (n-1)/(n+1) on the same qubit
+    # and n-1 independent ancilla-zero checks: at p(n)=2(n+1) and old t=18, DL energy = (1-s^18)/3 -> 0!
+    dl_ce_vals = []
+    for n_ce in [10, 50, 200]:
+        s_ce = (n_ce - 1.0) / (n_ce + 1.0)
+        phi_ce = 2.0 * math.acos(s_ce)
+        u1 = np.array([1.0, 1.0], dtype=np.complex128) / math.sqrt(2.0)
+        u2 = np.array([1.0, np.exp(1j * phi_ce)], dtype=np.complex128) / math.sqrt(2.0)
+        Q1_ce = np.outer(u1, u1.conj())
+        Q2_ce = np.outer(u2, u2.conj())
+        assert abs(l1_row_norm(Q1_ce) - 1.0) < 1e-14 and abs(l1_row_norm(Q2_ce) - 1.0) < 1e-14
+        lam_H_ce = float(np.min(np.linalg.eigvalsh((1.0 / 3.0) * (np.eye(2) - Q1_ce) + (1.0 / 3.0) * (np.eye(2) - Q2_ce))))
+        assert lam_H_ce >= 1.0 / (2.0 * (n_ce + 1.0)) - 1e-14
+        # Exact DL energy at t=18 is (1 - s^18)/3
+        lam_dl_18 = (1.0 - (s_ce ** 18)) / 3.0
+        # Rederived Eq. (2.3) with r_min = 3, d_nc = 1, w_min = 1/3, g = 3 gives bound <= lam_dl_18
+        # AND choosing t_fix = ceil(2 * d_nc^2 * 2*(n+1) / r_min) gives constant energy >= w_min/(4g) = 1/36!
+        rederived_18 = (1.0 / 9.0) * ((1.0 - (1.0 + 3.0 * lam_H_ce) ** (-9.0)) ** 2)
+        assert rederived_18 <= lam_dl_18 + 1e-12
+        t_fix = max(2, math.ceil(2.0 * 2.0 * (n_ce + 1.0) / 3.0))
+        lam_dl_fix = (1.0 - (s_ce ** t_fix)) / 3.0
+        assert lam_dl_fix >= 1.0 / 36.0
+        dl_ce_vals.append((n_ce, lam_dl_18, lam_dl_fix))
+    assert dl_ce_vals[-1][1] < 0.06  # tends to 0 as n -> inf
+
+    # Reproduce Point 1a counterexample: H = [[4,-2],[-2,1]]/8 has eigs {0, 5/8}, stoquastic,
+    # yet I - H has row sum 9/8 > 1 (not substochastic!)
+    H_ns = np.array([[4.0, -2.0], [-2.0, 1.0]], dtype=np.float64) / 8.0
+    eigs_ns = np.sort(np.linalg.eigvalsh(H_ns))
+    assert abs(eigs_ns[0]) < 1e-15 and abs(eigs_ns[1] - 5.0 / 8.0) < 1e-15
+    assert abs(float(np.max(np.sum(np.eye(2) - H_ns, axis=1))) - 9.0 / 8.0) < 1e-15
+
+    # Reproduce Point 1b counterexample: unnormalized Eq. (5.1) at m=4 all-reject exceeds I (Rayleigh quotient >= 9/8, max eig 5/4)
+    A4_ce = mgg_normalized_adj(4)
+    H_old_allrej = 0.5 * (np.eye(16) - A4_ce) + 0.5 * np.eye(16)
+    assert float(np.max(np.linalg.eigvalsh(H_old_allrej))) >= 9.0 / 8.0 - 1e-12
 
     # Sparsify Q1_amp (each of its 4 connected blocks has size 16) using a 4-regular expander on Z_16
     # Specifically, use a symmetric Cayley/MGG expander on Z_4^2 (size 16) with PSD A2!
@@ -385,29 +428,34 @@ def check_theorem_3_sparse_stoquastic_pcp() -> dict:
     assert abs(lam_sp_yes) < 1e-14
     assert lam_sp_no >= (1.0 - delta_16) * lam_dl_no - 1e-12
 
-    # 3b. Direct O(1)-row-sparse MA expander Hamiltonian H_MA = 0.5*(I_W x L_G) + 0.5*D_rej
-    # |W| = 4 witnesses, |R| = 64 coins (MGG on Z_8^2, degree 8 => row sparsity <= 9!)
+    # 3b. Normalized direct O(1)-row-sparse MA expander Hamiltonian:
+    #     H_MA = (1/4)*(I_W x L_G) + (1/2)*D_rej  (satisfies 0 <= H_MA <= I AND I - H_MA substochastic!)
     A8 = mgg_normalized_adj(8)
     L_G = np.eye(64) - A8
     gap_G = 1.0 - float(np.sort(np.linalg.eigvalsh(A8))[-2])
-    # YES: witness 0 accepts all 64 coins; witnesses 1,2,3 reject half the coins
+    gap_lazy = 0.5 * gap_G
     rej_yes = np.zeros(4 * 64)
     for w in range(1, 4):
         rej_yes[w * 64 : w * 64 + 32] = 1.0
-    # NO: every witness rejects >= 32 of 64 coins (different patterns)
     rej_no = np.zeros(4 * 64)
     for w in range(4):
         rej_no[w * 64 + (w * 7) % 32 : w * 64 + (w * 7) % 32 + 32] = 1.0
-    H_ma_yes = 0.5 * np.kron(np.eye(4), L_G) + 0.5 * np.diag(rej_yes)
-    H_ma_no = 0.5 * np.kron(np.eye(4), L_G) + 0.5 * np.diag(rej_no)
+    H_ma_yes = 0.25 * np.kron(np.eye(4), L_G) + 0.5 * np.diag(rej_yes)
+    H_ma_no = 0.25 * np.kron(np.eye(4), L_G) + 0.5 * np.diag(rej_no)
+    H_ma_allrej = 0.25 * np.kron(np.eye(4), L_G) + 0.5 * np.eye(4 * 64)
     assert row_sparsity(H_ma_no) <= 9
     assert np.max(H_ma_no - np.diag(np.diag(H_ma_no))) <= 1e-14
+    # Verify 0 <= H_MA <= I even in all-reject case, AND I - H_MA is nonnegative substochastic!
+    for Hm in (H_ma_yes, H_ma_no, H_ma_allrej):
+        eigs_m = np.linalg.eigvalsh(Hm)
+        assert eigs_m[0] >= -1e-13 and eigs_m[-1] <= 1.0 + 1e-13
+        P_walk = np.eye(Hm.shape[0]) - Hm
+        assert np.min(P_walk) >= -1e-14 and float(np.max(np.sum(P_walk, axis=1))) <= 1.0 + 1e-13
     lam_ma_yes = float(np.min(np.linalg.eigvalsh(H_ma_yes)))
     lam_ma_no = float(np.min(np.linalg.eigvalsh(H_ma_no)))
     assert abs(lam_ma_yes) < 1e-14
-    # Jordan/Friedrichs lower bound: for L_G >= gap_G*(I - |+><+|) and D_rej rejecting >= 1/2:
-    # min eig of 0.5*gap_G*(I - |+><+|) + 0.5*P_rej is 0.5 * (1/2) * (gap_G + 1 - sqrt((gap_G-1)^2 + 4*gap_G*(1/2)))
-    friedrichs_bound = 0.25 * (gap_G + 1.0 - math.sqrt((gap_G - 1.0) ** 2 + 2.0 * gap_G))
+    # Adjusted Jordan/Friedrichs lower bound using lazy Laplacian gap_lazy = 0.5 * gap_G:
+    friedrichs_bound = 0.25 * (gap_lazy + 1.0 - math.sqrt((gap_lazy - 1.0) ** 2 + 2.0 * gap_lazy))
     assert lam_ma_no >= friedrichs_bound - 1e-12
 
     return {
@@ -783,10 +831,15 @@ def check_theorem_4c_chebyshev_upper_bound(rng: np.random.Generator) -> dict:
     mc_err = float(np.linalg.norm(P_mc - P2, 2))
     assert mc_err < 0.25, f"Chebyshev sampler spectral error too large: {mc_err}"
 
+    # Point 3 boundary check: at eps = 1/2, the 1-sparse trivial matrix I/2 already achieves error 1/2!
+    half_I_err = float(np.linalg.norm(0.5 * np.eye(16) - P2, 2))
+    assert abs(half_I_err - 0.5) < 1e-14 and row_sparsity(0.5 * np.eye(16)) == 1
+
     return {
         "cheb_deterministic": records,
         "sampler_L2_K600_err": mc_err,
         "sampler_L2_W1": W1,
+        "half_I_boundary_err": half_I_err,
     }
 
 

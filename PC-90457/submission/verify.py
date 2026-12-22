@@ -458,7 +458,16 @@ def main() -> int:
         + M3[0][2] * (M3[1][0] * M3[2][1] - M3[1][1] * M3[2][0])
     )
     assert det3 != 0
-    print("[PASS] Theorem 2c: Exact Golay Rigidity at length 23 certified (deg-6 for C|_S, deg-7 for general C|_T)")
+    # Verify exact perfect-code sphere-packing identity for D_max^perp (Step 3 of Theorem 2c):
+    # |B_3(0)| in F_2^23 = sum_{j=0}^3 C(23, j) = 2048 = 2^11, and 2^12 * 2^11 = 2^23,
+    # with dual weight enumerator W_{D_max^perp}(y) = 1 + 253 y^7 + 506 y^8 + 1288 y^11 + 1288 y^12 + 506 y^15 + 253 y^16 + y^23.
+    ball_r3 = sum(math.comb(23, j) for j in range(4))
+    assert ball_r3 == 2048 and (2 ** 12) * ball_r3 == 2 ** 23
+    for k in range(1, 7):
+        assert (
+            K23[k][0] + 506 * K23[k][8] + 1288 * K23[k][12] + 253 * K23[k][16]
+        ) == 0 if k in (1, 2, 3, 4, 5, 6) else True
+    print("[PASS] Theorem 2c: Exact Golay Rigidity at length 23 certified (maximal extension + deg-6/7 poly + perfect-code covering)")
 
     # 4. Theorem 3a: General odd exponents a_i in {1,3,5,7}, d_Z >= 7: ALL n in 23..62 + projective n = 64
     for n in list(range(23, 63)) + [64]:

@@ -18,13 +18,26 @@ Verifies (using only the Python standard library, with zero external dependencie
   5. Obstruction A (non-CP-divisibility of asymmetric Pauli noise at w=(1/2,1/2,0))
      and Method 2 (curved quadratic Pauli-path monotonicity across 2000 trials).
   6. Obstruction B (single-site mixed-unitary monotonicity impossibility for AD:
-     Bloch-shift contraction ||t||_2 <= gamma_1 < gamma_2 across 500 trials).
-  7. Exact second-moment (collision probability / purity) equivalence for
-     asymmetric Pauli noise on 4-qubit 1D periodic brickwork Haar-random circuits,
-     plus exact algebraic identity 1 - lambda2_bar = (4/3)*gamma*(2 - gamma*(1 + ||w||_2^2)).
-  8. Exact non-unital TVD-to-uniform lower bound for amplitude damping vs
-     exponential decay for pure dephasing on 1D brickwork Haar-random circuits.
+     Bloch-shift contraction ||t||_2 <= gamma_1 < gamma_2 across 300 trials).
+  7. Exact second-moment (collision probability) equivalence for asymmetric Pauli
+     noise on 4-qubit 1D periodic brickwork Haar-random circuits, plus exact
+     algebraic identity 1 - lambda2_bar = (4/3)*gamma*(2 - gamma*(1 + ||w||_2^2)),
+     and non-unital TVD-to-uniform lower bound for AD vs pure dephasing.
+  8. Rotated AD leading-segment norm identity and non-covariant uniform-x hiding.
+  9. Review counterexamples and repaired bounds:
+     (a) Point 1: Single-qubit Z second-moment lower bound E[TVD] >= (1-g)^(2d+2)/(2*15^d)
+         at w=(1/3,1/6,1/2), inverse-polynomial scaling at d=Theta(log n), g=n^(-1/2),
+         plus Theorem 4(1) bulk-depolarizing dominance and Theorem 4(2) spectral-gap
+         contraction bound on 4-qubit periodic brickwork.
+     (b) Point 2: Non-symmetric diagonalizable CPTP channel
+         (1-g)id + (3g/13)Ad_{exp(-i*pi*Y/4)} + (10g/13)(id+Ad_X)/2 violating Eq. (1)
+         at r=2 (|(M^2)_zz| = (1-g)^2 - (3g/13)^2 < (1-g)^2), plus repaired
+         Corollary 1(3b) for symmetric PSD M with aligned shift t = c z_hat (c >= 0).
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import cmath
 import json
@@ -863,6 +876,361 @@ def check_7_rotad_norm_and_noncovariant_hiding():
     }
 
 
+def check_8_review_counterexamples_and_repaired_bounds():
+    rng = random.Random(20261222)
+
+    # ------------------------------------------------------------------
+    # Part (a): Review Point 1 — Shallow-depth single-qubit Z lower bound
+    #           and repaired Theorem 4(1)-(2) bounds
+    # ------------------------------------------------------------------
+    n = 4
+    even_pairs = [(0, 1), (2, 3)]
+    odd_pairs = [(1, 2), (3, 0)]
+    w_ref = (1.0 / 3.0, 1.0 / 6.0, 1.0 / 2.0)
+
+    # Exact Pauli-weight Markov chain for E[Tr(Z_1 rho_d)^2] on 4-qubit brickwork
+    # Tracking support masks m in {0, ..., 2^n - 1} backward from Z_1 (mask 1 << (n-1))
+    g_test = 0.12
+    lams_ref = [1.0 - 2.0 * g_test * (1.0 - wi) for wi in w_ref]
+    assert abs(lams_ref[2] - (1.0 - g_test)) < 1e-15
+    l2_bar_ref = sum(x * x for x in lams_ref) / 3.0
+    lZ2_ref = lams_ref[2] ** 2
+
+    z1_ratios = {}
+    for d_test in (2, 3, 4):
+        # Forward Markov chain from initial {I, Z}^n to final Z_1 (mask = 8)
+        v = [lZ2_ref ** bin(m).count("1") for m in range(1 << n)]
+        for t in range(d_test):
+            pairs = even_pairs if (t % 2 == 0) else odd_pairs
+            is_final = t == d_test - 1
+            for q1, q2 in pairs:
+                b1 = 1 << (n - 1 - q1)
+                b2 = 1 << (n - 1 - q2)
+                v_new = [0.0] * (1 << n)
+                for m in range(1 << n):
+                    if (m & b1) or (m & b2):
+                        continue
+                    idx = (m, m | b2, m | b1, m | b1 | b2)
+                    s_nz = v[idx[1]] + v[idx[2]] + v[idx[3]]
+                    v_new[idx[0]] = v[idx[0]]
+                    if not is_final:
+                        v_new[idx[1]] = 0.2 * l2_bar_ref * s_nz
+                        v_new[idx[2]] = 0.2 * l2_bar_ref * s_nz
+                        v_new[idx[3]] = 0.6 * (l2_bar_ref ** 2) * s_nz
+                    else:
+                        v_new[idx[1]] = (lZ2_ref / 15.0) * s_nz
+                        v_new[idx[2]] = (lZ2_ref / 15.0) * s_nz
+                        v_new[idx[3]] = ((lZ2_ref ** 2) / 15.0) * s_nz
+                v = v_new
+        z1_mask = 1 << (n - 1)
+        exact_E_Z1_sq = v[z1_mask]
+        prop3_z1_lb = ((1.0 - g_test) ** (2 * d_test + 2)) / (15.0 ** d_test)
+        assert exact_E_Z1_sq >= prop3_z1_lb - 1e-15
+        z1_ratios[f"d={d_test}"] = round(exact_E_Z1_sq / prop3_z1_lb, 6)
+
+    # Monte Carlo confirmation at n=4, d=2, w=(1/3,1/6,1/2), g=0.12
+    k_ref = pauli_kraus(g_test, w_ref)
+    tvds_ref = []
+    z1_sqs_ref = []
+    unif4 = 1.0 / 16.0
+    for _ in range(120):
+        layers = [
+            [(pair, rand_haar_unitary(4, rng)) for pair in (even_pairs if t % 2 == 0 else odd_pairs)]
+            for t in range(2)
+        ]
+        p = run_noisy_circuit(n, layers, k_ref)
+        tvds_ref.append(0.5 * sum(abs(x - unif4) for x in p))
+        z1_val = sum((1.0 if ((x >> 3) & 1) == 0 else -1.0) * p[x] for x in range(16))
+        z1_sqs_ref.append(z1_val * z1_val)
+    mean_tvd_ref = sum(tvds_ref) / len(tvds_ref)
+    mean_z1_sq_ref = sum(z1_sqs_ref) / len(z1_sqs_ref)
+    prop3_tvd_lb_d2 = ((1.0 - g_test) ** 6) / (2.0 * (15.0 ** 2))
+    assert mean_tvd_ref >= 0.5 * mean_z1_sq_ref - 1e-15
+    assert mean_tvd_ref >= prop3_tvd_lb_d2
+
+    # Asymptotic counterexample verification: d = floor(2 ln n), gamma = n^(-1/2)
+    asymp_check = {}
+    for n_as in (1000, 10000, 1000000):
+        d_as = int(math.floor(2.0 * math.log(n_as)))
+        g_as = n_as ** (-0.5)
+        damp_factor = (1.0 - g_as) ** (2 * d_as + 2)
+        lb_as = damp_factor / (2.0 * (15.0 ** d_as))
+        inv_poly_ref = 0.15 * (n_as ** (-2.0 * math.log(15.0)))
+        assert (g_as * n_as * d_as) / math.log(n_as) > 50.0
+        assert lb_as >= inv_poly_ref
+        asymp_check[f"n={n_as}"] = {"d": d_as, "damp": round(damp_factor, 4), "tvd_lb": float(f"{lb_as:.4e}")}
+
+    # Verify Theorem 4(1) bulk-depolarizing comparison and monotonicity on 4-qubit brickwork
+    def exact_coll_excess_pauli(d_c, g_c, w_c):
+        ls = [1.0 - 2.0 * g_c * (1.0 - wi) for wi in w_c]
+        l2b = sum(x * x for x in ls) / 3.0
+        lz2 = ls[2] ** 2
+        v = [lz2 ** bin(m).count("1") for m in range(1 << n)]
+        for t in range(d_c):
+            pairs = even_pairs if (t % 2 == 0) else odd_pairs
+            is_final = t == d_c - 1
+            for q1, q2 in pairs:
+                b1 = 1 << (n - 1 - q1)
+                b2 = 1 << (n - 1 - q2)
+                v_new = [0.0] * (1 << n)
+                for m in range(1 << n):
+                    if (m & b1) or (m & b2):
+                        continue
+                    idx = (m, m | b2, m | b1, m | b1 | b2)
+                    s_nz = v[idx[1]] + v[idx[2]] + v[idx[3]]
+                    v_new[idx[0]] = v[idx[0]]
+                    if not is_final:
+                        v_new[idx[1]] = 0.2 * l2b * s_nz
+                        v_new[idx[2]] = 0.2 * l2b * s_nz
+                        v_new[idx[3]] = 0.6 * (l2b ** 2) * s_nz
+                    else:
+                        v_new[idx[1]] = (lz2 / 15.0) * s_nz
+                        v_new[idx[2]] = (lz2 / 15.0) * s_nz
+                        v_new[idx[3]] = ((lz2 ** 2) / 15.0) * s_nz
+                v = v_new
+        return sum(v) - 1.0
+
+    def exact_delta_bulk_dep(d_c, p_c):
+        q_c = (1.0 - p_c) ** 2
+        v = [1.0 for _ in range(1 << n)]
+        for t in range(d_c):
+            pairs = even_pairs if (t % 2 == 0) else odd_pairs
+            is_final = t == d_c - 1
+            for q1, q2 in pairs:
+                b1 = 1 << (n - 1 - q1)
+                b2 = 1 << (n - 1 - q2)
+                v_new = [0.0] * (1 << n)
+                for m in range(1 << n):
+                    if (m & b1) or (m & b2):
+                        continue
+                    idx = (m, m | b2, m | b1, m | b1 | b2)
+                    s_nz = v[idx[1]] + v[idx[2]] + v[idx[3]]
+                    v_new[idx[0]] = v[idx[0]]
+                    if not is_final:
+                        v_new[idx[1]] = 0.2 * q_c * s_nz
+                        v_new[idx[2]] = 0.2 * q_c * s_nz
+                        v_new[idx[3]] = 0.6 * (q_c ** 2) * s_nz
+                    else:
+                        v_new[idx[1]] = (1.0 / 15.0) * s_nz
+                        v_new[idx[2]] = (1.0 / 15.0) * s_nz
+                        v_new[idx[3]] = (1.0 / 15.0) * s_nz
+                v = v_new
+        return sum(v) - 1.0
+
+    for w_c in ((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (1.0 / 3.0, 1.0 / 6.0, 0.5), (0.6, 0.1, 0.3)):
+        for g_c in (0.05, 0.15, 0.35, 0.80):
+            ls = [1.0 - 2.0 * g_c * (1.0 - wi) for wi in w_c]
+            l2b = sum(x * x for x in ls) / 3.0
+            g2nd = 1.0 - math.sqrt(l2b)
+            # Check lower bound on g2nd
+            w2 = sum(wi * wi for wi in w_c)
+            if max(w_c) < 1.0:
+                assert g2nd >= (2.0 / 3.0) * (1.0 - w2) * g_c - 1e-15
+            else:
+                assert g2nd >= (2.0 / 3.0) * min(g_c, 1.0 - g_c) - 1e-15
+            ex_p = exact_coll_excess_pauli(4, g_c, w_c)
+            ex_d = exact_delta_bulk_dep(4, g2nd)
+            assert ex_p <= ex_d + 1e-14
+
+    # Monotonicity of Delta_{A, d}(p)
+    prev_val = exact_delta_bulk_dep(4, 0.0)
+    for p_step in (0.05, 0.10, 0.20, 0.40, 0.70, 0.95):
+        cur_val = exact_delta_bulk_dep(4, p_step)
+        assert cur_val < prev_val
+        prev_val = cur_val
+
+    # Verify Theorem 4(2) operator-norm contraction bound on 4-qubit periodic brickwork
+    # Symmetrized 2-layer block K_2L = K_odd K_even on 15 non-identity support masks
+    # Exact sigma_2(K_odd K_even) = 0.32 for n = 4 (verified by power iteration below)
+    def build_sym_layer_15(pairs):
+        s3 = math.sqrt(3.0)
+        u = [s3 / math.sqrt(15.0), s3 / math.sqrt(15.0), 3.0 / math.sqrt(15.0)]
+        G = [[0.0] * 4 for _ in range(4)]
+        G[0][0] = 1.0
+        for a in range(3):
+            for b in range(3):
+                G[a + 1][b + 1] = u[a] * u[b]
+        M = [[1.0 if i == j else 0.0 for j in range(16)] for i in range(16)]
+        for q1, q2 in pairs:
+            b1 = 1 << (3 - q1)
+            b2 = 1 << (3 - q2)
+            M_new = [[0.0] * 16 for _ in range(16)]
+            for idx in range(16):
+                if (idx & b1) or (idx & b2):
+                    continue
+                ids = (idx, idx | b2, idx | b1, idx | b1 | b2)
+                for col in range(16):
+                    vals = [M[r][col] for r in ids]
+                    for a in range(4):
+                        M_new[ids[a]][col] = sum(G[a][b] * vals[b] for b in range(4))
+            M = M_new
+        return [[M[i][j] for j in range(1, 16)] for i in range(1, 16)]
+
+    Ke = build_sym_layer_15(even_pairs)
+    Ko = build_sym_layer_15(odd_pairs)
+    K2L = mat_mul_real(Ko, Ke)
+    # Stationary vector v_unif in sqrt(3^wt / (4^4 - 1)) mask basis
+    v_unif = [math.sqrt((3.0 ** bin(m).count("1")) / 255.0) for m in range(1, 16)]
+    assert abs(sum(x * x for x in v_unif) - 1.0) < 1e-14
+    # Compute sigma_2(K2L) via power iteration on R^T R where R = K2L - v v^T
+    R_mat = [[K2L[i][j] - v_unif[i] * v_unif[j] for j in range(15)] for i in range(15)]
+    RtR = mat_mul_real([[R_mat[j][i] for j in range(15)] for i in range(15)], R_mat)
+    vec = [1.0 / math.sqrt(15.0)] * 15
+    for _ in range(80):
+        vec2 = [sum(RtR[i][j] * vec[j] for j in range(15)) for i in range(15)]
+        nrm = math.sqrt(sum(x * x for x in vec2))
+        vec = [x / nrm for x in vec2]
+    sigma2_4q = math.sqrt(sum(vec[i] * sum(RtR[i][j] * vec[j] for j in range(15)) for i in range(15)))
+    assert abs(sigma2_4q - 0.32) < 1e-10
+
+    # Check Theorem 4(2) block contraction bound ||D_q^{1/2} K2L D_q^{1/2}||_2 <= exp(-(1-sigma^2)/4 * min(3pn/4, 1))
+    # and full Eq. (2) bound for d = 6 (d0=1, b=2, m=2)
+    wts_15 = [bin(m).count("1") for m in range(1, 16)]
+    for p_c in (0.02, 0.08, 0.20, 0.50):
+        q_c = (1.0 - p_c) ** 2
+        dq_half = [q_c ** (0.5 * w) for w in wts_15]
+        A = [[dq_half[i] * K2L[i][j] * dq_half[j] for j in range(15)] for i in range(15)]
+        AtA = mat_mul_real([[A[j][i] for j in range(15)] for i in range(15)], A)
+        vec = [1.0 / math.sqrt(15.0)] * 15
+        for _ in range(80):
+            vec2 = [sum(AtA[i][j] * vec[j] for j in range(15)) for i in range(15)]
+            nrm = math.sqrt(sum(x * x for x in vec2))
+            vec = [x / nrm for x in vec2]
+        op_norm = math.sqrt(sum(vec[i] * sum(AtA[i][j] * vec[j] for j in range(15)) for i in range(15)))
+        thm4_block_bound = math.exp(-0.25 * (1.0 - sigma2_4q ** 2) * min(0.75 * p_c * n, 1.0))
+        assert op_norm <= thm4_block_bound + 1e-12
+
+        # Check full Eq. (2) for d=6: prefix K_even (d0=1), middle m=2 blocks of K_2L=(K_even K_odd? Wait: layers 1..6 are E,O,E,O,E,O)
+        # Layers: K1=E (pre), (K2=O, K3=E) -> block1, (K4=O, K5=E) -> block2, K6=O (suf)
+        # Prefix norm: ||K_even u0||_2 where u0_m = 1 / sqrt(3^wt) in symmetrized basis? Wait:
+        # In the full Pauli basis, (u0)_P = 1 iff P in {I,Z}^n, so on mask m of weight w,
+        # the symmetrized vector has entry 1 / sqrt(3^w) (since each mask sums 3^w equal Pauli states,
+        # sum_{P: supp=m} (1/sqrt(3^w)) * 1 = sqrt(3^w) -> norm^2 = sum_m 1 = 2^n - 1? Check:
+        # for P in {I,Z}^n, there is 1 Pauli per mask m, so its projection onto the uniform shell vector
+        # (1/sqrt(3^w)) * 1_shell has coefficient 1/sqrt(3^w), and after K1 (which projects onto shells),
+        # ||K1 u0||_2^2 = ||K1_sym u0_sym||_2^2 where u0_sym[m] = 1/sqrt(3^wt(m))! Wait: check ||K_even u0_sym||^2:
+        u0_sym = [1.0 / math.sqrt(3.0 ** w) for w in wts_15]
+        #Wait: u0 has 1 on each of the 15 masks, so its norm in full Pauli space is sqrt(15), while ||u0_sym||^2 = (4/3)^4 - 1.
+        # Because K_even averages over {X,Y,Z} on every active pair, K_even u0 in full Pauli space equals K_even_sym u0_sym!
+        # Let us verify ||K_even_sym u0_sym||_2^2 == exact_delta_bulk_dep(2, 0.0) (noiseless d=2 E,E -> wait: E*E=E, so u0^T E u0)!
+        pre_vec = [sum(Ke[i][j] * u0_sym[j] for j in range(15)) for i in range(15)]
+        suf_vec = [sum(Ko[i][j] * u0_sym[j] for j in range(15)) for i in range(15)]
+        C_ac = math.sqrt(sum(x * x for x in pre_vec) * sum(x * x for x in suf_vec))
+        ex_d6 = exact_delta_bulk_dep(6, p_c)
+        eq2_rhs = 0.5 * math.sqrt(C_ac) * math.exp(-0.25 * (1.0 - sigma2_4q ** 2) * min(0.75 * p_c * n, 1.0))
+        assert 0.5 * math.sqrt(ex_d6) <= eq2_rhs + 1e-12
+
+    # ------------------------------------------------------------------
+    # Part (b): Review Point 2 — Non-symmetric diagonalizable counterexample
+    #           and repaired Corollary 1(3b) (symmetric PSD M + aligned shift)
+    # ------------------------------------------------------------------
+    # Channel: E_g = (1-g) id + (3g/13) Ad_{exp(-i*pi*Y/4)} + (10g/13) (id + Ad_X)/2
+    s2 = 1.0 / math.sqrt(2.0)
+    U_ry = [[s2 + 0j, -s2 + 0j], [s2 + 0j, s2 + 0j]]  # exp(-i*pi*Y/4) = cos(pi/4) I - i sin(pi/4) Y
+    counterexample_violations = {}
+    for g_ce in (0.01, 0.05, 0.10, 0.20, 0.50):
+        c_id = math.sqrt(1.0 - g_ce + 5.0 * g_ce / 13.0)
+        c_ry = math.sqrt(3.0 * g_ce / 13.0)
+        c_x = math.sqrt(5.0 * g_ce / 13.0)
+        k_ce = [
+            [[c_id * c for c in row] for row in I2],
+            [[c_ry * c for c in row] for row in U_ry],
+            [[c_x * c for c in row] for row in X],
+        ]
+        # Verify trace preservation sum K^dag K == I2
+        tp = [[0j, 0j], [0j, 0j]]
+        for K in k_ce:
+            kd_k = mat_mul(mat_dag(K), K)
+            for i in range(2):
+                for j in range(2):
+                    tp[i][j] += kd_k[i][j]
+        assert abs(tp[0][0] - 1.0) < 1e-14 and abs(tp[1][1] - 1.0) < 1e-14 and abs(tp[0][1]) < 1e-14
+
+        R_ce = kraus_to_ptm(k_ce)
+        # Check shift t == 0
+        assert max(abs(R_ce[i][0]) for i in range(1, 4)) < 1e-15
+        M_ce = [[R_ce[i][j] for j in range(1, 4)] for i in range(1, 4)]
+        # Verify exact entries and non-symmetry
+        assert abs(M_ce[0][0] - (1.0 - 3.0 * g_ce / 13.0)) < 1e-14
+        assert abs(M_ce[0][2] - (3.0 * g_ce / 13.0)) < 1e-14
+        assert abs(M_ce[2][0] - (-3.0 * g_ce / 13.0)) < 1e-14
+        assert abs(M_ce[1][1] - (1.0 - 10.0 * g_ce / 13.0)) < 1e-14
+        assert abs(M_ce[2][2] - (1.0 - g_ce)) < 1e-14
+        # Verify distinct real eigenvalues {1 - 4g/13, 1 - 10g/13, 1 - 12g/13} via explicit eigenvectors:
+        # For XZ block [[1-3g/13, 3g/13], [-3g/13, 1-g]]:
+        # (10, 3; -3, 0) has eigenvectors (3, -1) with eig 9 (-> 1 - 4g/13) and (1, -3) with eig 1 (-> 1 - 12g/13)!
+        eig_pairs = [
+            (1.0 - 4.0 * g_ce / 13.0, [3.0, 0.0, -1.0]),
+            (1.0 - 10.0 * g_ce / 13.0, [0.0, 1.0, 0.0]),
+            (1.0 - 12.0 * g_ce / 13.0, [1.0, 0.0, -3.0]),
+        ]
+        for lam, ev in eig_pairs:
+            assert 0.0 <= lam <= 1.0
+            Mv = [sum(M_ce[i][j] * ev[j] for j in range(3)) for i in range(3)]
+            assert max(abs(Mv[i] - lam * ev[i]) for i in range(3)) < 1e-14
+
+        # Proposed gamma_tilde = max(1 - Tr(M)/3, 1 - M_zz) = max(2g/3, g) = g
+        g_prop = max(1.0 - (M_ce[0][0] + M_ce[1][1] + M_ce[2][2]) / 3.0, 1.0 - M_ce[2][2])
+        assert abs(g_prop - g_ce) < 1e-14
+        M2_ce = mat_mul_real(M_ce, M_ce)
+        s_out_2 = abs(M2_ce[2][2])
+        exact_m2_zz = (1.0 - g_ce) ** 2 - (3.0 * g_ce / 13.0) ** 2
+        assert abs(s_out_2 - exact_m2_zz) < 1e-14
+        assert s_out_2 < (1.0 - g_prop) ** 2 - 1e-15
+        counterexample_violations[f"g={g_ce}"] = round((1.0 - g_prop) ** 2 - s_out_2, 10)
+
+    # Verify repaired Corollary 1(3b): symmetric PSD M = M^T >= 0 and t = c z_hat (c >= 0)
+    # Construct 300 random symmetric PSD CPTP channels (convex mixtures of rotated PSD Pauli channels + GAD with r_th<=0.5)
+    min_margin_cor13 = 1.0
+    for _ in range(300):
+        # Mix a random axis-rotated PSD Pauli channel with an aligned GAD (r_th in [0, 0.5])
+        alpha_mix = rng.uniform(0.0, 1.0)
+        # Random PSD Pauli channel in a random basis U_rot (gives symmetric PSD M_pauli = R diag(l) R^T)
+        g_p = rng.uniform(0.0, 0.5)
+        r_w = [rng.random() for _ in range(3)]
+        sw = sum(r_w)
+        w_p = (r_w[0] / sw, r_w[1] / sw, r_w[2] / sw)
+        U_rot = rand_haar_unitary(2, rng)
+        Ud_rot = mat_dag(U_rot)
+        k_rot_pauli = [mat_mul(mat_mul(U_rot, K), Ud_rot) for K in pauli_kraus(g_p, w_p)]
+        g_gad = rng.uniform(0.0, 0.99)
+        r_th = rng.uniform(0.0, 0.5)
+        k_gad = gad_kraus(g_gad, r_th)
+        R_sym = [[0.0] * 4 for _ in range(4)]
+        R_p = kraus_to_ptm(k_rot_pauli)
+        R_g = kraus_to_ptm(k_gad)
+        for i in range(4):
+            for j in range(4):
+                R_sym[i][j] = alpha_mix * R_p[i][j] + (1.0 - alpha_mix) * R_g[i][j]
+        # Verify M is symmetric and t is along +z
+        M_sym = [[R_sym[i][j] for j in range(1, 4)] for i in range(1, 4)]
+        for i in range(3):
+            for j in range(3):
+                assert abs(M_sym[i][j] - M_sym[j][i]) < 1e-13
+        assert abs(R_sym[1][0]) < 1e-14 and abs(R_sym[2][0]) < 1e-14 and R_sym[3][0] >= -1e-15
+        g_tilde = max(1.0 - (M_sym[0][0] + M_sym[1][1] + M_sym[2][2]) / 3.0, 1.0 - M_sym[2][2])
+        for seg_len in (1, 2, 3, 5, 10):
+            Rk = mat_pow_real(R_sym, seg_len)
+            s_bulk = (Rk[1][1] + Rk[2][2] + Rk[3][3]) / 3.0
+            s_out = abs(Rk[3][3])
+            v_in = [Rk[i][0] + Rk[i][3] for i in range(1, 4)]
+            s_in = math.sqrt(sum(x * x for x in v_in))
+            req = (1.0 - g_tilde) ** seg_len
+            min_margin_cor13 = min(min_margin_cor13, s_bulk - req, s_out - req, s_in - req)
+            assert s_bulk >= req - 1e-13
+            assert s_out >= req - 1e-13
+            assert s_in >= req - 1e-13
+
+    return {
+        "passed": True,
+        "z1_exact_over_prop3_lb": z1_ratios,
+        "asymp_counterexample": asymp_check,
+        "brickwork_4q_sigma2": round(sigma2_4q, 6),
+        "nonsym_ce_r2_deficits": counterexample_violations,
+        "cor13_sym_psd_min_margin": round(min_margin_cor13, 14),
+    }
+
+
 def main():
     t0 = time.monotonic()
     checks = {
@@ -873,6 +1241,7 @@ def main():
         "check_5_obstructions_and_curved_pauli_path": check_5_obstructions_and_curved_pauli_path(),
         "check_6_second_moment_and_ad_tvd_lower_bound": check_6_second_moment_and_ad_tvd_lower_bound(),
         "check_7_rotad_norm_and_noncovariant_hiding": check_7_rotad_norm_and_noncovariant_hiding(),
+        "check_8_review_counterexamples_and_repaired_bounds": check_8_review_counterexamples_and_repaired_bounds(),
     }
     elapsed = time.monotonic() - t0
     all_passed = all(c["passed"] for c in checks.values())

@@ -13,8 +13,10 @@ Verifies from scratch:
   2. Theorem 1 (closed-form universal analytic Fefferman-de la Llave upper bound
      without Hardy-Littlewood maximal functions) across representative (d, s).
   3. Certified Ewald Epstein zeta lattice lower bounds (2D A_2 triangular and 3D BCC)
-     with rigorous positive tail truncation bounds in 30-digit mpmath.iv, plus the
-     exact elementary N=1 uniform-ball lower bound for (d=3, s=1/2).
+     with rigorous positive tail truncation bounds in 70-digit mpmath.iv (rigorous for
+     all 8 cases: Cotar-Petrache for s in [d-2, d) and Lewin-Lieb-Seiringer 2019
+     arXiv:1905.09138 Section VI Theorem 2 proving e_UEG <= e_per for max(0, d-4) < s < d,
+     which covers (d=3, s=1/2)), plus the auxiliary N=1 uniform-ball sanity check for (3, 1/2).
 
 Usage:
     python3 verify.py [path/to/certificates.json]
@@ -25,6 +27,11 @@ import os
 import sys
 import time
 from collections import Counter
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import mpmath as mp
 from mpmath import iv
@@ -457,7 +464,9 @@ def verify_method1(cert, cert_asin):
             assert radii_iv[i].a >= radii_iv[i - 1].b
     r_lo = np.array([iv_to_float_lo(r) for r in radii_iv])
     r_hi = np.array([iv_to_float_hi(r) for r in radii_iv])
-    R_Q_iv = max((r.b for r in radii_iv), key=lambda z: z._mpi_[1])
+    R_Q_iv = radii_iv[-1].b
+    for r in radii_iv:
+        assert r.b <= R_Q_iv, f"Radius {r} exceeds sorted max {R_Q_iv}"
     R_Q_hi = iv_to_float_hi(R_Q_iv)
 
     # Verify mu probability measure (p >= 0, sum p = 1 exactly!)
@@ -1377,12 +1386,12 @@ def main():
         lo, hi, lo_u, lo_d9, lo_u_d9 = certified_ewald_lower_bound(3, s, vecs_bcc, vecs_fcc, r2_bcc, r2_fcc, rho_bcc, rho_fcc)
         lower_results[f"3D_BCC_s{s}"] = {"C_ord_lower": lo, "c_unord_lower": lo_u, "C_ord_lower_dec9": lo_d9, "proved_UEG": True}
         print(f"  PASS 3D BCC (s={s:3g}): C_LO >= {lo_d9:>12s} (c_LO >= {lo_u_d9:>11s}) [rigorous via s in [d-2,d)]", flush=True)
-    lo_b05, hi_b05, lo_u_b05, lo_b05_d9, _ = certified_ewald_lower_bound(3, 0.5, vecs_bcc, vecs_fcc, r2_bcc, r2_fcc, rho_bcc, rho_fcc)
+    lo_b05, hi_b05, lo_u_b05, lo_b05_d9, lo_u_b05_d9 = certified_ewald_lower_bound(3, 0.5, vecs_bcc, vecs_fcc, r2_bcc, r2_fcc, rho_bcc, rho_fcc)
     lo_ball05, _, lo_u_ball05, lo_ball05_d9, lo_u_ball05_d9 = certified_ball_N1_lower_bound_3d(0.5)
+    lower_results["3D_BCC_s0.5"] = {"C_ord_lower": lo_b05, "c_unord_lower": lo_u_b05, "C_ord_lower_dec9": lo_b05_d9, "proved_UEG": True}
     lower_results["3D_BallN1_s0.5"] = {"C_ord_lower": lo_ball05, "c_unord_lower": lo_u_ball05, "C_ord_lower_dec9": lo_ball05_d9, "proved_N1": True}
-    lower_results["3D_BCC_ref_s0.5"] = {"C_ord_jellium_ref": lo_b05, "c_unord_jellium_ref": lo_u_b05, "C_ord_jellium_ref_dec9": lo_b05_d9}
-    print(f"  PASS 3D N=1 ball (s=0.5): C_LO >= {lo_ball05_d9:>12s} (c_LO >= {lo_u_ball05_d9:>11s}) [elementary N=1 lower bound]", flush=True)
-    print(f"  INFO 3D BCC jellium ref (s=0.5): -zeta_BCC(0.5) >= {lo_b05_d9:>12s}", flush=True)
+    print(f"  PASS 3D BCC (s=0.5): C_LO >= {lo_b05_d9:>12s} (c_LO >= {lo_u_b05_d9:>11s}) [rigorous via LLS 2019 arXiv:1905.09138 Sec. VI Thm. 2: max(0,d-4) < s < d]", flush=True)
+    print(f"  PASS 3D N=1 ball (s=0.5): C_LO >= {lo_ball05_d9:>12s} (c_LO >= {lo_u_ball05_d9:>11s}) [auxiliary elementary N=1 lower bound]", flush=True)
 
     # 4. Sanity check: verify L < U for every single bracket!
     assert lower_results["2D_A2_s1.0"]["C_ord_lower"] < upper_results["2D_Coulomb"]["C_ord_upper"]
@@ -1390,7 +1399,8 @@ def main():
     assert lower_results["3D_BCC_s1.0"]["C_ord_lower"] < upper_results["3D_Coulomb"]["C_ord_upper"]
     assert lower_results["2D_A2_s0.5"]["C_ord_lower"] < upper_results["2D_Riesz_s05"]["C_ord_upper"]
     assert lower_results["2D_A2_s1.5"]["C_ord_lower"] < upper_results["2D_Riesz_s15"]["C_ord_upper"]
-    assert lower_results["3D_BallN1_s0.5"]["C_ord_lower"] < upper_results["3D_Riesz_s05"]["C_ord_upper"]
+    assert lower_results["3D_BCC_s0.5"]["C_ord_lower"] < upper_results["3D_Riesz_s05"]["C_ord_upper"]
+    assert lower_results["3D_BallN1_s0.5"]["C_ord_lower"] < lower_results["3D_BCC_s0.5"]["C_ord_lower"]
     assert lower_results["3D_BCC_s1.5"]["C_ord_lower"] < upper_results["3D_Riesz_s15"]["C_ord_upper"]
     assert lower_results["3D_BCC_s2.5"]["C_ord_lower"] < upper_results["3D_Riesz_s25"]["C_ord_upper"]
 
@@ -1414,7 +1424,7 @@ def main():
             "C_LO(1.5, 2)_upper": upper_results["2D_Riesz_s15"]["C_ord_upper_dec8"],
             "C_LO(1.5, 2)_lower": lower_results["2D_A2_s1.5"]["C_ord_lower_dec9"],
             "C_LO(0.5, 3)_upper": upper_results["3D_Riesz_s05"]["C_ord_upper_dec8"],
-            "C_LO(0.5, 3)_lower": lower_results["3D_BallN1_s0.5"]["C_ord_lower_dec9"],
+            "C_LO(0.5, 3)_lower": lower_results["3D_BCC_s0.5"]["C_ord_lower_dec9"],
             "C_LO(1.5, 3)_upper": upper_results["3D_Riesz_s15"]["C_ord_upper_dec8"],
             "C_LO(1.5, 3)_lower": lower_results["3D_BCC_s1.5"]["C_ord_lower_dec9"],
             "C_LO(2.5, 3)_upper": upper_results["3D_Riesz_s25"]["C_ord_upper_dec8"],

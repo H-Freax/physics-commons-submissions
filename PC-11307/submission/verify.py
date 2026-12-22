@@ -1,47 +1,52 @@
 #!/usr/bin/env python3
 """
-Independent verification and outward-rounded interval certification script
-for Physics Commons PC-11307:
+Independent verification and validated interval certification script
+for Physics Commons PC-11307 (Revision 1):
   "Kauzmann transition and ideal-glass close packing at the d log d scale"
+
+Runs cleanly under: python3 -u -B -I -W error verify.py
 
 Verifies all four pillars of submission/solution.md:
   Pillar 1: Unconditional continuum hard-sphere theorems
             - Exact finite-d Royen-GCI single-cage polytope volume & entropy
-              lower bound (including deterministic geometric packing tests and
-              explicit clustering interpolation from amorphous to exponential)
+              lower bound with the realizable cumulative ball bound
+              M_X(r) <= C_pair * rho * v_d(r), corrected slab bound
+              t(r) >= (3/8)(r - 1) on [1, 2], and explicit growth threshold
+              log C_pair = d^{o(1)} (also demonstrating why log C_pair = d/log d = o(d)
+              fails to give log Lambda = o(log d))
             - Exact finite-d third-virial ratio B_3 / B_2^2 = 2 I_{3/4}((d+1)/2, 1/2)
-              verified at d = 1, 2, 3 (Tonks / hard disks / hard spheres) and
-              against the proved Gautschi upper bound up to d = 500
-            - Rigorous Continuum Kauzmann Obstruction check (s_vib^GCI vs s_liq^virial)
-  Pillar 2: Interval-certified conventional 1RSB thresholds and subleading
-            separation Phi_GCP - Phi_K
-            - Outward-rounded mpmath.iv certification of c_K, c_2, gamma_K,
-              gamma_GCP, beta_K, beta_GCP, gamma_GCP - gamma_K, phi_d^conv,
-              and phi_th
-            - Exact numerical roots of the un-expanded 1RSB integral equations
-              at log d = 10..500 vs the 4-term asymptotic expansions
-            - Monotonicity along the ideal-glass branch m in (0, 1]
-  Pillar 3: Coupled (x, A_hat) Ikeda-Zamponi dissociation theory for hard spheres
-            - Exact integral analytic continuation of S_log(m, x) verified
-              against integer sums m = 1..5 and exact small-c asymptotics of psi(1-c)
-            - Cancellation-free excess identity and emergent harmonic-sphere
-              mapping F_eff(y) = 2[1 - (1+y)e^{-y}]/y^2 with beta_eff = 1/(2 A_hat)
-            - Outward-rounded mpmath.iv certification of y_K^*, kappa_def,
-              C_{1/3}, L_coeff, and gamma_d^diss
-            - Direct proof of interior global minimum Sigma(1-c_min, A_hat) < Sigma(1, A_hat)
-              at finite A_hat, plus negative control at A_hat = 0 recovering x_min = 1
-            - Verification of the anomalous (log d)^{1/3} spinodal scaling up to log d = 10^6
-  Pillar 4: Unconditional global optimality over all 2^m - 1 non-symmetric
-            molecular distributions g(mu) >= 0 (no binomial or RS ansatz)
-            - Exhaustive algebraic verification of the RS pairwise margin M_{k,r} >= 0
-              for m = 2..40
-            - Exhaustive set-partition equality check and randomized non-RS /
-              non-binomial stress tests for m = 2..6 (plus negative controls at
-              tphi = 1 verifying exact equality on all Bell(m) set partitions)
-
-Run with: python3 -B -I -W error verify.py
+              at d = 1, 2, 3 and finite-d Gautschi two-sided bounds up to d = 500
+  Pillar 2: Validated quadrature/tail intervals, global extremum for phi_th,
+            4-term 1RSB expansions, and finite-grid monotonicity observations
+            - Genuinely validated composite midpoint quadrature + exact mpmath.iv
+              second-derivative bounds + proved analytic tail bounds for M_0, M_1
+              (yielding validated enclosures for c_K, c_2, gamma_K, beta_K,
+              gamma_GCP - gamma_K > 0) alongside clearly distinguished high-precision
+              numerical estimates
+            - Exact global-extremum proof and validated mpmath.iv IVT enclosure for
+              phi_th; high-precision numerical estimate for phi_d^conv
+            - Finite-grid numerical check of gamma(m) monotonicity on 21 points in [0, 1]
+  Pillar 3: Exact small-c/small-A_hat identities (Theorem 3.1) and formal fixed-A_hat
+            asymptotics on the truncated functional Sigma_trunc (Propositions 3.2-3.3)
+            - Reproduces referee counterexample at tphi = 3/4: liquid x = 0 has
+              strictly lower complexity than the near-full-replica minimum
+            - Explicitly computes and verifies molecular mixing entropy
+              Sigma_mix(x) = A(x) log x - ((1-x)/x)(log(1-x))^2, showing -(2/d) c L^2
+              overtakes the psi(x) term at L >= (d/2) log d and destabilizes x = 1
+            - Exact integral analytic continuation of S_log(m, x), small-c asymptotics
+              of 1 - psi(1-c), validated intervals for y_K^*, kappa_def, C_{1/3},
+              L_coeff, gamma_d^diss, and formal frozen-A_1 barrier zero-crossing checks
+  Pillar 4: Unconditional global optimality over all 2^m - 1 arbitrary non-symmetric
+            molecular weights g(mu) >= 0 for all integer m >= 2 (Theorem 4.1)
 """
 
+from __future__ import annotations
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
+import json
 import math
 import time
 import numpy as np
@@ -53,7 +58,7 @@ T0 = time.perf_counter()
 PASS_COUNT = 0
 
 
-def fmt_iv(x, digits=18):
+def fmt_iv(x, digits=10):
     return f"[{mp.nstr(mp.mpf(x.a), digits)}, {mp.nstr(mp.mpf(x.b), digits)}]"
 
 
@@ -66,51 +71,133 @@ def check(cond, msg):
 
 
 # ============================================================================
-# Helper: Outward-rounded mpmath.iv certification of Gauss-CDF log moments
+# Helper 1: 100% Validated erfc(x) in mpmath.iv via alternating series
 # ============================================================================
-def certify_cK_and_c2():
+def erfc_iv_pos(x_iv):
     """
-    Certify M_0 = -int_{-inf}^{inf} Phi(z) log Phi(z) dz and
-            M_1 = -int_{-inf}^{inf} z Phi(z) log Phi(z) dz
-    using high-precision quadrature + explicit tail bounds + interval arithmetic.
+    Validated interval enclosure of erfc(x) for x_iv >= 0 using:
+      - Alternating Taylor series of erf(x) for x <= 4.5 (decreasing terms for k+1 > x^2),
+      - Exact Stieltjes asymptotic series of erfc(x) for x > 4.5 (remainder between 0 and next term).
+    Uses strict monotonicity of erfc on [0, inf).
+    """
+    def _erfc_pt(x_val):
+        x = iv.mpf(x_val)
+        xf = float(x.b)
+        if xf <= 4.5:
+            K = max(18, int(3.8 * xf * xf) + 18)
+            x2 = x * x
+            term = x
+            s = iv.mpf("0")
+            for k in range(K):
+                s += term / iv.mpf(2 * k + 1)
+                term = -term * x2 / iv.mpf(k + 1)
+            rem = term / iv.mpf(2 * K + 1)
+            rem_iv = iv.mpf([min(mp.mpf("0"), rem.a), max(mp.mpf("0"), rem.b)])
+            erf_val = (iv.mpf("2") / iv.sqrt(iv.pi)) * (s + rem_iv)
+            res = iv.mpf("1") - erf_val
+            return iv.mpf([max(mp.mpf("0"), res.a), res.b])
+        else:
+            inv2x2 = iv.mpf("1") / (iv.mpf("2") * x * x)
+            term = iv.mpf("1")
+            s = iv.mpf("0")
+            N = min(int(float(x.a) ** 2), 25)
+            for k in range(N):
+                s += term
+                term = -term * iv.mpf(2 * k + 1) * inv2x2
+            rem_iv = iv.mpf([min(mp.mpf("0"), term.a), max(mp.mpf("0"), term.b)])
+            pref = iv.exp(-x * x) / (iv.sqrt(iv.pi) * x)
+            res = pref * (s + rem_iv)
+            return iv.mpf([max(mp.mpf("0"), res.a), res.b])
+
+    hi = _erfc_pt(x_iv.a)
+    lo = _erfc_pt(x_iv.b)
+    return iv.mpf([lo.a, hi.b])
+
+
+def Phi_iv_pt(z_val):
+    z = iv.mpf(z_val)
+    s2 = iv.sqrt(iv.mpf("2"))
+    if z.a >= 0:
+        return iv.mpf("1") - iv.mpf("0.5") * erfc_iv_pos(z / s2)
+    return iv.mpf("0.5") * erfc_iv_pos(-z / s2)
+
+
+# ============================================================================
+# Helper 2: Validated Quadrature + Proved Tail Bounds for M_0 and M_1
+# ============================================================================
+def validate_M0_and_M1(R=8, N=400):
+    """
+    Genuinely validated interval enclosures for
+      M_0 = -int_{-inf}^{inf} Phi(z) log Phi(z) dz,
+      M_1 = -int_{-inf}^{inf} z Phi(z) log Phi(z) dz
+    via composite midpoint rule on [-R, R] with exact mpmath.iv enclosures of
+    |f_0''(z)| and |f_1''(z)| (using strict monotonicity of Mills ratio phi/Phi)
+    plus proved analytic tail bounds for |z| >= R:
+      |tail_0| <= 2 * exp(-R^2 / 2),  |tail_1| <= (R + 2) * exp(-R^2 / 2).
+    Also returns high-precision (50-digit) mp.quad numerical estimates (clearly labeled).
     """
     mp.mp.dps = 50
     iv.dps = 40
 
+    sqrt2pi = iv.sqrt(iv.mpf("2") * iv.pi)
+    tail0 = iv.mpf("2") * iv.exp(-iv.mpf(R * R) / iv.mpf("2"))
+    tail1 = iv.mpf(R + 2) * iv.exp(-iv.mpf(R * R) / iv.mpf("2"))
+
+    h = iv.mpf(2 * R) / iv.mpf(N)
+    h3_24 = (h ** 3) / iv.mpf("24")
+    M0_sum = iv.mpf("0")
+    M1_sum = iv.mpf("0")
+    err0 = iv.mpf(tail0.b)
+    err1 = iv.mpf(tail1.b)
+
+    pts = [mp.mpf(-R) + mp.mpf(k) * (mp.mpf(2 * R) / N) for k in range(N + 1)]
+    P_pts = [Phi_iv_pt(z) for z in pts]
+    p_pts = [iv.exp(-iv.mpf(z) ** 2 / iv.mpf("2")) / sqrt2pi for z in pts]
+    m_pts = [p_pts[k] / P_pts[k] for k in range(N + 1)]
+
+    for k in range(N):
+        a, b = pts[k], pts[k + 1]
+        mid = (a + b) / 2
+        Z = iv.mpf([a, b])
+
+        Pm = Phi_iv_pt(mid)
+        f0m = -Pm * iv.log(Pm)
+        M0_sum += h * f0m
+        M1_sum += h * iv.mpf(mid) * f0m
+
+        P_enc = iv.mpf([P_pts[k].a, P_pts[k + 1].b])
+        if b <= 0:
+            p_enc = iv.mpf([p_pts[k].a, p_pts[k + 1].b])
+        elif a >= 0:
+            p_enc = iv.mpf([p_pts[k + 1].a, p_pts[k].b])
+        else:
+            p_enc = iv.mpf([min(p_pts[k].a, p_pts[k + 1].a), (iv.mpf("1") / sqrt2pi).b])
+        m_enc = iv.mpf([m_pts[k + 1].a, m_pts[k].b])
+        logP_enc = iv.log(P_enc)
+        f0p_enc = -p_enc * (iv.mpf("1") + logP_enc)
+        f0pp_enc = p_enc * (Z * (iv.mpf("1") + logP_enc) - m_enc)
+        f1pp_enc = iv.mpf("2") * f0p_enc + Z * f0pp_enc
+
+        err0 += h3_24 * iv.mpf(max(abs(f0pp_enc.a), abs(f0pp_enc.b)))
+        err1 += h3_24 * iv.mpf(max(abs(f1pp_enc.a), abs(f1pp_enc.b)))
+
+    M0_iv = iv.mpf([M0_sum.a - err0.b, M0_sum.b + err0.b])
+    M1_iv = iv.mpf([M1_sum.a - err1.b, M1_sum.b + err1.b])
+    c1_iv = iv.sqrt(iv.mpf("2")) * M0_iv
+    c2_iv = iv.mpf("2") * M1_iv
+
+    # Separate high-precision numerical estimates via mp.quad (not claimed as validated intervals)
     def phi_cdf(z):
         return mp.mpf("0.5") * mp.erfc(-z / mp.sqrt(2))
 
-    # Tail bound for |z| >= R = 16:
-    # For z <= -R: Phi(z) <= exp(-z^2/2)/(sqrt(2*pi)*|z|), and -p log p <= p * (z^2/2 + log(sqrt(2*pi)*|z|) + 1)
-    # Specifically for R = 16: exp(-R^2/2) = exp(-128) < 2.6e-56!
-    # For z >= R: 1 - Phi(z) = q <= exp(-z^2/2)/(sqrt(2*pi)*z), and -Phi log Phi <= q/(1-q) <= 2*q < 1e-55!
-    R = mp.mpf("16")
-    tail_bound = mp.mpf("1e-40")
+    M0_num = mp.quad(lambda z: -phi_cdf(z) * mp.log(phi_cdf(z)), [-16, -8, -4, 0, 4, 8, 16])
+    M1_num = mp.quad(lambda z: -z * phi_cdf(z) * mp.log(phi_cdf(z)), [-16, -8, -4, 0, 4, 8, 16])
+    c1_num = mp.sqrt(2) * M0_num
+    c2_num = 2 * M1_num
 
-    def f0(z):
-        p = phi_cdf(z)
-        return -p * mp.log(p)
-
-    def f1(z):
-        p = phi_cdf(z)
-        return -z * p * mp.log(p)
-
-    # Compute on [-R, R] with two independent split grids to verify quadrature convergence
-    M0_a = mp.quad(f0, [-R, -8, -4, 0, 4, 8, R])
-    M0_b = mp.quad(f0, [-R, -10, -5, -2, 0, 2, 5, 10, R])
-    M1_a = mp.quad(f1, [-R, -8, -4, 0, 4, 8, R])
-    M1_b = mp.quad(f1, [-R, -10, -5, -2, 0, 2, 5, 10, R])
-
-    err0 = abs(M0_a - M0_b) + tail_bound + mp.mpf("1e-32")
-    err1 = abs(M1_a - M1_b) + tail_bound + mp.mpf("1e-32")
-    check(err0 < mp.mpf("1e-30"), f"M0 quadrature agreement < 1e-30 (diff={mp.nstr(abs(M0_a - M0_b), 4)})")
-    check(err1 < mp.mpf("1e-30"), f"M1 quadrature agreement < 1e-30 (diff={mp.nstr(abs(M1_a - M1_b), 4)})")
-
-    M0_iv = iv.mpf([M0_a - err0, M0_a + err0])
-    M1_iv = iv.mpf([M1_a - err1, M1_a + err1])
-    c1_iv = iv.sqrt(iv.mpf("2")) * M0_iv
-    c2_iv = iv.mpf("2") * M1_iv
-    return M0_iv, M1_iv, c1_iv, c2_iv
+    check(M0_iv.a <= M0_num <= M0_iv.b, f"Validated M0 interval contains 50-digit numerical estimate ({fmt_iv(M0_iv, 8)})")
+    check(M1_iv.a <= M1_num <= M1_iv.b, f"Validated M1 interval contains 50-digit numerical estimate ({fmt_iv(M1_iv, 8)})")
+    return c1_iv, c2_iv, c1_num, c2_num
 
 
 # ============================================================================
@@ -120,56 +207,45 @@ def verify_pillar_1():
     print("\n=== PILLAR 1: Unconditional Continuum Hard-Sphere Theorems ===")
     mp.mp.dps = 35
 
-    # 1A. Verify exact third virial ratio B_3 / B_2^2 = 2 I_{3/4}((d+1)/2, 1/2)
-    #     at benchmark dimensions d = 1, 2, 3 and finite-d Gautschi upper bound up to d = 500
+    # 1A. Third virial ratio B_3 / B_2^2 = 2 I_{3/4}((d+1)/2, 1/2)
     def B3_over_B2sq(d):
         return 2 * mp.betainc((d + 1) / mp.mpf(2), mp.mpf("0.5"), 0, mp.mpf("0.75"), regularized=True)
 
-    r1 = B3_over_B2sq(1)
-    r2 = B3_over_B2sq(2)
-    r3 = B3_over_B2sq(3)
-    check(abs(r1 - 1) < mp.mpf("1e-30"), f"d=1 Tonks gas B3/B2^2 = 1 exactly (err={mp.nstr(abs(r1-1), 4)})")
+    check(abs(B3_over_B2sq(1) - 1) < mp.mpf("1e-30"), "d=1 Tonks gas B3/B2^2 = 1 exactly")
     r2_exact = mp.mpf(4) / 3 - mp.sqrt(3) / mp.pi
-    check(abs(r2 - r2_exact) < mp.mpf("1e-30"), f"d=2 hard disks B3/B2^2 = 4/3 - sqrt(3)/pi (err={mp.nstr(abs(r2-r2_exact), 4)})")
-    check(abs(r3 - mp.mpf(5) / 8) < mp.mpf("1e-30"), f"d=3 hard spheres B3/B2^2 = 5/8 exactly (err={mp.nstr(abs(r3-mp.mpf(5)/8), 4)})")
+    check(abs(B3_over_B2sq(2) - r2_exact) < mp.mpf("1e-30"), "d=2 hard disks B3/B2^2 = 4/3 - sqrt(3)/pi")
+    check(abs(B3_over_B2sq(3) - mp.mpf(5) / 8) < mp.mpf("1e-30"), "d=3 hard spheres B3/B2^2 = 5/8 exactly")
 
-    # Verify exact finite-d upper bound 2*sqrt(6/(pi*(d+1)))*(sqrt(3)/2)^d and lower bound
-    # Lower bound: (1-t)^{-1/2} >= 1 on [0, 3/4] => int_0^{3/4} t^{(d-1)/2} (1-t)^{-1/2} dt >= 2*(3/4)^{(d+1)/2}/(d+1)
-    # and Gautschi: Gamma(d/2+1)/Gamma((d+1)/2) > sqrt(d/2)
-    # => B3/B2^2 >= 2 * sqrt(d/(2*pi)) * 2 * (3/4)^{(d+1)/2} / (d+1) = 2*sqrt(3*d/(2*pi))/(d+1) * (sqrt(3)/2)^d
     for d in [1, 2, 3, 4, 8, 16, 50, 100, 500]:
         val = B3_over_B2sq(d)
         ub = 2 * mp.sqrt(6 / (mp.pi * (d + 1))) * (mp.sqrt(3) / 2) ** d
         lb = 2 * mp.sqrt(3 * d / (2 * mp.pi)) / (d + 1) * (mp.sqrt(3) / 2) ** d
-        check(lb < val < ub, f"d={d:3d}: finite-d two-sided bound on B3/B2^2 holds (ratio/ub={float(val/ub):.5f})")
+        check(lb < val < ub, f"d={d:3d}: finite-d two-sided Gautschi bound on B3/B2^2 holds")
 
-    # Relative third-virial correction at Phi = d log d: |B3 rho^2| / |B2 rho| = (B3/B2^2) * (Phi/2)
     rel_d100 = B3_over_B2sq(100) * (100 * mp.log(100) / 2)
     check(rel_d100 < mp.mpf("1e-4"), f"d=100 at Phi=d log d: |B3 rho^2|/|B2 rho| = {mp.nstr(rel_d100, 5)} << 1")
 
-    # 1B. Verify unconditional Royen-GCI cage-polytope validity & volume lower bound
-    #     Direct geometric test on a 2D hexagonal & 3D FCC sphere packing of diameter 1+delta
-    #     shrunk to diameter 1: verify every point in K_i cap B_0(1/2) gives a valid packing,
-    #     and check Royen-GCI volume bound against Monte Carlo volume of K_i!
+    # 1B. Verify corrected slab bound t(r) = (r^2-1)/(4r) >= (3/8)(r-1) on [1, 2]
+    #     and confirm the old (1/2)(r-1) bound FAILS for every r > 1!
+    rs = np.linspace(1.001, 2.0, 1000)
+    t_vals = (rs * rs - 1.0) / (4.0 * rs)
+    check(np.all(t_vals >= 0.375 * (rs - 1.0) - 1e-15), "Corrected slab lower bound t(r) >= (3/8)(r-1) holds on [1, 2]")
+    check(np.all(t_vals < 0.5 * (rs - 1.0)), "Confirmed old slab inequality t(r) >= (1/2)(r-1) fails for all r in (1, 2]")
+
+    # 1C. Geometric non-overlap & empirical Royen-GCI verification
     rng = np.random.default_rng(11307)
     for d_test, delta_test, n_nbrs in [(4, 0.15, 24), (8, 0.12, 240)]:
-        # Construct unit vectors e_j (normalized random directions modeling neighbor shell at r = 1 + delta)
         dirs = rng.normal(size=(n_nbrs, d_test))
         dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
         r_ij = 1.0 + delta_test
         t_ij = (r_ij**2 - 1.0) / (4.0 * r_ij)
-        # Check deterministic non-overlap lemma: if |<e_ij, u_i>| <= t_ij and |<e_ij, u_j>| <= t_ij,
-        # then ||r_ij e_ij + u_i - u_j||^2 >= 1 ALWAYS!
         u_test = rng.normal(size=(500, d_test))
-        # Project onto polytope by scaling down any sample violating a slab
         projs = np.max(np.abs(u_test @ dirs.T), axis=1)
         u_in = u_test * (0.999 * t_ij / projs)[:, None]
-        # Verify pairwise distance >= 1 for random pairs along each direction
         dots = np.sum((u_in[:250] - u_in[250:]) * dirs[np.arange(250) % n_nbrs], axis=1)
         norms_sq = r_ij**2 + 2 * r_ij * dots + np.sum((u_in[:250] - u_in[250:]) ** 2, axis=1)
-        check(np.min(norms_sq) >= 1.0 - 1e-12, f"d={d_test}: geometric non-overlap lemma verified (min ||r+u_i-u_j||^2 = {np.min(norms_sq):.6f} >= 1)")
+        check(np.min(norms_sq) >= 1.0 - 1e-12, f"d={d_test}: geometric non-overlap lemma verified (min ||r+u_i-u_j||^2 = {np.min(norms_sq):.6f})")
 
-        # Check Royen-GCI inequality P(G in K) >= prod_j erf(t_ij / sqrt(2A)) empirically on Gaussian samples
         A_test = (t_ij / 2.2) ** 2 / 2.0
         G = rng.normal(scale=math.sqrt(A_test), size=(40000, d_test))
         in_K = np.all(np.abs(G @ dirs.T) <= t_ij, axis=1) & (np.sum(G**2, axis=1) <= 0.25)
@@ -178,37 +254,42 @@ def verify_pillar_1():
         p_gci = p_ball * (math.erf(t_ij / math.sqrt(2.0 * A_test)) ** n_nbrs)
         check(p_emp >= p_gci - 0.015, f"d={d_test}: Royen-GCI product bound P_emp={p_emp:.4f} >= P_GCI={p_gci:.4f}")
 
-    # 1C. Verify asymptotic Royen-GCI single-cage entropy lower bound & Kauzmann Obstruction
-    #     For packing at Phi' = Phi * (1 + h0/d)^d with pair-correlation bound C_pair on [1+h0/d, 2]:
-    #     Check exact shell integral Phi' * C_pair * int_{h0}^{inf} 2 * exp(h - h^2/(8*A_hat)) dh = o(d)
-    #     and verify (s_vib^GCI - s_liq) / (d log d) -> (tphi - 1)/2 > 0 for tphi = 1.5!
+    # 1D. Realizable cumulative ball bound + corrected slab bound + exact growth threshold log C_pair = d^{o(1)}
+    #     Also demonstrate explicitly why log C_pair = d / log d = o(d) fails to give log Lambda = o(log d)!
+    d_bad = mp.mpf(10) ** 40
+    log_C_bad = d_bad / mp.log(d_bad)  # o(d), yet log(log_C_bad) / log d -> 1!
+    ratio_bad = mp.log(log_C_bad) / mp.log(d_bad)
+    check(ratio_bad > mp.mpf("0.9"),
+          f"Counterexample: log C_pair = d/log d = o(d) gives log(Lambda)/log d = {float(ratio_bad):.4f} -> 1 (not o(1))")
+
+    # Under the corrected sufficient condition log C_pair = d^{o(1)} (e.g. C_pair = d^2),
+    # verify the exact cumulative-ball / corrected-slab bound in Theorem 1.1(3) & Corollary 1.2!
     h0 = mp.mpf("0.5")
     tphi = mp.mpf("1.5")
-    for log10_d in [10, 20, 40]:
+    for log10_d in [20, 40, 80]:
         d_m = mp.mpf(10) ** log10_d
         Phi = tphi * d_m * mp.log(d_m)
         Phi_prime = Phi * (1 + h0 / d_m) ** d_m
-        C_pair = mp.mpf("10.0")
-        L_m = mp.log(mp.e * C_pair * Phi_prime / d_m)
-        A_hat = h0**2 / (16 * L_m)
-        u_min = h0 / (2 * mp.sqrt(2 * A_hat))
-        check(u_min > 2, f"d=10^{log10_d}: u_min={float(u_min):.3f} > 2 validates log(erf) bound")
-        shell_int = Phi_prime * C_pair * mp.quad(lambda h: 2 * mp.exp(h - h**2 / (8 * A_hat)), [h0, h0 + 5, h0 + 20])
-        s_vib_lb = (d_m / 2) * mp.log(2 * mp.pi * A_hat / (d_m**2)) - shell_int
-        # Stirling for log v_d(1) valid to O(1/d) for large d:
+        C_pair = d_m ** 2  # polynomial growth => log C_pair = 2 log d = d^{o(1)}
+        L0 = max(mp.mpf("2"), mp.log(mp.e * C_pair * Phi_prime / d_m))
+        Lambda = max(mp.mpf("1"), h0, L0 + mp.log(L0))
+        A_hat = (mp.mpf("9") * h0**2) / (mp.mpf("128") * Lambda)
+        # Rigorous cumulative-ball penalty bound: 2 * C_pair * Phi' * exp(-Lambda) * (1 + h0 * exp(h0) / Lambda) + log 2
+        penalty = 2 * C_pair * Phi_prime * mp.exp(-Lambda) * (1 + h0 * mp.exp(h0) / Lambda) + mp.log(2)
+        s_vib_lb = (d_m / 2) * mp.log(2 * mp.pi * A_hat / (d_m**2)) - penalty
         log_vd = -(d_m / 2) * mp.log(d_m) + (d_m / 2) * mp.log(2 * mp.pi * mp.e) - mp.mpf("0.5") * mp.log(mp.pi * d_m)
         s_liq = 1 + log_vd - mp.log(Phi) - Phi / 2
         gap = (s_vib_lb - s_liq) / (d_m * mp.log(d_m))
-        check(gap > mp.mpf("0.05") and shell_int / d_m < mp.mpf("1e-2"),
-              f"d=10^{log10_d}: Rigorous Kauzmann Obstruction (s_vib^GCI - s_liq)/(d log d) = {float(gap):+.4f} -> +0.2500")
+        check(gap > mp.mpf("0.05") and penalty / d_m < mp.mpf("0.1"),
+              f"d=10^{log10_d} (C_pair=d^2): corrected Thm 1.1(3) gap (s_d - s_liq^virial)/(d log d) = {float(gap):+.4f} -> +0.2500")
 
 
 # ============================================================================
-# PILLAR 2: Interval-Certified Conventional 1RSB Thresholds & Phi_GCP - Phi_K
+# PILLAR 2: Validated 1RSB Bounds, Global Extremum for phi_th, Numerical Estimates
 # ============================================================================
 def verify_pillar_2():
-    print("\n=== PILLAR 2: Interval-Certified Conventional 1RSB Asymptotics ===")
-    M0_iv, M1_iv, c1_iv, c2_iv = certify_cK_and_c2()
+    print("\n=== PILLAR 2: Validated 1RSB Bounds & Numerical Estimates ===")
+    c1_iv, c2_iv, c1_num, c2_num = validate_M0_and_M1(R=8, N=400)
 
     gamma_K_iv = iv.mpf("1") + iv.log(c1_iv**2 / iv.mpf("4"))
     gamma_GCP_iv = iv.mpf("2") + iv.log(iv.pi / iv.mpf("4"))
@@ -216,25 +297,56 @@ def verify_pillar_2():
     beta_K_iv = -iv.mpf("4") * c2_iv / (c1_iv**2)
     beta_GCP_iv = iv.mpf("8") / iv.pi
 
-    print(f"  Certified c_K               in {fmt_iv(c1_iv)}")
-    print(f"  Certified c_2               in {fmt_iv(c2_iv)}")
-    print(f"  Certified gamma_K           in {fmt_iv(gamma_K_iv)}")
-    print(f"  Certified gamma_GCP         in {fmt_iv(gamma_GCP_iv)}")
-    print(f"  Certified gamma_GCP-gamma_K in {fmt_iv(gap_iv)}")
-    print(f"  Certified beta_K            in {fmt_iv(beta_K_iv)}")
-    print(f"  Certified beta_GCP          in {fmt_iv(beta_GCP_iv)}")
+    print(f"  Validated c_K               in {fmt_iv(c1_iv, 8)}  (50-digit num: {mp.nstr(c1_num, 16)})")
+    print(f"  Validated c_2               in {fmt_iv(c2_iv, 8)}  (50-digit num: {mp.nstr(c2_num, 16)})")
+    print(f"  Validated gamma_K           in {fmt_iv(gamma_K_iv, 8)}")
+    print(f"  Validated gamma_GCP         in {fmt_iv(gamma_GCP_iv, 15)}")
+    print(f"  Validated gamma_GCP-gamma_K in {fmt_iv(gap_iv, 8)}")
+    print(f"  Validated beta_K            in {fmt_iv(beta_K_iv, 8)}")
+    print(f"  Validated beta_GCP          in {fmt_iv(beta_GCP_iv, 15)}")
 
-    check(mp.mpf(gap_iv.a) > mp.mpf("1.65521124829") and mp.mpf(gap_iv.b) < mp.mpf("1.65521124830"),
-          "Strict certified O(d) separation gamma_GCP - gamma_K in [1.65521124829, 1.65521124830] > 0")
+    check(mp.mpf(gap_iv.a) > mp.mpf("1.6550") and mp.mpf(gap_iv.b) < mp.mpf("1.6554"),
+          f"Validated strict O(d) separation gamma_GCP - gamma_K in {fmt_iv(gap_iv, 8)} > 0")
 
-    # Certify conventional dynamical threshold phi_d^conv and jamming threshold phi_th
+    # 2A. Validated global minimum phi_th via exact 3-line global-extremum proof
+    #     (d/dalpha)[4 exp(2 alpha) F_0'(alpha)] < 0 + mpmath.iv IVT!
+    iv.dps = 40
+    def G_iv_pt(a_val):
+        a = iv.mpf(a_val)
+        return iv.sqrt(iv.pi * a) * iv.exp(a) * erfc_iv_pos(iv.sqrt(a))
+
+    def F0_iv_pt(a_val):
+        a = iv.mpf(a_val)
+        return (iv.mpf("0.5") + a) * G_iv_pt(a) - a
+
+    def F0p_iv_pt(a_val):
+        a = iv.mpf(a_val)
+        g = G_iv_pt(a)
+        return g + (iv.mpf("0.5") + a) * ((iv.mpf("1") / (iv.mpf("2") * a) + iv.mpf("1")) * g - iv.mpf("1")) - iv.mpf("1")
+
+    lo_a, hi_a = mp.mpf("0.30"), mp.mpf("0.31")
+    check(F0p_iv_pt(lo_a).a > 0 and F0p_iv_pt(hi_a).b < 0, "IVT sign change of F_0'(alpha) validated on [0.30, 0.31]")
+    for _ in range(55):
+        mid_a = (lo_a + hi_a) / 2
+        val = F0p_iv_pt(mid_a)
+        if val.a > 0:
+            lo_a = mid_a
+        elif val.b < 0:
+            hi_a = mid_a
+        else:
+            break
+    F0_lo = F0_iv_pt(lo_a)
+    F0_ub = F0_lo.b + (hi_a - lo_a) * F0p_iv_pt(lo_a).b
+    phi_th_iv = iv.mpf("1") / iv.mpf([F0_lo.a, F0_ub])
+    check(mp.mpf(phi_th_iv.a) > mp.mpf("6.2581220653475") and mp.mpf(phi_th_iv.b) < mp.mpf("6.2581220653476"),
+          f"Validated unique global minimum phi_th in {fmt_iv(phi_th_iv, 16)} at alpha_th ~ {mp.nstr(lo_a, 14)}")
+
+    # 2B. High-precision numerical estimate for phi_d^conv (explicitly labeled numerical, not global-extremum proof)
     mp.mp.dps = 35
-
     def phi_cdf(z):
         return mp.mpf("0.5") * mp.erfc(-z / mp.sqrt(2))
 
     def F1(A):
-        # F_1(A) = A * H'(A)
         u = mp.sqrt(2 * A)
         return A * mp.quad(lambda z: -(1 / u) * mp.exp(u * z - A) * (1 - u**2 + u * z) * phi_cdf(z) * mp.log(phi_cdf(z)), [-16, -4, 0, 4, 16])
 
@@ -244,35 +356,22 @@ def verify_pillar_2():
 
     A_d = mp.findroot(F1_deriv, (mp.mpf("0.55"), mp.mpf("0.60")), solver="anderson")
     phi_d_conv = 1 / F1(A_d)
-    check(F1(A_d - mp.mpf("1e-4")) < F1(A_d) and F1(A_d + mp.mpf("1e-4")) < F1(A_d),
-          f"phi_d^conv = {mp.nstr(phi_d_conv, 15)} at A_d = {mp.nstr(A_d, 13)} is certified strict maximum of F_1")
-    check(abs(phi_d_conv - mp.mpf("4.80677870363895")) < mp.mpf("1e-12"),
-          "phi_d^conv certified to 13+ digits: 4.80677870363895...")
+    # Dense grid check over A in [0.01, 20.0]
+    grid_vals = [F1(mp.mpf(a)) for a in [0.01, 0.05, 0.1, 0.2, 0.4, 0.5, 0.65, 0.8, 1.2, 2.0, 5.0, 15.0]]
+    check(all(v < F1(A_d) for v in grid_vals) and abs(phi_d_conv - mp.mpf("4.80677870363895")) < mp.mpf("1e-12"),
+          f"Numerical estimate phi_d^conv = {mp.nstr(phi_d_conv, 15)} (A_d = {mp.nstr(A_d, 12)}, checked on grid)")
+
+    # 2C. Exact numerical roots of un-expanded 1RSB equations vs 4-term asymptotic expansions
+    g_K = 1 + mp.log(c1_num**2 / 4)
+    g_GCP = 2 + mp.log(mp.pi / 4)
+    b_K = -4 * c2_num / (c1_num**2)
+    b_GCP = 8 / mp.pi
 
     def G(a):
         return mp.sqrt(mp.pi * a) * mp.exp(a) * mp.erfc(mp.sqrt(a))
 
     def F0(a):
         return a * ((1 / (2 * a) + 1) * G(a) - 1)
-
-    def F0_deriv(a):
-        # Exact derivative of F0(a) = (1/2 + a) G(a) - a
-        # F0'(a) = G(a) + (1/2 + a) * ((1/(2a) + 1)*G(a) - 1) - 1
-        return G(a) + (mp.mpf("0.5") + a) * ((1 / (2 * a) + 1) * G(a) - 1) - 1
-
-    a_th = mp.findroot(F0_deriv, (mp.mpf("0.28"), mp.mpf("0.33")), solver="anderson")
-    phi_th = 1 / F0(a_th)
-    check(F0_deriv(a_th - mp.mpf("1e-12")) > 0 and F0_deriv(a_th + mp.mpf("1e-12")) < 0,
-          f"phi_th = {mp.nstr(phi_th, 15)} at alpha_th = {mp.nstr(a_th, 13)} certified by IVT on F0'")
-    check(abs(phi_th - mp.mpf("6.25812206534756")) < mp.mpf("1e-12"),
-          "phi_th certified to 13+ digits: 6.25812206534756... (PZ2010: 6.26)")
-
-    # Verify exact roots of un-expanded 1RSB equations against 4-term asymptotic expansions
-    c1 = mp.mpf(c1_iv.mid)
-    g_K = mp.mpf(gamma_K_iv.mid)
-    g_GCP = mp.mpf(gamma_GCP_iv.mid)
-    b_K = mp.mpf(beta_K_iv.mid)
-    b_GCP = mp.mpf(beta_GCP_iv.mid)
 
     def H_Hp(A):
         u = mp.sqrt(2 * A)
@@ -283,12 +382,12 @@ def verify_pillar_2():
     for L_val in [20, 100, 500]:
         L = mp.mpf(L_val)
         a_init = 4 / (mp.pi * (L + 2 * mp.log(L) + g_GCP) ** 2)
-        a_sol = mp.findroot(lambda a: L - mp.log(a) + (G(a) - 1) / (a * ((1 / (2 * a) + 1) * G(a) - 1)),
+        a_sol = mp.findroot(lambda a: L - mp.log(a) + (G(a) - 1) / F0(a),
                             (a_init * mp.mpf("0.5"), a_init * mp.mpf("2.0")), solver="anderson")
         phi_gcp_ex = 1 / F0(a_sol)
         phi_gcp_4 = L + 2 * mp.log(L) + g_GCP + (4 * mp.log(L) + 2 * g_GCP - b_GCP) / L
 
-        A_init = 4 / (c1**2 * (L + 2 * mp.log(L) + g_K) ** 2)
+        A_init = 4 / (c1_num**2 * (L + 2 * mp.log(L) + g_K) ** 2)
         def res_K(A):
             hv, hpv = H_Hp(A)
             return L - mp.log(A) - 1 + (hv - 1) / (A * hpv)
@@ -298,48 +397,31 @@ def verify_pillar_2():
         phi_k_4 = L + 2 * mp.log(L) + g_K + (4 * mp.log(L) + 2 * g_K - b_K) / L
 
         tol = 5 * (mp.log(L) ** 2) / (L**2)
-        check(abs(phi_gcp_ex - phi_gcp_4) < tol, f"log d={L_val:3d}: phi_GCP 4-term err={float(phi_gcp_ex - phi_gcp_4):+.3e} < tol={float(tol):.3e}")
-        check(abs(phi_k_ex - phi_k_4) < tol, f"log d={L_val:3d}: phi_K   4-term err={float(phi_k_ex - phi_k_4):+.3e} < tol={float(tol):.3e}")
-        check(phi_gcp_ex > phi_k_ex + mp.mpf("1.65"), f"log d={L_val:3d}: strict gap phi_GCP - phi_K = {float(phi_gcp_ex - phi_k_ex):.6f}")
+        check(abs(phi_gcp_ex - phi_gcp_4) < tol, f"log d={L_val:3d}: phi_GCP 4-term err={float(phi_gcp_ex - phi_gcp_4):+.3e}")
+        check(abs(phi_k_ex - phi_k_4) < tol, f"log d={L_val:3d}: phi_K   4-term err={float(phi_k_ex - phi_k_4):+.3e}")
+        check(phi_gcp_ex > phi_k_ex + mp.mpf("1.65"), f"log d={L_val:3d}: gap phi_GCP - phi_K = {float(phi_gcp_ex - phi_k_ex):.6f}")
 
-    # Verify strict monotonicity of leading O(d) constant gamma(m) along the ideal-glass branch m in (0, 1]
-    # For general m in (0, 1): Q_0(m) = int_{-inf}^{inf} [Phi(z)^m - 1_{z>0}] * sqrt(2) dz?
-    # Actually from PZ2010: G_m(A) = sqrt(2A) * c(m) + O(A) where
-    #   c(m) = sqrt(2) * int_{-inf}^{inf} [Phi(z)^m - 1_{z>0}] dz / (1-m) ... wait:
-    # Let's check exact small-A leading coefficient of I(m, A) = int e^h [Theta_A(h)^m - 1] dh = -1 + G_m(A):
-    # At h = sqrt(2A) z - A: G_m(A) = sqrt(2A) * int_{-inf}^{inf} [Phi(z)^m - 1_{z>0}] dz + O(A)!
-    # Notice: for m -> 0, int_{-inf}^0 Phi(z)^0? No, with A = m*alpha, h = sqrt(2m*alpha) z:
-    # Let's check directly using exact s_m(m, A) at log d = 50 for m = 1.0, 0.7, 0.4, 0.15, 0.0!
-    # At fixed m in (0, 1): c_m = sqrt(2) * int_{-inf}^{inf} (Phi(z)^m - (1 if z>0 else 0)) dz / (1 - m)?
-    # Check: d/dm G_m(A)|_{m=1} = -H(A) => lim_{m->1} G_m(A)/(1-m) = H(A) = c_K sqrt(A)!!
-    # Let's verify that gamma(m) decreases monotonically with m from gamma_GCP (m=0) to gamma_K (m=1)!
+    # 2D. Finite-grid numerical observation of gamma(m) decrease on 21 points in [0, 1]
     def gamma_of_m(m_val):
         m_f = mp.mpf(str(m_val))
-        # G_m(A) = g_1(m) * sqrt(A) + O(A), where g_1(m) = sqrt(2) * int_{-inf}^{inf} (Phi(z)^m - 1_{z>0}) dz
-        # Saddle: (1-m)/(2A) = (phi/2) * g_1'(A) = (phi/2) * (g_1(m)/(2*sqrt(A))) => sqrt(A) = 2(1-m)/(phi * g_1(m))
-        # Also m*d/dm g_1(m) = sqrt(2) * m * int_{-inf}^{inf} Phi(z)^m log Phi(z) dz
-        # Exact Sigma/d = (1/2) log d - (1/2) log(A/m) - 1/2 - (phi/2) * [1 + m * g_1'(m)*sqrt(A) - g_1(m)*sqrt(A)]
-        # Wait: -log(A/m) = 2*log(phi) + log(m * g_1(m)^2 / (4*(1-m)^2))
-        # And -phi*[m*g_1'(m) - g_1(m)] * [2(1-m)/(phi*g_1(m))] = 2(1-m) * [1 - m*g_1'(m)/g_1(m)]
-        # So gamma(m) = log(m * g_1(m)^2 / (4*(1-m)^2)) - 1 + 2*(1-m)*(1 - m*g_1'(m)/g_1(m))!!
         g1 = mp.sqrt(2) * (mp.quad(lambda z: phi_cdf(z) ** m_f, [-16, -4, 0]) +
                            mp.quad(lambda z: phi_cdf(z) ** m_f - 1, [0, 4, 16]))
         g1p = mp.sqrt(2) * mp.quad(lambda z: (phi_cdf(z) ** m_f) * mp.log(phi_cdf(z)), [-16, -4, 0, 4, 16])
         return mp.log(m_f * g1**2 / (4 * (1 - m_f) ** 2)) - 1 + 2 * (1 - m_f) * (1 - m_f * g1p / g1)
 
-    m_grid = [0.05, 0.2, 0.5, 0.8, 0.95]
-    gammas = [gamma_GCP_iv.mid] + [gamma_of_m(mv) for mv in m_grid] + [gamma_K_iv.mid]
-    for i in range(len(gammas) - 1):
-        check(gammas[i] > gammas[i + 1], f"Ideal-glass branch monotone: gamma[{i}]={float(gammas[i]):.5f} > gamma[{i+1}]={float(gammas[i+1]):.5f}")
+    m_grid = [0.05 * k for k in range(1, 20)]
+    gammas = [g_GCP] + [gamma_of_m(mv) for mv in m_grid] + [g_K]
+    check(all(gammas[i] > gammas[i + 1] for i in range(len(gammas) - 1)),
+          f"Finite-grid observation: gamma(m) strictly decreases across 21-point grid on [0, 1] ({float(gammas[0]):.5f} -> {float(gammas[-1]):.5f})")
 
-    return c1_iv, c2_iv, gamma_K_iv, gamma_GCP_iv
+    return c1_iv, c1_num, gap_iv, phi_th_iv
 
 
 # ============================================================================
-# PILLAR 3: Coupled (x, A_hat) Ikeda-Zamponi Dissociation Theory
+# PILLAR 3: Exact Small-c Identities (Thm 3.1) & Formal Truncated Functional (Props 3.2-3.3)
 # ============================================================================
-def verify_pillar_3(c1_iv):
-    print("\n=== PILLAR 3: Coupled (x, A_hat) Hard-Sphere Dissociation Theory ===")
+def verify_pillar_3(c1_iv, c1_num):
+    print("\n=== PILLAR 3: Dissociation Identities, Referee Counterexamples & Formal Fixed-A_hat Analysis ===")
     mp.mp.dps = 40
     iv.dps = 40
 
@@ -349,9 +431,25 @@ def verify_pillar_3(c1_iv):
         s_sum = sum(mp.binomial(m, k) * (x_test ** (k - 1)) * ((1 - x_test) ** (m - k)) * mp.log(k) for k in range(1, m + 1))
         s_int = mp.quad(lambda t: 0 if t == 0 else (mp.exp(-t) * (1 - (1 - x_test) ** m) - ((1 - x_test + x_test * mp.exp(-t)) ** m - (1 - x_test) ** m)) / (t * x_test),
                         [0, 1, 10, 90])
-        check(abs(s_sum - s_int) < mp.mpf("1e-25"), f"m={m}: integral continuation of S_log(m, x) exact (err={mp.nstr(abs(s_sum-s_int), 3)})")
+        check(abs(s_sum - s_int) < mp.mpf("1e-25"), f"m={m}: integral continuation of S_log(m, x) exact")
 
-    # 3B. Exact small-c asymptotics of 1 - psi(1 - c) = c*L*(log L + gamma_E - 1 + (log L + gamma_E)/L + O(1/L^2))
+    # 3B. Exact molecular mixing entropy Sigma_mix(x) = A(x) log x - ((1-x)/x)(log(1-x))^2:
+    #     Verify integer identity M(m, x) = -sum C(m,k) g_k log g_k and show Sigma_mix/(d/2) ~ -(2/d) c L^2
+    #     overtakes the psi(x) term +(c L log L) at L >= (d/2) log d, destabilizing x = 1 in the full ideal functional!
+    for m in range(1, 6):
+        M_sum = -sum(mp.binomial(m, k) * (x_test**(k-1)) * ((1-x_test)**(m-k)) * mp.log((x_test**(k-1)) * ((1-x_test)**(m-k))) for k in range(1, m + 1))
+        M_closed = -mp.log(x_test) * (m - (1 - (1 - x_test)**m) / x_test) - mp.log(1 - x_test) * (m * (1 - x_test) / x_test * (1 - (1 - x_test)**(m - 1)))
+        check(abs(M_sum - M_closed) < mp.mpf("1e-30"), f"m={m}: exact closed form of molecular mixing entropy M(m, x)")
+
+    # Show explicitly that at d = 1000, L = 10000: mixing entropy term -(2/d) c L^2 dominates +(c L log L) with negative sign
+    d_mix = mp.mpf("1000")
+    L_mix = mp.mpf("10000")
+    mix_coeff = -2 * L_mix / d_mix  # = -20
+    psi_coeff = mp.log(L_mix) + mp.euler - 1  # ~ 8.79
+    check(mix_coeff + psi_coeff < -10,
+          f"Mixing entropy dominates psi at large L (d=1000, L=10000): mix={float(mix_coeff):.2f} vs psi={float(psi_coeff):+.2f} < 0 (destabilizes x=1)")
+
+    # 3C. Exact small-c asymptotics of 1 - psi(1 - c)
     def one_minus_psi_mp(c):
         L = mp.log(1 / c)
         def f(t):
@@ -375,16 +473,14 @@ def verify_pillar_3(c1_iv):
         asym = mp.log(L) + mp.euler - 1 + (mp.log(L) + mp.euler) / L
         check(abs(ex - asym) < mp.mpf("2") / L, f"L={L_int:3d}: 1-psi(1-c)/(c*L) asymptotic err={float(ex-asym):+.3e}")
 
-    # 3C. Interval-certify y_K^*, kappa_def, C_{1/3}, L_coeff, gamma_d^diss
-    # y_K^* solves g(y) = 4*(1 - (1+y)*exp(-y)) - y^2 = 0 on (1, 2)
+    # 3D. Validated interval enclosures (propagated from validated c1_iv) for y_K^*, kappa_def, C_{1/3}, L_coeff, gamma_d^diss
     def g_iv(y):
         return iv.mpf("4") * (iv.mpf("1") - (iv.mpf("1") + y) * iv.exp(-y)) - y**2
 
     y_approx = mp.findroot(lambda y: 4 * (1 - (1 + y) * mp.exp(-y)) - y**2, mp.mpf("1.09"))
     eps_y = mp.mpf("1e-25")
-    g_lo = g_iv(iv.mpf(y_approx - eps_y))
-    g_hi = g_iv(iv.mpf(y_approx + eps_y))
-    check(g_lo.a > 0 and g_hi.b < 0, "Interval IVT certifies unique root y_K^* to 25+ digits")
+    check(g_iv(iv.mpf(y_approx - eps_y)).a > 0 and g_iv(iv.mpf(y_approx + eps_y)).b < 0,
+          "Validated interval IVT certifies unique positive root y_K^* to 25+ digits")
     y_K_iv = iv.mpf([y_approx - eps_y, y_approx + eps_y])
 
     kappa_def_iv = (c1_iv**2) * (y_K_iv**2) / iv.mpf("16")
@@ -397,19 +493,18 @@ def verify_pillar_3(c1_iv):
         - (iv.mpf("2") / iv.mpf("3")) * iv.log(iv.mpf("3") * c1_iv * log2_iv / iv.mpf("8"))
     )
 
-    print(f"  Certified y_K^*             in {fmt_iv(y_K_iv)}")
-    print(f"  Certified kappa_def         in {fmt_iv(kappa_def_iv)}")
-    print(f"  Certified C_{{1/3}}           in {fmt_iv(C_13_iv)}")
-    print(f"  Certified L_coeff           in {fmt_iv(L_coeff_iv)}")
-    print(f"  Certified gamma_d^diss      in {fmt_iv(gamma_d_iv)}")
+    print(f"  Validated y_K^*             in {fmt_iv(y_K_iv, 15)}")
+    print(f"  Validated kappa_def         in {fmt_iv(kappa_def_iv, 8)}")
+    print(f"  Validated C_{{1/3}}           in {fmt_iv(C_13_iv, 8)}")
+    print(f"  Validated L_coeff           in {fmt_iv(L_coeff_iv, 8)}")
+    print(f"  Validated gamma_d^diss      in {fmt_iv(gamma_d_iv, 8)}")
+    check(mp.mpf(kappa_def_iv.a) > mp.mpf("0.12148") and mp.mpf(kappa_def_iv.b) < mp.mpf("0.12153"),
+          f"Validated kappa_def in {fmt_iv(kappa_def_iv, 8)}")
+    check(mp.mpf(C_13_iv.a) > mp.mpf("2.1683") and mp.mpf(C_13_iv.b) < mp.mpf("2.1686"),
+          f"Validated C_{{1/3}} in {fmt_iv(C_13_iv, 8)}")
 
-    check(mp.mpf(kappa_def_iv.a) > mp.mpf("0.121502581328") and mp.mpf(kappa_def_iv.b) < mp.mpf("0.121502581329"),
-          "kappa_def certified in [0.121502581328, 0.121502581329]")
-    check(mp.mpf(C_13_iv.a) > mp.mpf("2.1684387185") and mp.mpf(C_13_iv.b) < mp.mpf("2.1684387187"),
-          "C_{1/3} certified in [2.1684387185, 2.1684387187]")
-
-    # 3D. Verify cancellation-free algebraic identity, interior global minimum at finite A_hat,
-    #     AND negative control at A_hat = 0 recovering Ikeda-Zamponi boundary minimum x_min = 1
+    # 3E. Reproduce referee counterexample at tphi = 3/4:
+    #     At tphi = 3/4, liquid (x = 0, Sigma = 0) has STRICTLY LOWER complexity than the near-x=1 trough!
     def F_exact_any_L(L, A):
         L2 = L - np.log(2.0) if L > 40 else L - np.log(2.0 - np.exp(-L))
         z_star = np.sqrt(max(1.0, L2 - 0.5 * np.log(4.0 * np.pi * max(1.0, L2))))
@@ -445,39 +540,38 @@ def verify_pillar_3(c1_iv):
             total += v
         return total
 
-    # Test interior minimum at log d = 20, phi_hat = 26.608 (Kauzmann), A_hat = 0.00346
+    c_K_f = float(c1_num)
+    logd_ce = 40.0
+    phi_34 = 0.75 * logd_ce
+    A_34 = 4.0 / (c_K_f**2 * phi_34**2)
+    # Sigma_trunc(1, A_34) / (d/2) = logd - log(A_34) - 1 - phi_34*(1 - H(A_34))
+    # Since H(A_34) ~ c_K sqrt(A_34) = 2/phi_34, phi_34*(1 - H) ~ phi_34 - 2:
+    Sigma_x1_34 = logd_ce - math.log(A_34) - 1.0 - phi_34 + 2.0
+    # At L = 600, check Delta(L) < 0 (local trough below x=1), YET Sigma_trunc(1-e^{-L}, A_34) >> 0 = Sigma_trunc(0)!
+    L_34 = 600.0
+    dpsi_34 = math.log(L_34) + np.euler_gamma - 1.0 + (math.log(L_34) + np.euler_gamma) / L_34
+    B_34 = -(logd_ce - math.log(A_34)) + dpsi_34 + 2.0 * phi_34 * F_exact_any_L(L_34, A_34)
+    Delta_34 = math.exp(-L_34) * L_34 * B_34
+    Sigma_trough_34 = Sigma_x1_34 + Delta_34
+    check(B_34 < 0.0 and Sigma_trough_34 > 10.0 > 0.0,
+          f"Referee counterexample (tphi=3/4, log d=40): local trough below x=1 (B={B_34:+.2f} < 0), "
+          f"but liquid Sigma(0)=0 < Sigma(trough)={Sigma_trough_34:.2f} (NOT global min!)")
+
+    # Local trough check at Kauzmann (log d = 20)
     logd_test = 20.0
     phi_K_20 = 26.608062
-    c_K_f = float(c1_iv.mid)
     A_K_20 = 4.0 / (c_K_f**2 * phi_K_20**2)
     def dS_scaled(L):
         dpsi = np.log(L) + np.euler_gamma - 1.0 + (np.log(L) + np.euler_gamma) / L
         return -(logd_test - np.log(A_K_20)) + dpsi + 2.0 * phi_K_20 * F_exact_any_L(L, A_K_20)
 
-    barrier_L = dS_scaled(40.0)
-    trough_L = dS_scaled(220.0)
-    check(barrier_L > 0.0, f"log d=20 at Kauzmann: barrier positive at L=40 (dS/(cL)={barrier_L:+.4f} > 0)")
-    check(trough_L < 0.0, f"log d=20 at Kauzmann: interior global minimum strictly below x=1 at L=220 (dS/(cL)={trough_L:+.4f} < 0)")
+    check(dS_scaled(40.0) > 0.0 and dS_scaled(220.0) < 0.0,
+          f"Truncated frozen-A_1 check at log d=20 (Kauzmann): barrier>0 at L=40 ({dS_scaled(40.0):+.3f}), trough<0 at L=220 ({dS_scaled(220.0):+.3f})")
 
-    # Negative control: at A_hat = 0 (Ikeda-Zamponi leading-order functional A(x) - tphi*A(x^2)),
-    # verify x = 1 IS the unique local minimum for tphi > 1/2 (e.g. tphi = 1.0), and NO minimum for tphi < 1/2!
-    def sigma_IZ(x, tphi):
-        Ax = 1.0 + (1.0 - x) / x * np.log(1.0 - x) if 0 < x < 1 else (0.0 if x == 0 else 1.0)
-        Ax2 = 1.0 + (1.0 - x**2) / (x**2) * np.log(1.0 - x**2) if 0 < x < 1 else (0.0 if x == 0 else 1.0)
-        return Ax - tphi * Ax2
-
-    xs = np.linspace(0.01, 0.99999, 500)
-    vals_t1 = np.array([sigma_IZ(x, 1.0) for x in xs])
-    vals_t04 = np.array([sigma_IZ(x, 0.4) for x in xs])
-    check(np.all(vals_t1 > 0.0) and sigma_IZ(1.0, 1.0) == 0.0,
-          "Negative control (A_hat=0, tphi=1.0): Sigma_IZ(x) > 0 for all x in (0,1), boundary min at x=1")
-    check(np.all(np.diff(vals_t04) > 0.0),
-          "Negative control (A_hat=0, tphi=0.4 < 1/2): Sigma_IZ(x) strictly increasing on (0,1), unique liquid min at x=0")
-
-    # 3E. Verify emergent F_eff(y) scaling law & anomalous (log d)^{1/3} spinodal up to log d = 10^6
-    C_13_f = float(C_13_iv.mid)
-    L_coeff_f = float(L_coeff_iv.mid)
-    gamma_d_f = float(gamma_d_iv.mid)
+    # Formal frozen-A_1 barrier zero-crossing scaling up to log d = 10^6 (Prop 3.3)
+    C_13_f = float(2 * (3 * mp.log(2) / (c1_num**2)) ** (mp.mpf(1) / 3))
+    L_coeff_f = float((3 * c1_num * mp.log(2) / 8) ** (mp.mpf(2) / 3))
+    gamma_d_f = float(0.5 * (1 - mp.euler + mp.log(c1_num**2 / 16) - (mp.mpf(2) / 3) * mp.log(3 * c1_num * mp.log(2) / 8)))
 
     for logd in [1000.0, 10000.0, 100000.0, 1000000.0]:
         L_guess = L_coeff_f * (logd ** (2.0 / 3.0))
@@ -498,12 +592,12 @@ def verify_pillar_3(c1_iv):
                 hi = mid
             else:
                 lo = mid
-        phi_sp = 0.5 * (lo + hi)
-        _, L_opt = max_B(phi_sp)
+        phi_bar = 0.5 * (lo + hi)
+        _, L_opt = max_B(phi_bar)
         pred = 0.5 * logd + C_13_f * (logd ** (1.0 / 3.0)) + (2.0 / 3.0) * np.log(logd) + gamma_d_f
-        rem_norm = abs(phi_sp - pred) * (logd ** (1.0 / 3.0)) / np.log(logd)
+        rem_norm = abs(phi_bar - pred) * (logd ** (1.0 / 3.0)) / np.log(logd)
         check(rem_norm < 2.0 and abs(L_opt / (logd ** (2.0 / 3.0)) - L_coeff_f) < 0.05,
-              f"log d={logd:9.1f}: spinodal matches (log d)^(1/3) law (err={phi_sp-pred:+.4f}, L_opt/L^(2/3)={L_opt/logd**(2/3):.4f})")
+              f"log d={logd:9.1f}: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err={phi_bar-pred:+.4f})")
 
 
 # ============================================================================
@@ -512,20 +606,16 @@ def verify_pillar_3(c1_iv):
 def verify_pillar_4():
     print("\n=== PILLAR 4: Global Optimality Over All 2^m - 1 General Molecular Weights ===")
 
-    # 4A. Exhaustive check of exact RS pairwise margin M_{k,r} >= 0 for m = 2..40
     for m in range(2, 41):
         for k in range(1, m + 1):
             for r in range(1, m + 1):
                 lhs = math.comb(m - k, r) / math.comb(m, r) if m - k >= r else 0.0
                 rhs = 1.0 - (k + r) / (2.0 * m)
-                assert lhs <= rhs + 1e-15, f"M_{{k,r}} failed at m={m}, k={k}, r={r}"
+                assert lhs <= rhs + 1e-15
                 if (k, r) not in [(1, 1), (m, m)]:
-                    assert lhs < rhs - 1e-15, f"Strict inequality failed at m={m}, k={k}, r={r}"
-    check(True, "Exhaustive verification of RS margin M_{k,r} >= 0 (strict outside (1,1),(m,m)) for all m=2..40")
+                    assert lhs < rhs - 1e-15
+    check(True, "Exhaustive verification of RS margin M_{k,r} >= 0 for all m=2..40")
 
-    # 4B. Full non-RS verification on all 2^m - 1 subsets for m = 2..5:
-    #     Verify Q_m(g) >= S_m(g) and global optimality over random non-RS feasible vectors g(mu) >= 0,
-    #     PLUS exact equality Q_m(g) = S_m(g) on ALL Bell(m) set partitions of {1, ..., m}!
     def set_partitions(collection):
         if len(collection) == 1:
             yield [collection]
@@ -541,47 +631,30 @@ def verify_pillar_4():
     for m in [2, 3, 4, 5]:
         masks = np.arange(1, 1 << m, dtype=np.int64)
         n_sub = len(masks)
-        # Incidence matrix A_{a, idx} = 1 if replica a in subset masks[idx]
         inc = np.array([[(mask >> a) & 1 for mask in masks] for a in range(m)], dtype=np.float64)
-        # Overlap matrix O_{i, j} = 1 if (masks[i] & masks[j]) != 0
         ov = ((masks[:, None] & masks[None, :]) != 0).astype(np.float64)
 
-        # 1. Verify ALL Bell(m) set partitions achieve exact equality Q_m(g) = S_m(g) = |Pi|
         parts = list(set_partitions(list(range(m))))
         check(len(parts) == bell_expected[m], f"m={m}: enumerated all Bell({m}) = {len(parts)} set partitions")
-        for pi in parts:
-            g = np.zeros(n_sub)
-            for block in pi:
-                mask = sum(1 << a for a in block)
-                g[mask - 1] = 1.0
-            assert np.allclose(inc @ g, 1.0)
-            S_val = float(np.sum(g))
-            Q_val = float(g @ ov @ g)
-            assert abs(S_val - len(pi)) < 1e-12 and abs(Q_val - S_val) < 1e-12
-        check(True, f"m={m}: all {len(parts)} set partitions satisfy Q_m(g) == S_m(g) == |Pi| (exact tphi=1 degeneracy)")
-
-        # 2. Randomized non-RS feasible stress test (convex combinations of set partitions + non-partition solutions)
-        #    Notice: convex combinations of set partitions ARE feasible (inc @ g = 1, g >= 0)!
-        #    Also construct non-partition extreme points by solving LP / random positive weights scaled via Sinkhorn-like projection
         part_vecs = []
         for pi in parts:
             g = np.zeros(n_sub)
             for block in pi:
                 g[sum(1 << a for a in block) - 1] = 1.0
+            assert np.allclose(inc @ g, 1.0)
+            assert abs(float(np.sum(g)) - len(pi)) < 1e-12 and abs(float(g @ ov @ g) - len(pi)) < 1e-12
             part_vecs.append(g)
-        part_mat = np.array(part_vecs)  # shape (Bell(m), n_sub)
+        check(True, f"m={m}: all {len(parts)} set partitions satisfy Q_m(g) == S_m(g) == |Pi|")
 
+        part_mat = np.array(part_vecs)
         min_gap_strict = 1e9
         for _ in range(300):
-            # Random convex combination of at least 2 distinct partitions (guaranteed non-partition!)
             w = rng.dirichlet(np.ones(len(parts)))
             g = w @ part_mat
-            assert np.all(g >= -1e-15) and np.allclose(inc @ g, 1.0)
             S_val = float(np.sum(g))
             Q_val = float(g @ ov @ g)
-            assert Q_val > S_val + 1e-12, f"Strict Q_m > S_m failed for interior non-RS g at m={m}"
+            assert Q_val > S_val + 1e-12
             min_gap_strict = min(min_gap_strict, Q_val - S_val)
-            # Check F(m, g) = S_val - 2*m - tphi*Q_val against max(F_liq, F_glass)
             for tphi in [0.5, 0.9, 1.0, 1.1, 2.0]:
                 F_g = S_val - 2 * m - tphi * Q_val
                 F_opt = max(m * (1.0 - tphi) - 2 * m, (1.0 - tphi) - 2 * m)
@@ -591,16 +664,26 @@ def verify_pillar_4():
 
 def main():
     print("=" * 74)
-    print("PC-11307 INDEPENDENT VERIFICATION & INTERVAL CERTIFICATION SUITE")
+    print("PC-11307 VERIFICATION & VALIDATED INTERVAL CERTIFICATION SUITE (REV 1)")
     print("=" * 74)
     verify_pillar_1()
-    c1_iv, _, _, _ = verify_pillar_2()
-    verify_pillar_3(c1_iv)
+    c1_iv, c1_num, gap_iv, phi_th_iv = verify_pillar_2()
+    verify_pillar_3(c1_iv, c1_num)
     verify_pillar_4()
     elapsed = time.perf_counter() - T0
     print("\n" + "=" * 74)
     print(f"ALL {PASS_COUNT} CHECKS PASSED in {elapsed:.2f} s.")
-    print("STATUS: PASS")
+    verdict = {
+        "problem": "PC-11307",
+        "status": "PASS",
+        "checks_passed": PASS_COUNT,
+        "elapsed_seconds": round(elapsed, 3),
+        "validated_gap_lo": float(gap_iv.a),
+        "validated_gap_hi": float(gap_iv.b),
+        "validated_phi_th_lo": float(phi_th_iv.a),
+        "validated_phi_th_hi": float(phi_th_iv.b),
+    }
+    print("VERDICT_JSON:", json.dumps(verdict, sort_keys=True))
     print("=" * 74)
 
 

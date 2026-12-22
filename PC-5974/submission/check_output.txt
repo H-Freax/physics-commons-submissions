@@ -1,0 +1,8 @@
+=== PC-5974 Independent Verifier (Pure Python stdlib) ===
+[PASS] Check 1: Theorem 1 (Worst-case Prange universality, covariance, DFT derandomizer, det-Prange & GF(16) counterexamples)
+[PASS] Check 2: Theorem 2 (Exact vanishing-ideal degree ceil((n+1)/2), SoS/SA blindness, finite-p integrality gaps, coeff-space weight n)
+[PASS] Check 3: Theorem 3 (Exact Influence-to-Score Law, Efron-Stein identity, sublinear-degree barrier < 0.55, rounding-radius control)
+[PASS] Check 4: Theorem 4 (Non-asymptotic K-OGP at 0.55, KL monotonicity, sub-prob Jensen + control, bounded-freedom adaptive Prange)
+[PASS] Check 5: Theorem 5 (Berlekamp-Welch centroid decoder beating 0.55 & DQI on shifted QR/intervals, breakdown control on random/sign-flipped)
+All 5 checks passed in 0.629 s.
+VERDICT_JSON: {"checks": {"theorem_1_worst_case_prange": "PASS", "theorem_2_sos_sa_blindness": "PASS", "theorem_3_influence_low_degree": "PASS", "theorem_4_kogp_stability_055": "PASS", "theorem_5_centroid_delineation": "PASS"}, "claim_scope": "partial result", "elapsed_seconds": 0.629, "key_metrics": {"beta_101": 0.643012, "beta_5": 0.809017, "beta_inf_2_over_pi": 0.63662, "centroid_bw_qr_p101_g075": 0.92, "det_prange_adv_collapse_p101": 0.1, "dqi_guarantee_R_0.1": 0.717945, "gf16_trace_hits": 0, "kogp_log10_eta_p1009_d005": -1.2185, "prange_wc_bound_p101": 0.537004, "sos_gap_p521": 1.013188, "sublinear_deg_ub_p100003": 0.508917}, "problem": "PC-5974", "python_version": "3.14.10", "status": "PASS"}

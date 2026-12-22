@@ -468,6 +468,137 @@ def sim_zero_temp(dims: tuple, trials: int, seed: int) -> dict:
     }
 
 
+def verify_hard_floor_soft_floor_and_rod() -> dict:
+    """Exact enumeration verification of Lemma 7.1 (hard-floor <= soft-floor shifted-Dobrushin)
+    and the 1D rod coupon-collector lower bound (k=d-1, H=1, beta=log L)."""
+
+    def eval_box(z_vals, h0_shift, beta, check_soft=False):
+        coords = [(x, y, z) for x in (1, 2) for y in (1, 2) for z in z_vals]
+        idx = {c: i for i, c in enumerate(coords)}
+        n = len(coords)
+        z_min, z_max = min(z_vals), max(z_vals)
+        # Boundary neighbors: -1 if z <= h0_shift (on bottom or lateral), +1 otherwise
+        nbrs = [[] for _ in range(n)]
+        ext_field = [0] * n
+        adj_minus_bdry = [False] * n
+        adj_plus_bdry = [False] * n
+        for i, (x, y, z) in enumerate(coords):
+            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                nb = (x + dx, y + dy, z + dz)
+                if nb in idx:
+                    nbrs[i].append(idx[nb])
+                else:
+                    # External boundary spin:
+                    # If check_soft=False (hard floor on z in [1,2]): -1 iff nb_z == 0, else +1
+                    # If check_soft=True (shifted Dobrushin with h0_shift): -1 iff nb_z <= h0_shift, else +1
+                    is_minus = (nb[2] <= h0_shift) if check_soft else (nb[2] == z_min - 1)
+                    if is_minus:
+                        ext_field[i] -= 1
+                        adj_minus_bdry[i] = True
+                    else:
+                        ext_field[i] += 1
+                        adj_plus_bdry[i] = True
+
+        target = idx[(1, 1, 2)]
+        floor_sites = [i for i, (_, _, z) in enumerate(coords) if z <= 0]
+
+        N = 1 << n
+        H = [0] * N
+        for mask in range(N):
+            h_val = 0
+            for u in range(n):
+                su = 1 if (mask >> u) & 1 else -1
+                h_val += ext_field[u] * su
+                for v in nbrs[u]:
+                    if v > u:
+                        sv = 1 if (mask >> v) & 1 else -1
+                        h_val += su * sv
+            H[mask] = h_val
+        maxH = max(H)
+        weights = [math.exp(beta * (h_val - maxH)) for h_val in H]
+
+        z_tot = 0.0
+        z_F0 = 0.0
+        p_Vminus = 0.0
+        p_Aminus = 0.0
+        p_Aminus_F0 = 0.0
+
+        for mask in range(N):
+            w = weights[mask]
+            z_tot += w
+            # BFS for V_- (minus vertices connected to minus boundary)
+            v_minus = 0
+            q = deque()
+            for u in range(n):
+                if not ((mask >> u) & 1) and adj_minus_bdry[u]:
+                    v_minus |= 1 << u
+                    q.append(u)
+            while q:
+                u = q.popleft()
+                for nb in nbrs[u]:
+                    if not ((mask >> nb) & 1) and not ((v_minus >> nb) & 1):
+                        v_minus |= 1 << nb
+                        q.append(nb)
+            # BFS for A_-^c (vertices not in V_- connected to plus boundary avoiding V_-)
+            a_comp = 0
+            q = deque()
+            for u in range(n):
+                if not ((v_minus >> u) & 1) and adj_plus_bdry[u]:
+                    a_comp |= 1 << u
+                    q.append(u)
+            while q:
+                u = q.popleft()
+                for nb in nbrs[u]:
+                    if not ((v_minus >> nb) & 1) and not ((a_comp >> nb) & 1):
+                        a_comp |= 1 << nb
+                        q.append(nb)
+
+            in_V = bool((v_minus >> target) & 1)
+            in_A = not bool((a_comp >> target) & 1)
+            if in_V:
+                p_Vminus += w
+            if in_A:
+                p_Aminus += w
+            if check_soft:
+                # F0: all floor_sites (z <= 0) lie in A_- (i.e. not in a_comp)
+                if all(not ((a_comp >> u) & 1) for u in floor_sites):
+                    z_F0 += w
+                    if in_A:
+                        p_Aminus_F0 += w
+
+        out = {
+            "p_Vminus": p_Vminus / z_tot,
+            "p_Aminus": p_Aminus / z_tot,
+        }
+        if check_soft:
+            out["p_F0"] = z_F0 / z_tot
+            out["p_Aminus_given_F0"] = p_Aminus_F0 / z_F0
+        return out
+
+    comparisons = []
+    for beta in (0.2, 0.5, 1.0, 2.0):
+        fl = eval_box((1, 2), h0_shift=0, beta=beta, check_soft=False)
+        soft = eval_box((0, 1, 2), h0_shift=1, beta=beta, check_soft=True)
+        assert fl["p_Vminus"] <= fl["p_Aminus"] + 1e-14
+        assert fl["p_Aminus"] <= soft["p_Aminus_given_F0"] + 1e-14
+        comparisons.append({
+            "beta": beta,
+            "fl_Vminus": round(fl["p_Vminus"], 6),
+            "fl_Aminus": round(fl["p_Aminus"], 6),
+            "soft_Aminus_given_F0": round(soft["p_Aminus_given_F0"], 6),
+        })
+
+    # 1D rod coupon-collector lower bound check at k = d-1, H = 1, beta = log L, t = 0.5 * log L:
+    rod_probs = {}
+    for L in (100, 1000, 10000):
+        t = 0.5 * math.log(L)
+        p_all_updated = (1.0 - math.exp(-t)) ** L
+        p_unupdated_exists = 1.0 - p_all_updated
+        assert p_unupdated_exists > 0.9999
+        rod_probs[f"L={L}"] = round(p_unupdated_exists, 8)
+    return {"lemma_7_1_comparisons": comparisons, "rod_unupdated_prob_at_half_logL": rod_probs}
+
+
 def main() -> None:
     t0 = time.monotonic()
 
@@ -530,12 +661,22 @@ def main() -> None:
         L, _, H = r["dims"]
         print(f"  Slab [{L},{L},{H}]: mean={r['mean']:7.4f}, q75={r['q75']:7.4f}, mean/L={r['mean']/L:.4f}")
 
+    print("\n=== 8. Lemma 7.1 Hard-vs-Soft-Floor Inequality & Rod Lower Bound ===")
+    l71_res = verify_hard_floor_soft_floor_and_rod()
+    for row in l71_res["lemma_7_1_comparisons"]:
+        print(
+            f"  beta={row['beta']:>3}: mu_fl(v in C_bot)={row['fl_Vminus']:.6f} "
+            f"<= mu_fl(v in A_-)={row['fl_Aminus']:.6f} "
+            f"<= mu_soft(v in A_-)={row['soft_Aminus_given_F0']:.6f}"
+        )
+    print(f"  1D rod P(unupdated minus site at t=0.5*log L): {l71_res['rod_unupdated_prob_at_half_logL']}")
+
     elapsed = round(time.monotonic() - t0, 3)
     verdict = {
         "problem": "PC-2565",
         "valid": True,
-        "checks_passed": 7,
-        "checks_total": 7,
+        "checks_passed": 8,
+        "checks_total": 8,
         "exact_2x2x2_plus_tmix_inf": exact_plus_cube[-1]["t_mix"],
         "exact_3x3x1_plus_tmix_inf": exact_plus_slab[-1]["t_mix"],
         "neg_control_2x2x2_free_cheeger_ratio_b2_vs_b02": round(
@@ -543,6 +684,7 @@ def main() -> None:
         ),
         "ridge_connected_verified": ridge_res["exhaustive_2x2x2_valid"] + ridge_res["random_3x3x3_valid"],
         "beta0_d3_thm3": ssm_res[0]["beta0_thm3"],
+        "lemma_7_1_hard_le_soft_verified": True,
         "elapsed_sec": elapsed,
     }
     print("\nSELF_VERIFIER_JSON:")

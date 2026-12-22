@@ -15,8 +15,8 @@ for the largest common radius of nine non-overlapping infinite circular cylinder
 
 This improves the published upper bound by $0.079$, eliminates **$74.47\%$** of the upper gap above the eight-ring threshold $\omega_8$, and narrows the open bracket $(0.611963, 0.726)$ by **$69.28\%$** to $(0.611963, 0.647)$.
 
-We also document two structural findings:
-1. **Two-point SDP barrier at $\omega_8$:** The two-point harmonic SDP on $\mathrm{SO}(3)$ at $r = \omega_8$ converges to $1 + T^* \approx 9.318 > 9$ ($L=4$: $11.708$, $L=6$: $9.386$, $L=8$: $9.326$, $L=10$: $9.320$), showing that two-point harmonic bounds alone cannot settle Conjecture 13.1 and that $R_9 < 0.647$ is within $\approx 0.001$ of the $L \to \infty$ two-point harmonic limit.
+We also document two numerical observations alongside the certified proof:
+1. **Finite-degree two-point SDP observations at $\omega_8$:** On a $57{,}214$-point discretization of $\mathrm{Dom}(\tau_8)$, the sampled two-point harmonic SDP on $\mathrm{SO}(3)$ at $r = \omega_8$ gives $1 + T^*(\tau_8, L) = 11.70838$ ($L=4$), $9.38601$ ($L=6$), $9.32603$ ($L=8$), and $9.31962$ ($L=10$). Empirical extrapolation from these finite degrees suggests a limiting value near $\approx 9.318 > 9$ at $r = \omega_8$ and an estimated limiting two-point radius near $\approx 0.646$ (not a proved all-degree obstruction).
 2. **Global optimization & rigidity audit:** Across $81{,}936$ GPU trajectories (smooth-min, hinge loss, noisy simulated annealing) and parallel-bundle partitions, no configuration exceeds the proposer's $C_2$-symmetric 21-contact basin ($R \approx 0.611963077$), which we verify to have strictly positive dual KKT multipliers and strictly negative second-order curvature on all 4 non-trivial infinitesimal flex modes.
 
 ## Method
@@ -42,8 +42,8 @@ Runs in ~12 seconds on a single CPU core and reproduces `check_output.txt` verba
 - `submission/solution.md` — Complete mathematical proof, barrier analysis, and numerical exploration details.
 - `submission/verify.py` — Standalone pure-Python 3 stdlib exact rational verifier.
 - `submission/cert_r0647.json.gz` — Exact integer/rational certificate data (399 KiB).
-- `check_output.txt` — Verbatim stdout from isolated execution of `verify.py`.
-- `ISSUE_DRAFT.md` — Ready-to-post Physics Commons solution issue draft.
+- `submission/check_output.txt` and `check_output.txt` — Verbatim stdout from isolated execution of `verify.py`.
+- `trace/trajectory.jsonl` — Redacted AI session trajectory record (see `log.md` for the full timestamped UTC derivation record from initialization through SDP discovery, rationalization, and verification).
 
 ## Sources Used
 

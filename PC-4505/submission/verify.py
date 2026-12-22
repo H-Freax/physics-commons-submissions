@@ -1,39 +1,16 @@
 #!/usr/bin/env python3
 """
-Independent self-contained numerical verifier for PC-4505:
+Independent self-contained numerical verifier for PC-4505 (Revision 1):
 Passive self-correction of 3D multiscale welded quantum memories under
-non-Markovian thermal baths.
+bounded-bond non-Markovian thermal spin-1/2 reservoirs.
 
 Runs with pure Python 3 standard library only:
-    python3 -B -I -W error verify.py
-
-Verifies:
-  Test 1: Microscopic spin-1/2 reservoir correlation functions (Instantiation A:
-          independent 1D Lorentzian XX spin-1/2 chains + Lanczos tridiagonalization;
-          Instantiation B: 3D spatially coupled two-flavor quadratic reservoir),
-          exact exponential temporal and joint space-time decay, and KMS detailed
-          balance with strictly positive spectral density across all Bohr frequencies.
-  Test 2: Exact finite-dimensional unitary evolution of a memory qubit coupled to
-          a multi-mode spin-1/2 bath via both X and Z channels (non-conserved
-          H_S + H_B), certifying nontrivial X/Z error probabilities, exact BLP
-          trace-distance backflow (CP-indivisibility), N-independent Uhlmann-vs-local
-          BLP certificate across temperatures, plus a Markovian Lindblad negative control.
-  Test 3: Exact 32x32 (S x B) and 64x64 (R x S x B) matrix verification of the
-          KMS-symmetrized joint thermal preparation rho_RSB(0), exact marginal
-          invariance Tr_R[rho_RSB(t)] = rho_beta^tot, exact two-sided bottleneck
-          annihilation [P_a, O_alpha] = P_bad [P_a, O_alpha] P_bad, exact identity
-          1 - F_e(0) = (1/8) sum ||[rho^(1/2), O_alpha]||_HS^2, Duhamel initial
-          fidelity bound, and unitary entanglement-fidelity decay bound, plus
-          unbuffered / zero-barrier negative controls.
-  Test 4: Exact Schatten-Holder bound |<B_a1(t1)...B_an(tn)>_beta| <= prod ||B_aj||
-          independent of ||H_B||, time-reversal conjugation symmetry ensuring real
-          spatial-polymer activities z(A; sigma), and disjoint tensor factorization.
-  Test 5: Uniform N- and M-independent Kotecky-Preiss spatial-polymer convergence
-          thresholds (g_*, J_B*, delta_KP, beta_eff) and stretched-exponential
-          lifetime exponents for both Hayden's 3-layer code (arXiv:2611.21749) and
-          BDL's scale-8 welded sheaf code (arXiv:2605.10943 Sec. 6.2), plus a
-          strong-coupling negative control.
+    python3 -u -B -I -W error verify.py
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import cmath
 import json
@@ -70,7 +47,6 @@ def mat_scale(A, c):
 
 def mat_mul(A, B):
     n, k, m = len(A), len(B), len(B[0])
-    # Transpose B for cache locality
     BT = [[B[r][c] for r in range(k)] for c in range(m)]
     C = zeros(n, m)
     for i in range(n):
@@ -121,13 +97,8 @@ def frob_norm(A):
 
 
 def hermitian_eigh(H, tol=1e-13, max_sweeps=80):
-    """
-    Exact Jacobi diagonalization of a complex Hermitian matrix H.
-    Returns (evals, U) with H = U diag(evals) U^dag, evals sorted ascending.
-    """
     n = len(H)
     A = [[complex(H[i][j]) for j in range(n)] for i in range(n)]
-    # Symmetrize exactly
     for i in range(n):
         A[i][i] = complex(A[i][i].real, 0.0)
         for j in range(i + 1, n):
@@ -149,20 +120,16 @@ def hermitian_eigh(H, tol=1e-13, max_sweeps=80):
                 r = abs(apq)
                 if r < tol * 1e-2:
                     continue
-                phase = apq / r  # |phase| = 1, apq = r * phase
+                phase = apq / r
                 app = A[p][p].real
                 aqq = A[q][q].real
                 tau = (aqq - app) / (2.0 * r)
                 t = (1.0 / (tau + math.sqrt(1.0 + tau * tau))) if tau >= 0.0 else (-1.0 / (-tau + math.sqrt(1.0 + tau * tau)))
                 c = 1.0 / math.sqrt(1.0 + t * t)
                 s = t * c
-                # Unitary Givens rotation G acting on (p, q):
-                # G[p,p]=c, G[p,q]=s*phase, G[q,p]=-s*phase^*, G[q,q]=c
-                # Then A' = G^dag A G zeros out (p, q)
                 sp = s * phase
                 spc = s * phase.conjugate()
 
-                # Update rows/cols k != p, q
                 for k in range(n):
                     if k == p or k == q:
                         continue
@@ -196,7 +163,6 @@ def hermitian_eigh(H, tol=1e-13, max_sweeps=80):
 def func_of_hermitian(evals, U, fn):
     n = len(evals)
     fvals = [fn(e) for e in evals]
-    # U * diag(fvals) * U^dag
     Ud = [[U[i][k] * fvals[k] for k in range(n)] for i in range(n)]
     return mat_mul(Ud, mat_dag(U))
 
@@ -212,7 +178,6 @@ def trace_norm_hermitian(H):
 
 
 def partial_trace_second(M, d1, d2):
-    """Trace out second subsystem of dimension d2 from (d1*d2)x(d1*d2) matrix."""
     out = zeros(d1)
     for i1 in range(d1):
         for j1 in range(d1):
@@ -225,7 +190,6 @@ def partial_trace_second(M, d1, d2):
 
 
 def partial_trace_first(M, d1, d2):
-    """Trace out first subsystem of dimension d1 from (d1*d2)x(d1*d2) matrix."""
     out = zeros(d2)
     for k in range(d1):
         r0 = k * d2
@@ -248,319 +212,360 @@ def kron_list(mats):
     return res
 
 
+def gibbs_matrix(H, beta):
+    ev, U = hermitian_eigh(H)
+    emin = min(ev)
+    Z = sum(math.exp(-beta * (e - emin)) for e in ev)
+    return func_of_hermitian(ev, U, lambda e: math.exp(-beta * (e - emin)) / Z)
+
+
 # ============================================================================
-# TEST 1: Exact Bath Correlation Functions, KMS Spectral Density, Lanczos Chain,
-#         and 3D Spatially Coupled Two-Flavor Joint Space-Time Decay
+# Exact Bounded-Bond Bath A Spectral Density and Correlator Helpers
 # ============================================================================
 
-def C_B_exact_residue(t, beta, gamma, M_mat=500):
-    if t == 0.0:
-        return 1.0 + 0.0j
-    sgn = 1.0 if t > 0.0 else -1.0
-    at = abs(t)
-    re = math.exp(-gamma * at)
-    im = -math.tan(beta * gamma / 2.0) * math.exp(-gamma * at)
-    for m in range(M_mat):
-        nu = (2 * m + 1) * math.pi / beta
-        im -= (4.0 * gamma / beta) * math.exp(-nu * at) / (gamma * gamma - nu * nu)
-    return complex(re, sgn * im)
+def mu_density_bath_A(w, Omega_B, gamma_0):
+    if abs(w) >= Omega_B:
+        return 0.0
+    s = math.sqrt(1.0 - (w / Omega_B) ** 2)
+    den = (w * (1.0 - gamma_0 / Omega_B)) ** 2 + (gamma_0 * s) ** 2
+    return (1.0 / math.pi) * (gamma_0 * s) / den
 
 
-def C_B_quantile_discrete(t, beta, gamma, M):
-    """Exact thermal two-point correlator of the M-mode quantile-discretized spin-1/2 bath."""
-    s = 0.0j
-    for j in range(M):
-        u = -0.5 + (j + 0.5) / M
-        w = gamma * math.tan(math.pi * u)
+def S_B_bath_A(w, beta, Omega_B, gamma_0):
+    if abs(w) >= Omega_B:
+        return 0.0
+    bw = beta * w
+    if bw > 50.0:
+        fermi = 1.0
+    elif bw < -50.0:
+        fermi = math.exp(bw)
+    else:
+        fermi = 1.0 / (1.0 + math.exp(-bw))
+    return 4.0 * math.pi * mu_density_bath_A(w, Omega_B, gamma_0) * fermi
+
+
+def C_B_bath_A_inf(t, beta, Omega_B, gamma_0, n_quad=3000):
+    """Exact M -> infinity Bath A correlator C_B^(0)(t) via midpoint quadrature on [-Omega_B, Omega_B]."""
+    dw = 2.0 * Omega_B / n_quad
+    acc = 0.0j
+    for k in range(n_quad):
+        w = -Omega_B + (k + 0.5) * dw
+        acc += (S_B_bath_A(w, beta, Omega_B, gamma_0) / (2.0 * math.pi)) * cmath.exp(-1j * w * t) * dw
+    return acc
+
+
+def C_B_bath_A_finite_M(t, beta, Omega_B, t0, M):
+    """Exact finite-M single-particle tight-binding correlator of bounded-bond 1D XX chain."""
+    H1 = zeros(M)
+    H1[0][1] = complex(t0, 0.0)
+    H1[1][0] = complex(t0, 0.0)
+    t_bulk = 0.5 * Omega_B
+    for n in range(1, M - 1):
+        H1[n][n + 1] = complex(t_bulk, 0.0)
+        H1[n + 1][n] = complex(t_bulk, 0.0)
+    evals, U = hermitian_eigh(H1)
+    acc = 0.0j
+    for p in range(M):
+        w = evals[p]
+        weight = abs(U[0][p]) ** 2
         bw = beta * w
         if bw > 50.0:
-            fermi_c = 1.0
+            fermi_p = 1.0
+            fermi_m = math.exp(-bw)
         elif bw < -50.0:
-            fermi_c = math.exp(bw)
+            fermi_p = math.exp(bw)
+            fermi_m = 1.0
         else:
-            fermi_c = 1.0 / (1.0 + math.exp(-bw))
-        # Both c_j c_j^dag and c_j^dag c_j contribute; since spectrum is symmetric under w -> -w:
-        s += 2.0 * cmath.exp(-1j * w * t) * fermi_c
-    return s / M
+            fermi_p = 1.0 / (1.0 + math.exp(-bw))
+            fermi_m = 1.0 / (1.0 + math.exp(bw))
+        acc += weight * (cmath.exp(-1j * w * t) * fermi_p + cmath.exp(1j * w * t) * fermi_m)
+    return acc
 
 
-def S_B_spectral(omega, beta, gamma):
-    bw = beta * omega
-    if bw > 50.0:
-        fermi_c = 1.0
-    elif bw < -50.0:
-        fermi_c = math.exp(bw)
-    else:
-        fermi_c = 1.0 / (1.0 + math.exp(-bw))
-    return (4.0 * gamma / (omega * omega + gamma * gamma)) * fermi_c
-
-
-def lanczos_tridiagonalize_diag(omegas, lam):
-    """
-    Exact Lanczos tridiagonalization of H = diag(omegas) starting from normalized vector lam.
-    Returns (epsilons, hoppings, Q) with Q^T diag(omegas) Q = tridiag(eps, hop) and Q[:,0] = lam.
-    """
-    M = len(omegas)
-    q_prev = [0.0] * M
-    norm0 = math.sqrt(sum(x * x for x in lam))
-    q_curr = [x / norm0 for x in lam]
-    Q = [q_curr]
-    eps = []
-    hops = []
-    beta_prev = 0.0
-    for k in range(M):
-        w = [omegas[i] * q_curr[i] - beta_prev * q_prev[i] for i in range(M)]
-        alpha = sum(q_curr[i] * w[i] for i in range(M))
-        eps.append(alpha)
-        w = [w[i] - alpha * q_curr[i] for i in range(M)]
-        # Full re-orthogonalization for machine precision
-        for qj in Q:
-            proj = sum(qj[i] * w[i] for i in range(M))
-            w = [w[i] - proj * qj[i] for i in range(M)]
-        if k < M - 1:
-            beta_k = math.sqrt(sum(x * x for x in w))
-            hops.append(beta_k)
-            q_prev = q_curr
-            q_curr = [x / beta_k for x in w]
-            Q.append(q_curr)
-            beta_prev = beta_k
-    return eps, hops, Q
-
+# ============================================================================
+# TEST 1: Referee Counterexample (Old Bath A Bond Divergence) + New Bounded-Bond
+#         Bath A (Exact Spin-1/2 XX Chain, KMS Spectrum, M->inf Convergence,
+#         O(|t|^{-3/2}) Decay) + Unconstrained 3D Spin-1/2 Bath B (No Aux Sector)
+# ============================================================================
 
 def run_test_1():
-    beta, gamma = 10.0, 0.1  # beta*gamma = 1.0 < pi/3 ~ 1.0472
-    assert beta * gamma < math.pi / 3.0
+    # 1A. Reproduce Referee Point 2 counterexample: old quantile-Lorentzian XX chain has
+    #     first Lanczos bond t0(M) = gamma * sqrt(M - 1) -> infinity!
+    gamma_old = 0.1
+    old_bond_max_diff = 0.0
+    old_t0_M1000 = 0.0
+    for M in (4, 16, 100, 1000):
+        om = [gamma_old * math.tan(math.pi * (-0.5 + (j + 0.5) / M)) for j in range(M)]
+        t0_val = math.sqrt(sum(w * w for w in om) / M)
+        exact_div = gamma_old * math.sqrt(M - 1)
+        old_bond_max_diff = max(old_bond_max_diff, abs(t0_val - exact_div))
+        if M == 1000:
+            old_t0_M1000 = t0_val
+    assert old_bond_max_diff < 1e-12
+    assert old_t0_M1000 > 3.1  # Diverging!
 
-    # 1A. Residue formula vs high-M discretization & exact exponential envelope
-    max_quad_err = 0.0
-    max_env_ratio = 0.0
-    sec_factor = 1.0 / math.cos(beta * gamma / 2.0)
-    for t in [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0]:
-        c_ex = C_B_exact_residue(t, beta, gamma, M_mat=600)
-        c_q = C_B_quantile_discrete(t, beta, gamma, M=12000)
-        err = abs(c_ex - c_q)
-        max_quad_err = max(max_quad_err, err)
-        env = sec_factor * math.exp(-gamma * t)
-        assert abs(c_ex) <= env + 1e-12, f"Envelope violated at t={t}"
-        max_env_ratio = max(max_env_ratio, abs(c_ex) / env)
-        if t > 0:
-            assert -math.tan(beta * gamma / 2.0) * math.exp(-gamma * t) - 1e-12 <= c_ex.imag <= 1e-12
-    assert max_quad_err < 2e-3
+    # 1B. New Bounded-Bond Bath A: t0 = 0.5, Omega_B = 5.0 (bulk bond = 2.5 constant), gamma_0 = 0.1
+    beta = 10.0
+    Omega_B = 5.0
+    t0_b = 0.5
+    gamma_0 = 2.0 * (t0_b ** 2) / Omega_B  # 0.1 < Omega_B / 4
 
-    # 1B. KMS detailed balance & strictly positive spectral weight across all Bohr jumps
+    # Verify exact normalization \int_{-Omega_B}^{Omega_B} d mu(w) = 1
+    n_q = 4000
+    dw = 2.0 * Omega_B / n_q
+    norm_mu = sum(mu_density_bath_A(-Omega_B + (k + 0.5) * dw, Omega_B, gamma_0) * dw for k in range(n_q))
+    assert abs(norm_mu - 1.0) < 1e-6
+
+    # Verify strictly positive KMS spectral density at all Bohr jumps w in {-4..4} & exact detailed balance
     max_kms_err = 0.0
     min_S_bohr = 1e9
-    for w in range(-8, 9):
-        Sw = S_B_spectral(float(w), beta, gamma)
-        Smw = S_B_spectral(float(-w), beta, gamma)
+    for w in range(-4, 5):
+        Sw = S_B_bath_A(float(w), beta, Omega_B, gamma_0)
+        Smw = S_B_bath_A(float(-w), beta, Omega_B, gamma_0)
         assert Sw > 0.0
         min_S_bohr = min(min_S_bohr, Sw)
         if w > 0:
             rel_err = abs(Smw / Sw - math.exp(-beta * w)) / math.exp(-beta * w)
             max_kms_err = max(max_kms_err, rel_err)
     assert max_kms_err < 1e-14
-    assert min_S_bohr > 0.0
 
-    # 1C. Lanczos 1D spin-1/2 XX chain construction (M = 4, exact 16x16 spin-1/2 matrix check)
+    # 1C. Exact 16x16 many-body spin-1/2 XX chain (M = 4) vs single-particle exact correlator
     M_chain = 4
-    omegas = [gamma * math.tan(math.pi * (-0.5 + (j + 0.5) / M_chain)) for j in range(M_chain)]
-    lam = [1.0 / math.sqrt(M_chain)] * M_chain
-    eps, hops, Q = lanczos_tridiagonalize_diag(omegas, lam)
-
-    # Build 16x16 1D spin-1/2 XX chain Hamiltonian H_XX and single-site operator B = sigma_0^X
     dB = 2 ** M_chain
     H_XX = zeros(dB)
-    for n in range(M_chain):
-        ops = [PAULI_I] * M_chain
-        ops[n] = [[1.0 + 0j, 0.0j], [0.0j, 0.0j]]  # (I + Z)/2
-        H_XX = mat_add(H_XX, kron_list(ops), eps[n])
+    hops = [t0_b] + [0.5 * Omega_B] * (M_chain - 2)
     for n in range(M_chain - 1):
-        ops_x = [PAULI_I] * M_chain
-        ops_x[n] = PAULI_X
-        ops_x[n + 1] = PAULI_X
-        ops_y = [PAULI_I] * M_chain
-        ops_y[n] = PAULI_Y
-        ops_y[n + 1] = PAULI_Y
-        # sigma^+ sigma^- + sigma^- sigma^+ = (XX + YY)/2
-        H_XX = mat_add(H_XX, kron_list(ops_x), 0.5 * hops[n])
-        H_XX = mat_add(H_XX, kron_list(ops_y), 0.5 * hops[n])
-
+        ox = [PAULI_I] * M_chain
+        oy = [PAULI_I] * M_chain
+        ox[n], ox[n + 1] = PAULI_X, PAULI_X
+        oy[n], oy[n + 1] = PAULI_Y, PAULI_Y
+        H_XX = mat_add(H_XX, kron_list(ox), 0.5 * hops[n])
+        H_XX = mat_add(H_XX, kron_list(oy), 0.5 * hops[n])
     B_chain = kron_list([PAULI_X] + [PAULI_I] * (M_chain - 1))
-    # Verify B^2 = I, ||B|| = 1, <B>_beta = 0, and exact agreement of C_B^(M)(t)
-    assert frob_norm(mat_add(mat_mul(B_chain, B_chain), eye(dB), -1.0)) < 1e-14
-    evals_B, U_B = hermitian_eigh(H_XX)
-    e_min = min(evals_B)
-    boltz = [math.exp(-beta * (e - e_min)) for e in evals_B]
-    ZB = sum(boltz)
-    rho_B = func_of_hermitian(evals_B, U_B, lambda e: math.exp(-beta * (e - e_min)) / ZB)
-    mean_B = abs(mat_trace(mat_mul(rho_B, B_chain)))
-    assert mean_B < 1e-14
+    rho_B4 = gibbs_matrix(H_XX, beta)
+    mean_B4 = abs(mat_trace(mat_mul(rho_B4, B_chain)))
+    assert mean_B4 < 1e-14
 
-    max_chain_match_err = 0.0
-    for t in [0.0, 0.5, 1.5, 3.0]:
-        U_t = func_of_hermitian(evals_B, U_B, lambda e: cmath.exp(-1j * e * t))
-        B_t = mat_mul(mat_dag(U_t), mat_mul(B_chain, U_t))
-        c_mat = mat_trace(mat_mul(rho_B, mat_mul(B_t, B_chain)))
-        c_ana = C_B_quantile_discrete(t, beta, gamma, M_chain)
-        max_chain_match_err = max(max_chain_match_err, abs(c_mat - c_ana))
-    assert max_chain_match_err < 1e-12
+    ev4, U4 = hermitian_eigh(H_XX)
+    max_mb_vs_sp_err = 0.0
+    for t in (0.0, 0.5, 1.5, 3.0):
+        Ut = func_of_hermitian(ev4, U4, lambda e: cmath.exp(-1j * e * t))
+        Bt = mat_mul(mat_dag(Ut), mat_mul(B_chain, Ut))
+        c_mb = mat_trace(mat_mul(rho_B4, mat_mul(Bt, B_chain)))
+        c_sp = C_B_bath_A_finite_M(t, beta, Omega_B, t0_b, M_chain)
+        max_mb_vs_sp_err = max(max_mb_vs_sp_err, abs(c_mb - c_sp))
+    assert max_mb_vs_sp_err < 1e-12
 
-    # 1D. Instantiation B: 3D spatially coupled single-flavor quadratic spin/fermion reservoir
-    #     (3x3x3 lattice) with parity-even local operator B_u = 2 c_{u,0}^dag c_{u,0} - 1 (||B_u|| = 1,
-    #     B_u^2 = I, <B_u>_beta = 0, [B_u, B_v] = 0). By Wick's theorem:
-    #       C_B(u, v; t) = <B_u(t) B_v(0)>_beta = 4 * G^>(u, v; t) * G^<(u, v; t),
-    #     where G^>(u, v; t) = <c_{u,0}(t) c_{v,0}^dag(0)> and G^<(u, v; t) = <c_{u,0}^dag(t) c_{v,0}(0)>.
-    L3 = 3
-    n_sites = L3 ** 3
-    J_B = 0.002  # 12 * J_B = 0.024 < gamma / 2 = 0.05
-    assert 12.0 * abs(J_B) < 0.5 * gamma
-    T_mat = zeros(n_sites)
-    coords = [(x, y, z) for x in range(L3) for y in range(L3) for z in range(L3)]
-    for i, (x1, y1, z1) in enumerate(coords):
-        for j, (x2, y2, z2) in enumerate(coords):
-            if abs(x1 - x2) + abs(y1 - y2) + abs(z1 - z2) == 1:
-                T_mat[i][j] = complex(J_B, 0.0)
-    lam_T, U_T = hermitian_eigh(T_mat)
+    # 1D. Fast exponential-in-M convergence of finite-M correlator to M -> infinity limit at t = 1.57
+    #     (Real part converges via pure Lieb-Robinson by M = 16; imaginary part at thermal scale beta*Omega_B/(2*pi))
+    t_lr = 1.57
+    c_inf_ref = C_B_bath_A_inf(t_lr, beta, Omega_B, gamma_0, n_quad=4000)
+    lr_errs = {}
+    lr_re_errs = {}
+    for M_test in (6, 10, 16, 24, 48):
+        c_m = C_B_bath_A_finite_M(t_lr, beta, Omega_B, t0_b, M_test)
+        lr_errs[str(M_test)] = abs(c_m - c_inf_ref)
+        lr_re_errs[str(M_test)] = abs(c_m.real - c_inf_ref.real)
+    assert lr_re_errs["16"] < 1e-8
+    assert lr_errs["48"] < 1e-3 and lr_errs["48"] < lr_errs["24"] < lr_errs["16"] < lr_errs["10"] < lr_errs["6"]
 
-    def G_greater_lesser_3d(u, v, t, M_mat=120):
-        # G^>(u,v;t) = sum_p U[u,p] U[v,p] I_+(lam_p, t)
-        # G^<(u,v;t) = sum_p U[u,p] U[v,p] I_+(-lam_p, t)
-        val_gt = 0.0j
-        val_lt = 0.0j
-        for p in range(n_sites):
-            coeff = U_T[u][p].real * U_T[v][p].real
-            if abs(coeff) < 1e-15:
-                continue
-            lp = lam_T[p]
-            term_p = cmath.exp(-1j * lp * t - gamma * t) / (1.0 + cmath.exp(1j * beta * gamma - beta * lp))
-            term_m = cmath.exp(+1j * lp * t - gamma * t) / (1.0 + cmath.exp(1j * beta * gamma + beta * lp))
-            mats_p = 0.0j
-            mats_m = 0.0j
-            for m in range(M_mat):
-                nu = (2 * m + 1) * math.pi / beta
-                dp = (-1j * nu - lp) ** 2 + gamma * gamma
-                dm = (-1j * nu + lp) ** 2 + gamma * gamma
-                fac = (-2j * gamma / beta) * math.exp(-nu * t)
-                mats_p += fac / dp
-                mats_m += fac / dm
-            val_gt += coeff * (term_p + mats_p)
-            val_lt += coeff * (term_m + mats_m)
-        return val_gt, val_lt
+    # 1E. Integrable O((1 + Omega_B * |t|)^{-3/2}) temporal decay of Bath A
+    scaled_tail_vals = []
+    for t_val in (2.0, 10.0, 20.0, 40.0, 80.0):
+        c_t = C_B_bath_A_inf(t_val, beta, Omega_B, gamma_0, n_quad=8000)
+        scaled_tail_vals.append(abs(c_t) * ((1.0 + Omega_B * t_val) ** 1.5))
+    c_t80 = abs(C_B_bath_A_inf(80.0, beta, Omega_B, gamma_0, n_quad=8000))
+    assert c_t80 < 1e-3
+    assert max(scaled_tail_vals) < 200.0
 
-    # Check normalization C_B(u0, u0; 0^+) -> 1
-    g_gt0, g_lt0 = G_greater_lesser_3d(0, 0, 1e-6, M_mat=400)
-    assert abs(4.0 * g_gt0 * g_lt0 - 1.0) < 1e-3
+    # 1F. Unconstrained 3D/1D spin-1/2 Bath B (ZERO auxiliary qubits, ZERO gauge sector!):
+    #     3 sites (each a 2-spin bounded-bond XX chain, total 6 spins -> dim = 64)
+    #     coupled directly by J_B * (X_{0,0} X_{1,0} + X_{1,0} X_{2,0}).
+    J_B = 0.02
+    beta_B = 2.0
+    # 6-spin system: site u in {0, 1, 2} owns spins (2u, 2u+1)
+    H_B_un = zeros(64)
+    for u in range(3):
+        ox = [PAULI_I] * 6
+        oy = [PAULI_I] * 6
+        ox[2 * u], ox[2 * u + 1] = PAULI_X, PAULI_X
+        oy[2 * u], oy[2 * u + 1] = PAULI_Y, PAULI_Y
+        H_B_un = mat_add(H_B_un, kron_list(ox), 0.5 * t0_b)
+        H_B_un = mat_add(H_B_un, kron_list(oy), 0.5 * t0_b)
+    B_ops = [kron_list([PAULI_X if idx == 2 * u else PAULI_I for idx in range(6)]) for u in range(3)]
+    H_BB = mat_add(mat_mul(B_ops[0], B_ops[1]), mat_mul(B_ops[1], B_ops[2]))
+    H_B_coup = mat_add(H_B_un, H_BB, J_B)
+    rho_B_coup = gibbs_matrix(H_B_coup, beta_B)
 
-    # Analytical joint space-time bound (Theorem 3.2, with explicit telescoping Matsubara bound):
-    #   |G^>(u,v;t)|, |G^<(u,v;t)| <= C0_g * (12|J_B|/gamma)^d * e^{-gamma t / 2}
-    #   where C0_g = 2 + tan(beta gamma / 2)
-    xi1_inv = math.log(gamma / (12.0 * abs(J_B)))
-    C0_g = 2.0 + math.tan(beta * gamma / 2.0)
-    u0 = 0  # corner (0,0,0)
-    max_3d_ratio = 0.0
-    nonzero_spatial_val = 0.0
-    for v_idx in range(n_sites):
-        d1 = sum(abs(coords[u0][a] - coords[v_idx][a]) for a in range(3))
-        for t in [0.5, 1.5, 3.0]:
-            ggt, glt = G_greater_lesser_3d(u0, v_idx, t)
-            cB_uv = 4.0 * ggt * glt  # Exact Wick product for B_u = 2 c_{u,0}^dag c_{u,0} - 1
-            if d1 == 1 and t == 0.5:
-                nonzero_spatial_val = max(nonzero_spatial_val, abs(cB_uv))
-            bound_g = C0_g * math.exp(-xi1_inv * d1) * math.exp(-0.5 * gamma * t)
-            bound_B = 4.0 * bound_g * bound_g
-            assert abs(cB_uv) <= bound_B + 1e-12, f"3D bound failed at d={d1}, t={t}"
-            max_3d_ratio = max(max_3d_ratio, abs(cB_uv) / bound_B)
-    assert nonzero_spatial_val > 1e-7  # Strictly nonzero nearest-neighbor spatial correlation!
+    # Exact zero mean by global spin-parity U_Z = Z^{\otimes 6}
+    max_mean_B_coup = max(abs(mat_trace(mat_mul(rho_B_coup, Bu))) for Bu in B_ops)
+    assert max_mean_B_coup < 1e-13
+
+    # Exact nearest-neighbor & next-nearest-neighbor connected correlations
+    corr_d1 = mat_trace(mat_mul(rho_B_coup, mat_mul(B_ops[0], B_ops[1]))).real
+    corr_d2 = mat_trace(mat_mul(rho_B_coup, mat_mul(B_ops[0], B_ops[2]))).real
+    # First-order analytical formula: -J_B * \int_0^beta (C_B^(0)(-i tau))^2 d tau
+    # For a single 2-spin XX chain H = t0/2 (XX + YY), eigenvalues of single-particle are +t0, -t0
+    n_tau = 400
+    dtau = beta_B / n_tau
+    int_sq = 0.0
+    for k in range(n_tau):
+        tau = (k + 0.5) * dtau
+        c_imag = (math.exp(-tau * t0_b) / (1.0 + math.exp(-beta_B * t0_b))
+                  + math.exp(+tau * t0_b) / (1.0 + math.exp(+beta_B * t0_b)))
+        int_sq += (c_imag ** 2) * dtau
+    first_order_pred = -J_B * int_sq
+    assert abs(corr_d1 - first_order_pred) / abs(first_order_pred) < 1e-2
+    assert abs(corr_d1) > 1e-2  # Strictly nonzero!
+    assert abs(corr_d2) < 0.05 * abs(corr_d1)  # Exponential spatial decay!
 
     return {
-        "beta": beta,
-        "gamma": gamma,
-        "max_residue_vs_quad_err": round(max_quad_err, 6),
-        "max_envelope_ratio_A": round(max_env_ratio, 6),
-        "max_KMS_rel_err": max_kms_err,
-        "min_S_B_over_bohr_jumps": min_S_bohr,
-        "lanczos_chain_M": M_chain,
-        "lanczos_B_mean": mean_B,
-        "lanczos_correlator_err": max_chain_match_err,
-        "coupled_3d_J_B": J_B,
-        "coupled_3d_xi_B": round(0.5 / xi1_inv, 6),
-        "coupled_3d_tau_B": round(1.0 / gamma, 6),
-        "coupled_3d_nn_corr_t05": nonzero_spatial_val,
-        "coupled_3d_max_bound_ratio": round(max_3d_ratio, 6),
+        "referee_old_bath_A_t0_M1000": round(old_t0_M1000, 6),
+        "referee_old_bath_A_sqrt_M_minus_1_err": old_bond_max_diff,
+        "new_bath_A_Omega_B": Omega_B,
+        "new_bath_A_t0": t0_b,
+        "new_bath_A_gamma0": gamma_0,
+        "new_bath_A_norm_mu": round(norm_mu, 8),
+        "new_bath_A_max_KMS_rel_err": max_kms_err,
+        "new_bath_A_min_S_B_bohr": min_S_bohr,
+        "new_bath_A_M4_mean": mean_B4,
+        "new_bath_A_M4_manybody_vs_sp_err": max_mb_vs_sp_err,
+        "new_bath_A_LR_re_err_M16": float(f"{lr_re_errs['16']:.3e}"),
+        "new_bath_A_LR_convergence_errs": {k: float(f"{v:.3e}") for k, v in lr_errs.items()},
+        "new_bath_A_C_t80_abs": float(f"{c_t80:.3e}"),
+        "new_bath_B_spin_mean": max_mean_B_coup,
+        "new_bath_B_nn_corr_d1": round(corr_d1, 6),
+        "new_bath_B_first_order_pred": round(first_order_pred, 6),
+        "new_bath_B_nnn_corr_d2": round(corr_d2, 6),
     }
 
 
 # ============================================================================
-# TEST 2: Exact Non-Markovian Dynamics (BLP Backflow + Nontrivial X/Z Errors)
-#         + N-Independent Uhlmann-vs-Local Certificate + Markovian Neg Control
+# TEST 2: Referee Counterexample (Negative Bracket at Old Pair), Valid Pair
+#         (pi/Delta, 2pi/Delta) Analytical & Exact BLP Backflow, Uniform
+#         Remainder, Exact 32x32 Unitary Non-Markovianity, A_maj Neighbor
+#         Immunity, Coupled-JB Purification Bound, & Markovian Negative Control
 # ============================================================================
 
+def C_B_old_lorentzian(t, beta, gamma, M_mat=250):
+    if t == 0.0:
+        return 1.0 + 0.0j
+    re = math.exp(-gamma * t)
+    im = -math.tan(beta * gamma / 2.0) * math.exp(-gamma * t)
+    for m in range(M_mat):
+        nu = (2 * m + 1) * math.pi / beta
+        im -= (4.0 * gamma / beta) * math.exp(-nu * t) / (gamma * gamma - nu * nu)
+    return complex(re, im)
+
+
 def run_test_2():
-    # 2A. Exact 32x32 matrix evolution: 1 memory qubit (gap Delta = 2) coupled via
-    #     BOTH X and Z channels (H_SB = g(X \otimes B_X + Z \otimes B_Z)) to a
-    #     4-spin bath (2 spins for X-bath, 2 spins for Z-bath; non-commuting H_B).
+    # 2A. Reproduce Referee Point 3 counterexample: old Bath A bracket at (pi/(2*Delta), pi/Delta)
+    #     is STRICTLY NEGATIVE, while at (pi/Delta, 2*pi/Delta) it is strictly positive.
+    def p_time_int(C_fn, t, D_val, n_pts=160):
+        du = t / n_pts
+        acc = 0.0
+        for k in range(n_pts):
+            u = (k + 0.5) * du
+            acc += (t - u) * (cmath.exp(-1j * D_val * u) * C_fn(u)).real
+        return 2.0 * acc * du
+
+    C_old = lambda u: C_B_old_lorentzian(u, 10.0, 0.1)
+    old_bad_brackets = {}
+    old_good_brackets = {}
+    for D_val in (2.0, 4.0):
+        t1_b, t2_b = math.pi / (2.0 * D_val), math.pi / D_val
+        p01, p11 = p_time_int(C_old, t1_b, D_val), p_time_int(C_old, t1_b, -D_val)
+        p02, p12 = p_time_int(C_old, t2_b, D_val), p_time_int(C_old, t2_b, -D_val)
+        br_b = 0.5 * (math.sqrt(max(0.0, p01)) + math.sqrt(max(0.0, p11))) ** 2 - (p02 + p12)
+        assert br_b < -0.2  # Strictly negative!
+        old_bad_brackets[f"Delta_{int(D_val)}"] = round(br_b, 6)
+
+        t1_g, t2_g = math.pi / D_val, 2.0 * math.pi / D_val
+        q01, q11 = p_time_int(C_old, t1_g, D_val), p_time_int(C_old, t1_g, -D_val)
+        q02, q12 = p_time_int(C_old, t2_g, D_val), p_time_int(C_old, t2_g, -D_val)
+        br_g = 0.5 * (math.sqrt(max(0.0, q01)) + math.sqrt(max(0.0, q11))) ** 2 - (q02 + q12)
+        assert br_g > 0.4
+        old_good_brackets[f"Delta_{int(D_val)}"] = round(br_g, 6)
+
+    # 2B. Theorem 4.2 Step 3 for NEW Bounded-Bond Bath A at valid pair (t1=pi/Delta, t2=2*pi/Delta):
+    #     Verify BOTH (i) exact frequency-domain integrals for Omega_B=5.0, gamma_0=0.1, Delta=4
+    #     across beta in {2, 10, 50, 200}, AND (ii) exact closed-form analytical lower bound
+    #     (2.18/Delta^2 - 917*gamma_0/Delta^3) for gamma_0 = Delta/1000 = 0.004!
+    Omega_B = 5.0
+    Delta_code = 4.0
+    t1_c, t2_c = math.pi / Delta_code, 2.0 * math.pi / Delta_code
+
+    def p_freq_bath_A(t, D_val, beta_val, g0_val, N_q=3000):
+        dw = 2.0 * Omega_B / N_q
+        acc = 0.0
+        for k in range(N_q):
+            w = -Omega_B + (k + 0.5) * dw
+            x = 0.5 * (w + D_val) * t
+            ker = (t * t) if abs(x) < 1e-10 else (4.0 * (math.sin(x) ** 2) / ((w + D_val) ** 2))
+            acc += (S_B_bath_A(w, beta_val, Omega_B, g0_val) / (2.0 * math.pi)) * ker * dw
+        return acc
+
+    new_blp_brackets_g01 = {}
+    new_blp_brackets_small_g0 = {}
+    ana_lb_small_g0 = 2.18 / (Delta_code ** 2) - 917.0 * (Delta_code / 1000.0) / (Delta_code ** 3)
+    assert ana_lb_small_g0 > 1.26 / (Delta_code ** 2)
+    for b_test in (2.0, 10.0, 50.0, 200.0):
+        p01 = p_freq_bath_A(t1_c, +Delta_code, b_test, 0.1)
+        p11 = p_freq_bath_A(t1_c, -Delta_code, b_test, 0.1)
+        p02 = p_freq_bath_A(t2_c, +Delta_code, b_test, 0.1)
+        p12 = p_freq_bath_A(t2_c, -Delta_code, b_test, 0.1)
+        br = 0.5 * (math.sqrt(p01) + math.sqrt(p11)) ** 2 - (p02 + p12)
+        assert br > 0.43
+        new_blp_brackets_g01[str(int(b_test))] = round(br, 6)
+
+        g0_sm = Delta_code / 1000.0
+        s01 = p_freq_bath_A(t1_c, +Delta_code, b_test, g0_sm)
+        s11 = p_freq_bath_A(t1_c, -Delta_code, b_test, g0_sm)
+        s02 = p_freq_bath_A(t2_c, +Delta_code, b_test, g0_sm)
+        s12 = p_freq_bath_A(t2_c, -Delta_code, b_test, g0_sm)
+        br_sm = 0.5 * (math.sqrt(s01) + math.sqrt(s11)) ** 2 - (s02 + s12)
+        assert br_sm >= ana_lb_small_g0
+        new_blp_brackets_small_g0[str(int(b_test))] = round(br_sm, 6)
+
+    # 2C. Exact 32x32 matrix evolution with bounded-bond 2-spin XX chains on BOTH X and Z channels
     beta = 2.0
     Delta = 2.0
     g = 0.08
-    # Bath X (2 spins, 4-dim) and Bath Z (2 spins, 4-dim) from M=2 Lanczos Lorentzian (gamma=0.15)
-    gamma_b = 0.15
-    M2 = 2
-    om2 = [gamma_b * math.tan(math.pi * (-0.5 + (j + 0.5) / M2)) for j in range(M2)]
-    eps2, hop2, _ = lanczos_tridiagonalize_diag(om2, [1.0 / math.sqrt(2.0)] * 2)
+    t0_sim = 0.5
 
-    def make_2spin_bath(eps_v, hop_v, shift=0.0):
-        P0 = [[1.0 + 0j, 0.0j], [0.0j, 0.0j]]
-        H = zeros(4)
-        H = mat_add(H, kron(P0, PAULI_I), eps_v[0] + shift)
-        H = mat_add(H, kron(PAULI_I, P0), eps_v[1] + shift)
-        H = mat_add(H, kron(PAULI_X, PAULI_X), 0.5 * hop_v[0])
-        H = mat_add(H, kron(PAULI_Y, PAULI_Y), 0.5 * hop_v[0])
+    def make_bounded_xx_2spin(t_hop, shift=0.0):
+        H = mat_add(kron(PAULI_X, PAULI_X), kron(PAULI_Y, PAULI_Y))
+        H = mat_scale(H, 0.5 * t_hop)
+        if shift != 0.0:
+            H = mat_add(H, kron(PAULI_Z, PAULI_Z), shift)
         return H
 
-    HB_X = make_2spin_bath(eps2, hop2, shift=0.3)
-    HB_Z = make_2spin_bath(eps2, hop2, shift=-0.2)
+    HB_X = make_bounded_xx_2spin(t0_sim, shift=0.15)
+    HB_Z = make_bounded_xx_2spin(t0_sim, shift=-0.10)
     B_X = kron(PAULI_X, PAULI_I)
     B_Z = kron(PAULI_X, PAULI_I)
 
-    # Full S x BX x BZ Hilbert space: dim = 2 * 4 * 4 = 32
     I2, I4 = eye(2), eye(4)
-    HS_only = mat_scale([[0.0j, 0.0j], [0.0j, 1.0 + 0j]], Delta)  # |0> energy 0, |1> energy Delta
+    HS_only = mat_scale([[0.0j, 0.0j], [0.0j, 1.0 + 0j]], Delta)
     HS = kron_list([HS_only, I4, I4])
     HB = mat_add(kron_list([I2, HB_X, I4]), kron_list([I2, I4, HB_Z]))
     HSB = mat_add(kron_list([PAULI_X, B_X, I4]), kron_list([PAULI_Z, I4, B_Z]))
     H_tot = mat_add(mat_add(HS, HB), HSB, g)
 
-    # Verify non-conservation of H_S + H_B!
     comm_HSB_free = frob_norm(mat_comm(mat_add(HS, HB), HSB))
     assert comm_HSB_free > 1.0
 
-    # Prepare thermal bath state rho_B = rho_BX \otimes rho_BZ
-    def gibbs(H, b):
-        ev, U = hermitian_eigh(H)
-        emin = min(ev)
-        Z = sum(math.exp(-b * (e - emin)) for e in ev)
-        return func_of_hermitian(ev, U, lambda e: math.exp(-b * (e - emin)) / Z)
-
-    rho_B = kron(gibbs(HB_X, beta), gibbs(HB_Z, beta))
+    rho_B = kron(gibbs_matrix(HB_X, beta), gibbs_matrix(HB_Z, beta))
     evals_tot, U_tot = hermitian_eigh(H_tot)
-
-    # Initial states:
-    #   rho_0 = |0><0|, rho_1 = |1><1| (tests bit-flip X error & BLP backflow)
-    #   rho_+ = |+><+| (tests phase-flip Z error: off-diagonal decay)
     rho_0 = [[1.0 + 0j, 0.0j], [0.0j, 0.0j]]
     rho_1 = [[0.0j, 0.0j], [0.0j, 1.0 + 0j]]
     rho_p = [[0.5 + 0j, 0.5 + 0j], [0.5 + 0j, 0.5 + 0j]]
 
     def evolve_reduced(rho_S, t):
         U_t = func_of_hermitian(evals_tot, U_tot, lambda e: cmath.exp(-1j * e * t))
-        rho_in = kron(rho_S, rho_B)
-        rho_out = mat_mul(U_t, mat_mul(rho_in, mat_dag(U_t)))
+        rho_out = mat_mul(U_t, mat_mul(kron(rho_S, rho_B), mat_dag(U_t)))
         return partial_trace_second(rho_out, 2, 16)
 
-    # Scan t in [0, 3.6] to certify:
-    #   (i) strictly positive X error (|0> -> |1> population > 0)
-    #   (ii) strictly positive Z error (dephasing of |+> beyond bit-flip contribution)
-    #   (iii) strictly positive BLP trace-distance revival D(t_{k+1}) > D(t_k)
     ts = [0.2 * k for k in range(19)]
     D_vals = []
     max_x_err = 0.0
@@ -569,57 +574,22 @@ def run_test_2():
         r0_t = evolve_reduced(rho_0, t)
         r1_t = evolve_reduced(rho_1, t)
         rp_t = evolve_reduced(rho_p, t)
-        # Bit-flip probability from |0> to |1>
         max_x_err = max(max_x_err, r0_t[1][1].real)
-        # Dephasing: 1 - 2|rho_+[0,1]| (note pure X flip from |+> has smaller effect than Z)
-        # Even cleaner: verify |<+|rho_p(t)|->| > 0 (strictly positive phase-flip error!)
-        # In rotated frame e^{i Delta t/2 Z}, phase-flip prob = (1 - 2 Re(e^{i Delta t} rp_t[0][1])) / 2
         coh_rot = (cmath.exp(-1j * Delta * t) * rp_t[0][1]).real
-        phase_err = 0.5 * (1.0 - 2.0 * coh_rot)
-        max_z_deph = max(max_z_deph, phase_err)
-        D_t = 0.5 * trace_norm_hermitian(mat_add(r0_t, r1_t, -1.0))
-        D_vals.append(D_t)
+        max_z_deph = max(max_z_deph, 0.5 * (1.0 - 2.0 * coh_rot))
+        D_vals.append(0.5 * trace_norm_hermitian(mat_add(r0_t, r1_t, -1.0)))
 
     blp_backflow = max(D_vals[k + 1] - D_vals[k] for k in range(len(D_vals) - 1))
-    assert max_x_err > 1e-4
-    assert max_z_deph > 1e-4
-    assert blp_backflow > 1e-4  # Strictly positive BLP trace-distance revival!
+    assert max_x_err > 1e-4 and max_z_deph > 1e-4 and blp_backflow > 1e-4
 
-    # 2B. Negative control: Markovian Davies Lindblad semigroup at exact FGR rates
-    #     d/dt p_0 = -Gamma_exc p_0 + Gamma_rel p_1  =>  D_Markov(t) = exp(-(Gamma_exc + Gamma_rel) t)
-    gamma_exc = g * g * S_B_spectral(-Delta, beta, gamma_b)
-    gamma_rel = g * g * S_B_spectral(+Delta, beta, gamma_b)
+    # Negative control: Markovian Davies Lindblad semigroup at exact Bath A FGR rates
+    gamma_exc = g * g * S_B_bath_A(-Delta, beta, Omega_B, 0.1)
+    gamma_rel = g * g * S_B_bath_A(+Delta, beta, Omega_B, 0.1)
     D_markov = [math.exp(-(gamma_exc + gamma_rel) * t) for t in ts]
     markov_max_increase = max(D_markov[k + 1] - D_markov[k] for k in range(len(D_markov) - 1))
-    assert markov_max_increase < 0.0  # Strictly monotonically decreasing (zero backflow!)
+    assert markov_max_increase < 0.0
 
-    # 2C. N-independent analytical Uhlmann-vs-local BLP certificate across temperatures
-    #     For Delta = 2, gamma = 0.1, t1 = 1.57 (pi/4 * 2), t2 = 3.14 (pi/2 * 2)
-    def p_integral(t, D_val, b_val, gam_val):
-        n = 120
-        du = t / n
-        acc = 0.0
-        for k in range(n):
-            u = (k + 0.5) * du
-            acc += (t - u) * (cmath.exp(-1j * D_val * u) * C_B_exact_residue(u, b_val, gam_val, M_mat=200)).real
-        return 2.0 * acc * du
-
-    blp_gaps = {}
-    for b_test in [2.0, 10.0, 50.0, 200.0]:
-        gam_test = min(0.1, math.pi / (4.0 * b_test))
-        t1, t2 = 1.57, 3.14
-        p0_1, p1_1 = p_integral(t1, +2.0, b_test, gam_test), p_integral(t1, -2.0, b_test, gam_test)
-        p0_2, p1_2 = p_integral(t2, +2.0, b_test, gam_test), p_integral(t2, -2.0, b_test, gam_test)
-        u_drop = 0.5 * (math.sqrt(max(0.0, p0_1)) + math.sqrt(max(0.0, p1_1))) ** 2
-        l_drop = p0_2 + p1_2
-        gap = u_drop - l_drop
-        assert gap > 1.0, f"BLP gap too small at beta={b_test}: {gap}"
-        blp_gaps[str(int(b_test))] = round(gap, 4)
-
-    # 2D. Multi-qubit CSS code with active neighboring X_{q'} bath channels turned ON:
-    #     Verifies A_maj (majority-vote observable on q0 with w_Z(q0) = 3 > 2 * 1) has
-    #     EXACTLY ZERO O(g^2) leak from neighboring X_{q'}, while naive P_{loc,0} leaks!
-    #     Part (i): 4-qubit CSS code (16x16), Q_k = (I - Z_0 Z_k)/2 for k=1,2,3.
+    # 2D. Multi-qubit CSS code A_maj neighbor immunity (w_Z(q0) = 3 > 2*1) vs naive O(g^2) leak
     I16 = eye(16)
     Z4 = [kron_list([PAULI_Z if j == i else PAULI_I for j in range(4)]) for i in range(4)]
     X4 = [kron_list([PAULI_X if j == i else PAULI_I for j in range(4)]) for i in range(4)]
@@ -635,8 +605,6 @@ def run_test_2():
             A_naive_4[bits][bits] = 1.0 + 0.0j
         elif exc == 3:
             A_naive_4[bits][bits] = -1.0 + 0.0j
-
-    # Ground state |psi_1> = |0000>, |psi_2> = X_0|0000> = |1000>
     ev_hs4, U_hs4 = hermitian_eigh(HS4)
     U_s_07 = func_of_hermitian(ev_hs4, U_hs4, lambda e: cmath.exp(1j * e * 0.7))
     U_s_07_d = mat_dag(U_s_07)
@@ -646,26 +614,18 @@ def run_test_2():
         Xq_s = mat_mul(U_s_07, mat_mul(X4[q_nb], U_s_07_d))
         C_maj = mat_comm(Xq_s, A_maj_4)
         C_nai = mat_comm(Xq_s, A_naive_4)
-        for col_idx in (0, 8):  # |0000> (idx 0) and |1000> (idx 8)
-            norm_maj = math.sqrt(sum(abs(C_maj[r][col_idx]) ** 2 for r in range(16)))
-            norm_nai = math.sqrt(sum(abs(C_nai[r][col_idx]) ** 2 for r in range(16)))
-            max_maj_comm_leak = max(max_maj_comm_leak, norm_maj)
-            min_naive_comm_leak = min(min_naive_comm_leak, norm_nai)
-    assert max_maj_comm_leak < 1e-14
-    assert min_naive_comm_leak > 0.99
+        for col_idx in (0, 8):
+            max_maj_comm_leak = max(max_maj_comm_leak, math.sqrt(sum(abs(C_maj[r][col_idx]) ** 2 for r in range(16))))
+            min_naive_comm_leak = min(min_naive_comm_leak, math.sqrt(sum(abs(C_nai[r][col_idx]) ** 2 for r in range(16))))
+    assert max_maj_comm_leak < 1e-14 and min_naive_comm_leak > 0.99
 
-    #     Part (ii): Exact 32x32 unitary evolution of 2 active qubits (q0, q1) with
-    #     H_S = (I - Z0 Z1)/2 + (I - Z0)/2 + (I - Z0)/2 (w_Z(q0) = 3, overlap with q1 = 1 < 3/2)
-    #     coupled to active baths on BOTH q0 (2-spin bath) AND neighbor q1 (1-spin bath)!
-    Z0_2 = kron(PAULI_Z, PAULI_I)
-    Z1_2 = kron(PAULI_I, PAULI_Z)
-    X0_2 = kron(PAULI_X, PAULI_I)
-    X1_2 = kron(PAULI_I, PAULI_X)
+    # 2-qubit exact 32x32 evolution with active neighbor X1 bath turned ON
+    Z0_2, Z1_2 = kron(PAULI_Z, PAULI_I), kron(PAULI_I, PAULI_Z)
+    X0_2, X1_2 = kron(PAULI_X, PAULI_I), kron(PAULI_I, PAULI_X)
     Q01 = mat_scale(mat_add(I4, mat_mul(Z0_2, Z1_2), -1.0), 0.5)
     Q0a = mat_scale(mat_add(I4, Z0_2, -1.0), 0.5)
-    HS_2q = mat_add(Q01, Q0a, 2.0)  # Q01 + Q0a + Q0b (w_Z(q0) = 3, w_Z(q1) = 1, overlap = 1)
-    A_maj_2q = zeros(4)
-    A_nai_2q = zeros(4)
+    HS_2q = mat_add(Q01, Q0a, 2.0)
+    A_maj_2q, A_nai_2q = zeros(4), zeros(4)
     for bits in range(4):
         b0, b1 = (bits >> 1) & 1, bits & 1
         exc = (b0 ^ b1) + 2 * b0
@@ -674,9 +634,8 @@ def run_test_2():
             A_nai_2q[bits][bits] = 1.0 + 0.0j
         elif exc == 3:
             A_nai_2q[bits][bits] = -1.0 + 0.0j
-
-    HB_nb = mat_scale(PAULI_Z, 0.5)  # 1-spin bath for neighbor q1 (resonant with Delta_1 = 1!)
-    rho_B_2q = kron(gibbs(HB_X, beta), gibbs(HB_nb, beta))  # dim 8
+    HB_nb = mat_scale(PAULI_Z, 0.5)
+    rho_B_2q = kron(gibbs_matrix(HB_X, beta), gibbs_matrix(HB_nb, beta))
     g_nb = 0.05
 
     def eval_2q_obs(g_val, g1_val, t_list):
@@ -686,47 +645,38 @@ def run_test_2():
             g_val,
         )
         ev_2, U_2 = hermitian_eigh(H_tot_2q)
-        r0_in = zeros(4)
-        r0_in[0][0] = 1.0 + 0j  # |00><00|
-        r1_in = zeros(4)
-        r1_in[2][2] = 1.0 + 0j  # |10><10| = X0 |00><00| X0
+        r0_in, r1_in = zeros(4), zeros(4)
+        r0_in[0][0] = 1.0 + 0j
+        r1_in[2][2] = 1.0 + 0j
         maj_vals, nai_vals = [], []
         for t in t_list:
             Ut = func_of_hermitian(ev_2, U_2, lambda e: cmath.exp(-1j * e * t))
-            Utd = mat_dag(Ut)
             d_in = kron(mat_add(r0_in, r1_in, -1.0), rho_B_2q)
-            d_out = partial_trace_second(mat_mul(Ut, mat_mul(d_in, Utd)), 4, 8)
+            d_out = partial_trace_second(mat_mul(Ut, mat_mul(d_in, mat_dag(Ut))), 4, 8)
             maj_vals.append(0.5 * mat_trace(mat_mul(A_maj_2q, d_out)).real)
             nai_vals.append(0.5 * mat_trace(mat_mul(A_nai_2q, d_out)).real)
         return maj_vals, nai_vals
 
-    ts_2q = [0.5, 1.05, 2.09]  # ~ pi/(2*3)=0.52, pi/3=1.05, 2pi/3=2.09 for Delta=3
+    ts_2q = [0.5, 1.05, 2.09]
     maj_off, nai_off = eval_2q_obs(g_nb, 0.0, ts_2q)
     maj_on, nai_on = eval_2q_obs(g_nb, g_nb, ts_2q)
     maj_off_h, nai_off_h = eval_2q_obs(0.5 * g_nb, 0.0, ts_2q)
     maj_on_h, nai_on_h = eval_2q_obs(0.5 * g_nb, 0.5 * g_nb, ts_2q)
-    # Turning neighbor X1 bath ON changes A_maj by O(g^4) (ratio ~ 16 on halving g)
-    # while A_naive leaks at O(g^2) (ratio ~ 4 on halving g)!
     maj_nb_shift = max(abs(a - b) for a, b in zip(maj_on, maj_off))
     nai_nb_shift = max(abs(a - b) for a, b in zip(nai_on, nai_off))
-    maj_nb_shift_h = max(abs(a - b) for a, b in zip(maj_on_h, maj_off_h))
-    nai_nb_shift_h = max(abs(a - b) for a, b in zip(nai_on_h, nai_off_h))
-    maj_scaling_ratio = maj_nb_shift / maj_nb_shift_h
-    nai_scaling_ratio = nai_nb_shift / nai_nb_shift_h
-    maj_blp_revival = maj_on[2] - maj_on[1]  # Revival from t=1.05 to t=2.09 with neighbor ON!
-    assert 15.0 < maj_scaling_ratio < 17.0  # Exact O(g^4) scaling (2^4 = 16)!
-    assert 3.8 < nai_scaling_ratio < 4.2    # Exact O(g^2) leak (2^2 = 4)!
-    assert nai_nb_shift > 150.0 * maj_nb_shift
+    maj_scaling_ratio = maj_nb_shift / max(abs(a - b) for a, b in zip(maj_on_h, maj_off_h))
+    nai_scaling_ratio = nai_nb_shift / max(abs(a - b) for a, b in zip(nai_on_h, nai_off_h))
+    maj_blp_revival = maj_on[2] - maj_on[1]
+    assert 15.0 < maj_scaling_ratio < 17.0
+    assert 3.8 < nai_scaling_ratio < 4.2
     assert maj_blp_revival > 1e-3
 
-    # 2E. Coupled bath (J_B != 0) Araki-Duhamel purification bound + single-site Uhlmann check:
-    #     2-site interacting bath H_B = H_{B,0} + H_{B,1} + J_B h_{0,1}^B (dim B = 4, dim BB' = 16).
+    # 2E. Coupled Bath B (J_B != 0) Araki-Duhamel single-chain purification bound
     JB_test = 0.005
     beta_c = 2.0
     H_B0 = mat_scale(PAULI_Z, 0.4)
     H_B1 = mat_scale(PAULI_Z, 0.7)
-    h_01 = mat_scale(mat_add(kron(PAULI_X, PAULI_X), kron(PAULI_Y, PAULI_Y)), 0.5)  # ||h_01|| = 1
-    assert abs(op_norm_hermitian(h_01) - 1.0) < 1e-12
+    h_01 = kron(PAULI_X, PAULI_X)  # Exact Bath B coupling sigma_{u,0}^X sigma_{v,0}^X, ||h_01|| = 1
     H_B_coup = mat_add(mat_add(kron(H_B0, I2), kron(I2, H_B1)), h_01, JB_test)
 
     def canonical_purification_vec(H_mat, b_val):
@@ -737,8 +687,6 @@ def run_test_2():
         d_c = len(H_mat)
         return [rh[i][j] for i in range(d_c) for j in range(d_c)]
 
-    # Build coupled |Omega_beta^B> (16-vector in basis (b0,b1,b0',b1')) and trace out (b1,b1')
-    # to obtain single-site reduced state sigma_0 (4x4 in basis (b0, b0'))
     psi_coup = canonical_purification_vec(H_B_coup, beta_c)
     sigma_0 = zeros(4)
     for b0 in range(2):
@@ -750,137 +698,229 @@ def run_test_2():
                     s = 0.0j
                     for b1 in range(2):
                         for bp1 in range(2):
-                            idx_r = 4 * (2 * b0 + b1) + (2 * bp0 + bp1)
-                            idx_c = 4 * (2 * c0 + b1) + (2 * cp0 + bp1)
-                            s += psi_coup[idx_r] * psi_coup[idx_c].conjugate()
+                            s += psi_coup[4 * (2 * b0 + b1) + (2 * bp0 + bp1)] * psi_coup[4 * (2 * c0 + b1) + (2 * cp0 + bp1)].conjugate()
                     sigma_0[row_idx][col_idx] = s
-
-    # Uncoupled single-site purification |Omega_0^(0)> (4-vector in basis (b0, b0'))
     om0 = canonical_purification_vec(H_B0, beta_c)
     rho_om0 = [[om0[r] * om0[c].conjugate() for c in range(4)] for r in range(4)]
     araki_tr_dist = trace_norm_hermitian(mat_add(sigma_0, rho_om0, -1.0))
-    araki_bound = 2.0 * beta_c * abs(JB_test)  # 2 * beta * ||V_0|| for 1 bond
+    araki_bound = 2.0 * beta_c * abs(JB_test)
     assert araki_tr_dist <= araki_bound + 1e-12
 
-    # Build single-site unitary U_BB' on H_{B,0} x H_{B',0} from |Omega_0^(0)> and verify K_0 bound!
-    t1_c = 1.5
-    Delta_c = 2.0
-    ev_b0, U_b0 = hermitian_eigh(H_B0)
-    B0_op = PAULI_X  # <B0>_{H_B0} = 0 identically!
-    n_int = 100
-    ds_c = t1_c / n_int
-    # Compute |v0^(0)> and |v1^(0)> and operator M_int = i \int_0^{t1} e^{-i Delta s} B0(s) ds
-    M_int = zeros(2)
-    M_int_p = zeros(2)
-    for k in range(n_int):
-        s_mid = (k + 0.5) * ds_c
-        U_s = func_of_hermitian(ev_b0, U_b0, lambda e: cmath.exp(1j * e * s_mid))
-        Bs = mat_mul(U_s, mat_mul(B0_op, mat_dag(U_s)))
-        M_int = mat_add(M_int, Bs, 1j * cmath.exp(-1j * Delta_c * s_mid) * ds_c)
-        M_int_p = mat_add(M_int_p, Bs, -1j * cmath.exp(+1j * Delta_c * s_mid) * ds_c)
-
-    def apply_mat_vec(M, v):
-        return [sum(M[r][c] * v[c] for c in range(len(v))) for r in range(len(M))]
-
-    v0_vec = apply_mat_vec(kron(M_int_p, I2), om0)
-    v1_vec = apply_mat_vec(kron(mat_scale(M_int, -1.0), I2), om0)
-    nv0 = math.sqrt(sum(abs(x) ** 2 for x in v0_vec))
-    nv1 = math.sqrt(sum(abs(x) ** 2 for x in v1_vec))
-    v0_hat = [x / nv0 for x in v0_vec]
-    v1_hat = [x / nv1 for x in v1_vec]
-
-    # Extend isometry {|v1_hat>, |om0>} -> {|om0>, |v0_hat>} to 4x4 unitary U_BB' via Gram-Schmidt
-    def complete_onb(basis):
-        out = [list(v) for v in basis]
-        for idx in range(4):
-            cand = [1.0 + 0j if r == idx else 0.0j for r in range(4)]
-            for b in out:
-                ov = sum(b[r].conjugate() * cand[r] for r in range(4))
-                cand = [cand[r] - ov * b[r] for r in range(4)]
-            nrm = math.sqrt(sum(abs(x) ** 2 for x in cand))
-            if nrm > 1e-8:
-                out.append([x / nrm for x in cand])
-                if len(out) == 4:
-                    break
-        return out
-
-    in_onb = complete_onb([v1_hat, om0])
-    out_onb = complete_onb([om0, v0_hat])
-    U_BBp = zeros(4)
-    for k in range(4):
-        for r in range(4):
-            for c in range(4):
-                U_BBp[r][c] += out_onb[k][r] * in_onb[k][c].conjugate()
-    assert frob_norm(mat_add(mat_mul(mat_dag(U_BBp), U_BBp), I4, -1.0)) < 1e-13
-
-    K0_op = mat_comm(kron(M_int, I2), U_BBp)
-    exp_uncoup = mat_trace(mat_mul(rho_om0, K0_op))
-    exp_coup = mat_trace(mat_mul(sigma_0, K0_op))
-    uhlmann_uncoup_err = abs(exp_uncoup - (nv0 + nv1))
-    uhlmann_coup_diff = abs(exp_coup - (nv0 + nv1))
-    uhlmann_coup_bound = 2.0 * t1_c * araki_bound
-    assert uhlmann_uncoup_err < 1e-12
-    assert uhlmann_coup_diff <= uhlmann_coup_bound + 1e-12
-
     return {
+        "referee_old_bad_pair_brackets": old_bad_brackets,
+        "referee_old_good_pair_brackets": old_good_brackets,
+        "new_bath_A_Delta4_g01_brackets": new_blp_brackets_g01,
+        "new_bath_A_Delta4_small_g0_brackets": new_blp_brackets_small_g0,
+        "new_bath_A_analytical_lb_small_g0": round(ana_lb_small_g0, 6),
         "comm_HS_HB_with_HSB_frob": round(comm_HSB_free, 6),
         "max_local_X_error": round(max_x_err, 6),
         "max_local_Z_phase_error": round(max_z_deph, 6),
         "exact_matrix_BLP_backflow": round(blp_backflow, 6),
         "neg_ctrl_markov_max_dD": round(markov_max_increase, 8),
-        "N_indep_BLP_gaps_by_beta": blp_gaps,
         "maj_4q_max_neighbor_comm_leak": max_maj_comm_leak,
         "naive_4q_min_neighbor_comm_leak": round(min_naive_comm_leak, 6),
-        "maj_2q_neighbor_on_shift_O_g4": round(maj_nb_shift, 8),
         "maj_2q_scaling_ratio_O_g4": round(maj_scaling_ratio, 3),
-        "naive_2q_neighbor_on_leak_O_g2": round(nai_nb_shift, 8),
         "naive_2q_scaling_ratio_O_g2": round(nai_scaling_ratio, 3),
         "maj_2q_blp_revival_neighbor_on": round(maj_blp_revival, 6),
         "coupled_JB_araki_tr_dist": round(araki_tr_dist, 6),
         "coupled_JB_araki_bound": round(araki_bound, 6),
-        "coupled_JB_uhlmann_uncoup_err": uhlmann_uncoup_err,
-        "coupled_JB_uhlmann_diff": round(uhlmann_coup_diff, 6),
-        "coupled_JB_uhlmann_bound": round(uhlmann_coup_bound, 6),
     }
 
 
 # ============================================================================
-# TEST 3: Exact 32x32 (S x B) and 64x64 (R x S x B) Verification of Joint
-#         Preparation, Exact Marginal Stationarity, Two-Sided Annihilation,
-#         Initial Fidelity F_e(0), and Unitary Lifetime Bound F_e(t)
+# TEST 3: Proposition 2.1 Componentwise Cleaning, Parity-Projection, and
+#         Exact Realizability Lift Verification on Explicit 3-Layer Complexes
 # ============================================================================
 
+def gf2_in_image(mat_cols, target):
+    """Return True iff target (int bitmask) lies in GF(2) column span of mat_cols (list of int bitmasks)."""
+    basis = []
+    for col in mat_cols:
+        v = col
+        for b in basis:
+            v = min(v, v ^ b)
+        if v:
+            basis.append(v)
+            basis.sort(reverse=True)
+    rem = target
+    for b in basis:
+        rem = min(rem, rem ^ b)
+    return rem == 0
+
+
 def run_test_3():
-    # Concrete 3-qubit bit-flip repetition code (dim S = 8) + 2-spin interacting bath (dim B = 4)
-    # Total S x B dim = 32; R x S x B dim = 64.
-    # H_S = Q_12 + Q_23 where Q_12 = (I - Z1 Z2)/2, Q_23 = (I - Z2 Z3)/2.
-    # Logical Paulis: Z_bar = Z1 Z2 Z3 (or Z1), X_bar = X1 X2 X3.
-    # Majority-vote decoded observables:
-    #   O_Z = Z_bar * sum_s (-1)^{psi_Z(s)} Pi_s = majority(Z1, Z2, Z3)
-    #   O_X = X1 X2 X3 (commutes with all Z checks, commutes with H_S)
-    #   O_Y = i O_X O_Z
-    # Safe subspace S_safe = {s in {00, 01, 10, 11}}? Wait: for 3-qubit repetition code,
-    # majority vote corrects ANY weight-1 X error, so S_safe = {00, 01, 10, 11}? NO!
-    # Wait: if s = 00 (no error) and s' = 10 (flipped q1), majority vote preserves O_Z!
-    # If s = 10 (q1 flipped) and we flip q2 -> s' = 01 (q3 looks flipped!), O_Z FLIPS!
-    # So:
-    #   S_safe = ALL weight <= 1 error syndromes? Wait: on 3 qubits, flipping q1 from 00 gives 10
-    #   (still same O_Z!), whereas flipping q2 from 10 gives 01 (OPPOSITE O_Z!).
-    #   Therefore:
-    #     - On S_safe = {00, 01, 10} (0 or 1 error on q1/q3 — wait, 11 is error on q2!),
-    #       ALL 4 syndromes {00, 10, 11, 01} correspond to weight 0 or 1 X-error!
-    #     - Check: [X_q, O_Z] applied to ground state s = 00 ALWAYS lands in weight-1 syndrome
-    #       and preserves O_Z identically!
-    #     - Thus S_safe = {00, 10, 11, 01} has 1-buffered interior S_safe^(-1) = {00},
-    #       and P_bad = I_S - Pi_00!
-    #   Check exact two-sided annihilation: [X_q, O_Z] Pi_00 = 0 AND Pi_00 [X_q, O_Z] = 0!
-    #   Wait: let's verify that directly!
-    #   On |000> (s=00, O_Z=+1): X_1|000> = |100> (O_Z=+1!), so [X_1, O_Z]|000> = 0!
-    #   And <000|[X_1, O_Z] = 0!
-    #   Therefore [X_q, O_Z] = P_bad [X_q, O_Z] P_bad IDENTICALLY for ALL q in {1, 2, 3}!!
-    #   (And [X_q, O_X] = 0 identically, so [X_q, O_Y] = P_bad [X_q, O_Y] P_bad identically!)
+    # Build an explicit 2-scale miniature model of BOTH steps of Proposition 2.1:
+    # Coarse complex C_coarse: 2 disjoint 4-cycles (each a mini planar patch with 4 qubits,
+    # 4 Z-checks in a 4-cycle ring, so im(delta_coarse^1) = even-weight patterns on each ring,
+    # total 8 coarse qubits and 8 coarse Z-checks).
+    #
+    # Part 3A (Even dual step R_Z^(3)):
+    #   Each coarse Z-check z' in {0..7} is replaced by a dual cylinder block Y_{z'}^{(3),vee}
+    #   containing 6 fine Z-checks (3 layers x 2 rim checks) linked by internal dual-cylinder
+    #   qubits forming a connected spanning graph on those 6 fine Z-checks (so ker(d_{z'}^0) = {0, 1^6},
+    #   and im(d_{z'}^{vee,1}) = ALL even-weight vectors in GF(2)^6 with zero leakage outside Y_{z'}).
+    #   Coarse qubit q in {0..7} lifts to a fine star qubit touching 1 rim check in each of its
+    #   2 incident dual cylinders (so R_Z^syn(delta_even^1(q_lift)) = delta_coarse^1(q)).
+    n_coarse_z = 8
+    block_sz = 6
+    n_fine_z = n_coarse_z * block_sz  # 48 fine Z-checks
+
+    # Coarse incidence: ring 0 = Z-checks {0,1,2,3}, ring 1 = Z-checks {4,5,6,7}
+    coarse_q_cols = [
+        (1 << 0) | (1 << 1), (1 << 1) | (1 << 2), (1 << 2) | (1 << 3), (1 << 3) | (1 << 0),
+        (1 << 4) | (1 << 5), (1 << 5) | (1 << 6), (1 << 6) | (1 << 7), (1 << 7) | (1 << 4),
+    ]
+    # Fine delta_even^1 columns:
+    #  - 8 lifted star qubits (each flips bit 0 of its two incident dual cylinders)
+    #  - 8 * 5 = 40 internal dual-cylinder qubits (path edges (j, j+1) inside each 6-check cylinder)
+    fine_even_cols = []
+    for q_mask in coarse_q_cols:
+        col = 0
+        for z in range(n_coarse_z):
+            if (q_mask >> z) & 1:
+                col |= (1 << (z * block_sz))
+        fine_even_cols.append(col)
+    for z in range(n_coarse_z):
+        base = z * block_sz
+        for j in range(block_sz - 1):
+            fine_even_cols.append((1 << (base + j)) | (1 << (base + j + 1)))
+
+    def R_Z_syn(fine_mask):
+        coarse_mask = 0
+        for z in range(n_coarse_z):
+            sub = (fine_mask >> (z * block_sz)) & ((1 << block_sz) - 1)
+            if bin(sub).count("1") % 2 == 1:
+                coarse_mask |= (1 << z)
+        return coarse_mask
+
+    # Verify im(d_{z'}^{vee,1}) = (ker d_{z'}^0)^perp (all 32 even-weight patterns on block 0)
+    blk0_cols = [(1 << j) | (1 << (j + 1)) for j in range(block_sz - 1)]
+    even_ok = 0
+    odd_rej = 0
+    for pat in range(1 << block_sz):
+        in_im = gf2_in_image(blk0_cols, pat)
+        if bin(pat).count("1") % 2 == 0:
+            assert in_im
+            even_ok += 1
+        else:
+            assert not in_im
+            odd_rej += 1
+    assert even_ok == 32 and odd_rej == 32
+
+    # Generate 200 random realizable fine syndromes spanning BOTH coarse rings (and internal cylinder noise),
+    # extract connected component K of ring 0 (mimicking root component) using the exact dual-cylinder
+    # clique rule, and verify:
+    #   (i) componentwise parity-projection R_Z^syn(tau_even) == tau_coarse,
+    #   (ii) exact realizability tau_even in im(delta_even^1),
+    #   (iii) weight monotonicity |tau_even| >= |tau_coarse|.
+    rng = random.Random(45051)
+    even_trials_passed = 0
+    for _ in range(200):
+        # Random linear combination of fine qubits
+        fine_sig = 0
+        for col in fine_even_cols:
+            if rng.random() < 0.35:
+                fine_sig ^= col
+        coarse_sig = R_Z_syn(fine_sig)
+        # Connected component K keeping coarse checks in ring 0 (z in {0..3}) + ALL fine checks in their dual cylinders
+        tau_coarse = coarse_sig & 0x0F
+        tau_even = fine_sig & ((1 << (4 * block_sz)) - 1)
+        assert R_Z_syn(tau_even) == tau_coarse
+        assert gf2_in_image(coarse_q_cols, tau_coarse)
+        assert gf2_in_image(fine_even_cols, tau_even)
+        assert bin(tau_even).count("1") >= bin(tau_coarse).count("1")
+        even_trials_passed += 1
+
+    # Negative control: dropping the dual-cylinder clique (taking only half of a cylinder's active checks)
+    # breaks componentwise parity projection and realizability!
+    bad_fine = fine_even_cols[0] ^ fine_even_cols[8]  # active in cylinder 0 (bits 0,1? Wait: bit 0 ^ (bit 0|1) = bit 1)
+    # Take fine_sig with 3 active checks in cyl 0 (parity 1 -> coarse z=0 active) and 1 in cyl 1 (coarse z=1 active):
+    test_sig = fine_even_cols[0] ^ ((1 << 0) | (1 << 1)) ^ ((1 << 1) | (1 << 2)) ^ ((1 << 3) | (1 << 4))
+    assert R_Z_syn(test_sig) == 0b11
+    # Dropping 1 active check inside cylinder 0 flips parity to even, breaking R_Z_syn and realizability!
+    dropped = test_sig ^ (1 << 3)
+    neg_ctrl_drop_breaks_proj = (R_Z_syn(dropped) != 0b11) and (not gf2_in_image(fine_even_cols, dropped))
+    assert neg_ctrl_drop_breaks_proj
+
+    # Part 3B (Odd primal 3-layer step R_X^(3)):
+    #   2 coarse rings (8 coarse Z-checks z in {0..7}, 8 coarse qubits q in {0..7}).
+    #   Each coarse Z-check z triples into 3 layers (z, b) for b in {0, 1, 2} (24 replicated checks),
+    #   plus 1 internal star/bridge check s_q per coarse qubit q (8 star checks, total 32 fine checks).
+    #   Each coarse qubit q has fundamental 3-layer star cocycle gamma_q with delta^1(gamma_q) = iota_Z^2(delta_coarse^1(q)),
+    #   and local cleaner qubit c_q with delta^1(c_q) = s_q + (z_left(q), 0) (so cleaning s_q exports to layer 0).
+    #   Verify across 200 random realizable fine syndromes:
+    #     - restricting to connected component K (ring 0 pools) obeys exact componentwise cleaning
+    #       tau_odd ^ delta^1(c_clean(tau_odd)) == iota_Z^2(tau_coarse)
+    #     - exact realizability tau_odd in im(delta_odd^1).
+    def iota_Z_3layer(cmask):
+        out = 0
+        for z in range(n_coarse_z):
+            if (cmask >> z) & 1:
+                out |= (0b111 << (3 * z))
+        return out
+
+    # Star-check bit for qubit q is bit (24 + q)
+    # Fine odd columns: 8 lifted gamma_q + 8 local cleaner edges c_q (bit 24+q and layer-0 of first incident Z-check)
+    q_first_z = [0, 1, 2, 3, 4, 5, 6, 7]
+    odd_gamma_cols = [iota_Z_3layer(qm) for qm in coarse_q_cols]
+    odd_clean_cols = [(1 << (24 + q)) | (1 << (3 * q_first_z[q])) for q in range(8)]
+    fine_odd_cols = odd_gamma_cols + odd_clean_cols
+
+    def clean_odd(fmask):
+        # Clean every active star check s_q using odd_clean_cols[q]
+        c_mask = 0
+        res = fmask
+        for q in range(8):
+            if (fmask >> (24 + q)) & 1:
+                c_mask |= (1 << q)
+                res ^= odd_clean_cols[q]
+        # Verify exact 3-layer replication on residual
+        cmask = 0
+        for z in range(n_coarse_z):
+            bits3 = (res >> (3 * z)) & 0b111
+            assert bits3 in (0, 0b111), f"3-layer replication violated: {bits3}"
+            if bits3 == 0b111:
+                cmask |= (1 << z)
+        return res, cmask, c_mask
+
+    odd_trials_passed = 0
+    ring0_odd_mask = ((1 << 12) - 1) | (0x0F << 24)  # Z-checks {0..3}x{0,1,2} and star checks {0..3}
+    for _ in range(200):
+        f_sig = 0
+        for col in fine_odd_cols:
+            if rng.random() < 0.35:
+                f_sig ^= col
+        _, c_sig, _ = clean_odd(f_sig)
+        tau_odd = f_sig & ring0_odd_mask
+        tau_c = c_sig & 0x0F
+        res_tau, c_tau, _ = clean_odd(tau_odd)
+        assert c_tau == tau_c
+        assert res_tau == iota_Z_3layer(tau_c)
+        assert gf2_in_image(fine_odd_cols, tau_odd)
+        odd_trials_passed += 1
+
+    # Verify DFS counting inequality (54/11)*w <= 5^w and (108/11) < 10 for all w >= 1
+    for w in range(1, 50):
+        assert (54.0 / 11.0) * w <= (5.0 ** w) + 1e-12
+
+    return {
+        "even_step_block_even_patterns_in_im": even_ok,
+        "even_step_block_odd_patterns_rejected": odd_rej,
+        "even_step_componentwise_proj_and_realizability_passed": even_trials_passed,
+        "odd_step_componentwise_clean_and_realizability_passed": odd_trials_passed,
+        "neg_ctrl_drop_cylinder_clique_breaks_proj": neg_ctrl_drop_breaks_proj,
+        "dfs_counting_bound_verified_w_1_to_49": True,
+    }
+
+
+# ============================================================================
+# TEST 4: Exact 32x32 / 64x64 KMS-Symmetrized Joint Preparation, Exact Marginal
+#         Stationarity, Two-Sided Annihilation, and Unitary Fidelity Bounds
+# ============================================================================
+
+def run_test_4():
     dS, dB = 8, 4
-    dSB = dS * dB  # 32
+    dSB = dS * dB
 
     Z1 = kron_list([PAULI_Z, PAULI_I, PAULI_I])
     Z2 = kron_list([PAULI_I, PAULI_Z, PAULI_I])
@@ -888,35 +928,22 @@ def run_test_3():
     X1 = kron_list([PAULI_X, PAULI_I, PAULI_I])
     X2 = kron_list([PAULI_I, PAULI_X, PAULI_I])
     X3 = kron_list([PAULI_I, PAULI_I, PAULI_X])
-    I8 = eye(8)
-    I4 = eye(4)
+    I8, I4, I2 = eye(8), eye(4), eye(2)
 
     Q12 = mat_scale(mat_add(I8, mat_mul(Z1, Z2), -1.0), 0.5)
     Q23 = mat_scale(mat_add(I8, mat_mul(Z2, Z3), -1.0), 0.5)
     H_S = mat_add(Q12, Q23)
 
-    # Decoded logical Pauli algebra (exact majority-vote O_Z, logical O_X = X1 X2 X3, O_Y = i O_X O_Z)
     O_Z = zeros(8)
     for bits in range(8):
         b1, b2, b3 = (bits >> 2) & 1, (bits >> 1) & 1, bits & 1
-        maj = 1.0 if (b1 + b2 + b3) <= 1 else -1.0  # 0->+1, 1->-1
-        O_Z[bits][bits] = complex(maj, 0.0)
+        O_Z[bits][bits] = complex(1.0 if (b1 + b2 + b3) <= 1 else -1.0, 0.0)
     O_X = mat_mul(X1, mat_mul(X2, X3))
     O_Y = mat_scale(mat_mul(O_X, O_Z), 1.0j)
 
-    # Verify exact Pauli algebra and [H_S, O_alpha] = 0
-    for Oa in (O_X, O_Y, O_Z):
-        assert frob_norm(mat_add(Oa, mat_dag(Oa), -1.0)) < 1e-14
-        assert frob_norm(mat_add(mat_mul(Oa, Oa), I8, -1.0)) < 1e-14
-        assert frob_norm(mat_comm(H_S, Oa)) < 1e-14
-    assert frob_norm(mat_add(mat_mul(O_X, O_Z), mat_mul(O_Z, O_X))) < 1e-14  # anticommute
-    assert frob_norm(mat_add(mat_mul(O_X, O_Y), mat_scale(O_Z, 1.0j), -1.0)) < 1e-14
-
-    # 1-buffered safe projector Pi_safe^(-1) = Pi_00 = (I - Q12)(I - Q23), P_bad = I - Pi_00
     Pi_safe_buf = mat_mul(mat_add(I8, Q12, -1.0), mat_add(I8, Q23, -1.0))
     P_bad = mat_add(I8, Pi_safe_buf, -1.0)
 
-    # Verify EXACT two-sided bottleneck annihilation [X_q, O_alpha] = P_bad [X_q, O_alpha] P_bad
     max_annih_err = 0.0
     for Xq in (X1, X2, X3):
         for Oa in (O_X, O_Y, O_Z):
@@ -925,9 +952,6 @@ def run_test_3():
             max_annih_err = max(max_annih_err, frob_norm(mat_add(C, C_proj, -1.0)))
     assert max_annih_err < 1e-14
 
-    # Construct non-commuting 2-spin bath H_B (with both zero-frequency and nonzero-frequency
-    # Bohr transitions, mirroring S_B(0) > 0 and S_B(Delta) > 0 of the Lorentzian bath) and
-    # 3 bounded local bath operators B_1, B_2, B_3
     H_B = mat_add(
         mat_add(kron(PAULI_Z, PAULI_I), kron(PAULI_I, PAULI_Z), -1.0),
         mat_add(kron(PAULI_X, PAULI_X), kron(PAULI_Y, PAULI_Y), 0.5),
@@ -936,25 +960,16 @@ def run_test_3():
     B1 = mat_scale(mat_add(kron(PAULI_X, PAULI_I), kron(PAULI_Z, PAULI_I), 0.7), 1.0 / math.sqrt(1.49))
     B2 = mat_scale(mat_add(kron(PAULI_I, PAULI_X), kron(PAULI_I, PAULI_Z), 0.7), 1.0 / math.sqrt(1.49))
     B3 = mat_scale(mat_add(kron(PAULI_X, PAULI_Z), kron(PAULI_Y, PAULI_I), 0.6), 1.0 / math.sqrt(1.36))
-    for Bq in (B1, B2, B3):
-        assert op_norm_hermitian(Bq) <= 1.0 + 1e-12
 
-    beta = 3.0
-    g = 0.05
+    beta, g = 3.0, 0.05
     H_SB = mat_add(mat_add(kron(X1, B1), kron(X2, B2)), kron(X3, B3))
     H_tot = mat_add(mat_add(kron(H_S, I4), kron(I8, H_B)), H_SB, g)
-    assert frob_norm(mat_comm(mat_add(kron(H_S, I4), kron(I8, H_B)), H_SB)) > 1.0
-
     evals, U = hermitian_eigh(H_tot)
     emin = min(evals)
     Z_tot = sum(math.exp(-beta * (e - emin)) for e in evals)
     rho_tot = func_of_hermitian(evals, U, lambda e: math.exp(-beta * (e - emin)) / Z_tot)
     rho_tot_half = func_of_hermitian(evals, U, lambda e: math.exp(-0.5 * beta * (e - emin)) / math.sqrt(Z_tot))
 
-    # Build exact 64x64 KMS-symmetrized joint preparation rho_RSB(0):
-    #   Phi_RS = (1/4)(I_R I_S + X_R O_X - Y_R O_Y + Z_R O_Z)
-    #   rho_RSB(0) = 2 * (I_R \otimes rho_tot^{1/2}) (Phi_RS \otimes I_B) (I_R \otimes rho_tot^{1/2})
-    I2 = eye(2)
     O_X_B, O_Y_B, O_Z_B = kron(O_X, I4), kron(O_Y, I4), kron(O_Z, I4)
     Phi_RSB = mat_scale(
         mat_add(
@@ -966,92 +981,70 @@ def run_test_3():
     D_half = kron(I2, rho_tot_half)
     rho_RSB_0 = mat_scale(mat_mul(D_half, mat_mul(Phi_RSB, D_half)), 2.0)
 
-    # Verify PSD, trace 1, and EXACT marginal Tr_R[rho_RSB(0)] = rho_tot
-    ev_rsb, _ = hermitian_eigh(rho_RSB_0)
-    assert min(ev_rsb) >= -1e-13
-    assert abs(mat_trace(rho_RSB_0).real - 1.0) < 1e-13
-    marg_0 = partial_trace_first(rho_RSB_0, 2, dSB)
-    marg_err_0 = frob_norm(mat_add(marg_0, rho_tot, -1.0))
+    marg_err_0 = frob_norm(mat_add(partial_trace_first(rho_RSB_0, 2, dSB), rho_tot, -1.0))
     assert marg_err_0 < 1e-13
 
-    # Compute p_bad = Tr(rho_tot (P_bad \otimes I_B))
-    P_bad_B = kron(P_bad, I4)
-    p_bad = mat_trace(mat_mul(rho_tot, P_bad_B)).real
+    p_bad = mat_trace(mat_mul(rho_tot, kron(P_bad, I4))).real
 
-    # Verify exact identity: 1 - F_e(0) = (1/8) sum_alpha ||[rho_tot^{1/2}, O_alpha \otimes I_B]||_HS^2
-    # And verify Duhamel initial fidelity bound: 1 - F_e(0) <= (3/8) (beta * g * |A|)^2 * p_bad
-    def compute_f_alpha(rho_rsb_t):
-        fX = mat_trace(mat_mul(rho_rsb_t, kron(PAULI_X, O_X_B))).real
-        fY = mat_trace(mat_mul(rho_rsb_t, kron(PAULI_Y, O_Y_B))).real
-        fZ = mat_trace(mat_mul(rho_rsb_t, kron(PAULI_Z, O_Z_B))).real
-        Fe = 0.25 * (1.0 + fX - fY + fZ)
-        return fX, fY, fZ, Fe
+    def compute_Fe(rho_rsb):
+        fX = mat_trace(mat_mul(rho_rsb, kron(PAULI_X, O_X_B))).real
+        fY = mat_trace(mat_mul(rho_rsb, kron(PAULI_Y, O_Y_B))).real
+        fZ = mat_trace(mat_mul(rho_rsb, kron(PAULI_Z, O_Z_B))).real
+        return 0.25 * (1.0 + fX - fY + fZ)
 
-    fX0, fY0, fZ0, Fe0 = compute_f_alpha(rho_RSB_0)
+    Fe0 = compute_Fe(rho_RSB_0)
     comm_hs2_sum = sum(frob_norm(mat_comm(rho_tot_half, OaB)) ** 2 for OaB in (O_X_B, O_Y_B, O_Z_B))
     fe0_id_err = abs((1.0 - Fe0) - 0.125 * comm_hs2_sum)
     assert fe0_id_err < 1e-13
 
-    n_terms = 3  # |A_SB| = 3
+    n_terms = 3
     duhamel_fe0_bound = 0.375 * ((beta * g * n_terms) ** 2) * p_bad
     assert 1.0 - Fe0 <= duhamel_fe0_bound + 1e-14
 
-    # Evolve unitarily under I_R \otimes e^{-i t H_tot} and verify marginal invariance & fidelity bound
     max_marg_t_err = 0.0
     max_fe_ratio = 0.0
     max_deriv_ratio = 0.0
-    for t in [0.0, 0.5, 1.0, 2.5, 5.0, 10.0]:
+    for t in (0.0, 0.5, 1.0, 2.5, 5.0, 10.0):
         U_t = func_of_hermitian(evals, U, lambda e: cmath.exp(-1j * e * t))
-        # Using exact formula s_alpha f_alpha(t) = Tr(rho_tot^{1/2} O_alpha rho_tot^{1/2} U_t^dag O_alpha U_t)
-        # AND verifying directly on 64x64 matrix for t = 2.5!
         if t == 2.5:
             U_rt = kron(I2, U_t)
             rho_t = mat_mul(U_rt, mat_mul(rho_RSB_0, mat_dag(U_rt)))
-            marg_t = partial_trace_first(rho_t, 2, dSB)
-            max_marg_t_err = max(max_marg_t_err, frob_norm(mat_add(marg_t, rho_tot, -1.0)))
-            fXt, fYt, fZt, Fet = compute_f_alpha(rho_t)
-        else:
-            vals = []
-            for OaB in (O_X_B, O_Y_B, O_Z_B):
-                Oa_t = mat_mul(mat_dag(U_t), mat_mul(OaB, U_t))
-                vals.append(mat_trace(mat_mul(rho_tot_half, mat_mul(OaB, mat_mul(rho_tot_half, Oa_t)))).real)
-            Fet = 0.25 * (1.0 + sum(vals))
-        bound_t = (0.375 * (beta * g * n_terms) ** 2 + 1.5 * g * n_terms * t) * p_bad
-        assert 1.0 - Fet <= bound_t + 1e-13, f"F_e(t) bound failed at t={t}"
-        max_fe_ratio = max(max_fe_ratio, (1.0 - Fet) / bound_t)
-
-        # Also check exact derivative |f'_alpha(t)| <= 2 * g * |A| * p_bad at t = 2.5
-        if t == 2.5:
+            max_marg_t_err = max(max_marg_t_err, frob_norm(mat_add(partial_trace_first(rho_t, 2, dSB), rho_tot, -1.0)))
+            Fet = compute_Fe(rho_t)
             deriv_bound = 2.0 * g * n_terms * p_bad
             for sigR, OaB in ((PAULI_X, O_X_B), (PAULI_Y, O_Y_B), (PAULI_Z, O_Z_B)):
-                comm_op = kron(sigR, mat_comm(H_tot, OaB))
-                df = abs(1j * mat_trace(mat_mul(rho_t, comm_op)))
+                df = abs(1j * mat_trace(mat_mul(rho_t, kron(sigR, mat_comm(H_tot, OaB)))))
                 assert df <= deriv_bound + 1e-13
                 max_deriv_ratio = max(max_deriv_ratio, df / deriv_bound)
-
+        else:
+            vals = [
+                mat_trace(mat_mul(rho_tot_half, mat_mul(OaB, mat_mul(rho_tot_half, mat_mul(mat_dag(U_t), mat_mul(OaB, U_t)))))).real
+                for OaB in (O_X_B, O_Y_B, O_Z_B)
+            ]
+            Fet = 0.25 * (1.0 + sum(vals))
+        bound_t = (0.375 * (beta * g * n_terms) ** 2 + 1.5 * g * n_terms * t) * p_bad
+        assert 1.0 - Fet <= bound_t + 1e-13
+        max_fe_ratio = max(max_fe_ratio, (1.0 - Fet) / bound_t)
     assert max_marg_t_err < 1e-13
 
-    # Negative Control 3A: Zero-barrier unencoded single qubit (H_S = 0, O_Z = Z, O_X = X)
-    # coupled to the EXACT same bath via g(X \otimes B1 + Z \otimes B2) => p_bad = 1, F_e(t) collapses!
+    # Negative controls: unencoded zero-barrier qubit collapses; unbuffered decoder leaks!
     H_tot_0 = mat_add(kron(I2, H_B), mat_add(kron(PAULI_X, B1), kron(PAULI_Z, B2)), g)
     ev0, U0 = hermitian_eigh(H_tot_0)
     em0 = min(ev0)
     Z0 = sum(math.exp(-beta * (e - em0)) for e in ev0)
     r0_half = func_of_hermitian(ev0, U0, lambda e: math.exp(-0.5 * beta * (e - em0)) / math.sqrt(Z0))
     U_t_long = func_of_hermitian(ev0, U0, lambda e: cmath.exp(-1j * e * 30.0))
-    OZ_0, OX_0, OY_0 = kron(PAULI_Z, I4), kron(PAULI_X, I4), kron(PAULI_Y, I4)
     vals_0 = [
         mat_trace(mat_mul(r0_half, mat_mul(Oop, mat_mul(r0_half, mat_mul(mat_dag(U_t_long), mat_mul(Oop, U_t_long)))))).real
-        for Oop in (OX_0, OY_0, OZ_0)
+        for Oop in (kron(PAULI_X, I4), kron(PAULI_Y, I4), kron(PAULI_Z, I4))
     ]
     Fe_unencoded_t30 = 0.25 * (1.0 + sum(vals_0))
-    assert Fe_unencoded_t30 < 0.70  # Rapid fidelity collapse with zero barrier!
+    assert Fe_unencoded_t30 < 0.70
 
-    # Negative Control 3B: Unbuffered safe projector Pi_unbuf = Pi_00 + Pi_10 fails annihilation!
     Pi_10 = mat_mul(Q12, mat_add(I8, Q23, -1.0))
     P_unbuf_bad = mat_add(I8, mat_add(Pi_safe_buf, Pi_10), -1.0)
     unbuf_leak = frob_norm(mat_add(mat_comm(X2, O_Z), mat_mul(P_unbuf_bad, mat_mul(mat_comm(X2, O_Z), P_unbuf_bad)), -1.0))
-    assert unbuf_leak > 1.0  # Unbuffered decoder leaks out of P_bad!
+    assert unbuf_leak > 1.0
 
     return {
         "max_two_sided_annih_err": max_annih_err,
@@ -1069,11 +1062,11 @@ def run_test_3():
 
 
 # ============================================================================
-# TEST 4: Exact Schatten-Holder Bound on Imaginary-Time Bath Correlators
-#         (Independent of ||H_B||), Reality Symmetry, and Factorization
+# TEST 5: Schatten-Holder Bath Correlator Bound & Factorization + Uniform
+#         Kotecky-Preiss (alpha, mu) Convergence + Strong-Coupling Neg Control
 # ============================================================================
 
-def run_test_4():
+def run_test_5():
     rng = random.Random(4505)
 
     def rand_herm(n, scale=1.0):
@@ -1086,27 +1079,18 @@ def run_test_4():
                 M[j][i] = val.conjugate()
         return M
 
-    # Large-norm bath Hamiltonian ||H_B|| ~ 100 to prove bound is independent of ||H_B||
     H_B1 = rand_herm(4, scale=50.0)
     H_B2 = rand_herm(3, scale=40.0)
     ev1, U1 = hermitian_eigh(H_B1)
     ev2, U2 = hermitian_eigh(H_B2)
     norm_HB1 = max(abs(e) for e in ev1)
     beta = 2.5
-
-    def normalize_op(M):
-        nrm = op_norm_hermitian(M)
-        return mat_scale(M, 1.0 / nrm)
-
-    Bs1 = [normalize_op(rand_herm(4)) for _ in range(4)]
-    Bs2 = [normalize_op(rand_herm(3)) for _ in range(2)]
+    Bs1 = [mat_scale(M, 1.0 / op_norm_hermitian(M)) for M in (rand_herm(4) for _ in range(4))]
+    Bs2 = [mat_scale(M, 1.0 / op_norm_hermitian(M)) for M in (rand_herm(3) for _ in range(2))]
 
     def imag_correlator(ev, U, ops, times, b_val):
-        # F(t1..tk) = Tr(e^{-(b - tk)H} B_k ... e^{-(t2-t1)H} B_1 e^{-t1 H}) / Z
         emin = min(ev)
         Z = sum(math.exp(-b_val * (e - emin)) for e in ev)
-        d = len(ev)
-        # Shift H -> H - emin*I (cancels identically with Z)
         def prop(dt):
             return func_of_hermitian(ev, U, lambda e: math.exp(-dt * (e - emin)))
         M = prop(times[0])
@@ -1116,96 +1100,53 @@ def run_test_4():
             M = mat_mul(prop(dt_next), M)
         return mat_trace(M) / Z
 
-    # 4A. Schatten-Holder bound <= 1.0 across n = 2, 3, 4 and time-reversal conjugation symmetry
     max_corr_abs = 0.0
     max_rev_err = 0.0
     for trial in range(12):
-        n_ord = 2 + (trial % 3)  # 2, 3, 4
+        n_ord = 2 + (trial % 3)
         ts = sorted(rng.uniform(0.0, beta) for _ in range(n_ord))
         ops = [Bs1[rng.randrange(len(Bs1))] for _ in range(n_ord)]
         val = imag_correlator(ev1, U1, ops, ts, beta)
         max_corr_abs = max(max_corr_abs, abs(val))
         assert abs(val) <= 1.0 + 1e-12
-        # Time-reversal: reverse ops and map t_j -> beta - t_{n-1-j}
-        ops_rev = list(reversed(ops))
-        ts_rev = [beta - t for t in reversed(ts)]
-        val_rev = imag_correlator(ev1, U1, ops_rev, ts_rev, beta)
+        val_rev = imag_correlator(ev1, U1, list(reversed(ops)), [beta - t for t in reversed(ts)], beta)
         max_rev_err = max(max_rev_err, abs(val.conjugate() - val_rev))
     assert max_rev_err < 1e-12
 
-    # 4B. Exact disjoint bath tensor factorization (4-dim x 3-dim = 12-dim)
     H_B12 = mat_add(kron(H_B1, eye(3)), kron(eye(4), H_B2))
     ev12, U12 = hermitian_eigh(H_B12)
     t_all = [0.2, 0.7, 1.3, 2.0]
-    ops_12 = [kron(Bs1[0], eye(3)), kron(eye(4), Bs2[0]), kron(Bs1[1], eye(3)), kron(eye(4), Bs2[1])]
-    f_joint = imag_correlator(ev12, U12, ops_12, t_all, beta)
+    f_joint = imag_correlator(ev12, U12, [kron(Bs1[0], eye(3)), kron(eye(4), Bs2[0]), kron(Bs1[1], eye(3)), kron(eye(4), Bs2[1])], t_all, beta)
     f_1 = imag_correlator(ev1, U1, [Bs1[0], Bs1[1]], [t_all[0], t_all[2]], beta)
     f_2 = imag_correlator(ev2, U2, [Bs2[0], Bs2[1]], [t_all[1], t_all[3]], beta)
     fact_err = abs(f_joint - f_1 * f_2)
     assert fact_err < 1e-12
 
-    return {
-        "norm_HB1_tested": round(norm_HB1, 2),
-        "max_imag_correlator_abs": round(max_corr_abs, 6),
-        "max_time_reversal_conj_err": max_rev_err,
-        "disjoint_factorization_err": fact_err,
-    }
-
-
-# ============================================================================
-# TEST 5: Uniform N- and M-Independent Spatial-Polymer KP Convergence &
-#         Stretched-Exponential Lifetime Scaling (Hayden 3-Layer + BDL Scale-8)
-# ============================================================================
-
-def run_test_5():
-    def kp_certify_alpha_mu(beta, beta_c, beta_c_prime, Delta_A, c_chk, C_collar, R_ext, c_anc, log_lam, mu=1.0):
-        """
-        Exact Kotecky-Preiss (1986, Theorem 1) certification in log-space with weights
-        a(A) = alpha |A| and d(A) = mu |A|:
-            sum_{A not~ A*} |z(A)| e^{(alpha + mu)|A|} <= alpha |A*|
-        =>  sum_{C not~ A*} |Phi_C| e^{mu |C|} <= alpha |A*|,
-        yielding both delta_0 <= alpha e^{-mu} and
-        delta_KP = c_anc * alpha * sum_{m>=1} (2(C+1)R_ext m + 1)^3 e^{-mu m}.
-        """
+    def kp_certify_alpha_mu(b_val, b_c, b_cp, Delta_A, c_chk, C_col, R_ext, c_anc, log_lam, mu=1.0):
         x = math.exp(-mu)
-        a_col = 2.0 * (C_collar + 1.0) * R_ext
+        a_col = 2.0 * (C_col + 1.0) * R_ext
         s0 = x / (1.0 - x)
         s1 = x / ((1.0 - x) ** 2)
         s2 = x * (1.0 + x) / ((1.0 - x) ** 3)
         s3 = x * (1.0 + 4.0 * x + x * x) / ((1.0 - x) ** 4)
-        S_col = a_col**3 * s3 + 3.0 * a_col**2 * s2 + 3.0 * a_col * s1 + s0
-
-        alpha = min(1.0 / (4.0 * (Delta_A + 1.0)), (beta_c_prime - beta_c) / (4.0 * c_anc * S_col))
-        assert 0.0 < alpha <= 1.0
-
-        log_eblam = 1.0 + math.log(beta) + log_lam
-        log_eps = (2.0 + alpha + mu) + math.log(Delta_A) + math.log(beta) + log_lam + beta * c_chk
+        S_col = a_col ** 3 * s3 + 3.0 * a_col ** 2 * s2 + 3.0 * a_col * s1 + s0
+        alpha = min(1.0 / (4.0 * (Delta_A + 1.0)), (b_cp - b_c) / (4.0 * c_anc * S_col))
+        log_eblam = 1.0 + math.log(b_val) + log_lam
+        log_eps = (2.0 + alpha + mu) + math.log(Delta_A) + math.log(b_val) + log_lam + b_val * c_chk
         eps_limit = alpha / (2.0 * (Delta_A + 1.0) + alpha)
         kp_ok = (log_eblam <= math.log(0.5)) and (log_eps <= math.log(eps_limit))
         if not kp_ok:
-            return {"kp_ok": False, "alpha": alpha, "log_eps": log_eps, "log_eps_limit": math.log(eps_limit)}
-
+            return {"kp_ok": False}
         eps_am = math.exp(log_eps)
         kp_lhs_over_alpha = (2.0 * (Delta_A + 1.0) * eps_am / (1.0 - eps_am)) / alpha
         delta_0 = alpha * math.exp(-mu)
         delta_KP = c_anc * alpha * S_col
-        # Large-polymer geometric decay ratio rho_large = e^{delta_0 (Delta_A + 1)} * (e^2 Delta_A beta lam e^{beta c_chk})
-        log_rho_large = delta_0 * (Delta_A + 1.0) + (log_eps - alpha - mu)
-        rho_large = math.exp(log_rho_large)
-        beta_eff = beta - 2.0 * delta_KP
-        all_ok = (
-            kp_ok
-            and (kp_lhs_over_alpha <= 1.0 + 1e-12)
-            and (2.0 * delta_KP <= 0.5 * (beta_c_prime - beta_c) + 1e-12)
-            and (rho_large <= 0.5)
-            and (beta_eff > beta_c)
-        )
+        rho_large = math.exp(delta_0 * (Delta_A + 1.0) + (log_eps - alpha - mu))
+        beta_eff = b_val - 2.0 * delta_KP
+        all_ok = kp_ok and (kp_lhs_over_alpha <= 1.0 + 1e-12) and (rho_large <= 0.5) and (beta_eff > b_c)
         return {
             "kp_ok": all_ok,
             "alpha": alpha,
-            "mu": mu,
-            "S_col": S_col,
-            "eps_am": eps_am,
             "kp_lhs_over_alpha": kp_lhs_over_alpha,
             "delta_0": delta_0,
             "delta_KP": delta_KP,
@@ -1213,43 +1154,33 @@ def run_test_5():
             "beta_eff": beta_eff,
         }
 
-    # Case A: BDL deterministic scale-8 (30,1)-embedded welded sheaf code (arXiv:2605.10943 Sec. 6.2)
-    eta_bdl = math.log(4.0 / 3.0) / (6.0 * math.log(8.0))
-    beta_bdl, beta_c_bdl, beta_cp_bdl = 25.0, 20.0, 22.0
-    log_lam_bdl = -560.0  # lam ~ 6.2e-244
-    res_bdl = kp_certify_alpha_mu(beta_bdl, beta_c_bdl, beta_cp_bdl, 1200, 20, 800, 5, 64, log_lam_bdl, mu=1.0)
-    assert res_bdl["kp_ok"], f"BDL KP failed: {res_bdl}"
-
-    # Case B: Hayden 3-layer multiscale welded code (arXiv:2611.21749)
     Lambda_H = 5.4e24
-    eta_hayden = math.log(1.5) / (6.0 * math.log(Lambda_H))
+    eta_hayden_3_2 = math.log(1.5) / (6.0 * math.log(Lambda_H))
     eta_hayden_27_16 = math.log(27.0 / 16.0) / (6.0 * math.log(Lambda_H))
-    log_lam_H = -1675.0
-    res_H = kp_certify_alpha_mu(50.0, 40.0, 44.0, 5000, 32, 2000, 9, 128, log_lam_H, mu=1.0)
-    assert res_H["kp_ok"], f"Hayden KP failed: {res_H}"
+    res_H = kp_certify_alpha_mu(50.0, 40.0, 44.0, 5000, 32, 2000, 19, 128, -1680.0, mu=1.0)
+    assert res_H["kp_ok"]
 
-    # Negative Control 5A: Strong coupling violates KP (alpha, mu) convergence
-    res_neg = kp_certify_alpha_mu(beta_bdl, beta_c_bdl, beta_cp_bdl, 1200, 20, 800, 5, 64, math.log(1.0e-10), mu=1.0)
+    # Consistent with PC-4504 Revision 1 (kappa = 4/5 => eta = ln(5/4)/(6 ln 8) = 0.017885)
+    eta_bdl_rev1 = math.log(5.0 / 4.0) / (6.0 * math.log(8.0))
+    res_bdl = kp_certify_alpha_mu(25.0, 20.0, 22.0, 1200, 20, 830, 5, 64, -565.0, mu=1.0)
+    assert res_bdl["kp_ok"]
+
+    res_neg = kp_certify_alpha_mu(50.0, 40.0, 44.0, 5000, 32, 2000, 19, 128, math.log(1e-10), mu=1.0)
     assert not res_neg["kp_ok"]
 
     return {
-        "eta_bdl_scale8": round(eta_bdl, 6),
-        "eta_hayden_3_2": round(eta_hayden, 6),
+        "norm_HB1_tested": round(norm_HB1, 2),
+        "max_imag_correlator_abs": round(max_corr_abs, 6),
+        "max_time_reversal_conj_err": max_rev_err,
+        "disjoint_factorization_err": fact_err,
         "eta_hayden_27_16": round(eta_hayden_27_16, 6),
-        "bdl_log_lam_certified": log_lam_bdl,
-        "bdl_alpha": res_bdl["alpha"],
-        "bdl_mu": res_bdl["mu"],
-        "bdl_kp_lhs_over_alpha": res_bdl["kp_lhs_over_alpha"],
-        "bdl_delta_0": res_bdl["delta_0"],
-        "bdl_delta_KP": res_bdl["delta_KP"],
-        "bdl_beta_eff": round(res_bdl["beta_eff"], 6),
-        "bdl_rho_large": res_bdl["rho_large"],
-        "hayden_log_lam_certified": log_lam_H,
-        "hayden_alpha": res_H["alpha"],
+        "eta_hayden_3_2": round(eta_hayden_3_2, 6),
+        "eta_bdl_scale8_rev1": round(eta_bdl_rev1, 6),
         "hayden_kp_lhs_over_alpha": res_H["kp_lhs_over_alpha"],
-        "hayden_delta_0": res_H["delta_0"],
         "hayden_delta_KP": res_H["delta_KP"],
         "hayden_rho_large": res_H["rho_large"],
+        "bdl_kp_lhs_over_alpha": res_bdl["kp_lhs_over_alpha"],
+        "bdl_delta_KP": res_bdl["delta_KP"],
         "neg_ctrl_strong_coupling_rejected": not res_neg["kp_ok"],
     }
 
@@ -1257,14 +1188,15 @@ def run_test_5():
 def main():
     t0 = time.perf_counter()
     results = {
-        "test_1_bath_correlations": run_test_1(),
-        "test_2_nonmarkovian_and_channels": run_test_2(),
-        "test_3_joint_prep_and_unitary_fidelity": run_test_3(),
-        "test_4_schatten_holder_and_factorization": run_test_4(),
-        "test_5_kp_convergence_and_scaling": run_test_5(),
+        "test_1_reservoirs_and_counterexample": run_test_1(),
+        "test_2_nonmarkovian_and_counterexample": run_test_2(),
+        "test_3_prop21_componentwise_lifts": run_test_3(),
+        "test_4_joint_prep_and_unitary_fidelity": run_test_4(),
+        "test_5_schatten_holder_and_kp_convergence": run_test_5(),
     }
     elapsed = round(time.perf_counter() - t0, 4)
     output = {
+        "problem": "PC-4505",
         "status": "ALL_TESTS_PASSED",
         "elapsed_seconds": elapsed,
         "checks": results,

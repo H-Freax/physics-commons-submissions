@@ -8,6 +8,10 @@ rational/modular linear algebra and a deterministic Jacobi symmetric eigensolver
 so it runs cleanly under `python3 -B -I -W error`.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import math
 import random
 import time
@@ -421,23 +425,44 @@ def check_theorem2_simplex_density_bound():
                 if xk > 0:
                     pb = prod_bound(N, k)
                     eb = math.exp(-(k + 1) * (k + 2) / (2.0 * N))
+                    koz_b = (1.0 - (k + 1) / N) ** (k + 1)
+                    assert b / xk <= koz_b + 1e-12
                     assert b / xk <= pb + 1e-12
                     assert b / xk <= eb + 1e-12
                     if pb > 0:
                         max_rel = max(max_rel, (b / xk) / pb)
 
-    # 2c. Tightness of k = Theta(sqrt(N)) and Theta(sqrt(N log N)) on Turan graphs
+    # 2c. Reproduce Point 3 Turan counterexample at N=8, p(N)=N (naive r=4, q=2 -> density 1/16 < 1/8)
+    # and certify the exact corrected Turan bound for all q >= 4, r <= sqrt((3/4)*N'*ln p(N'))
+    r_ce = int(math.floor(math.sqrt(8 * math.log(8))))
+    q_ce = 8 // r_ce
+    assert r_ce == 4 and q_ce == 2 and Fraction(q_ce - 1, q_ce) ** r_ce == Fraction(1, 16) < Fraction(1, 8)
+    for q in (4, 8, 20, 100):
+        # Verify ln(1 - 1/q) >= -4/(3q) => (1 - 1/q)^r >= exp(-4 r^2 / (3 N')) >= 1/p(N')
+        assert math.log(1.0 - 1.0 / q) >= -4.0 / (3.0 * q) - 1e-15
+        for c_deg in (1, 2):
+            # Take N' = q * r with r = floor(sqrt((3/4) * N' * c_deg * ln(N')))
+            # Solve iteratively for valid (q, r) with N' = q*r
+            r = max(1, int(math.floor(0.75 * q * c_deg * math.log(max(2, q * q)))))
+            N_pr = q * r
+            if r <= math.sqrt(0.75 * N_pr * c_deg * math.log(N_pr)):
+                dens = ((q - 1) / q) ** r
+                assert dens >= N_pr ** (-c_deg) - 1e-15
+
+    # Tightness of k = Theta(sqrt(N)) on Turan graphs
     for r in (10, 100, 1000):
-        # N = r*(r+1), k = r-1 => beta_k / |X_k| = (r/(r+1))^r > 1/e
+        # N = r*(r+1), k = r-1 => beta_k / |X_k| = (r/(r+1))^r > 1/e, matching Kozlov (1 - r/N)^r identically!
+        N_t = r * (r + 1)
         ratio = (r / (r + 1)) ** r
+        koz_exact = (1.0 - r / N_t) ** r
+        assert abs(ratio - koz_exact) < 1e-12
         assert ratio > math.exp(-1.0)
-        # Upper bound at N = r*(r+1), k = r-1 is exp(-r(r+1)/(2 r(r+1))) = exp(-1/2)
-        ub = math.exp(-r * (r + 1) / (2.0 * r * (r + 1)))
+        ub = math.exp(-r * (r + 1) / (2.0 * N_t))
         assert ratio < ub
 
     print(
-        f"  PASS: Exact equality on K_{{2,...,2}} (k=1..4), zero violations across exhaustive N=5 "
-        f"& random N=6..9 (max ratio/bound = {max_rel:.4f}), and sqrt(N) tightness verified."
+        f"  PASS: Exact equality on K_{{2,...,2}} (k=1..4), Kozlov (1-(k+1)/N)^(k+1) & elementary bounds verified, "
+        f"N=8 Turan counterexample (1/16 < 1/8) & corrected q>=4 tightness confirmed (max ratio/bound = {max_rel:.4f})."
     )
 
 
@@ -567,11 +592,17 @@ def check_independent_set_blowup_and_barriers():
         assert abs(rem[best_idx] - target) < 1e-9
         rem.pop(best_idx)
     assert min(rem) >= 1.0 - 1e-9, f"Asymmetric eigenvalue < 1: {min(rem)}"
-    # Density crushed: base has 12 edges (beta/|X_1| = 1/12), blow-up has |X_1| = len(bu_edges) = 51
+    # Density crushed on register simplices: base has 8 register edges + 4 private edges = 12 edges
     assert len(bu_edges) >= (F ** 2) * len(bowtie_e)
+    # Reproduce Point 3 counterexample at F = 4: bowtie-cone blow-up has 7*C(4,2) + 8*4^2 + 4*4 = 186 < 12*4^2 = 192,
+    # while still obeying the corrected register-simplex lower bound 186 >= 8 * 4^2 = 128!
+    F4 = 4
+    edges_bu_F4 = 7 * math.comb(F4, 2) + len(bowtie_e) * (F4 ** 2) + 4 * F4
+    assert edges_bu_F4 == 186 < 12 * (F4 ** 2) == 192
+    assert edges_bu_F4 >= len(bowtie_e) * (F4 ** 2) == 128
     print(
         f"  PASS: H[K_m_bar] spectrum exact (<1e-10), join Kronecker-sum exact (<1e-11), "
-        f"Hayakawa blow-up symmetric scaling + asymmetric gap ({min(rem):.3f} >= 1) verified."
+        f"Hayakawa blow-up symmetric scaling + asymmetric gap ({min(rem):.3f} >= 1) & F=4 bowtie-cone (186 < 192, >= 128) verified."
     )
 
 
@@ -775,7 +806,7 @@ def check_theorem3_sdqc1_np_and_history_hamiltonian():
     assert gap_sp_in >= 1.0 / (8.0 * L_split * L_split)
     assert gap_sp_out >= 1.0 / (27.0 * (L_split ** 3))
 
-    # Test 4: SDQC1 1-bit padding relative separation ratio >= 9/8 (separated by eps = 1/20)
+    # Test 4: SDQC1(2/3, 1/3) 1-bit padding relative separation ratio >= 9/8 (separated by eps = 1/20)
     for q in (2, 5, 10):
         D = 1 << (q - 1)
         dim_yes_min = D + math.ceil(0.5 * D)      # >= (3/2) D
@@ -785,10 +816,28 @@ def check_theorem3_sdqc1_np_and_history_hamiltonian():
         high_no = (1.0 + eps) * dim_no_max
         assert low_yes > high_no, f"Separation failed at q={q}: {low_yes} <= {high_no}"
 
+    # Test 5: Reproduce Point 1 arbitrary-threshold counterexample:
+    # Controlled 3-cycle C3 vs two disjoint swaps S2 on 2 mixed bits between Hadamards + X on clean qubit:
+    # M = (2I + W + W^T)/4 -> C3 has spec {1, 1, 1/4, 1/4} (Tr/4 = 5/8, perf = 1/2),
+    #                         S2 has spec {1, 1, 0, 0}     (Tr/4 = 1/2, perf = 1/2)!
+    C3 = [[0.0, 0.0, 1.0, 0.0], [1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+    S2 = [[0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], [0.0, 0.0, 1.0, 0.0]]
+    I4 = [[1.0 if i == j else 0.0 for j in range(4)] for i in range(4)]
+    for name, W, exp_tr, exp_off in [("C3", C3, Fraction(5, 8), 0.25), ("S2", S2, Fraction(1, 2), 0.0)]:
+        WT = mat_transpose(W)
+        M_ce = [[0.25 * (2.0 * I4[i][j] + W[i][j] + WT[i][j]) for j in range(4)] for i in range(4)]
+        ev_ce = jacobi_eigenvalues(M_ce)
+        perf_cnt = sum(1 for e in ev_ce if abs(e - 1.0) < 1e-11)
+        off_max = max(e for e in ev_ce if abs(e - 1.0) >= 1e-11)
+        tr_avg = sum(ev_ce) / 4.0
+        assert perf_cnt == 2, f"{name}: expected perfect rank 2, got {perf_cnt}"
+        assert abs(off_max - exp_off) < 1e-11 and off_max <= 1.0 / 3.0
+        assert abs(tr_avg - float(exp_tr)) < 1e-11
+
     print(
         f"  PASS: Rational gain/loss split (H_sp dim ker = {k_sp_in}->{k_sp_out}, "
         f"gaps = {gap_sp_in:.4f}, {gap_sp_out:.5f}), 1-bit padded #SAT history Hamiltonians, "
-        "spectator H extension, and SDQC1 9/8 separation verified."
+        "spectator H extension, SDQC1(2/3,1/3) 9/8 separation, & C3 vs S2 counterexample (5/8 vs 1/2, equal perf 1/2) verified."
     )
 
 

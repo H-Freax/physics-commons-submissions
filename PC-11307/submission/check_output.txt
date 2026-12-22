@@ -1,0 +1,103 @@
+==========================================================================
+PC-11307 VERIFICATION & VALIDATED INTERVAL CERTIFICATION SUITE (REV 1)
+==========================================================================
+
+=== PILLAR 1: Unconditional Continuum Hard-Sphere Theorems ===
+  [PASS] d=1 Tonks gas B3/B2^2 = 1 exactly
+  [PASS] d=2 hard disks B3/B2^2 = 4/3 - sqrt(3)/pi
+  [PASS] d=3 hard spheres B3/B2^2 = 5/8 exactly
+  [PASS] d=  1: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=  2: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=  3: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=  4: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=  8: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d= 16: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d= 50: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=100: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=500: finite-d two-sided Gautschi bound on B3/B2^2 holds
+  [PASS] d=100 at Phi=d log d: |B3 rho^2|/|B2 rho| = 3.4811e-5 << 1
+  [PASS] Corrected slab lower bound t(r) >= (3/8)(r-1) holds on [1, 2]
+  [PASS] Confirmed old slab inequality t(r) >= (1/2)(r-1) fails for all r in (1, 2]
+  [PASS] d=4: geometric non-overlap lemma verified (min ||r+u_i-u_j||^2 = 1.033569)
+  [PASS] d=4: Royen-GCI product bound P_emp=0.9783 >= P_GCI=0.9562
+  [PASS] d=8: geometric non-overlap lemma verified (min ||r+u_i-u_j||^2 = 1.100390)
+  [PASS] d=8: Royen-GCI product bound P_emp=0.8872 >= P_GCI=0.6392
+  [PASS] Counterexample: log C_pair = d/log d = o(d) gives log(Lambda)/log d = 0.9509 -> 1 (not o(1))
+  [PASS] d=10^20 (C_pair=d^2): corrected Thm 1.1(3) gap (s_d - s_liq^virial)/(d log d) = +0.1448 -> +0.2500
+  [PASS] d=10^40 (C_pair=d^2): corrected Thm 1.1(3) gap (s_d - s_liq^virial)/(d log d) = +0.1940 -> +0.2500
+  [PASS] d=10^80 (C_pair=d^2): corrected Thm 1.1(3) gap (s_d - s_liq^virial)/(d log d) = +0.2202 -> +0.2500
+
+=== PILLAR 2: Validated 1RSB Bounds & Numerical Estimates ===
+  [PASS] Validated M0 interval contains 50-digit numerical estimate ([0.90313216, 0.90326241])
+  [PASS] Validated M1 interval contains 50-digit numerical estimate ([-0.29792434, -0.29771125])
+  Validated c_K               in [1.2772218, 1.2774059]  (50-digit num: 1.277313850749715)
+  Validated c_2               in [-0.59584869, -0.59542251]  (50-digit num: -0.5956355968473577)
+  Validated gamma_K           in [0.10308007, 0.10336848]
+  Validated gamma_GCP         in [1.75843552472951, 1.75843552472951]
+  Validated gamma_GCP-gamma_K in [1.655067, 1.6553555]
+  Validated beta_K            in [1.4595782, 1.4610442]
+  Validated beta_GCP          in [2.54647908947033, 2.54647908947033]
+  [PASS] Validated strict O(d) separation gamma_GCP - gamma_K in [1.655067, 1.6553555] > 0
+  [PASS] IVT sign change of F_0'(alpha) validated on [0.30, 0.31]
+  [PASS] Validated unique global minimum phi_th in [6.258122065347556, 6.258122065347556] at alpha_th ~ 0.30243377107744
+  [PASS] Numerical estimate phi_d^conv = 4.80677870363895 (A_d = 0.576679970965, checked on grid)
+  [PASS] log d= 20: phi_GCP 4-term err=-4.491e-02
+  [PASS] log d= 20: phi_K   4-term err=-2.308e-02
+  [PASS] log d= 20: gap phi_GCP - phi_K = 1.744593
+  [PASS] log d=100: phi_GCP 4-term err=-5.597e-03
+  [PASS] log d=100: phi_K   4-term err=-3.991e-03
+  [PASS] log d=100: gap phi_GCP - phi_K = 1.675847
+  [PASS] log d=500: phi_GCP 4-term err=-4.651e-04
+  [PASS] log d=500: phi_K   4-term err=-3.703e-04
+  [PASS] log d=500: gap phi_GCP - phi_K = 1.659565
+  [PASS] Finite-grid observation: gamma(m) strictly decreases across 21-point grid on [0, 1] (1.75844 -> 0.10322)
+
+=== PILLAR 3: Dissociation Identities, Referee Counterexamples & Formal Fixed-A_hat Analysis ===
+  [PASS] m=1: integral continuation of S_log(m, x) exact
+  [PASS] m=2: integral continuation of S_log(m, x) exact
+  [PASS] m=3: integral continuation of S_log(m, x) exact
+  [PASS] m=4: integral continuation of S_log(m, x) exact
+  [PASS] m=5: integral continuation of S_log(m, x) exact
+  [PASS] m=1: exact closed form of molecular mixing entropy M(m, x)
+  [PASS] m=2: exact closed form of molecular mixing entropy M(m, x)
+  [PASS] m=3: exact closed form of molecular mixing entropy M(m, x)
+  [PASS] m=4: exact closed form of molecular mixing entropy M(m, x)
+  [PASS] m=5: exact closed form of molecular mixing entropy M(m, x)
+  [PASS] Mixing entropy dominates psi at large L (d=1000, L=10000): mix=-20.00 vs psi=+8.79 < 0 (destabilizes x=1)
+  [PASS] L= 20: 1-psi(1-c)/(c*L) asymptotic err=+6.332e-03
+  [PASS] L= 80: 1-psi(1-c)/(c*L) asymptotic err=+4.083e-04
+  [PASS] L=200: 1-psi(1-c)/(c*L) asymptotic err=+1.290e-04
+  [PASS] Validated interval IVT certifies unique positive root y_K^* to 25+ digits
+  Validated y_K^*             in [1.09157887449649, 1.09157887449649]
+  Validated kappa_def         in [0.12148506, 0.1215201]
+  Validated C_{1/3}           in [2.1683345, 2.168543]
+  Validated L_coeff           in [0.47945593, 0.47950202]
+  Validated gamma_d^diss      in [-0.56271139, -0.56251912]
+  [PASS] Validated kappa_def in [0.12148506, 0.1215201]
+  [PASS] Validated C_{1/3} in [2.1683345, 2.168543]
+  [PASS] Referee counterexample (tphi=3/4, log d=40): local trough below x=1 (B=-26.49 < 0), but liquid Sigma(0)=0 < Sigma(trough)=16.91 (NOT global min!)
+  [PASS] Truncated frozen-A_1 check at log d=20 (Kauzmann): barrier>0 at L=40 (+10.899), trough<0 at L=220 (-2.231)
+  [PASS] log d=   1000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.7888)
+  [PASS] log d=  10000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.5302)
+  [PASS] log d= 100000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.3203)
+  [PASS] log d=1000000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.1832)
+
+=== PILLAR 4: Global Optimality Over All 2^m - 1 General Molecular Weights ===
+  [PASS] Exhaustive verification of RS margin M_{k,r} >= 0 for all m=2..40
+  [PASS] m=2: enumerated all Bell(2) = 2 set partitions
+  [PASS] m=2: all 2 set partitions satisfy Q_m(g) == S_m(g) == |Pi|
+  [PASS] m=2: 300 random non-RS feasible g(mu) strictly obey Q_m > S_m & F < F_opt (min Q-S=1.9532e-03)
+  [PASS] m=3: enumerated all Bell(3) = 5 set partitions
+  [PASS] m=3: all 5 set partitions satisfy Q_m(g) == S_m(g) == |Pi|
+  [PASS] m=3: 300 random non-RS feasible g(mu) strictly obey Q_m > S_m & F < F_opt (min Q-S=8.0414e-02)
+  [PASS] m=4: enumerated all Bell(4) = 15 set partitions
+  [PASS] m=4: all 15 set partitions satisfy Q_m(g) == S_m(g) == |Pi|
+  [PASS] m=4: 300 random non-RS feasible g(mu) strictly obey Q_m > S_m & F < F_opt (min Q-S=6.9584e-01)
+  [PASS] m=5: enumerated all Bell(5) = 52 set partitions
+  [PASS] m=5: all 52 set partitions satisfy Q_m(g) == S_m(g) == |Pi|
+  [PASS] m=5: 300 random non-RS feasible g(mu) strictly obey Q_m > S_m & F < F_opt (min Q-S=1.1887e+00)
+
+==========================================================================
+ALL 75 CHECKS PASSED in 91.64 s.
+VERDICT_JSON: {"checks_passed": 75, "elapsed_seconds": 91.64, "problem": "PC-11307", "status": "PASS", "validated_gap_hi": 1.6553554584585528, "validated_gap_lo": 1.6550670485194081, "validated_phi_th_hi": 6.258122065347556, "validated_phi_th_lo": 6.258122065347556}
+==========================================================================

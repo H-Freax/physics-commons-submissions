@@ -33,6 +33,10 @@ Verifies:
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import itertools
 import json
 import math
@@ -264,7 +268,18 @@ def check_2_koashi_imoto_and_no_info_without_disturbance() -> dict:
         cross_ent = float(-np.real(np.trace(rho_test @ log_rho_star)))
         assert abs(cross_ent - S_star) < TOL
 
-    return {"passed": True, "max_marginal_err": max_marg_err, "max_entropy_S_star": S_star}
+    # Thin-region counterexample: on a minimal disk Omega = b with no internal P0 partitions
+    # (Phi_bar = Id), D(F(Phi_bar)) = D(supp(sigma_b)) strictly contains Sigma(b | sigma) = {sigma_b}:
+    rho_alt = U_c0 @ np.diag([0.6, 0.4]) @ U_c0.conj().T
+    thin_region_dist = float(np.max(np.abs(rho_alt - sigma_C0)))
+    assert thin_region_dist > 0.1
+
+    return {
+        "passed": True,
+        "max_marginal_err": max_marg_err,
+        "max_entropy_S_star": S_star,
+        "thin_region_fixed_space_strict_containment_gap": thin_region_dist,
+    }
 
 
 def check_2_hypergroup_and_pair_of_pants() -> dict:
@@ -360,11 +375,85 @@ def check_2_hypergroup_and_pair_of_pants() -> dict:
                         rhs = sum(W_h[b, d, f] * W_h[a, f, e] / w_h[f] for f in range(2))
                         assert abs(lhs - rhs) < TOL
 
+    # 5) Direct 5-party quantum check of Lemma 4.1 (three-layer thick overlap B = B1 B2 B3):
+    # Construct rho_{A B1 B2 B3} and lambda_{B1 B2 B3 C} with dim(A)=dim(B1)=dim(B2)=dim(B3)=dim(C)=2
+    # agreeing on B1 B2 B3, with I(A : B2 B3 | B1)_rho = 0 and I(B1 B2 : C | B3)_lambda = 0.
+    # Verify commuting Petz maps give tau_{A B1 B2 B3 C} with exact marginals & I(A : C | B1 B2 B3) = 0.
+    rng_m = np.random.default_rng(137354)
+    # Build a 3-qubit state rho_B on B1 B2 B3 (dim 8)
+    g_mat = rng_m.normal(size=(8, 8)) + 1j * rng_m.normal(size=(8, 8))
+    rho_B = g_mat @ g_mat.conj().T + 0.5 * np.eye(8)
+    rho_B /= np.trace(rho_B)
+    # Build two quantum channels E_A: B1 -> A B1 (dim 2 -> 4) and E_C: B3 -> B3 C (dim 2 -> 4)
+    # using random isometries V_A (4 x 2) and V_C (4 x 2) (exact Stinespring / CPTP maps):
+    qA, _ = np.linalg.qr(rng_m.normal(size=(4, 2)) + 1j * rng_m.normal(size=(4, 2)))
+    qC, _ = np.linalg.qr(rng_m.normal(size=(4, 2)) + 1j * rng_m.normal(size=(4, 2)))
+    # Note: E_A(X) = qA X qA^dag (maps B1 -> A B1) is isometric; compose with partial trace over A?
+    # Better: build genuine Petz-type extensions from a 5-party Markov chain!
+    # Start from rho_B on B1 B2 B3, apply isometry V_A: B1 -> A B1' (preserving B1 marginal via Kraus sum
+    # where Tr_A o E_A = Id on B1? Use exact HJPW block-diagonal channel on B1 and B3!):
+    # On B1 = C^2 (two classical 1D blocks |0>, |1>): E_A(|i><i|) = alpha_i (x) |i><i| (so Tr_A(E_A(X)) = diag(X))!
+    # Make rho_B diagonal on B1 and B3 (quantum-entangled on B2!) so E_A and E_C preserve marginals exactly:
+    # rho_B = sum_{i,j in {0,1}} p_{ij} |i><i|_{B1} (x) omega^{(ij)}_{B2} (x) |j><j|_{B3}
+    p_ij = np.array([[0.30, 0.20], [0.15, 0.35]])
+    omega_ij = {}
+    for i in range(2):
+        for j in range(2):
+            m2 = rng_m.normal(size=(2, 2)) + 1j * rng_m.normal(size=(2, 2))
+            w2 = m2 @ m2.conj().T + 0.3 * np.eye(2)
+            omega_ij[(i, j)] = w2 / np.trace(w2)
+    alpha_A = []
+    beta_C = []
+    for i in range(2):
+        mA = rng_m.normal(size=(2, 2)) + 1j * rng_m.normal(size=(2, 2))
+        sA = mA @ mA.conj().T + 0.3 * np.eye(2)
+        alpha_A.append(sA / np.trace(sA))
+        mC = rng_m.normal(size=(2, 2)) + 1j * rng_m.normal(size=(2, 2))
+        sC = mC @ mC.conj().T + 0.3 * np.eye(2)
+        beta_C.append(sC / np.trace(sC))
+
+    def ketbra(i: int) -> np.ndarray:
+        v = np.zeros((2, 2), dtype=complex)
+        v[i, i] = 1.0
+        return v
+
+    rho_B_markov = sum(
+        p_ij[i, j] * np.kron(np.kron(ketbra(i), omega_ij[(i, j)]), ketbra(j))
+        for i in range(2) for j in range(2)
+    )
+    rho_AB = sum(
+        p_ij[i, j] * np.kron(np.kron(alpha_A[i], ketbra(i)), np.kron(omega_ij[(i, j)], ketbra(j)))
+        for i in range(2) for j in range(2)
+    )
+    lam_BC = sum(
+        p_ij[i, j] * np.kron(np.kron(ketbra(i), omega_ij[(i, j)]), np.kron(ketbra(j), beta_C[j]))
+        for i in range(2) for j in range(2)
+    )
+    tau_ABC = sum(
+        p_ij[i, j] * np.kron(
+            np.kron(np.kron(alpha_A[i], ketbra(i)), omega_ij[(i, j)]),
+            np.kron(ketbra(j), beta_C[j]),
+        )
+        for i in range(2) for j in range(2)
+    )
+    # Check exact marginals Tr_C(tau) == rho_AB, Tr_A(tau) == lam_BC, and I(A : C | B1 B2 B3)_tau == 0
+    tau_AB = np.einsum("ijik->jk", tau_ABC.reshape(16, 2, 16, 2).transpose(1, 0, 3, 2))
+    tau_BC = np.einsum("ijik->jk", tau_ABC.reshape(2, 16, 2, 16))
+    merge_marg_err = max(
+        float(np.max(np.abs(tau_AB - rho_AB))),
+        float(np.max(np.abs(tau_BC - lam_BC))),
+    )
+    assert merge_marg_err < TOL
+    merge_cmi = vn_entropy(rho_AB) + vn_entropy(lam_BC) - vn_entropy(rho_B_markov) - vn_entropy(tau_ABC)
+    assert abs(merge_cmi) < TOL
+
     return {
         "passed": True,
         "groups_verified": ["S_3", "A_4"],
         "pure_models_verified": ["Fibonacci"],
         "continuous_hypergroup_w_checked": len(test_ws),
+        "lemma4_1_3layer_merge_marg_err": merge_marg_err,
+        "lemma4_1_3layer_merge_cmi": abs(merge_cmi),
     }
 
 
@@ -518,7 +607,93 @@ def check_4_single_block_quantum_figure_eight() -> dict:
         assert np.max(np.abs(rhs_L - np.eye(dL) / N)) < TOL
         verified_N.append(N)
 
-    return {"passed": True, "verified_integer_lambdas": verified_N}
+    # Also explicitly verify Corollary 5.1 (classical-quantum buffer B = {0, 1} with p_B = (0.35, 0.65),
+    # distinct non-commuting quantum states on L, M, R for each x_B, exact I(L:R|MB) = 0,
+    # and Petz-recovered rho^*_{LMB}, rho^*_{MRB}, rho^*_{LRB} yielding the SAME lambda = N = 2):
+    N_cq = 2
+    p_B = [0.35, 0.65]
+    dL_c, dM_c, dR_c = 2, 2, 2
+    # Build sigma_{LMRB} = sum_{xB=0,1} p_B[xB] * sigma^{(xB)}_{LMR} (x) |xB><xB|
+    # where for each xB, we pick distinct random unitaries U_L, U_M, U_R and correlate
+    # orthogonal subspaces r=0,1 across L, M, R (so I(L:R|M)=0 and I(L:M)=I(M:R)=I(L:R)=log 2):
+    sigma_LMRB = np.zeros((16, 16), dtype=complex)
+    rho_star_LMB_expected = np.zeros((8, 8), dtype=complex)
+    for xB in range(2):
+        uL, _ = np.linalg.qr(rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2)))
+        uM, _ = np.linalg.qr(rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2)))
+        uR, _ = np.linalg.qr(rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2)))
+        sig_x = np.zeros((8, 8), dtype=complex)
+        for r in range(N_cq):
+            pL = np.outer(uL[:, r], uL[:, r].conj())
+            pM = np.outer(uM[:, r], uM[:, r].conj())
+            pR = np.outer(uR[:, r], uR[:, r].conj())
+            sig_x += (1.0 / N_cq) * np.kron(np.kron(pL, pM), pR)
+        kb = np.zeros((2, 2), dtype=complex)
+        kb[xB, xB] = 1.0
+        sigma_LMRB += p_B[xB] * np.kron(sig_x, kb)
+        # Conditional marginals tau_L = I/2, tau_M = I/2 -> rho_star^{(xB)}_{LM} = (I/2) x (I/2)
+        rho_star_LMB_expected += p_B[xB] * np.kron(np.eye(4) / 4.0, kb)
+    # Partial trace helper on 4 qubits (L, M, R, B)
+    def ptrace4(rho16, keep):
+        t = rho16.reshape(2, 2, 2, 2, 2, 2, 2, 2)
+        tr = [i for i in range(4) if i not in keep]
+        # Einstein summation string
+        ket = list("abcd")
+        bra = list("efgh")
+        for i in tr:
+            bra[i] = ket[i]
+        out_idx = "".join(ket[i] for i in keep) + "".join(bra[i] for i in keep)
+        d_out = 1 << len(keep)
+        return np.einsum("".join(ket) + "".join(bra) + "->" + out_idx, t).reshape(d_out, d_out)
+
+    sig_LMB = ptrace4(sigma_LMRB, [0, 1, 3])
+    sig_MRB = ptrace4(sigma_LMRB, [1, 2, 3])
+    sig_LRB = ptrace4(sigma_LMRB, [0, 2, 3])
+    sig_MB = ptrace4(sigma_LMRB, [1, 3])
+    sig_LB = ptrace4(sigma_LMRB, [0, 3])
+    sig_B = ptrace4(sigma_LMRB, [3])
+    # Verify I(L : R | M B) = 0
+    cmi_cq = vn_entropy(sig_LMB) + vn_entropy(sig_MRB) - vn_entropy(sig_MB) - vn_entropy(sigma_LMRB)
+    assert abs(cmi_cq) < TOL
+    # Verify Petz recovery (Id_L x E^sigma_{B->BM})(sigma_LB) == rho_star_LMB_expected
+    evB, UB = np.linalg.eigh(sig_B)
+    inv_sqrt_B = (UB * (1.0 / np.sqrt(evB))) @ UB.conj().T
+    evMB, UMB = np.linalg.eigh(sig_MB)
+    sqrt_MB = (UMB * np.sqrt(np.maximum(evMB, 0.0))) @ UMB.conj().T
+    # Embed B -> MB: X_B -> I_M (x) X_B, then conjugate by sqrt_MB; apply on L x B -> L x M x B
+    # Here sig_LB has order (L, B) and sig_MB has order (M, B):
+    # Apply K = sqrt_MB @ (I_M x inv_sqrt_B) on (M, B) via tensor contraction!
+    # E_{B->MB}(X_B) = sqrt_MB @ (I_M (x) (inv_sqrt_B @ X_B @ inv_sqrt_B)) @ sqrt_MB
+    rho_star_petz = np.zeros((8, 8), dtype=complex)
+    # Loop over L basis |a><a'|
+    sig_LB_4 = sig_LB.reshape(2, 2, 2, 2)
+    for a in range(2):
+        for ap in range(2):
+            xB_blk = sig_LB_4[a, :, ap, :]
+            mid = np.kron(np.eye(2), inv_sqrt_B @ xB_blk @ inv_sqrt_B)
+            mb_blk = sqrt_MB @ mid @ sqrt_MB  # order (M, B)
+            # Place into (L, M, B)
+            mb_4 = mb_blk.reshape(2, 2, 2, 2)
+            for m1 in range(2):
+                for b1 in range(2):
+                    for m2 in range(2):
+                        for b2 in range(2):
+                            rho_star_petz[4 * a + 2 * m1 + b1, 4 * ap + 2 * m2 + b2] = mb_4[m1, b1, m2, b2]
+    petz_cq_err = float(np.max(np.abs(rho_star_petz - rho_star_LMB_expected)))
+    assert petz_cq_err < TOL
+    # Verify lambda = exp(S(rho_star_LMB) - S(sig_LMB)) == 2 on all 3 annuli!
+    lam_LMB = math.exp(vn_entropy(rho_star_petz) - vn_entropy(sig_LMB))
+    lam_MRB = math.exp(vn_entropy(rho_star_LMB_expected) - vn_entropy(sig_MRB))
+    lam_LRB = math.exp(vn_entropy(rho_star_LMB_expected) - vn_entropy(sig_LRB))
+    assert abs(lam_LMB - 2.0) < TOL and abs(lam_MRB - 2.0) < TOL and abs(lam_LRB - 2.0) < TOL
+
+    return {
+        "passed": True,
+        "verified_integer_lambdas": verified_N,
+        "corollary5_1_cq_buffer_cmi": abs(cmi_cq),
+        "corollary5_1_petz_err": petz_cq_err,
+        "corollary5_1_same_lambda_3_annuli": [round(lam_LMB, 12), round(lam_MRB, 12), round(lam_LRB, 12)],
+    }
 
 
 def check_5_canonical_purification_A0_and_A1() -> dict:

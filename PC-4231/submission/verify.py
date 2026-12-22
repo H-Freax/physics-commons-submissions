@@ -25,6 +25,10 @@ Verifies:
      uniformly in L despite ||E_{>=rho}|| = Theta(log(L/rho)).
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import time
@@ -32,6 +36,7 @@ from itertools import combinations
 
 import numpy as np
 from scipy.linalg import eigh, expm
+from scipy.special import erf
 
 
 def build_lattice(lx: int, ly: int):
@@ -257,24 +262,48 @@ def test_theorem_1():
 
 
 def test_theorem_2():
-    """Verify Theorem 2: uniform gap bounds and O(1) failure of local approximation."""
-    # 2a. Verify 2x2 quadrupole Madelung bound |Phi^{Neel}(z)| <= C_Mad uniformly in L
+    """Verify Theorem 2: rigorous universal Madelung & gap bounds and binary exterior configs."""
+    # 2a. Exhaustively scan all sites (by octant symmetry) on open boxes L=12, 24, 48
+    # and explicitly check site (1, 2) where |Phi^Neel(1, 2)| > 1.672 at L=12.
     max_madelung_by_L = {}
-    for L in [12, 24, 48, 96]:
+    val_1_2_L12 = 0.0
+    for L in [12, 24, 48]:
         xs = np.arange(L)
         gx, gy = np.meshgrid(xs, xs, indexing="ij")
         neel = np.where((gx + gy) % 2 == 0, -1.0, 1.0)
-        # Check corner (0,0), edge (L//2, 0), and bulk (L//2, L//2)
-        vals = []
-        for (zx, zy) in [(0, 0), (L // 2, 0), (L // 2, L // 2)]:
-            rr = np.hypot(gx - zx, gy - zy)
-            mask = rr > 0
-            vals.append(abs(float(np.sum(neel[mask] / rr[mask]))))
-        max_madelung_by_L[L] = max(vals)
-    # Must stay uniformly bounded (around 1.62 in bulk, < 2.0 everywhere)
-    assert max(max_madelung_by_L.values()) < 2.5, f"Madelung not bounded: {max_madelung_by_L}"
+        best = 0.0
+        for zx in range(L // 2):
+            for zy in range(zx, L // 2):
+                rr = np.hypot(gx - zx, gy - zy)
+                mask = rr > 0
+                val = abs(float(np.sum(neel[mask] / rr[mask])))
+                if val > best:
+                    best = val
+                if L == 12 and (zx, zy) == (1, 2):
+                    val_1_2_L12 = val
+        max_madelung_by_L[L] = best
+    assert val_1_2_L12 > 1.672, f"Expected |Phi^Neel(1,2)| > 1.672 at L=12, got {val_1_2_L12}"
 
-    # 2b. Verify Gaussian-integral positive-definiteness lower bound:
+    # Rigorous universal 2x2 plaquette upper bound C_Mad valid for ALL even L and ALL sites z:
+    q0_val = 2.0 - 1.0 / math.sqrt(2.0)
+    r_pl = 25
+    sum_exact = 0.0
+    for a in range(-r_pl, r_pl + 1):
+        for b in range(-r_pl, r_pl + 1):
+            if a == 0 and b == 0:
+                continue
+            q_ab = (
+                1.0 / math.hypot(2 * a, 2 * b)
+                - 1.0 / math.hypot(2 * a + 1, 2 * b)
+                - 1.0 / math.hypot(2 * a, 2 * b + 1)
+                + 1.0 / math.hypot(2 * a + 1, 2 * b + 1)
+            )
+            sum_exact += abs(q_ab)
+    tail_bound = sum(12.0 * k / ((2 * k - 1) ** 3) for k in range(r_pl + 1, 10000)) + 12.0 / (4.0 * 10000)
+    c_mad_rigorous = q0_val + sum_exact + tail_bound
+    assert c_mad_rigorous < 2.63 and max(max_madelung_by_L.values()) < c_mad_rigorous
+
+    # 2b. Verify Gaussian-integral positive-definiteness lower bound (s0 = 2):
     # E_C(sigma) - E_C(sigma^Neel) >= -C_* g_C K on all 70 states of 4x2 lattice
     lx, ly = 4, 2
     coords, dist = build_lattice(lx, ly)
@@ -285,14 +314,14 @@ def test_theorem_2():
         if (x + y) % 2 == 1:
             neel_mask |= 1 << i
     e_neel = hc[states.index(neel_mask)]
-    # Theoretical Gaussian-integral constant:
-    # sum_{r in Z^2\{0}} exp(-r^2) < 4*e^{-1} + 4*e^{-2} + ... < 2.2
+    s0 = 2.0
     xs = np.arange(-8, 9)
     gx, gy = np.meshgrid(xs, xs, indexing="ij")
     r2 = gx * gx + gy * gy
-    gauss_sum = float(np.sum(np.exp(-r2[r2 > 0])))
-    c2_theory = 4.0 * (2.0 + gauss_sum) / math.sqrt(math.pi)
-    c_star = 0.5 * max_madelung_by_L[96] + 0.125 * c2_theory
+    gauss_sum = float(np.sum(np.exp(-s0 * r2[r2 > 0])))
+    c_gauss = 0.5 * (2.0 * math.sqrt(s0 / math.pi) + gauss_sum / math.sqrt(math.pi * s0))
+    c_star = 0.5 * c_mad_rigorous + c_gauss
+    assert c_star < 2.25, f"Expected C_* < 2.25, got {c_star}"
     worst_ratio = 0.0
     for s_val, e_val in zip(states, hc):
         k_flips = (s_val ^ neel_mask).bit_count()
@@ -301,72 +330,101 @@ def test_theorem_2():
             worst_ratio = max(worst_ratio, ratio)
     assert worst_ratio <= c_star, f"Energy lower bound violated: {worst_ratio} > {c_star}"
 
-    # 2c. Verify O(log(L/r)) far-field sum and O(1) lower bound on inf_O ||D_{L,e0}(0) - O||
-    # Use M = 2.5 * g_C, gamma = 0.5 * g_C, which strictly satisfies 2*(M - c_star*g_C) > gamma!
+    # 2c. Construct two ACTUAL binary exterior configurations n^(1), n^(2) in {0,1}^{L x L}
+    # of exact half-filling charge L^2/2 with identical Neel interior on B_r(e0), using
+    # strictly compatible parameters g_C=1.0, M=3.0, gamma=0.4, eps=0.2 (gap > 1.10 > 2*gamma).
     g_c = 1.0
-    M = 2.5
-    gamma = 0.5
-    eps = 0.25
-    assert 2.0 * (M - c_star * g_c) - 2.0 * eps > gamma, "Parameters must satisfy uniform gap bound"
+    M = 3.0
+    gamma = 0.4
+    eps = 0.2
+    assert 2.0 * (M - c_star * g_c) - 2.0 * eps > 2.0 * gamma, "Gap parameters incompatible"
     log_test = {}
-    for L in [120, 240, 480]:
-        r = L // 40  # macroscopic radius r = L/40 (L/(2r) = 20 > exp(2.75) ~ 15.6)
-        # Center coordinates around x0=(0,0), y0=(1,0)
-        xs = np.arange(-L // 2, L // 2)
+    for L in [160, 320, 480]:
+        r = L // 80
+        # Mirror-symmetric L x L box under z1 -> 1 - z1
+        xs = np.arange(-L // 2 + 1, L // 2 + 1)
         ys = np.arange(-L // 2, L // 2)
         gx, gy = np.meshgrid(xs, ys, indexing="ij")
         d0 = np.hypot(gx, gy)
         d1 = np.hypot(gx - 1, gy)
-        # Exterior annulus: strictly outside B_r(e0), symmetric under z1 -> 1 - z1
-        in_box = (gx >= -L // 2 + 1) & (gx <= L // 2) & (gy >= -L // 2) & (gy < L // 2)
-        ext = in_box & (np.minimum(d0, d1) > r) & (np.maximum(d0, d1) <= L // 2 - 1)
+        e0_mask = ((gx == 0) & (gy == 0)) | ((gx == 1) & (gy == 0))
+        non_e0 = ~e0_mask
+        int_mask = np.minimum(d0, d1) <= r
+        ext_mask = ~int_mask
         phi = np.zeros_like(d0)
-        phi[ext] = g_c * (1.0 / d0[ext] - 1.0 / d1[ext])
-        s_rl = float(np.sum(np.abs(phi[ext])))
-        ratio_to_log = s_rl / (4.0 * g_c * math.log(L / (2.0 * r)))
+        phi[non_e0] = g_c * (1.0 / d0[non_e0] - 1.0 / d1[non_e0])
 
-        # Construct two charge-balanced exterior configurations hitting +gamma and -gamma
-        # Left sites (phi > 0) paired with their reflections (1 - x, y) (phi < 0).
-        left_vals = np.sort(phi[ext & (gx <= 0)])[::-1]
-        base_de = 2.0 * M
-        max_shift = float(np.sum(left_vals))
-        assert max_shift > base_de + gamma, f"Increase ratio L/r: max_shift={max_shift}"
-        # Target Delta E_1 = +gamma (flip pairs negatively until crossing +gamma)
-        # Target Delta E_2 = -gamma (flip pairs negatively until crossing -gamma)
-        cum = np.cumsum(left_vals)
-        idx1 = int(np.searchsorted(cum, base_de - gamma))
-        idx2 = int(np.searchsorted(cum, base_de + gamma))
-        de1 = base_de - float(cum[idx1])
-        de2 = base_de - float(cum[idx2])
+        n_base = ((gx + gy) & 1).astype(int)
+        i0 = (L // 2 - 1, L // 2)  # (0, 0)
+        j0 = (L // 2, L // 2)      # (1, 0)
+        assert gx[i0] == 0 and gy[i0] == 0 and n_base[i0] == 0
+        assert gx[j0] == 1 and gy[j0] == 0 and n_base[j0] == 1
+
+        de_int = float(np.sum((n_base[int_mask & non_e0] - 0.5) * phi[int_mask & non_e0]))
+        left_ext = np.argwhere(ext_mask & (gx <= 0))
+        phi_left = np.array([phi[ix, iy] for ix, iy in left_ext])
+        order = np.argsort(phi_left)[::-1]
+        left_ext = left_ext[order]
+        phi_left = phi_left[order]
+
+        h_rl = float(np.sum(phi_left))
+        de_all_plus = 2.0 * M + de_int + h_rl
+        assert 2.0 * M + de_int - h_rl < -gamma, "Need larger L/r to cross -gamma"
+        cum2 = 2.0 * np.cumsum(phi_left)
+        k1 = int(np.searchsorted(cum2, de_all_plus - gamma))
+        k2 = int(np.searchsorted(cum2, de_all_plus + gamma))
+
+        def build_binary_config(k_flip: int) -> np.ndarray:
+            cfg = n_base.copy()
+            for idx_p, (ix, iy) in enumerate(left_ext):
+                mx = (L - 1) - ix
+                if idx_p <= k_flip:
+                    cfg[ix, iy] = 0
+                    cfg[mx, iy] = 1
+                else:
+                    cfg[ix, iy] = 1
+                    cfg[mx, iy] = 0
+            return cfg
+
+        n1 = build_binary_config(k1)
+        n2 = build_binary_config(k2)
+        # Verify binary values, exact equal half-filling charge, and identical interior
+        assert set(np.unique(n1)).issubset({0, 1}) and set(np.unique(n2)).issubset({0, 1})
+        assert int(np.sum(n1)) == L * L // 2 and int(np.sum(n2)) == L * L // 2
+        assert np.array_equal(n1[int_mask], n2[int_mask])
+        assert n1[i0] == 0 and n1[j0] == 1
+
+        de1 = 2.0 * M + float(np.sum((n1[non_e0] - 0.5) * phi[non_e0]))
+        de2 = 2.0 * M + float(np.sum((n2[non_e0] - 0.5) * phi[non_e0]))
         w1 = complex(w_hat_smooth(np.array([de1]), gamma)[0])
         w2 = complex(w_hat_smooth(np.array([de2]), gamma)[0])
-        # Lower bound on inf_{O in A_{B_r(e0)}} ||D_{L,e0}(0) - O|| is 0.5 * eps * |w1 - w2|
         loc_err_lb = 0.5 * eps * abs(w1 - w2)
-        assert loc_err_lb > 0.85 * (eps / gamma), f"Expected O(eps/gamma) lower bound, got {loc_err_lb}"
+        assert loc_err_lb > 0.99 * (eps / gamma), f"Expected ~eps/gamma lower bound, got {loc_err_lb}"
         log_test[L] = {
             "r": r,
-            "S_rL": s_rl,
-            "S_rL_over_4gC_log": ratio_to_log,
-            "de1": de1,
-            "de2": de2,
+            "H_rL": h_rl,
+            "de_int": de_int,
+            "de1_binary": de1,
+            "de2_binary": de2,
+            "equal_total_charge": int(np.sum(n1)),
             "loc_err_lower_bound": loc_err_lb,
             "target_eps_over_gamma": eps / gamma,
         }
 
     return {
-        "max_madelung_by_L": max_madelung_by_L,
-        "c_star_bound": c_star,
+        "val_1_2_L12": val_1_2_L12,
+        "max_madelung_all_sites_by_L": max_madelung_by_L,
+        "rigorous_universal_C_Mad": c_mad_rigorous,
+        "c_star_bound_s0_2": c_star,
         "worst_exact_energy_ratio_4x2": worst_ratio,
-        "non_localizability_by_L": log_test,
+        "non_localizability_binary_by_L": log_test,
     }
 
 
 def test_theorem_3():
-    """Verify Theorem 3: exact embedding of 2D dipolar (alpha = 3) Ising model."""
+    """Verify Theorem 3: exact signed dipolar embedding, magic-angle zero, and log L defect gain."""
     lx, ly = 4, 3
     coords, dist = build_lattice(lx, ly)
-    n_sites = lx * ly
-    # Disjoint horizontal dimers ((0,y),(1,y)) and ((2,y),(3,y)) for y=0,1,2 -> 6 dimers
     dimers = []
     for x in range(0, lx, 2):
         for y in range(ly):
@@ -375,7 +433,6 @@ def test_theorem_3():
             dimers.append((i, j))
     n_dimers = len(dimers)
 
-    # Basis of Q_e = 1 sector: 2^6 = 64 states
     q1_states = []
     z_vecs = []
     for bits in range(1 << n_dimers):
@@ -395,7 +452,6 @@ def test_theorem_3():
     g_c = 1.5
     hc_exact = build_coulomb_diag(q1_states, dist, 0.5, g_c=g_c)
 
-    # Pure dipole-dipole Ising Hamiltonian sum_{a<b} J_{ab} Z_a Z_b + const
     j_mat = np.zeros((n_dimers, n_dimers))
     for a, (i1, j1) in enumerate(dimers):
         for b, (i2, j2) in enumerate(dimers):
@@ -410,11 +466,38 @@ def test_theorem_3():
     const_shift = np.mean(hc_exact - h_ising)
     embed_err = float(np.max(np.abs((hc_exact - h_ising) - const_shift)))
     assert embed_err < 1e-13, f"Dipolar Ising embedding error: {embed_err}"
+
+    # Verify exact angular dipolar formula and magic-angle zero near v = sqrt(2)*u
+    angular_checks = {}
+    for (u, v) in [(20, 0), (0, 20), (50, 71)]:
+        R = math.hypot(u, v)
+        j_ex = 0.25 * (2.0 / R - 1.0 / math.hypot(u + 1, v) - 1.0 / math.hypot(u - 1, v))
+        j_as = 0.25 * (v * v - 2 * u * u) / (R ** 5)
+        angular_checks[f"({u},{v})"] = {"J_R3": j_ex * (R ** 3), "asymp_R3": j_as * (R ** 3)}
+    assert abs(angular_checks["(50,71)"]["J_R3"]) < 0.002, "Expected near-zero near v = sqrt(2)*u"
+
+    # Verify Theta(log L) Coulomb energy gain of two charge defects on polarized dimer state
+    defect_gains = {}
+    for L in [20, 40, 80, 160]:
+        xs = np.arange(L)
+        ys = np.arange(L)
+        gx, gy = np.meshgrid(xs, ys, indexing="ij")
+        q_occ = np.where(gx % 2 == 0, 0.5, -0.5)
+        r1 = np.hypot(gx - 0, gy - L // 2)
+        r2 = np.hypot(gx - (L - 1), gy - L // 2)
+        phi1 = float(np.sum(q_occ[r1 > 0] / r1[r1 > 0]))
+        phi2 = float(np.sum(q_occ[r2 > 0] / r2[r2 > 0]))
+        delta_ec = (phi2 - phi1) - 1.0 / (L - 1)
+        defect_gains[L] = delta_ec
+    assert defect_gains[160] < defect_gains[80] < defect_gains[40] < defect_gains[20] < -1.8
+
     return {
         "n_dimers": n_dimers,
         "q1_sector_dim": len(q1_states),
         "embedding_max_err": embed_err,
         "const_shift": float(const_shift),
+        "angular_dipolar_checks": angular_checks,
+        "polarized_two_defect_delta_EC": defect_gains,
     }
 
 
@@ -436,7 +519,54 @@ def integrate_spectral_flow_gl4(h0: np.ndarray, dh: np.ndarray, gamma: float, n_
 
 
 def test_theorems_4_and_5():
-    """Verify Theorem 4 (clustering) & Theorem 5 (LPPL + extensive spectral flow + metallic excited state)."""
+    """Verify Theorem 4 (exact filter signs, degenerate identity, 3-state CE, clustering) & Theorem 5."""
+    # 4a. Verify exact degenerate-sector algebraic identity, frequency signs, and 3-state CE
+    rng4 = np.random.default_rng(407204)
+    q_rand, _ = np.linalg.qr(rng4.normal(size=(8, 8)) + 1j * rng4.normal(size=(8, 8)))
+    evals_deg = np.array([0.0, 0.0, 2.0, 2.5, 3.1, 4.0, 5.2, 6.0])
+    p_deg = q_rand[:, :2] @ q_rand[:, :2].conj().T
+    q_deg = np.eye(8) - p_deg
+    a_loc = rng4.normal(size=(2, 2)); a_loc = a_loc + a_loc.T
+    b_loc = rng4.normal(size=(4, 4)); b_loc = b_loc + b_loc.T
+    a_deg = np.kron(a_loc, np.eye(4))
+    b_deg = np.kron(np.eye(2), b_loc)
+    lhs_sym = p_deg @ (a_deg @ q_deg @ b_deg + b_deg @ q_deg @ a_deg) @ p_deg
+    rhs_comm = 2.0 * (
+        p_deg @ a_deg @ q_deg @ b_deg @ p_deg
+        + 0.5 * ((p_deg @ a_deg @ p_deg) @ (p_deg @ b_deg @ p_deg) - (p_deg @ b_deg @ p_deg) @ (p_deg @ a_deg @ p_deg))
+    )
+    deg_alg_err = op_norm(lhs_sym - rhs_comm)
+    assert deg_alg_err < 1e-13
+
+    # Verify odd Gaussian PV filter (i/pi) PV int (e^{-alpha t^2}/t) e^{i w t} dt = -erf(w/(2 sqrt(alpha)))
+    # on degenerate spectral representation of P [tau_t(A), B] P
+    alpha_f = 0.04
+    ts_f = np.linspace(1e-5, 25.0, 20000)
+    a_eig_d = q_rand.conj().T @ a_deg @ q_rand
+    b_eig_d = q_rand.conj().T @ b_deg @ q_rand
+    # Exact spectral formula for (i/pi) int (e^{-alpha t^2}/t) P [tau_t(A), B] P dt
+    # In eigenbasis: block (0:2, 0:2) has frequency 0 -> 0; A Q B has -E_n -> +erf(E_n/(2 sqrt(alpha)));
+    # -B Q A has +E_n -> +erf(E_n/(2 sqrt(alpha))).
+    erf_q = np.diag(np.concatenate(([0.0, 0.0], erf(evals_deg[2:] / (2.0 * math.sqrt(alpha_f))))))
+    filt_spec = q_rand @ (
+        np.diag([1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        @ (a_eig_d @ erf_q @ b_eig_d + b_eig_d @ erf_q @ a_eig_d)
+        @ np.diag([1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    ) @ q_rand.conj().T
+    filt_err = op_norm(lhs_sym - filt_spec)
+    assert filt_err < 2.0 * op_norm(a_deg) * op_norm(b_deg) * math.exp(-4.0 / (4.0 * alpha_f)) + 1e-13
+
+    # Reproduce referee's 3-state isolated-patch counterexample (bandwidth delta_0 = gamma):
+    # H = Delta*(n_x + n_y), P = |00><00| + |10><10| + |01><01|, Q = |11><11|, A = X x I, B = I x X
+    x_pauli = np.array([[0.0, 1.0], [1.0, 0.0]])
+    a_ce = np.kron(x_pauli, np.eye(2))
+    b_ce = np.kron(np.eye(2), x_pauli)
+    p_ce = np.diag([1.0, 1.0, 1.0, 0.0])
+    q_ce = np.diag([0.0, 0.0, 0.0, 1.0])
+    ce_one_sided = op_norm(p_ce @ a_ce @ q_ce @ b_ce @ p_ce)
+    ce_sym = op_norm(p_ce @ (a_ce @ q_ce @ b_ce + b_ce @ q_ce @ a_ce) @ p_ce)
+    assert abs(ce_one_sided - 1.0) < 1e-14 and abs(ce_sym - 1.0) < 1e-14
+
     # Use 5x2 lattice (10 sites, N=5, dim=252) so distances reach r=4 and exact Magnus runs in < 2s!
     lx, ly = 5, 2
     coords, dist = build_lattice(lx, ly)
@@ -536,6 +666,9 @@ def test_theorems_4_and_5():
     assert ext_comm["r=4"] < ext_comm["r=3"] < ext_comm["r=2"] < ext_comm["r=1"]
 
     return {
+        "thm4_deg_alg_identity_err": deg_alg_err,
+        "thm4_filter_remainder_err": filt_err,
+        "thm4_3state_patch_counterexample": {"one_sided": ce_one_sided, "symmetrized": ce_sym},
         "clustering_5x2": clustering,
         "local_path_gap": float(min_gap_loc),
         "local_path_proj_err": proj_err_loc,

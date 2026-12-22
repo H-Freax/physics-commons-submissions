@@ -1,3 +1,5 @@
+=== Test 0: Outward-Rounded IV.sqrt Enclosure Verification ===
+  [PASS SQRT(2)] IV.sqrt(2): lo < hi (True), width = 1.000e-49, exact lo^2 < 2 < hi^2 verified
 === Test 1: Exact Spectral Dirichlet Bound on M_{2m} (Lemma 1.1) ===
   [PASS EXACT Q] 2m=4, D=1 (dim=3/3): exact max eigenvalue = 1 (PSD + eigenvector certified)
   [PASS EXACT Q] 2m=6, D=1 (dim=10/15): exact max eigenvalue = 2/3 (PSD + eigenvector certified)
@@ -13,7 +15,7 @@
   [PASS EXACT]    d=29: a_1st in [0.158885236029, 0.158885236029] < a_KS in [0.15894454156, 0.15894454156], d2(a_1st) in [-0.04795387486, -0.04795387486] < 0
   [PASS ALL d>=29] 29 <= d <= 50 certified by IV; d >= 50 certified via g(7) in [0.0455584583202, 0.0455584583202] > 0 and g'(x)>0
 
-=== Test 3: Certified Finite-d Atlas & Counting-vs-Sampling Separation (Theorems 2C, 3A, 3B) ===
+=== Test 3: Certified Finite-d Atlas, Counterexample Checks & Rate Inequalities ===
   d=   3: a_1st in [0.45906212, 0.45906212], a_KS in [0.41421356, 0.41421356]
   d=   4: a_1st in [0.42060933, 0.42060933], a_KS in [0.36602540, 0.36602540]
   d=   5: a_1st in [0.38868414, 0.38868414], a_KS in [0.33333333, 0.33333333]
@@ -27,27 +29,36 @@
   d= 500: a_1st in [0.01935657, 0.01935657], a_KS in [0.04284801, 0.04284801]
   d=1000: a_1st in [0.01090555, 0.01090555], a_KS in [0.03066830, 0.03066830]
 
-  --- Interior 2-OGP Certified Witnesses for d >= 29 (Theorem 2B-2C) ---
-  [PASS 2-OGP]  d=  29, a=0.158885236 < a_1st, rho=0.025320: Psi_d <= -4.271e-11 < 0
-  [PASS 2-OGP]  d=  30, a=0.155541250 < a_1st, rho=0.025500: Psi_d <= -2.060e-07 < 0
-  [PASS 2-OGP]  d=  50, a=0.111240000 < a_1st, rho=0.026000: Psi_d <= -3.228e-04 < 0
-  [PASS 2-OGP]  d= 100, a=0.067900000 < a_1st, rho=0.021700: Psi_d <= -1.586e-03 < 0
-  [PASS 2-OGP]  d= 300, a=0.029000000 < a_1st, rho=0.011000: Psi_d <= -2.539e-03 < 0
-  [PASS 2-OGP]  d= 500, a=0.019100000 < a_1st, rho=0.008000: Psi_d <= -2.068e-03 < 0
-  [PASS 2-OGP]  d=1000, a=0.010700000 < a_1st, rho=0.004800: Psi_d <= -1.669e-03 < 0
+  --- Annealed Interior Overlap-Exclusion Witnesses for d >= 29 (Theorem 2B-2C) ---
+  [PASS ANN-2OGP] d=  29, a=0.158885236 < a_1st, rho=0.025320: Psi_d <= -4.271e-11 < 0
+  [PASS ANN-2OGP] d=  30, a=0.155541250 < a_1st, rho=0.025500: Psi_d <= -2.060e-07 < 0
+  [PASS ANN-2OGP] d=  50, a=0.111240000 < a_1st, rho=0.026000: Psi_d <= -3.228e-04 < 0
+  [PASS ANN-2OGP] d= 100, a=0.067900000 < a_1st, rho=0.021700: Psi_d <= -1.586e-03 < 0
+  [PASS ANN-2OGP] d= 300, a=0.029000000 < a_1st, rho=0.011000: Psi_d <= -2.539e-03 < 0
+  [PASS ANN-2OGP] d= 500, a=0.019100000 < a_1st, rho=0.008000: Psi_d <= -2.068e-03 < 0
+  [PASS ANN-2OGP] d=1000, a=0.010700000 < a_1st, rho=0.004800: Psi_d <= -1.669e-03 < 0
 
-  --- Elementary Microcanonical 2nd-Moment + Shattering Window (Theorem 3B) ---
-  [PASS MC-WIN] d= 300, a=0.02825: 2nd-mom excess <= -1.233e-05 < 0, shat_barrier(rho=0.01100) <= -3.713e-04 < 0
-  [PASS MC-WIN] d= 500, a=0.01860: 2nd-mom excess <= -3.727e-06 < 0, shat_barrier(rho=0.00800) <= -1.221e-03 < 0
-  [PASS MC-WIN] d=1000, a=0.01040: 2nd-mom excess <= -1.833e-06 < 0, shat_barrier(rho=0.00480) <= -1.488e-03 < 0
+  --- Scope Check at d = 29: Maximal-IS First-Moment Exponent on [0.1588, 0.16] ---
+  [PASS SCOPE-29] max_{a in [0.1588,0.16]} [s_29(a) - (1-a)((1-2a)/(1-a))^29] <= -9.818328e-04 < -5e-4; s_29(0.16) <= -4.946571e-03 < 0
+
+  --- Global Lower-Bound Verification for Proposition 2.1 ---
+  [PASS PROP-2.1] d=  100, a=0.071323: min_{b in (0,a)} [(Psi_d - s_d) - global_LB] = 5.609e-04 > 0
+  [PASS PROP-2.1] d= 1000, a=0.009840: min_{b in (0,a)} [(Psi_d - s_d) - global_LB] = 1.485e-05 > 0
+  [PASS PROP-2.1] d=10000, a=0.001243: min_{b in (0,a)} [(Psi_d - s_d) - global_LB] = 2.998e-07 > 0
+
+  --- Finite-d Microcanonical Annealed Rate Certificates (Theorem 3B) ---
+  [PASS INT-300]  d=300, a=0.02825, rho=0.0007990625 (= a^2 + 1e-6): excess in [-4.951370e-10, -4.951370e-10] (> -1.17e-9, inside I_loc)
+  [PASS MC-RATE]  d= 300, a=0.02825: delta_loc=1.995156e-04, d2_loc <= -362.018 < 0, ext_excess <= -1.233e-05 < 0, barrier(rho=0.01100) <= -3.713e-04 < 0
+  [PASS MC-RATE]  d= 500, a=0.01860: delta_loc=8.649000e-05, d2_loc <= -1302.449 < 0, ext_excess <= -3.727e-06 < 0, barrier(rho=0.00800) <= -1.221e-03 < 0
+  [PASS MC-RATE]  d=1000, a=0.01040: delta_loc=2.704000e-05, d2_loc <= -5461.359 < 0, ext_excess <= -1.833e-06 < 0, barrier(rho=0.00480) <= -1.488e-03 < 0
 
   --- Certified Grand-Canonical Planted-Shell Bottlenecks (Theorems 2C & 3A) ---
-  [PASS GC-SHAT] d=   50, a=0.111200, rho=0.026000: certified bottleneck exponent gamma_GC >= 2.076257e-04 > 0
-  [PASS GC-SHAT] d=  100, a=0.067700, rho=0.022000: certified bottleneck exponent gamma_GC >= 1.051147e-03 > 0
-  [PASS GC-SHAT] d=  500, a=0.018800, rho=0.008500: certified bottleneck exponent gamma_GC >= 1.887535e-03 > 0
-  [PASS GC-SHAT] d= 1000, a=0.010500, rho=0.005200: certified bottleneck exponent gamma_GC >= 1.755689e-03 > 0
-  [PASS GC-SHAT] d=20000, a=0.000684, rho=0.000440: certified bottleneck exponent gamma_GC >= 4.109017e-06 > 0
-  [PASS GC-2ND]  d=20000, a=0.000684: diagonal GC 2nd-moment max <= -2.453087e-05 < 0 (at x* in [0.0009853, 0.0009853])
+  [PASS GC-SHAT]  d=   50, a=0.111200, rho=0.026000: certified bottleneck exponent gamma_GC >= 2.076257e-04 > 0
+  [PASS GC-SHAT]  d=  100, a=0.067700, rho=0.022000: certified bottleneck exponent gamma_GC >= 1.051147e-03 > 0
+  [PASS GC-SHAT]  d=  500, a=0.018800, rho=0.008500: certified bottleneck exponent gamma_GC >= 1.887535e-03 > 0
+  [PASS GC-SHAT]  d= 1000, a=0.010500, rho=0.005200: certified bottleneck exponent gamma_GC >= 1.755689e-03 > 0
+  [PASS GC-SHAT]  d=20000, a=0.000684, rho=0.000440: certified bottleneck exponent gamma_GC >= 4.109017e-06 > 0
+  [PASS GC-DIAG]  d=20000, a=0.000684: diagonal (I_1=I_2) GC 2nd-moment max <= -2.453087e-05 < 0 (at x* in [0.0009853, 0.0009853])
 
 === Test 4: Exact Constants of Lemma 1.3 & Theorem 1A + Negative Control ===
   [PASS LEM 1.3] Supermartingale contraction coeff in [0.0275596251792, 0.0275596251792] > 1/40 = 0.025
@@ -55,4 +66,4 @@
   [PASS NEG-CTRL] Sub-threshold a=0.9, b=0.05, K=50 gives E_sub = 0.801250 > 0 (barrier vanishes below ln(d)/d)
 
 ALL CHECKS PASSED.
-{"elapsed_seconds": 16.211, "gc_bottlenecks_certified": 5, "ks_onset_d": 29, "mc_windows_certified": 3, "problem": "PC-12583", "spectral_checks": {"2m=4,D=1": "1", "2m=6,D=1": "2/3", "2m=6,D=2": "6/5", "2m=8,D=1": "14/28", "2m=8,D=2": "26/28", "2m=8,D=3": "36/28"}, "thm1A_Etot": "-7/32", "valid": true}
+{"d29_maxIS_ub_01588_016": -0.0009818327611388425, "d300_ref_interior_excess_lo": -4.951370492699126e-10, "elapsed_seconds": 16.274, "gc_bottlenecks_certified": 5, "iv_sqrt_check": {"sqrt2_width": 1e-49}, "ks_onset_d": 29, "mc_windows_certified": 3, "problem": "PC-12583", "spectral_checks": {"2m=4,D=1": "1", "2m=6,D=1": "2/3", "2m=6,D=2": "6/5", "2m=8,D=1": "14/28", "2m=8,D=2": "26/28", "2m=8,D=3": "36/28"}, "thm1A_Etot": "-7/32", "valid": true}

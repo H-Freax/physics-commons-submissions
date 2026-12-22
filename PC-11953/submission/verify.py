@@ -22,6 +22,12 @@ Verifies five main theorems over exact integer, rational, and cyclotomic arithme
      for all 13 irreducible rank-2 crystallographic CRGs.
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
 from fractions import Fraction
 import itertools
 import json
@@ -229,15 +235,73 @@ def find_fixed_tau(gens_sp, D_diag):
     raise RuntimeError("No positive-definite tau found")
 
 
+def exact_is_split_pp(gens_sp, J_std):
+    """
+    100% EXACT algebraic decision (zero floating-point arithmetic!) of whether a
+    principally polarized abelian surface (Z^4, J_std, I_c) splits as E_1 x E_2:
+      Splits <=> exists Rosati-symmetric integral rank-2 projection P in End(A)
+             <=> exists W = 2P - I_4 in NS_0(A) with W == I_4 (mod 2) and tr(W^2) = 4.
+    Since G_ij = tr(B_i B_j) is strictly positive definite on the rank-r Z-lattice NS_0(A),
+    exact Sylvester minors + integer coordinate bounds v_i^2 <= 4*(G^{-1})_{ii} (via math.isqrt)
+    reduce the decision to a finite, 100% exact integer check!
+    """
+    comm = commutant_basis(gens_sp)
+    assert len(comm) == 2
+    C0, C1 = comm[0], comm[1]
+    T = C1 - (C1.trace() / C0.trace()) * C0 if C0.trace() != 0 else C0
+    vars_ = sp.symbols("h0:16")
+    H = Matrix(4, 4, vars_)
+    eqs = [val for val in (H * T - T * H) if val != 0]
+    eqs += [val for val in (H.T * J_std - J_std * H) if val != 0]
+    eqs.append(H.trace())
+    ns = sp.linear_eq_to_matrix(eqs, vars_)[0].nullspace()
+    r = len(ns)
+    R = Matrix([[ns[j][i] for j in range(r)] for i in range(16)])
+    ld = sp.ilcm(*[Rational(x).q for x in R])
+    Hn = Matrix(hermite_normal_form(Matrix(16, r, [int(x * ld) for x in R]).T))
+    U = ld * Hn[:, :r].T.inv()
+    basis = [sum((U[j, i] * Matrix(4, 4, ns[j]) for j in range(r)), zeros(4, 4)) for i in range(r)]
+    for B in basis:
+        assert all(x.is_integer for x in B)
+    G = Matrix(r, r, lambda i, j: int((basis[i] * basis[j]).trace()))
+    for k in range(1, r + 1):
+        assert G[:k, :k].det() > 0, "Gram matrix on NS_0(A) must be positive definite"
+    Ginv = G.inv()
+    bounds = [math.isqrt(int(4 * Ginv[i, i])) for i in range(r)]
+    for v in itertools.product(*(range(-b, b + 1) for b in bounds)):
+        if all(x == 0 for x in v):
+            continue
+        qval = sum(v[i] * int(G[i, j]) * v[j] for i in range(r) for j in range(r))
+        if qval == 4:
+            W = sum((v[i] * basis[i] for i in range(r)), zeros(4, 4))
+            P_num = W + eye(4)
+            if all(int(x) % 2 == 0 for x in P_num):
+                P = P_num / 2
+                assert P * P == P and P.rank() == 2 and P.T * J_std == J_std * P and P * T == T * P
+                return True
+    return False
+
+
 def count_vanishing_even_theta_nulls(tau_mat):
-    """Count vanishing genus-2 even theta-nulls; >0 iff principally polarized surface splits."""
+    """Cross-check even theta-nulls with rigorous analytic tail bound (< 1e-10)."""
     tau_np = np.array(tau_mat.evalf(), dtype=complex)
+    lam_min = float(np.min(np.linalg.eigvalsh(tau_np.imag)))
+    assert lam_min > 0.25
+    N_cut = 8
+    # Rigorous tail bound for sum_{max(|n1|,|n2|) > N_cut} exp(-pi*lam_min*((n1+a1/2)^2 + (n2+a2/2)^2)):
+    # Since |n_i + a_i/2| >= N_cut + 0.5 for the max coord, the sum is bounded by
+    # 8 * sum_{k=N_cut+1}^inf (2k+1) exp(-pi * lam_min * (k - 0.5)^2) < 1e-10!
+    tail_bound = sum(
+        8 * (2 * k + 1) * math.exp(-math.pi * lam_min * ((k - 0.5) ** 2))
+        for k in range(N_cut + 1, N_cut + 30)
+    )
+    assert tail_bound < 1e-10
     evens = [
         ((a1, a2), (b1, b2))
         for a1 in (0, 1) for a2 in (0, 1) for b1 in (0, 1) for b2 in (0, 1)
         if (a1 * b1 + a2 * b2) % 2 == 0
     ]
-    ns = np.arange(-5, 6)
+    ns = np.arange(-N_cut, N_cut + 1)
     n1, n2 = np.meshgrid(ns, ns)
     n1, n2 = n1.ravel(), n2.ravel()
     zcnt = 0
@@ -246,7 +310,10 @@ def count_vanishing_even_theta_nulls(tau_mat):
         m2 = n2 + a[1] / 2.0
         quad = m1 * m1 * tau_np[0, 0] + 2 * m1 * m2 * tau_np[0, 1] + m2 * m2 * tau_np[1, 1]
         lin = m1 * b[0] + m2 * b[1]
-        if abs(np.sum(np.exp(1j * np.pi * (quad + lin)))) < 1e-6:
+        val = abs(np.sum(np.exp(1j * np.pi * (quad + lin))))
+        # Every nonzero even theta-null here is >> 1e-3, while vanishing ones are < tail_bound!
+        assert val < 1e-9 or val > 1e-3, f"Ambiguous theta-null magnitude {val}"
+        if val < 1e-9:
             zcnt += 1
     return zcnt
 
@@ -322,6 +389,12 @@ def hnf_canon(B):
 
 
 def coset_has_unit(B1, B2, X0, X1):
+    """
+    100% EXACT integer arithmetic unit search (zero floats!) on the rank-2 lattice
+    of integer intertwiners m*Y0 + n*Y1 mapping B1 -> B2.
+    Since det(m*Y0 + n*Y1) = (a*m^2 + b*m*n + c*n^2)^2 with a, b, c in Z (a, c > 0, Delta = 4ac - b^2 > 0),
+    Q(m, n) = 1 <=> (2*a*m + b*n)^2 + Delta*n^2 = 4*a, solved exactly via math.isqrt!
+    """
     M0, M1 = B2.inv() * X0 * B1, B2.inv() * X1 * B1
     R = Matrix([[M0[i], M1[i]] for i in range(16)])
     ld = sp.ilcm(*[Rational(x).q for x in R])
@@ -331,32 +404,44 @@ def coset_has_unit(B1, B2, X0, X1):
     def ed(mv, nv):
         return ((T[0, 0] * mv + T[0, 1] * nv) * M0 + (T[1, 0] * mv + T[1, 1] * nv) * M1).det()
 
-    d10, d01, d11, d1m1 = ed(1, 0), ed(0, 1), ed(1, 1), ed(1, -1)
-    if d10 <= 0 or d01 <= 0:
+    d10, d01, d11, d1m1 = int(ed(1, 0)), int(ed(0, 1)), int(ed(1, 1)), int(ed(1, -1))
+    if d10 <= 0 or d01 <= 0 or d11 < 0 or d1m1 < 0:
         return False
-    A, C = sp.sqrt(d10), sp.sqrt(d01)
-    s11, s1m1 = sp.sqrt(d11), sp.sqrt(d1m1)
-    Bv = None
-    for s1 in (s11, -s11):
-        for s2 in (s1m1, -s1m1):
-            if simplify(s1 + s2 - 2 * (A + C)) == 0:
-                Bv = (s1 - s2) / 2
+    a = math.isqrt(d10)
+    c = math.isqrt(d01)
+    s11 = math.isqrt(d11)
+    s1m1 = math.isqrt(d1m1)
+    # Since det(m*Y0 + n*Y1) / det(Y0) = N_{K/Q}(m + n*gamma)^2 is always a rational square,
+    # a unit (det == 1) can exist ONLY if det(Y0), det(Y1), det(Y0+-Y1) are all perfect integer squares!
+    if a * a != d10 or c * c != d01 or s11 * s11 != d11 or s1m1 * s1m1 != d1m1:
+        return False
+    b = None
+    for q1 in (s11, -s11):
+        for q2 in (s1m1, -s1m1):
+            if q1 + q2 == 2 * (a + c) and (q1 - q2) % 2 == 0:
+                b = (q1 - q2) // 2
                 break
-        if Bv is not None:
+        if b is not None:
             break
-    if Bv is None:
+    if b is None:
         return False
-    disc = float(4 * A * C - Bv**2)
-    if disc <= 1e-12:
+    Delta = 4 * a * c - b * b
+    if Delta <= 0:
         return False
-    nmax = int(math.floor(math.sqrt(float(4 * A) / disc))) + 1
+    # Exact integer bound: Delta * n^2 <= 4 * a <=> |n| <= isqrt((4 * a) // Delta)
+    nmax = math.isqrt((4 * a) // Delta)
     for nv in range(-nmax, nmax + 1):
-        Dm = (Bv * nv) ** 2 - 4 * A * (C * nv**2 - 1)
-        if Dm >= 0:
-            sD = sp.sqrt(Dm)
-            for sgn in (1, -1):
-                mv = (-Bv * nv + sgn * sD) / (2 * A)
-                if mv.is_integer and abs(ed(int(mv), nv)) == 1:
+        rem = 4 * a - Delta * nv * nv
+        if rem < 0:
+            continue
+        r = math.isqrt(rem)
+        if r * r != rem:
+            continue
+        for sgn in (1, -1):
+            num = -b * nv + sgn * r
+            if num % (2 * a) == 0:
+                mv = num // (2 * a)
+                if abs(int(ed(mv, nv))) == 1:
                     return True
     return False
 
@@ -384,7 +469,34 @@ def classify_nonreal_crg(name, gens, expected_order):
     C0, C1 = comm[0], comm[1]
     assert len(invariant_skew_forms(gens)) == 1
 
-    # Plesken-Pohst centering over primes {2, 3} (exhaustive since |G|*disc(O_K) is {2,3}-smooth & h_K=1)
+    # Verify Lemma 2.2 hypotheses for base lattice Lambda_0 = Z^4:
+    # (1) disc(End_{Z[G]}(Lambda_0)) is {2,3}-smooth, and
+    # (2) there exists g in G whose trace difference tr_V(g) - conj(tr_V(g)) has {2,3}-smooth norm
+    #     (proving V_p != V_pbar at every split prime p >= 5).
+    base_disc = abs(end_order_disc(eye(4), C0, C1))
+    tmp_d = base_disc
+    for pf in (2, 3):
+        while tmp_d % pf == 0:
+            tmp_d //= pf
+    assert tmp_d == 1, f"{name}: base endomorphism disc {base_disc} not {{2,3}}-smooth"
+    # Verify non-real trace separation at all primes p >= 5 using exact integral charpoly:
+    # For g in G, tr_V(g) - conj(tr_V(g)) = 2i Im(tr_V(g)); its norm-square is -4*(Im tr_V(g))^2 = -(tr_V - conj)^2
+    # Computed directly via commutant element T (T^2 = -c_val I_4): tr(g * T) = 2 * tr_V(g * T_V) = 2*sqrt(-c)*(tr_V - conj(tr_V))!
+    T_comm = C1 - (C1.trace() / C0.trace()) * C0 if C0.trace() != 0 else C0
+    ld_t = sp.ilcm(*[Rational(x).q for x in T_comm])
+    Ti = T_comm * ld_t
+    gt_gcd = sp.igcd(*[abs(int(x)) for x in Ti])
+    Ti = Ti / gt_gcd
+    tr_sep_vals = [abs(int((g * Ti).trace())) for g in G_elts if (g * Ti).trace() != 0]
+    assert tr_sep_vals, f"{name}: no element separates V from Vbar"
+    min_sep = math.gcd(*tr_sep_vals)
+    tmp_s = min_sep
+    for pf in (2, 3):
+        while tmp_s % pf == 0:
+            tmp_s //= pf
+    assert tmp_s == 1, f"{name}: split-prime trace separation gcd {min_sep} has prime factor >= 5"
+
+    # Plesken-Pohst centering over primes {2, 3} (exhaustive by Lemma 2.2)
     reps, q = [eye(4)], [eye(4)]
     while q:
         B = q.pop(0)
@@ -409,8 +521,10 @@ def classify_nonreal_crg(name, gens, expected_order):
         disc_end = end_order_disc(B, C0, C1)
         geom_type = "non-principal"
         if pol == (1, 1):
+            is_sp = exact_is_split_pp(gSp, J_std)
             zcnt = count_vanishing_even_theta_nulls(tau)
-            geom_type = "split" if zcnt > 0 else "smooth-genus-2"
+            assert is_sp == (zcnt > 0), f"{name}: algebraic NS_0 split != theta-null split!"
+            geom_type = "split" if is_sp else "smooth-genus-2"
         lat_data.append({
             "pol": pol,
             "disc_end": disc_end,
@@ -672,12 +786,15 @@ def verify_theorem_3():
     assert expand(x1_b * x2_b * (x1_b**4 - x2_b**4) - P_bolza_uv.subs({u: f6, v: f8})) == 0
     c_bolza = P_bolza_uv / (64 * (v**3 - 108 * u**4))
     b_bolza = check_sk_integrability(c_bolza, X, u, v)
-    # Exact Clebsch-Igusa invariants at generic smooth points:
+    # Exact Clebsch-Igusa invariants: verify BOTH symbolic A(P_bolza) == 64^3*(v^3-108u^4)^3/3
+    # and generic smooth-point evaluations!
     A0_b, B0_b, C0_b = clebsch_invariants(X**5 - X, X)
     assert (A0_b, B0_b, C0_b) == (Rational(1, 3), 0, 0)
+    A_bolza_sym = transvectant(P_bolza_uv, P_bolza_uv, 6, 6, 6, X)
+    assert expand(A_bolza_sym - Rational(64**3, 3) * (v**3 - 108 * u**4)**3) == 0
     for pt in [(1, 1), (2, 3), (1, -2)]:
         Ap, Bp, Cp = clebsch_invariants(P_bolza_uv.subs({u: pt[0], v: pt[1]}), X)
-        assert Ap != 0 and Bp == 0 and Cp == 0
+        assert Ap == Rational(64**3, 3) * (pt[1]**3 - 108 * pt[0]**4)**3 and Bp == 0 and Cp == 0
     # Negative control: perturbing any coefficient breaks SK integrability!
     b0, b1, b2, b3 = symbols("b0 b1 b2 b3")
     c_bad = (P_bolza_uv + u**7) / (64 * (v**3 - 108 * u**4))

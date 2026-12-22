@@ -48,7 +48,7 @@ In this paper we **break the $\nu^{1/6}$ barrier** by splitting $g = g_{\mathrm{
 ### Statements of Theorems 1–4
 
 **Theorem 1 (Full 2D Sharp Time-Weighted $L^2_t$ Linear Density Mixing & Zero-Loss Plancherel Convolution).**
-*Fix any $\alpha \in (\frac{1}{2}, \frac{3}{4})$ and $\gamma \in (\max(\alpha, 2\alpha - \frac{1}{2}), 1)$ (in particular, $\alpha = \frac{1}{2} + \epsilon$ and $\gamma = \frac{1}{2} + 3\epsilon$ for any $\epsilon \in (0, \frac{1}{40})$). There exist absolute constants $\nu_0, c_0 > 0$ and a constant $C_{\alpha,\gamma} > 0$ such that for all $0 < \nu \le \nu_0$, all $k \in \mathbb{Z}^2\setminus\{0\}$, and all $v \in H^\gamma(\mathbb{T})$, setting $\lambda_k := c_0\sqrt{\nu|k|}$ and $\lambda := c_0\sqrt{\nu}$:*
+*Fix any $\alpha \in (\frac{1}{2}, \frac{2}{3})$ and $\gamma \in (\max(\alpha, 2\alpha - \frac{1}{2}, 6\alpha - 3), 1)$ (equivalently $\gamma > \alpha$, $\gamma + \frac{1}{2} - 2\alpha > 0$, and $\frac{1}{4} + \frac{\gamma}{12} - \frac{\alpha}{2} > 0$; in particular, $\alpha = \frac{1}{2} + \epsilon$ and $\gamma = \frac{1}{2} + 3\epsilon$ for any $\epsilon \in (0, \frac{1}{40})$). There exist absolute constants $\nu_0, c_0 > 0$ and a constant $C_{\alpha,\gamma} > 0$ such that for all $0 < \nu \le \nu_0$, all $k \in \mathbb{Z}^2\setminus\{0\}$, and all $v \in H^\gamma(\mathbb{T})$, setting $\lambda_k := c_0\sqrt{\nu|k|}$ and $\lambda := c_0\sqrt{\nu}$:*
 1. *(Weighted $L^2_t$ mixing)*
 $$
 \left(\int_0^\infty (1 + |k|t)^{2\alpha} e^{2\lambda_k t} |P L_k(t) v|^2\,|k|\,dt\right)^{1/2} \le C_{\alpha,\gamma} \|v\|_{H^\gamma(\mathbb{T})}.
@@ -89,39 +89,39 @@ $$
 \end{aligned}
 \tag{1.12}
 $$
-*where $Y_j^{\mathrm{lin}} := \|r_{\mathrm{lin}}\|_{H^j_x}$ and $\tilde{Y}_j := \|\tilde{r}\|_{H^j_x}$. Moreover, for all $t \ge 0$, the linear angular gradient satisfies the $L^\infty_{x,\theta}$ bound*
+*where $Y_j^{\mathrm{lin}} := \|r_{\mathrm{lin}}\|_{H^j_x}$ and $\tilde{Y}_j := \|\tilde{r}\|_{H^j_x}$. Moreover, for the exact linear evolution $F_{\mathrm{lin}} = \frac{1}{3} + g_{\mathrm{lin}}$ solving (1.4),*
 $$
-\|\partial_\theta F_{\mathrm{lin}}(t)\|_{L^\infty_{x,\theta}} \le C \nu^{-1/3} e^{-\lambda t} \delta, \qquad \nu \int_0^\infty \|\partial_\theta F_{\mathrm{lin}}(t)\|_{L^\infty_{x,\theta}}^2\,dt \le C \delta^2 \nu^{-1/6},
+\sup_{t\ge 0} \|\partial_\theta F_{\mathrm{lin}}(t)\|_{H^6_x L^2_\theta} \le C \delta \nu^{-1/3}, \qquad \nu \int_0^\infty \|\partial_\theta F_{\mathrm{lin}}(t)\|_{L^\infty_{x,\theta}}^2\,dt \le C \delta^2 \nu^{-1/4}\log(2 + 1/\nu),
 \tag{1.13}
 $$
-*so whenever $\delta \le c_1 \nu^{1/12}$ and $\int_0^T (Y_7 + Y_8^{\mathrm{lin}})\,dt \lesssim R$, the unweighted angular dissipation $\nu \int_0^T \|\partial_\theta \tilde{g}\|_{H^7_x L^2_\theta}^2\,dt \le C \tilde{E}_7^{\max}$ is recovered from $\nu\int_0^T \tilde{B}_7^2\,dt$ with zero $\nu$-loss.*
+*so under the explicit smallness hypotheses $\delta \le c_1 \nu^{1/8}(\log(2+1/\nu))^{-1/2}$, $R \le c_1 \nu^{1/12}$, and $\int_0^T (Y_7 + Y_8^{\mathrm{lin}})\,dt \le C R$, the unweighted angular dissipation $\nu \int_0^T \|\partial_\theta \tilde{g}\|_{H^7_x L^2_\theta}^2\,dt \le C \tilde{E}_7^{\max}$ is recovered from $\nu\int_0^T \tilde{B}_7^2\,dt$ with zero $\nu$-loss.*
 
 **Theorem 3 (Coherent Bilinear Operator Bound for Unidirectional Wavevectors).**
-*Fix a primitive $n \in \mathbb{Z}^2\setminus\{0\}$, $\epsilon \in (0, \frac{1}{40})$, $\alpha = \frac{1}{2}+\epsilon$, $\gamma = \frac{1}{2}+3\epsilon$, and let $k = k_1 n$, $l = l_1 n$ with $k_1, l_1 \in \mathbb{Z}\setminus\{0\}$ and $m_1 = k_1 - l_1 \ne 0$. For $g_{0,l} \in H^2(\mathbb{T})$ and $\psi \in L^2_{\mathrm{loc}}([0,\infty))$, define the coherent bilinear operator*
+*Fix a primitive $n \in \mathbb{Z}^2\setminus\{0\}$, $\epsilon \in (0, \frac{1}{40})$, $\alpha = \frac{1}{2}+\epsilon$, $\gamma = \frac{1}{2}+3\epsilon$, and let $k = k_1 n$, $l = l_1 n$, $m = k - l = m_1 n$ with $k_1, l_1, m_1 \in \mathbb{Z}\setminus\{0\}$ (so $|k| = |k_1||n|$, $|l| = |l_1||n|$, $|m| = |m_1||n|$, with all constants below independent of $n$). For $g_{0,l} \in H^2(\mathbb{T})$ and $\psi \in L^2_{\mathrm{loc}}([0,\infty))$, define the coherent bilinear operator*
 $$
 \big(\mathcal{K}_{k,l}^{(\nu)} \psi\big)(t) := \int_0^t P L_k(t-s)\big(i(k\cdot e(\theta)) (L_l(s) g_{0,l})\big)\,\psi(s)\,ds.
 \tag{1.14}
 $$
 *Then for all $0 < \nu \le \nu_0$ and all $T > 0$, with $w(t) = e^{\lambda t}$ ($\lambda = c_0\sqrt{\nu}$):*
 1. *(Same sign, $k_1 l_1 > 0$)*
-   - If $|l_1| \ge \frac{1}{2}|k_1|$:
+   - If $|l| \ge \frac{1}{2}|k|$:
    $$
    \left\|(1+t)^\alpha w(t) \mathcal{K}_{k,l}^{(\nu)} \psi\right\|_{L^2_t(0,T)} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \|g_{0,l}\|_{H^1(\mathbb{T})} \|(1+s)^\alpha w(s)\psi\|_{L^2_s(0,T)}.
    \tag{1.15a}
    $$
-   - If $|l_1| < \frac{1}{2}|k_1|$:
+   - If $|l| < \frac{1}{2}|k|$:
    $$
    \left\|(1+t)^\alpha w(t) \mathcal{K}_{k,l}^{(\nu)} \psi\right\|_{L^2_t(0,T)} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \|g_{0,l}\|_{H^2(\mathbb{T})} \|(1+s)^\alpha w(s)\psi\|_{L^2_s(0,T)}.
    \tag{1.15b}
    $$
 2. *(Opposite signs, $k_1 l_1 < 0$)*
    $$
-   \left\|(1+t)^\alpha w(t) \mathcal{K}_{k,l}^{(\nu)} \psi\right\|_{L^2_t(0,T)} \le C_\epsilon \left(\frac{|l_1|}{\nu}\right)^{\frac{1}{20}+\epsilon} \left(\frac{|m_1|}{|k_1|}\right)^{\alpha+\frac{1}{4}} \|g_{0,l}\|_{H^1(\mathbb{T})} \|(1+s)^\alpha w(s)\psi\|_{L^2_s(0,T)}.
+   \left\|(1+t)^\alpha w(t) \mathcal{K}_{k,l}^{(\nu)} \psi\right\|_{L^2_t(0,T)} \le C_\epsilon \left(\frac{|l|}{\nu}\right)^{\frac{1}{20}+\epsilon} \left(\frac{|m|}{|k|}\right)^{\alpha+\frac{1}{4}} \|g_{0,l}\|_{H^2(\mathbb{T})} \|(1+s)^\alpha w(s)\psi\|_{L^2_s(0,T)}.
    \tag{1.16}
    $$
-3. *(Pointwise $L^\infty_t$ bound at low spatial frequency)* For all $k_1, l_1 \ne 0$ ($k_1 \ne l_1$),
+3. *(Frequency-separated pointwise $L^\infty_t$ bound)* For all $k_1, l_1 \ne 0$ ($k_1 \ne l_1$),
    $$
-   \sup_{0\le t\le T} (1+t)^\alpha w(t) \left|\big(\mathcal{K}_{k,l}^{(\nu)} \psi\big)(t)\right| \le C_\epsilon \left(\frac{|k_1|+|l_1|}{\nu}\right)^{\frac{1}{20}+\epsilon} \|g_{0,l}\|_{H^2(\mathbb{T})} \left(\|(1+s)^\alpha w\psi\|_{L^2_s(0,T)} + \sup_{0\le s\le T}(1+s)^\alpha w(s)|\psi(s)|\right).
+   \sup_{0\le t\le T} (1+t)^\alpha w(t) \left|\big(\mathcal{K}_{k,l}^{(\nu)} \psi\big)(t)\right| \le C_\epsilon \left(\frac{|l|}{\nu}\right)^{\frac{3}{40}+\epsilon} \|g_{0,l}\|_{H^2(\mathbb{T})} \left[|k|\,\|(1+s)^\alpha w\psi\|_{L^2_s(0,T)} + (1+|l|)^{\alpha+\frac{1}{4}} \sup_{0\le s\le T}(1+s)^\alpha w(s)|\psi(s)|\right].
    \tag{1.17}
    $$
 
@@ -138,7 +138,7 @@ $$
 $$
 *Furthermore, $\sup_{t\ge 0} \|g(t)\|_{H^7_x L^2_\theta} \le C\delta$, $\sup_{t\ge 0} \|g(t) - g_{\mathrm{lin}}(t)\|_{H^7_x L^2_\theta} \le C\delta^2$, and $\|(1+t)^{\frac{1}{2}+\epsilon} e^{c\sqrt{\nu}\,t} r(t)\|_{L^2_t(0,\infty; H^7_x)} \le C\delta$.*
 
-*(Remark on $n$-independence: for $g_0(x,\theta) = \tilde{g}_0(n\cdot x,\theta)$, changing coordinates to the rotated orthonormal frame aligned with $n/|n|$ replaces spatial frequencies $k_1 n$ by $k_1 |n|$ with $|n| \ge 1$; since every bound in Theorems 1–3 only improves as $|k| = |k_1||n| \ge |k_1|$ increases and $|k_1|/|l_1|$ is unchanged, all constants are completely independent of $n$.)*
+*(Remark on $n$-independence: for $g_0(x,\theta) = \tilde{g}_0(n\cdot x,\theta)$, changing coordinates to the rotated orthonormal frame aligned with $n/|n|$ replaces spatial frequencies $k_1 n$ by $k_1 |n|$ with $|n| \ge 1$. Because Theorem 3 is stated directly in terms of the full 2D norms $|k| = |k_1||n|$, $|l| = |l_1||n|$, and $|m| = |m_1||n|$, every positive power of $|l|$ is absorbed directly into the 2D Sobolev norm $\|g_0\|_{H^8(\mathbb{T}^2\times\mathbb{T})}$ with $\sum_{l_1\ne 0} |l_1 n|^{-2} \le \frac{\pi^2}{3}$, so all constants in Theorem 4 are strictly independent of $n$.)*
 
 ---
 
@@ -365,7 +365,7 @@ For the exact even-chain solution $u(z)$ of (2.6), let $g(\zeta) := \eta(2N_{\ma
   \int_0^\infty e^{\frac{3}{2}\sigma\zeta/D}\|g(\zeta)\|_{L^2}\,d\zeta \le C \sqrt{\eta D}\|f\|_{L^2} = C \eta^{1/4}\|f\|_{L^2}.
   \tag{2.24a}
   $$
-- For $f \in H^1$: on $[0, T]$, $\int_0^T \|g(\zeta)\|_{L^2}\,d\zeta \le C\sqrt{\eta T}\|f\|_{L^2} = C \eta^{1/3}\|f\|_{L^2}$. On $[T, D]$, dyadic slabs $[S, 2S]$ have $\|u(\zeta)\|_{L^2} \lesssim (\eta S^3)^{-1/2}\|f\|_{H^1}$ (by (2.9) and Duhamel perturbation, since $\int_0^D \|g\|_{L^2} \lesssim \eta^{1/4}\|f\|_{L^2}$), so Cauchy–Schwarz gives $\int_S^{2S} \|g\|_{L^2}\,d\zeta \le C \sqrt{\eta S} (\eta S^3)^{-1/2}\|f\|_{H^1} = C S^{-1}\|f\|_{H^1}$, summing to $C T^{-1}\|f\|_{H^1} = C \eta^{1/3}\|f\|_{H^1}$. On $[D, \infty)$, (2.21) at $\gamma=1$ gives $\|u(D)\|_{L^2} \lesssim b\|f\|_{H^1}$, so (2.24a) from $z=D$ gives $C \eta^{1/4} b\|f\|_{H^1} = C\eta^{1/2}\|f\|_{H^1}$. Thus
+- For $f \in H^1$: on $[0, T]$, $\int_0^T \|g(\zeta)\|_{L^2}\,d\zeta \le C\sqrt{\eta T}\|f\|_{L^2} = C \eta^{1/3}\|f\|_{L^2}$. On $[T, D]$, dyadic slabs $[S, 2S]$ have $\|u(\zeta)\|_{L^2} \le \|U_\eta(\zeta) f\|_{L^2} + \int_0^\zeta \|g(\tau)\|_{L^2}\,d\tau \lesssim (\eta S^3)^{-1/2}\|f\|_{H^1} + \sqrt{\eta S}\|f\|_{L^2} \lesssim (\eta S^3)^{-1/2}\|f\|_{H^1}$ (using $\sqrt{\eta S} \le (\eta S^3)^{-1/2} \iff \eta S^2 \le 1$, which holds on the entire interval $S \le D = \eta^{-1/2}$!), so Cauchy–Schwarz gives $\int_S^{2S} \|g\|_{L^2}\,d\zeta \le C \sqrt{\eta S} (\eta S^3)^{-1/2}\|f\|_{H^1} = C S^{-1}\|f\|_{H^1}$, summing to $C T^{-1}\|f\|_{H^1} = C \eta^{1/3}\|f\|_{H^1}$. On $[D, \infty)$, (2.21) at $\gamma=1$ gives $\|u(D)\|_{L^2} \lesssim b\|f\|_{H^1}$, so (2.24a) from $z=D$ gives $C \eta^{1/4} b\|f\|_{H^1} = C\eta^{1/2}\|f\|_{H^1}$. Thus
   $$
   \int_0^\infty e^{\frac{3}{2}\sigma\zeta/D}\|g(\zeta)\|_{L^2}\,d\zeta \le C \eta^{1/3}\|f\|_{H^1}.
   \tag{2.24b}
@@ -375,11 +375,11 @@ $$
 \left\|(1+z)^\alpha e^{\sigma z/D} \langle 2\sin\vartheta,\ \mathcal{C}_\eta(z) f\rangle\right\|_{L^2_z(0,\infty)} \le C \eta^{\frac{1}{4} + \frac{\gamma}{12} - \frac{\alpha}{2}}\|f\|_{H^\gamma}.
 \tag{2.25}
 $$
-Check the exponent for $\alpha = \frac{1}{2}+\epsilon$, $\gamma = \frac{1}{2}+3\epsilon$:
+For every $(\alpha, \gamma)$ in the stated range $\alpha \in (\frac{1}{2}, \frac{2}{3})$, $\gamma \in (\max(\alpha, 2\alpha - \frac{1}{2}, 6\alpha - 3), 1)$, the exponent in (2.25) is strictly positive:
 $$
-\frac{1}{4} + \frac{\gamma}{12} - \frac{\alpha}{2} = \frac{1}{4} + \frac{1}{24} + \frac{\epsilon}{4} - \frac{1}{4} - \frac{\epsilon}{2} = \frac{1}{24} - \frac{\epsilon}{4} > 0 \qquad \left(\text{for all }\epsilon < \frac{1}{6}\right).
+\frac{1}{4} + \frac{\gamma}{12} - \frac{\alpha}{2} = \frac{\gamma - (6\alpha - 3)}{12} > 0,
 $$
-Converting scaled time $z = \frac{2}{3}|k|t$ back to physical time $t$ (with $dz = \frac{2}{3}|k|\,dt$, $\lambda_k = \frac{2}{3}\sigma\sqrt{\frac{2}{3}\nu|k|} =: c_0\sqrt{\nu|k|}$) proves **(1.6)**.
+and in particular at $\alpha = \frac{1}{2}+\epsilon$, $\gamma = \frac{1}{2}+3\epsilon$ ($\epsilon \in (0, \frac{1}{40})$), $\frac{1}{4} + \frac{\gamma}{12} - \frac{\alpha}{2} = \frac{1}{24} - \frac{\epsilon}{4} > 0$. Converting scaled time $z = \frac{2}{3}|k|t$ back to physical time $t$ (with $dz = \frac{2}{3}|k|\,dt$, $\lambda_k = \frac{2}{3}\sigma\sqrt{\frac{2}{3}\nu|k|} =: c_0\sqrt{\nu|k|}$) proves **(1.6)** across the entire stated parameter range.
 
 ### 2.5. Proofs of (1.7), (1.8), and (1.9)
 
@@ -487,28 +487,66 @@ $$
 
 ### 3.3. Recovery of Unweighted Angular Dissipation $\nu\int_0^T \|\partial_\theta\tilde{g}\|_{H^7}^2\,dt$
 
-Write $\partial_\theta \tilde{Z}_\beta = F \partial_\theta \tilde{W}_\beta + \tilde{W}_\beta \partial_\theta F$, where $\partial_\theta F = \partial_\theta F_{\mathrm{lin}} + \partial_\theta \tilde{g}$.
-1. **Linear $L^\infty_{x,\theta}$ angular gradient bound (1.13):** For each $k \ne 0$, in the rotated variable $\vartheta = \theta - \phi_k$ and scaled time $z = \frac{2}{3}|k|t$, differentiate the free odd equation $\partial_z u_k + i\cos\vartheta\, u_k - \eta_k \partial_\vartheta^2 u_k = 0$ in $\vartheta$ to get $\partial_z u_k' + i\cos\vartheta\, u_k' - \eta_k \partial_\vartheta^2 u_k' = i\sin\vartheta\, u_k$. Because $U_{\eta_k}$ is an $L^\infty_\theta$-contraction, Duhamel gives
+Write $\partial_\theta \tilde{Z}_\beta = F \partial_\theta \tilde{W}_\beta + \tilde{W}_\beta \partial_\theta F$, where $\partial_\theta F = \partial_\theta F_{\mathrm{lin}} + \partial_\theta \tilde{g}$. We establish both bounds in (1.13) directly on the **exact** linear evolution (1.4) without inverting $\mathcal{B}_k$ in $L^\infty_\theta$ or estimating $\mathcal{C}_{\eta_k}$ in $W^{1,\infty}_\theta$:
+
+1. **Exact $H^6_x L^2_\theta$ linear angular gradient bound (first bound in (1.13)):**
+   For each mode $k \ne 0$, testing the exact linear PDE (1.4) against $\overline{g_{\mathrm{lin},k}}$ and combining with $\partial_t r_{\mathrm{lin},k} = -i\frac{2}{3} P((k\cdot e)g_{\mathrm{lin},k})$ gives the exact quadratic linear energy identity (the $P((k\cdot e)g_{\mathrm{lin},k})$ terms cancel identically):
    $$
-   \|u_k'(z)\|_{L^\infty_\theta} \le \|u_k'(0)\|_{L^\infty_\theta} + \int_0^z \|\sin\vartheta\, u_k(\zeta)\|_{L^\infty_\theta}\,d\zeta.
+   \frac{d}{dt}\left(\frac{1}{2}\|g_{\mathrm{lin},k}(t)\|_{L^2_\theta}^2 - \frac{1}{4}|r_{\mathrm{lin},k}(t)|^2\right) + \nu \|\partial_\theta g_{\mathrm{lin},k}(t)\|_{L^2_\theta}^2 = 0.
+   \tag{3.7}
    $$
-   Now check $\|\sin\vartheta\, U_{\eta_k}(\zeta) f\|_{L^\infty_\theta}$ for $0 < \zeta \le D_k$: apply the exact Gaussian integration-by-parts identity of `#3572` Section 1.2 (which uses only translation invariance of the $L^p$ norm, valid identically at $p = \infty$ as at $p = 2$!) to obtain
+   Since $|r_{\mathrm{lin},k}|^2 \le \|g_{\mathrm{lin},k}\|_{L^2_\theta}^2$, integrating (3.7) over $[0,\infty)$ and summing with $|k|^{2j}$ ($0 \le j \le 7$) yields $\sup_{t\ge 0}\|g_{\mathrm{lin}}(t)\|_{H^j_x L^2_\theta} \le \sqrt{2}\|g_0\|_{H^j_x L^2_\theta}$ and $\nu\int_0^\infty \|\partial_\theta g_{\mathrm{lin}}(t)\|_{H^j_x L^2_\theta}^2\,dt \le \frac{1}{2}\|g_0\|_{H^j_x L^2_\theta}^2$. Differentiating the exact linear PDE (1.4) in $\theta$,
    $$
-   \|\sin\vartheta\, U_{\eta_k}(\zeta) f\|_{L^\infty_\theta} \le C \min\big(1, (\eta_k \zeta^3)^{-1/2}\big)\|f\|_{L^\infty_\theta} \qquad (0 < \zeta \le D_k).
-   \tag{3.8}
+   \partial_t (\partial_\theta g_{\mathrm{lin}}) + e(\theta)\cdot\nabla_x\left(\frac{2}{3}\partial_\theta g_{\mathrm{lin}}\right) - \nu\,\partial_\theta^2 (\partial_\theta g_{\mathrm{lin}}) = -e'(\theta)\cdot\nabla_x\left(\frac{2}{3} g_{\mathrm{lin}} - \frac{1}{3} r_{\mathrm{lin}}\right),
    $$
-   Integrating (3.8) over $\zeta \in [0, D_k]$ gives $\int_0^{D_k} \min(1, (\eta_k\zeta^3)^{-1/2})\,d\zeta \le C T_k = C \eta_k^{-1/3} = C(|k|/\nu)^{1/3}$. Combining with the exponential decay $e^{-\lambda_k t}$ on $[n D_k, (n+1)D_k]$ (and the identical bound for the odd part of $g_{\mathrm{lin},k}$, which has $P=0$, and the even-chain shift $\mathcal{C}_{\eta_k}$, which gains $\eta_k^{1/4}$), we obtain for every $k \ne 0$:
+   the transport term is skew-adjoint, so $A_6^{\mathrm{lin}}(t) := \|\partial_\theta g_{\mathrm{lin}}(t)\|_{H^6_x L^2_\theta}$ satisfies $\frac{d}{dt} A_6^{\mathrm{lin}} \le \|g_{\mathrm{lin}}\|_{H^7_x L^2_\theta} \le \sqrt{2}\delta$ for all $t \ge 0$. Applying the sliding-$T_\nu$ argument ($T_\nu = \nu^{-1/3}$): on $[0, T_\nu]$, $A_6^{\mathrm{lin}}(t) \le \delta + \sqrt{2}\delta\nu^{-1/3}$; for $t > T_\nu$, choosing $t_* \in [t - T_\nu, t]$ with $A_6^{\mathrm{lin}}(t_*) \le (\frac{1}{\nu T_\nu}\cdot\frac{1}{2}\delta^2)^{1/2} \le \delta\nu^{-1/3}$ and integrating from $t_*$ to $t$ yields
    $$
-   \|\partial_\theta g_{\mathrm{lin},k}(t)\|_{L^\infty_\theta} \le C e^{-\lambda_k t}\Big(\|g_{0,k}'\|_{L^\infty_\theta} + \left(\frac{|k|}{\nu}\right)^{1/3}\|g_{0,k}\|_{L^\infty_\theta}\Big).
+   \sup_{t\ge 0} \|\partial_\theta F_{\mathrm{lin}}(t)\|_{H^6_x L^2_\theta} \le C \delta \nu^{-1/3}.
+   \tag{3.8a}
    $$
-   Summing over $k \in \mathbb{Z}^2\setminus\{0\}$ using Sobolev embedding $H^2_\theta \hookrightarrow W^{1,\infty}_\theta$ and Cauchy–Schwarz in $k$ ($\sum_{k\ne 0} |k|^{2/3} |k|^{-6} < \infty$ in 2D!) gives
+
+2. **Exact $L^2_t L^\infty_{x,\theta}$ linear angular gradient bound (second bound in (1.13)):**
+   Rewrite the **exact** linear PDE (1.4) on mode $k \ne 0$ as a forced free-transport equation:
    $$
-   \|\partial_\theta F_{\mathrm{lin}}(t)\|_{L^\infty_{x,\theta}} \le C \nu^{-1/3} e^{-\lambda t} \|g_0\|_{H^5_x H^2_\theta} \le C \nu^{-1/3} e^{-\lambda t} \delta,
+   \partial_t g_{\mathrm{lin},k} + i\frac{2}{3}(k\cdot e(\theta)) g_{\mathrm{lin},k} - \nu\,\partial_\theta^2 g_{\mathrm{lin},k} = \frac{i}{3}(k\cdot e(\theta)) r_{\mathrm{lin},k}(t),
+   $$
+   whose exact Duhamel formula in terms of the free semigroup $U_k(\tau)$ solving $\partial_\tau u + i\frac{2}{3}(k\cdot e(\theta)) u - \nu\,\partial_\theta^2 u = 0$ on all of $L^\infty(\mathbb{T})$ (with no parity restriction, no $\mathcal{B}_k^{-1}$, and no $\mathcal{C}_{\eta_k}$) is
+   $$
+   g_{\mathrm{lin},k}(t) = U_k(t) g_{0,k} + \frac{1}{3}\int_0^t U_k(t - s)\big(i(k\cdot e(\theta))\big)\, r_{\mathrm{lin},k}(s)\,ds.
+   \tag{3.8b}
+   $$
+   We prove that for every $k \ne 0$ and every $f \in W^{1,\infty}(\mathbb{T})$,
+   $$
+   \left(\nu \int_0^\infty \|\partial_\theta (U_k(\tau) f)\|_{L^\infty_\theta}^2\,d\tau\right)^{1/2} \le C |k|^{1/8} \nu^{-1/8} \sqrt{\log(2 + |k|/\nu)}\,\|f\|_{W^{1,\infty}_\theta}.
+   \tag{3.8c}
+   $$
+   *Proof of (3.8c):* Rotate $\vartheta = \theta - \phi_k$ and set $D_k = (\nu|k|)^{-1/2}$, $T_k = \nu^{-1/3}|k|^{-2/3}$.
+   - **Interval $[0, K_0 D_k \log(2 + |k|/\nu)]$ ($K_0 := 4/\sigma$):** Differentiating $\partial_\tau u + i\frac{2}{3}|k|\cos\vartheta\, u - \nu u'' = 0$ in $\vartheta$ and using $L^\infty_\theta$-contraction of $U_k$ gives
+     $$
+     \|\partial_\vartheta (U_k(\tau) f)\|_{L^\infty_\theta} \le \|f'\|_{L^\infty_\theta} + \frac{2}{3}|k|\int_0^\tau \|\sin\vartheta\, U_k(\zeta) f\|_{L^\infty_\theta}\,d\zeta.
+     $$
+     On $\zeta \in [0, D_k]$, the exact Gaussian integration-by-parts identity of `#3572` Section 1.2 (valid on the free semigroup $U_k$ directly at $p = \infty$ by translation invariance of $L^\infty(\mathbb{T})$) gives $\|\sin\vartheta\, U_k(\zeta) f\|_{L^\infty_\theta} \le C \min(1, (\nu |k|^2 \zeta^3)^{-1/2})\|f\|_{L^\infty_\theta}$, whose $|k|$-weighted integral over $[0, D_k]$ is $\le C (|k|/\nu)^{1/3}\|f\|_{L^\infty_\theta}$. For each slab $\zeta \in [n D_k, (n+1)D_k]$ ($n \ge 1$), by the free $L^2$ enhanced dissipation and energy identity on $[(n-1)D_k, (n-\frac{1}{2})D_k]$ there exists $s_n \in [(n-1)D_k, (n-\frac{1}{2})D_k]$ with $\|U_k(s_n) f\|_{L^2} \le C e^{-2\sigma(n-1)}\|f\|_{L^2}$ and $\|(U_k(s_n) f)'\|_{L^2} \le C (\nu D_k)^{-1/2} e^{-2\sigma(n-1)}\|f\|_{L^2} = C(|k|/\nu)^{1/4} e^{-2\sigma(n-1)}\|f\|_{L^2}$. By 1D Gagliardo–Nirenberg $\|h\|_{L^\infty} \lesssim \|h\|_{L^2} + \|h\|_{L^2}^{1/2}\|h'\|_{L^2}^{1/2}$, $\|U_k(s_n) f\|_{L^\infty_\theta} \le C (|k|/\nu)^{1/8} e^{-2\sigma(n-1)}\|f\|_{L^2}$. Applying the free Gaussian IBP bound to $U_k(s_n) f$ at lag $\zeta - s_n \in [\frac{1}{2}D_k, 2D_k]$ gives $\|\sin\vartheta\, U_k(\zeta) f\|_{L^\infty_\theta} \le C(\nu|k|^2 D_k^3)^{-1/2}(|k|/\nu)^{1/8} e^{-2\sigma(n-1)}\|f\|_{L^2} = C(\nu/|k|)^{1/8} e^{-2\sigma(n-1)}\|f\|_{L^2}$, so multiplying by $|k|$ and integrating over $[n D_k, (n+1)D_k]$ gives $C (|k|/\nu)^{3/8} e^{-2\sigma(n-1)}\|f\|_{L^2}$. Summing over $n \ge 1$ yields $\sup_{\tau\ge 0} \|\partial_\vartheta(U_k(\tau) f)\|_{L^\infty_\theta} \le \|f'\|_{L^\infty_\theta} + C(|k|/\nu)^{3/8}\|f\|_{L^\infty_\theta}$, and therefore
+     $$
+     \nu\int_0^{K_0 D_k \log(2+|k|/\nu)} \|\partial_\vartheta(U_k(\tau) f)\|_{L^\infty_\theta}^2\,d\tau \le C \nu D_k \log(2+|k|/\nu) \left(\frac{|k|}{\nu}\right)^{3/4}\|f\|_{W^{1,\infty}_\theta}^2 = C |k|^{1/4}\nu^{-1/4}\log(2+|k|/\nu)\|f\|_{W^{1,\infty}_\theta}^2.
+     $$
+   - **Tail $\tau > K_0 D_k \log(2 + |k|/\nu)$:** By the Feynman–Kac comparison $|(U_k(T_k) h)(\vartheta)| \le (e^{\nu T_k \partial_\theta^2}|h|)(\vartheta) \le C(1 + (\nu T_k)^{-1/4})\|h\|_{L^2_\theta}$, applying $U_k(T_k)$ to $h := U_k(\tau - T_k - |k|^{-1}) f$ (with $\|h\|_{L^2} \le C e^{-2\sigma\tau/D_k}\|f\|_{L^2}$) gives $\|U_k(\tau - |k|^{-1}) f\|_{L^\infty_\theta} \le C(|k|/\nu)^{1/6} e^{-2\sigma\tau/D_k}\|f\|_{L^2}$. Writing heat-semigroup Duhamel over the final step $\Delta = |k|^{-1}$ and using $\|\partial_\theta e^{\nu s\partial_\theta^2}\|_{L^\infty\to L^\infty} \le C(\nu s)^{-1/2}$ gives
+     $$
+     \|\partial_\vartheta (U_k(\tau) f)\|_{L^\infty_\theta} \le C\Big((\nu\Delta)^{-1/2} + |k|\int_0^\Delta (\nu s)^{-1/2}\,ds\Big)\|U_k(\tau - \Delta) f\|_{L^\infty_\theta} \le C\left(\frac{|k|}{\nu}\right)^{2/3} e^{-2\sigma\tau/D_k}\|f\|_{L^2}.
+     $$
+     Since $e^{-4\sigma K_0 \log(2+|k|/\nu)} = (2 + |k|/\nu)^{-16}$, integrating $\nu\|\partial_\vartheta(U_k(\tau) f)\|_{L^\infty_\theta}^2$ over $\tau > K_0 D_k\log(2+|k|/\nu)$ gives $\le C \|f\|_{L^2}^2$. Combining both regions proves (3.8c). $\square$
+
+   Now apply $\partial_\theta$ to the exact Duhamel formula (3.8b), take the $(\nu\int_0^\infty \|\cdot\|_{L^\infty_\theta}^2\,dt)^{1/2}$ norm using Minkowski's inequality in $s$ and (3.8c) on both $f = g_{0,k}$ and $f(\theta) = i\frac{k}{|k|}\cdot e(\theta)$ (which has $\|f\|_{W^{1,\infty}_\theta} = 1$), and apply Theorem 1 (1.7) ($|k|\int_0^\infty |r_{\mathrm{lin},k}(s)|\,ds \le C\|g_{0,k}\|_{H^\gamma_\theta}$):
+   $$
+   \left(\nu\int_0^\infty \|\partial_\theta g_{\mathrm{lin},k}(t)\|_{L^\infty_\theta}^2\,dt\right)^{1/2} \le C |k|^{1/8} \nu^{-1/8} \sqrt{\log(2 + |k|/\nu)}\,\|g_{0,k}\|_{H^2(\mathbb{T})}.
+   $$
+   Summing over $k \in \mathbb{Z}^2\setminus\{0\}$ via Minkowski and Cauchy–Schwarz ($\sum_{k\ne 0} |k|^{1/4}\log(2+|k|/\nu)|k|^{-4} \le C\log(2+1/\nu)$ in 2D) yields
+   $$
+   \nu \int_0^\infty \|\partial_\theta F_{\mathrm{lin}}(t)\|_{L^\infty_{x,\theta}}^2\,dt \le C \nu^{-1/4}\log(2 + 1/\nu)\,\|g_0\|_{H^3_x H^2_\theta}^2 \le C \delta^2 \nu^{-1/4}\log(2 + 1/\nu),
    \tag{3.9}
    $$
-   and squaring and integrating over $t \in [0,\infty)$ gives $\nu\int_0^\infty \|\partial_\theta F_{\mathrm{lin}}(t)\|_{L^\infty_{x,\theta}}^2\,dt \le C \nu \cdot \nu^{-1/2} \cdot \delta^2 \nu^{-2/3} = C \delta^2 \nu^{-1/6}$, proving (1.13).
+   completing the proof of (1.13).
 
-2. **Unweighted gradient recovery for $\tilde{g}$:** Let $\tilde{A}_j := \|\partial_\theta \tilde{g}\|_{H^j_x L^2_\theta}$. Using $\partial_\theta \tilde{Z}_\beta = F \partial_\theta \tilde{W}_\beta + \tilde{W}_\beta \partial_\theta F_{\mathrm{lin}} + \tilde{W}_\beta \partial_\theta \tilde{g}$, at each $x$ the 1D Gagliardo–Nirenberg inequality $\|\tilde{W}_\beta(x,\cdot)\|_{L^\infty_\theta}^2 \lesssim \|\tilde{W}_\beta(x,\cdot)\|_{L^2_\theta}^2 + \|\tilde{W}_\beta(x,\cdot)\|_{L^2_\theta}\|\partial_\theta \tilde{W}_\beta(x,\cdot)\|_{L^2_\theta}$ gives
+3. **Unweighted gradient recovery for $\tilde{g}$:** Let $\tilde{A}_j := \|\partial_\theta \tilde{g}\|_{H^j_x L^2_\theta}$. Using $\partial_\theta \tilde{Z}_\beta = F \partial_\theta \tilde{W}_\beta + \tilde{W}_\beta \partial_\theta F_{\mathrm{lin}} + \tilde{W}_\beta \partial_\theta \tilde{g}$, at each $x$ the 1D Gagliardo–Nirenberg inequality $\|\tilde{W}_\beta(x,\cdot)\|_{L^\infty_\theta}^2 \lesssim \|\tilde{W}_\beta(x,\cdot)\|_{L^2_\theta}^2 + \|\tilde{W}_\beta(x,\cdot)\|_{L^2_\theta}\|\partial_\theta \tilde{W}_\beta(x,\cdot)\|_{L^2_\theta}$ gives
    $$
    \|\tilde{W}_\beta \partial_\theta \tilde{g}\|_{L^2_{x,\theta}}^2 \le \sup_x \|\partial_\theta \tilde{g}(x,\cdot)\|_{L^2_\theta}^2 \int_x \|\tilde{W}_\beta(x,\cdot)\|_{L^\infty_\theta}^2 \le C \tilde{A}_2^2 \big(\|\tilde{g}\|_{H^7}^2 + \|\tilde{g}\|_{H^7}\tilde{B}_7\big),
    $$
@@ -521,7 +559,7 @@ Write $\partial_\theta \tilde{Z}_\beta = F \partial_\theta \tilde{W}_\beta + \ti
    $$
    \partial_t \tilde{U} + e\cdot\nabla_x(a\tilde{U}) - \nu\,\partial_\theta^2 \tilde{U} = e'\cdot\nabla_x\big(F_{\mathrm{lin}}\tilde{r} - a\tilde{g} + g_{\mathrm{lin}} r_{\mathrm{lin}}\big) + e\cdot\nabla_x\big((\partial_\theta F_{\mathrm{lin}})\tilde{r} + (\partial_\theta g_{\mathrm{lin}}) r_{\mathrm{lin}}\big).
    $$
-   Taking the $H^5_x L^2_\theta$ energy (integrating by parts in $x$ on the undifferentiated transport $a e\cdot\nabla_x \tilde{U}$ and using $\|\partial_\theta F_{\mathrm{lin}}\|_{H^6_x L^2_\theta} \lesssim \nu^{-1/3}\delta$) gives the norm differential inequality
+   Taking the $H^5_x L^2_\theta$ energy (integrating by parts in $x$ on the undifferentiated transport $a e\cdot\nabla_x \tilde{U}$ and using (3.8a), $\sup_t \|\partial_\theta F_{\mathrm{lin}}\|_{H^6_x L^2_\theta} \le C \nu^{-1/3}\delta$) gives the norm differential inequality
    $$
    \tilde{A}_5' \le C\big(Y_3 + Y_6\big)\tilde{A}_5 + C\big(\|\tilde{g}\|_{H^6} + \nu^{-1/3}\delta (Y_6 + Y_6^{\mathrm{lin}})\big).
    $$
@@ -530,12 +568,12 @@ Write $\partial_\theta \tilde{Z}_\beta = F \partial_\theta \tilde{W}_\beta + \ti
    \sup_{0\le t\le T} \tilde{A}_5(t) \le C R^2 \nu^{-1/3}.
    \tag{3.11}
    $$
-   Substituting (3.11) and (1.13) into (3.10) and integrating in time:
+   Substituting (3.11) and (3.9) into (3.10) and integrating in time:
    $$
-   \nu\int_0^T \tilde{A}_7^2\,dt \le C \nu\int_0^T \tilde{B}_7^2\,dt + C\left(\delta^2 \nu^{-1/6} + R^4 + R^8 \nu^{-2/3}\right) \sup_t \|\tilde{g}\|_{H^7}^2 \le C' R^4,
+   \nu\int_0^T \tilde{A}_7^2\,dt \le C \nu\int_0^T \tilde{B}_7^2\,dt + C\left(\delta^2 \nu^{-1/4}\log(2+1/\nu) + R^4 + R^8 \nu^{-2/3}\right) \sup_t \|\tilde{g}\|_{H^7}^2 \le C' R^4,
    \tag{3.12}
    $$
-   since $\delta \le c_1 \nu^{1/12}$ and $R \ll \nu^{1/12}$. This completes the proof of Theorem 2. $\square$
+   under the explicit smallness hypotheses $\delta \le c_1 \nu^{1/8}(\log(2+1/\nu))^{-1/2}$ (in particular $\delta \le c_\epsilon \nu^{\frac{1}{8}+\epsilon}$) and $R \le c_1 \nu^{1/12}$. This completes the proof of Theorem 2. $\square$
 
 ---
 
@@ -563,7 +601,7 @@ $$
 $$
 We immediately bound the three secondary terms (for both signs of $\kappa\ell$):
 
-1. **The $\sin(2\vartheta)$ term:** For $\sin(2\vartheta) \in C^\infty_{\mathrm{odd}}(\mathbb{T})$, Theorem 1 (1.6)–(1.8) gives $|\kappa|\int_0^\infty e^{\lambda_k\tau}|P L_k(\tau)(\sin(2\vartheta))|\,d\tau \le C$ and $\|(1+|\kappa|\tau)^\alpha e^{\lambda_k\tau} P L_k(\tau)(\sin(2\vartheta))\|_{L^2_\tau} \le C|\kappa|^{-1/2}$. Using $(1+t)^\alpha \lesssim (1+t-s)^\alpha + (1+s)^\alpha$, Young's inequality on $(1+s)^\alpha$, Minkowski on $(1+t-s)^\alpha$, and $\sup_{s\ge 0} |r_{\mathrm{lin},l}(s)| \le \|g_{0,l}\|_{L^2}$ yields
+1. **The $\sin(2\vartheta)$ term:** For $\sin(2\vartheta) \in C^\infty_{\mathrm{odd}}(\mathbb{T})$, Theorem 1 (1.6)–(1.8) gives $|\kappa|\int_0^\infty e^{\lambda_k\tau}|P L_k(\tau)(\sin(2\vartheta))|\,d\tau \le C$ and $\|(1+|\kappa|\tau)^\alpha e^{\lambda_k\tau} P L_k(\tau)(\sin(2\vartheta))\|_{L^2_\tau} \le C|\kappa|^{-1/2}$. Using the exact weight-difference decomposition $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$ with $0 \le (1+t)^\alpha - (1+s)^\alpha \le (t-s)^\alpha = |\kappa|^{-\alpha}(|\kappa|(t-s))^\alpha$, Plancherel convolution (1.8) on $(1+s)^\alpha$, Minkowski on $(t-s)^\alpha$, and $\sup_{s\ge 0} |r_{\mathrm{lin},l}(s)| \le \|g_{0,l}\|_{L^2}$ yields
    $$
    \|(1+t)^\alpha w \mathcal{K}_{\sin 2\vartheta}\psi\|_{L^2_t} \le C \|g_{0,l}\|_{L^2} \|(1+s)^\alpha w\psi\|_{L^2_s}.
    \tag{4.3}
@@ -572,7 +610,7 @@ We immediately bound the three secondary terms (for both signs of $\kappa\ell$):
    $$
    \sup_{s\ge 0} e^{\lambda_l s} \|\mathcal{C}_\ell(s) f_l\|_{H^\gamma(\mathbb{T})} \le C \eta_\ell^{\frac{1}{3}-\frac{\gamma}{2}} \|f_l\|_{H^1} = C \left(\frac{\nu}{|\ell|}\right)^{\frac{1}{12}-\frac{3\epsilon}{2}}\|f_l\|_{H^1} \le C\|f_l\|_{H^1}.
    $$
-   Applying Theorem 1 (1.6) (on $(1+t-s)^\alpha$) and (1.8) (on $(1+s)^\alpha$) gives
+   Applying the exact weight-difference decomposition $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$ with Theorem 1 (1.8) on $(1+s)^\alpha$ and Minkowski + Theorem 1 (1.6) on $(t-s)^\alpha$ (giving $|\kappa|^{\frac{1}{2}-\alpha} = |\kappa|^{-\epsilon} \le 1$) yields
    $$
    \|(1+t)^\alpha w \mathcal{K}_{\mathrm{corr},l}\psi\|_{L^2_t} \le C_\epsilon \|f_l\|_{H^1}\|(1+s)^\alpha w\psi\|_{L^2_s}.
    \tag{4.4}
@@ -581,9 +619,9 @@ We immediately bound the three secondary terms (for both signs of $\kappa\ell$):
    $$
    \|e^{\frac{3}{2}\lambda_k\tau} \langle 2\sin\vartheta, \mathcal{C}_\kappa(\tau)(i\kappa\cos\vartheta\, v)\rangle\|_{L^2_\tau(0,\infty)} \le C |\kappa|^{1/2}\eta_\kappa^{1/4}\|v\|_{L^2} = C (\nu|\kappa|)^{1/4}\|v\|_{L^2}.
    $$
-   Hence:
+   Hence, using $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$:
    - By Cauchy–Schwarz against $e^{-\frac{1}{2}\lambda_k\tau}$, its $L^1_\tau$ norm with weight $e^{\lambda_k\tau}$ is $\le C (\nu|\kappa|)^{1/4} (\nu|\kappa|)^{-1/4}\|v\|_{L^2} = C\|v\|_{L^2}$ (exact cancellation!), bounding the $(1+s)^\alpha$ part by $C\|f_l\|_{L^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$.
-   - Multiplying by $(1+\tau)^\alpha e^{-\frac{1}{2}\lambda_k\tau} \le C (\nu|\kappa|)^{-\alpha/2}$ gives $L^2_\tau$ norm $\le C(\nu|\kappa|)^{\frac{1}{4}-\frac{\alpha}{2}}\|v\|_{L^2} = C(\nu|\kappa|)^{-\frac{\epsilon}{2}}\|v\|_{L^2} \le C\nu^{-\frac{\epsilon}{2}}\|v\|_{L^2}$, bounding the $(1+t-s)^\alpha$ part by $C_\epsilon\nu^{-\frac{\epsilon}{2}}\|f_l\|_{L^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$!
+   - Multiplying by $\tau^\alpha e^{-\frac{1}{2}\lambda_k\tau} \le C (\nu|\kappa|)^{-\alpha/2}$ gives $L^2_\tau$ norm $\le C(\nu|\kappa|)^{\frac{1}{4}-\frac{\alpha}{2}}\|v\|_{L^2} = C(\nu|\kappa|)^{-\frac{\epsilon}{2}}\|v\|_{L^2} \le C\nu^{-\frac{\epsilon}{2}}\|v\|_{L^2}$, bounding the weight-difference part $(t-s)^\alpha$ by $C_\epsilon\nu^{-\frac{\epsilon}{2}}\|f_l\|_{L^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$!
    Thus
    $$
    \|(1+t)^\alpha w \mathcal{K}_{\mathrm{corr},k}\psi\|_{L^2_t} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \|f_l\|_{L^2} \|(1+s)^\alpha w\psi\|_{L^2_s}.
@@ -614,54 +652,77 @@ $$
 $$
 Set the physical time scales $D_k := (\nu|\kappa|)^{-1/2}$, $D_l := (\nu|\ell|)^{-1/2}$, $T_k := \nu^{-1/3}|\kappa|^{-2/3}$, $T_l := \nu^{-1/3}|\ell|^{-2/3}$, $b_k := (\nu/|\kappa|)^{1/4}$, $b_l := (\nu/|\ell|)^{1/4}$.
 
-First, observe how **long $\tau$-slabs** $\tau \in [q D_k, (q+1)D_k]$ ($q \ge 1$) reduce to $\tau \in [0, 2D_k]$: by (2.22) applied to the adjoint $U_\kappa(\tau)^*(2\sin\vartheta)$ (which starts from the $C^\infty$ datum $2\sin\vartheta$!), there is $\tau_q \in [(q-\frac{3}{4})D_k, (q-\frac{1}{2})D_k]$ with $\|U_\kappa(\tau_q)^*(2\sin\vartheta)\|_{H^1} \le C e^{-2\sigma q}$ and $\|U_\kappa(\tau_q)^*(2\sin\vartheta)\|_{L^2} \le C b_k e^{-2\sigma q}$. Since $\tau - \tau_q \in [\frac{1}{2}D_k, \frac{7}{4}D_k]$ has $(1+\tau)/(1+\tau-\tau_q) \le 4q$, every bound proved for $\tau \in [0, 2D_k]$ immediately sums over $q \ge 1$ with exponential factor $e^{-\sigma q}$ (producing the $e^{-\lambda_k \tau}$ decay!).
-
-Second, observe how **long $s$-tails** $s \ge D_l$ are bounded in one line for **both** signs of $\kappa\ell$: for every $s \in [n D_l, (n+1)D_l]$ ($n \ge 1$), by (2.21) at $\gamma = 1$ there exists $s_n \in [(n-\frac{3}{4})D_l, (n-\frac{1}{2})D_l]$ with $\|U_\ell(s_n) f_l\|_{L^2} \le C b_l e^{-2\sigma n}\|f_l\|_{H^1}$ and $\|(U_\ell(s_n) f_l)'\|_{L^2} \le C e^{-2\sigma n}\|f_l\|_{H^1}$. Moreover, differentiating $\partial_s u + i\frac{2}{3}\ell\cos\vartheta\, u - \nu u'' = 0$ in $\vartheta$ and applying (2.9) twice ($\|\sin\vartheta\, u(\sigma)\|_{L^2} \lesssim (\sigma/T_l)^{-3/2}\|u(\sigma/2)\|_{L^2}$) gives for all $s \in [T_l, D_l]$:
+First, observe how **long $s$-tails** $s \ge D_l$ are bounded in one line for **both** signs of $\kappa\ell$: for every $s \in [n D_l, (n+1)D_l]$ ($n \ge 1$), by (2.21) at $\gamma = 1$ there exists $s_n \in [(n-\frac{3}{4})D_l, (n-\frac{1}{2})D_l]$ with $\|U_\ell(s_n) f_l\|_{L^2} \le C b_l e^{-2\sigma n}\|f_l\|_{H^1}$ and $\|(U_\ell(s_n) f_l)'\|_{L^2} \le C e^{-2\sigma n}\|f_l\|_{H^1}$. Moreover, differentiating $\partial_s u + i\frac{2}{3}\ell\cos\vartheta\, u - \nu u'' = 0$ in $\vartheta$ and applying (2.9) twice ($\|\sin\vartheta\, u(\sigma)\|_{L^2} \lesssim (\sigma/T_l)^{-3/2}\|u(\sigma/2)\|_{L^2}$) gives for all $s \in [T_l, D_l]$:
 $$
 \|U_\ell(s) f_l\|_{L^2} \le C\left(\frac{s}{T_l}\right)^{-3/2}\|f_l\|_{H^1}, \qquad \|(U_\ell(s) f_l)'\|_{L^2} \le C\left(\frac{|\ell|}{\nu}\right)^{1/3}\left(\frac{s}{T_l}\right)^{-2}\|f_l\|_{H^1},
 \tag{4.10}
 $$
-and interpolating at $\gamma = \frac{1}{2} + 3\epsilon$ gives for all $s \ge T_l$ (continuously across $s = D_l$, where $(|\ell|/\nu)^{\gamma/3}(D_l/T_l)^{-\frac{3}{2}-\frac{\gamma}{2}} = b_l^{1-\gamma}$!):
+and interpolating at any $\tilde{\gamma} \in [0, 1]$ gives for all $s \ge T_l$ (continuously across $s = D_l$, where $(|\ell|/\nu)^{\tilde{\gamma}/3}(D_l/T_l)^{-\frac{3}{2}-\frac{\tilde{\gamma}}{2}} = b_l^{1-\tilde{\gamma}}$!):
 $$
-\|U_\ell(s) f_l\|_{H^\gamma(\mathbb{T})} \le C e^{-\lambda_l s}\min\left(\left(\frac{|\ell|}{\nu}\right)^{\gamma/3}\left(\frac{s}{T_l}\right)^{-\frac{3}{2}-\frac{\gamma}{2}},\ b_l^{1-\gamma}\text{ for }s\ge D_l\right)\|f_l\|_{H^1}.
+\|U_\ell(s) f_l\|_{H^{\tilde{\gamma}}(\mathbb{T})} \le C e^{-\lambda_l s}\min\left(\left(\frac{|\ell|}{\nu}\right)^{\tilde{\gamma}/3}\left(\frac{s}{T_l}\right)^{-\frac{3}{2}-\frac{\tilde{\gamma}}{2}},\ b_l^{1-\tilde{\gamma}}\text{ for }s\ge D_l\right)\|f_l\|_{H^1}.
 \tag{4.11}
 $$
-In particular, for $s \ge D_l$, $\|U_\ell(s) f_l\|_{H^\gamma} \le C e^{-\lambda_l s} b_l^{1-\gamma}\|f_l\|_{H^1} \le C e^{-\lambda_l s}\|f_l\|_{H^1}$, so Theorem 1 (1.6) and (1.8) immediately bound the entire $s \ge D_l$ contribution by $C_\epsilon \|f_l\|_{H^1}\|(1+s)^\alpha w\psi\|_{L^2_s}$ with **zero $\nu$-loss**!
+In particular, for $s \ge D_l$, $\|U_\ell(s) f_l\|_{H^\gamma} \le C e^{-\lambda_l s} b_l^{1-\gamma}\|f_l\|_{H^1} \le C e^{-\lambda_l s}\|f_l\|_{H^1}$, so the exact weight-difference decomposition $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$ together with Theorem 1 (1.8) and (1.6) immediately bounds the entire $s \ge D_l$ contribution by $C_\epsilon \|f_l\|_{H^1}\|(1+s)^\alpha w\psi\|_{L^2_s}$ with **zero $\nu$-loss**!
 
-It therefore suffices to bound $\mathcal{K}_{\mathrm{main}}\psi$ on the finite box $0 \le \tau \le 2 D_k$, $0 \le s \le D_l$.
+Second, whenever $|\ell| < \frac{1}{2}|\kappa|$ (for **either** sign of $\kappa\ell$), we peel off the **inner arc** of $f_l$ of logarithmic width
+$$
+a_0 := 60\, b_l \sqrt{\log(2 + b_l^{-1})}
+$$
+using a smooth cutoff $\chi_{\mathrm{mid}}(\vartheta)$ equal to $1$ on $|\sin\vartheta| \le a_0$ and supported on $|\sin\vartheta| \le 2 a_0$. Put $f_l^{\mathrm{mid}} := \chi_{\mathrm{mid}} f_l$. Since $f_l(0)=f_l(\pi)=0$ and $\|f_l'\|_{L^\infty} \lesssim \|f_l\|_{H^2}$, we have $\|f_l^{\mathrm{mid}}\|_{L^2} \lesssim a_0^{3/2}\|f_l\|_{H^2}$ and $\|f_l^{\mathrm{mid}}\|_{H^1} \lesssim a_0^{1/2}\|f_l\|_{H^2}$. Differentiating the Feynman–Kac formula for $u_{\mathrm{mid}}(s) := U_\ell(s) f_l^{\mathrm{mid}}$ on $s \in [0, D_l]$ (where $|\sin(\vartheta+w_2(r))| \le (2 a_0 + 2 G_2 b_l)$ on the support of $f_l^{\mathrm{mid}}(\vartheta+w_2(s))$ and $|\ell| D_l = b_l^{-2}$) gives
+$$
+\|\partial_\vartheta u_{\mathrm{mid}}(s)\|_{L^2} \le \|(f_l^{\mathrm{mid}})'\|_{L^2} + C |\ell| s \cdot a_0 \|f_l^{\mathrm{mid}}\|_{L^2} \le C\big(a_0^{1/2} + b_l^{-2} a_0^{5/2}\big)\|f_l\|_{H^2} \le C b_l^{1/2} \big(\log(2+b_l^{-1})\big)^{5/4}\|f_l\|_{H^2}.
+$$
+Interpolating $L^2$ and $H^1$ at $\gamma = \frac{1}{2}+3\epsilon$ gives $\sup_{0\le s\le D_l}\|u_{\mathrm{mid}}(s)\|_{H^\gamma} \le C b_l^{1-3\epsilon}(\log(2+b_l^{-1}))^2\|f_l\|_{H^2} \le C_\epsilon\|f_l\|_{H^2}$ (and at $\tilde{\gamma} = \frac{3}{4}$ gives $\le C b_l^{3/4}(\log(2+b_l^{-1}))^2\|f_l\|_{H^2} \le C\|f_l\|_{H^2}$). Applying the exact weight-difference decomposition with Theorem 1 (1.6) and (1.8) bounds the entire $f_l^{\mathrm{mid}}$ contribution to $\|(1+t)^\alpha w \mathcal{K}_{\mathrm{main}}\psi\|_{L^2_t}$ by $C_\epsilon \|f_l\|_{H^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$ with **zero $\kappa$-loss and zero $\nu$-loss** (and for the $L^\infty_t$ bound (1.17), Theorem 1 (1.9) bounds it by $C_\epsilon |k|^{\frac{1}{2}+\frac{\epsilon}{2}}\nu^{-\frac{\epsilon}{2}}\|f_l\|_{H^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$).
+
+Thus, replacing $f_l$ by $(1 - \chi_{\mathrm{mid}})f_l$ whenever $|\ell| < \frac{1}{2}|\kappa|$ (and keeping all of $f_l$ when $|\ell| \ge \frac{1}{2}|\kappa|$, where $b_l \le 2^{1/4} b_k$), we now treat **long $\tau$-slabs** $\tau \in [q D_k, (q+1)D_k]$ ($q \ge 1$) on $s \in [0, D_l]$ directly without relying on $2\sin\vartheta$:
+Choose $\tau_q \in [(q-\frac{3}{4})D_k, (q-\frac{1}{2})D_k]$ via (2.21) at $\gamma = 1$ applied to the adjoint $U_\kappa(\tau)^*(2\sin\vartheta)$ so that $\psi_q := U_\kappa(\tau_q)^*(2\sin\vartheta) \in H^1_{\mathrm{odd}}(\mathbb{T})$ satisfies $\psi_q(0) = \psi_q(\pi) = 0$, $\|\psi_q\|_{L^2} \le C b_k e^{-2\sigma q}$, and $\|\psi_q'\|_{L^2} \le C e^{-2\sigma q}$. Write $\tau' := \tau - \tau_q \in [\frac{1}{2}D_k, \frac{7}{4}D_k]$, so
+$$
+K_{\kappa,\ell}(s+\tau, s) = i\kappa\,\mathbb{E}_{w_1,w_2}\int_{\mathbb{T}} e^{-i\Phi_{\mathrm{tot}}(\tau', s, \vartheta)}\,\psi_q(\vartheta+w_1(\tau'))\cos\vartheta\, f_l(\vartheta+w_2(s))\,\frac{d\vartheta}{2\pi}.
+$$
+Decompose $\vartheta$ into dyadic arcs $A_a = \{|\sin\vartheta| \in [\frac{a}{2}, 4a]\}$ ($a \ge \max(60 b_k, a_0)$ when $|\ell| < \frac{1}{2}|\kappa|$, and $a \ge 60 b_k$ plus the inner region $|\sin\vartheta| \le 120 b_k$ when $|\ell| \ge \frac{1}{2}|\kappa|$).
+- On every outer arc $A_a$, $w_1$ on $[0, \tau']$ (independent of $w_2$) has $M = \lfloor 2\tau'/T_{k,a}\rfloor \ge \frac{1}{2}(a/b_k)^{2/3}$ independent Brownian bridges! On the good event $\mathcal{G}_{k,a} \cap \mathcal{E}_{a,2}$ (where $\sup_{r\le\tau'}|w_1(r)| \le \frac{a}{8}$ and $\sup_{r\le s}|w_2(r)| \le \frac{a}{8}$), the bridge average (2.20) in $w_1$ alone gives pointwise amplitude $\le e^{-c_3(a/b_k)^{2/3}}$, while Hardy's inequality on the two odd $H^1$ functions $\psi_q(\cdot + w_1(\tau'))$ and $f_l(\cdot + w_2(s))$ gives $\|\psi_q(\cdot + w_1(\tau'))\|_{L^2(A_a)}\|f_l(\cdot + w_2(s))\|_{L^2(A_a)} \le C a^2 e^{-2\sigma q}\|f_l\|_{H^1}$. On $\mathcal{G}_{k,a}^c$, $\mathbb{P}(\mathcal{G}_{k,a}^c) \le 4 e^{-a^2/(256 b_k^2)}$; on $\mathcal{E}_{a,2}^c$, $w_1$'s bridges are still independent of $w_2$ and give $e^{-c_3(a/b_k)^{2/3}}$ while $\mathbb{P}(\mathcal{E}_{a,2}^c) \le 4 e^{-a^2/(256 b_l^2)}$.
+- When $|\ell| \ge \frac{1}{2}|\kappa|$ (so $D_l \le \sqrt{2}\, D_k$ and $b_l \le 2^{1/4} b_k$): summing over $a \ge 60 b_k$ plus the inner region $|\sin\vartheta| \le 120 b_k$ (where Hardy on $\psi_q$ and $f_l$ gives $C b_k^2 e^{-2\sigma q}\|f_l\|_{H^1}$) yields the pointwise bound
+  $$
+  |K_{\kappa,\ell}(s+\tau, s)| \le C |\kappa| b_k^2 e^{-2\sigma q}\|f_l\|_{H^1} = C D_k^{-1} e^{-2\sigma q}\|f_l\|_{H^1} \qquad (\tau \in [q D_k, (q+1)D_k]).
+  $$
+  Consequently, $\int_{q D_k}^{(q+1)D_k} |K|\,d\tau \le C e^{-2\sigma q}\|f_l\|_{H^1}$, $\int_0^{D_l} |K|\,ds \le C\frac{D_l}{D_k} e^{-2\sigma q}\|f_l\|_{H^1} \le C e^{-2\sigma q}\|f_l\|_{H^1}$, and $\left(\int_{q D_k}^{(q+1)D_k} \tau^{2\alpha}|K|^2\,d\tau\right)^{1/2} \le C q^\alpha D_k^{\alpha - 1/2} e^{-2\sigma q}\|f_l\|_{H^1} \le C q^\alpha \nu^{-\epsilon/2} e^{-2\sigma q}\|f_l\|_{H^1}$.
+- When $|\ell| < \frac{1}{2}|\kappa|$: since $f_l^{\mathrm{mid}}$ was removed, every arc has $a \ge a_0 = 60(|\kappa|/|\ell|)^{1/4} b_k\sqrt{\log(2+b_l^{-1})}$, so $e^{-c_3(a/b_k)^{2/3}} \le e^{-c_3'(|\kappa|/|\ell|)^{1/6}}$, giving $|K_{\kappa,\ell}(s+\tau, s)| \le C D_k^{-1} e^{-c_3'(|\kappa|/|\ell|)^{1/6}} e^{-2\sigma q}\|f_l\|_{H^2}$. Since $\frac{D_l}{D_k} e^{-c_3'(|\kappa|/|\ell|)^{1/6}} = (|\kappa|/|\ell|)^{1/2} e^{-c_3'(|\kappa|/|\ell|)^{1/6}} \le C$ uniformly for all $|\kappa| > 2|\ell|$, both the $\tau$-Schur and $s$-Schur integrals are bounded by $C e^{-2\sigma q}\|f_l\|_{H^2}$, and the $\tau^\alpha L^2_\tau$ norm is $\le C q^\alpha \nu^{-\epsilon/2} e^{-2\sigma q}\|f_l\|_{H^2}$!
+
+Summing over $q \ge 1$ (using $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$, Schur on $(1+s)^\alpha$, and Minkowski on $(t-s)^\alpha$) bounds the entire $\tau \ge D_k$ region by $C_\epsilon \nu^{-\frac{\epsilon}{2}}\|f_l\|_{H^1(\text{or } H^2)}\|(1+s)^\alpha w\psi\|_{L^2_s}$ (and bounds its contribution to (1.17) by $C_\epsilon \|f_l\|_{H^2} \sup_s (1+s)^\alpha w(s)|\psi(s)| + C_\epsilon \nu^{-\frac{\epsilon}{2}}\|f_l\|_{H^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$).
+
+It therefore suffices to bound $\mathcal{K}_{\mathrm{main}}\psi$ on the single finite box $0 \le \tau \le D_k$, $0 \le s \le D_l$ (with $f_l$ already supported outside $|\sin\vartheta| \le a_0$ whenever $|\ell| < \frac{1}{2}|\kappa|$).
 
 ### 4.3. Case 1: Same Sign ($\kappa\ell > 0$, No Echo)
 
-Without loss of generality assume $\kappa > 0, \ell > 0$.
-
-**Subcase 1a: If $\ell < \frac{1}{2}\kappa$, peel off the inner arc $|\sin\vartheta| \le 120 b_l$.**
-Let $\chi_{\mathrm{mid}}(\vartheta)$ be a smooth cutoff equal to $1$ on $|\sin\vartheta| \le 120 b_l$ and supported on $|\sin\vartheta| \le 240 b_l$. Put $f_l^{\mathrm{mid}} := \chi_{\mathrm{mid}} f_l$. Since $f_l(0)=f_l(\pi)=0$ and $\|f_l'\|_{L^\infty} \lesssim \|f_l\|_{H^2}$, we have $\|f_l^{\mathrm{mid}}\|_{L^2} \lesssim b_l^{3/2}\|f_l\|_{H^2}$ and $\|f_l^{\mathrm{mid}}\|_{H^1} \lesssim b_l^{1/2}\|f_l\|_{H^2}$. Differentiating the Feynman–Kac formula for $u_{\mathrm{mid}}(s) := U_\ell(s) f_l^{\mathrm{mid}}$ on $s \in [0, D_l]$ (where $|\sin(\vartheta+w_2(r))| \le (240 + 2 G_2)b_l$ on the support of $f_l^{\mathrm{mid}}(\vartheta+w_2(s))$ and $\ell D_l = b_l^{-2}$) gives
-$$
-\|\partial_\vartheta u_{\mathrm{mid}}(s)\|_{L^2} \le \|(f_l^{\mathrm{mid}})'\|_{L^2} + C \ell s \cdot b_l \|f_l^{\mathrm{mid}}\|_{L^2} \le C\big(b_l^{1/2} + b_l^{-2}\cdot b_l\cdot b_l^{3/2}\big)\|f_l\|_{H^2} = C b_l^{1/2}\|f_l\|_{H^2}.
-$$
-Interpolating $L^2$ and $H^1$ at $\gamma = \frac{1}{2}+3\epsilon$ gives $\|u_{\mathrm{mid}}(s)\|_{H^\gamma} \le C b_l^{1-3\epsilon}\|f_l\|_{H^2} \le C\|f_l\|_{H^2}$ for all $s \in [0, D_l]$. Applying Theorem 1 (1.6) and (1.8) bounds the $f_l^{\mathrm{mid}}$ contribution by $C_\epsilon b_l^{1-3\epsilon}\|f_l\|_{H^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$ with **zero $\kappa$-loss and positive power of $\nu$**.
-
-For the remaining piece (either $(1-\chi_{\mathrm{mid}})f_l$ when $\ell < \frac{1}{2}\kappa$, or all of $f_l$ when $\ell \ge \frac{1}{2}\kappa$ since then $b_l \le 2^{1/4} b_k$), every outer dyadic arc $A_a$ has $a \ge 60 \max(b_k, b_l)$.
+Without loss of generality assume $\kappa > 0, \ell > 0$. Recall $a_0 := 60 b_l\sqrt{\log(2 + b_l^{-1})}$; when $\ell < \frac{1}{2}\kappa$, $f_l^{\mathrm{mid}}$ has already been removed, so $\mathrm{supp}\, f_l \subset \{|\sin\vartheta| \ge a_0\}$.
 
 **Bound on the weighted operator norm via Schur + Minkowski:**
-Split the integration domain $0 \le s \le t$ into Region A ($\{t \le 2s\} \cup \{t \le 1\}$, where $\frac{(1+t)^\alpha}{(1+s)^\alpha} \le 2^\alpha$) and Region B ($\{t > \max(1, 2s)\}$, where $\tau = t - s > t/2$).
+Split the integration domain $0 \le s \le t$ into Region A ($\{t \le 2s\} \cup \{t \le 1\}$, where $\frac{(1+t)^\alpha}{(1+s)^\alpha} \le 2^\alpha$) and Region B ($\{t > \max(1, 2s)\}$, where $\tau = t - s > t/2 > 1/2$).
 
 1. **Fixed-$s$, $\tau$-integral (used for both Region A Schur and Region B Minkowski):**
-   Fix $s \in [0, D_l]$ and a path $w_2$ on $[0, s]$. In (4.7), the factor $e^{-i\frac{2}{3}\ell\int_0^s \cos(\vartheta+w_2(r))\,dr}$ is **independent of $\tau$** and has **modulus $1$**, so it drops out of the 1D Plancherel identity (2.16) in $\tau$! Furthermore, because $\kappa > 0$ and $\ell > 0$ have the **same sign**, on every outer arc $A_a$ ($a \ge 60\max(b_k, b_l)$) the $\vartheta$-derivative of the combined phase $\Phi_{\mathrm{tot}}$ satisfies $|\partial_\vartheta \Phi_{\mathrm{tot}}| \ge \frac{1}{2}a(\kappa\tau + \ell s) \ge \frac{1}{2}a\kappa\tau$. Therefore, repeating Steps 1–4 of Section 2.3 verbatim in $\tau \in [0, 2D_k]$ (with the inner region $|\sin\vartheta| \le 120 b_k$ handled by Step 1 when $\ell \ge \frac{1}{2}\kappa$, and already removed when $\ell < \frac{1}{2}\kappa$) yields
+   Fix $s \in [0, D_l]$. We prove that on $0 \le \tau \le D_k$,
    $$
-   \left(\int_0^{2D_k} (1 + \kappa\tau)^{2\alpha} |K_{\kappa,\ell}(s+\tau, s)|^2\,d\tau\right)^{1/2} \le C_{\alpha,\gamma} \kappa^{1/2} \|f_l\|_{H^\gamma(\mathbb{T})}.
+   \left(\int_0^{D_k} (1 + \kappa\tau)^{2\alpha} |K_{\kappa,\ell}(s+\tau, s)|^2\,d\tau\right)^{1/2} \le C_{\alpha,\gamma} \kappa^{1/2} \|f_l\|_{H^1(\mathbb{T})}
    \tag{4.12}
    $$
+   (with $\|f_l\|_{H^2(\mathbb{T})}$ when $\ell < \frac{1}{2}\kappa$, since $f_l^{\mathrm{mid}}$ was removed at $H^2$ cost).
+   *Proof of (4.12):* Partition $\mathbb{T}$ into the inner region $|\sin\vartheta| \le 2 a_0$ (only present when $\ell \ge \frac{1}{2}\kappa$, where $b_l \le 2^{1/4} b_k$) and dyadic outer arcs $A_a = \{|\sin\vartheta| \in [\frac{a}{2}, 4a]\}$ with $a \ge \max(60 b_k, a_0)$.
+   - **Inner region $|\sin\vartheta| \le 2 a_0$ (only when $\ell \ge \frac{1}{2}\kappa$):** Since $f_l \in H^1_{\mathrm{odd}}(\mathbb{T})$ vanishes at $0, \pi$, $|f_l(\vartheta + w_2(s))| \le C (a_0 + |w_2(s)|)^{1/2}\|f_l\|_{H^1}$ and $|\sin(\vartheta + w_1(\tau))| \le 2 a_0 + |w_1(\tau)|$. Taking expectations over $G_1, G_2$ gives $|I_{\mathrm{in}}(\tau)| \le C \kappa a_0^{5/2}\|f_l\|_{H^1}$. Integrating $(1+\kappa\tau)^{2\alpha}$ over $[0, D_k]$ (where $\kappa D_k = b_k^{-2}$ and $a_0 \lesssim b_k\sqrt{\log(2+b_k^{-1})}$) gives $C\kappa^{1/2} b_k^{\frac{3}{2} - 2\alpha}(\log(2+b_k^{-1}))^{5/4}\|f_l\|_{H^1} = C\kappa^{1/2} b_k^{\frac{1}{2}-2\epsilon}(\log(2+b_k^{-1}))^{5/4}\|f_l\|_{H^1} \le C_\epsilon \kappa^{1/2}\|f_l\|_{H^1}$.
+   - **Outer arc $A_a$ ($a \ge \max(60 b_k, a_0)$):** Introduce the good Brownian events $\mathcal{E}_{a,1} := \{\sup_{r\le \tau} |w_1(r)| \le \frac{a}{8}\}$ and $\mathcal{E}_{a,2} := \{\sup_{r\le s} |w_2(r)| \le \frac{a}{8}\}$.
+     - *On $\mathcal{E}_{a,2}^c$:* Conditioned on $w_2 \in \mathcal{E}_{a,2}^c$, the function $v_{w_2}(\vartheta) := \chi_a(\vartheta)\cos\vartheta\, e^{-i\frac{2}{3}\ell\int_0^s \cos(\vartheta+w_2(r))\,dr} f_l(\vartheta+w_2(s))$ is independent of $(\tau, w_1)$ and satisfies $\|v_{w_2}\|_{H^1(\mathbb{T})} \le C(a^{-1} + \ell D_l)\|f_l\|_{H^1} \le C b_l^{-2}\|f_l\|_{H^1}$, hence $\|v_{w_2}\|_{H^\gamma(\mathbb{T})} \le C b_l^{-2\gamma}\|f_l\|_{H^1}$. Applying Theorem 1 (1.6) to $U_\kappa(\tau) v_{w_2}$ in $\tau$ gives $\le C_{\alpha,\gamma}\kappa^{1/2} b_l^{-2\gamma}\|f_l\|_{H^1}$ pathwise. Multiplying by $\mathbb{P}(\mathcal{E}_{a,2}^c) \le 4 e^{-a^2/(256 b_l^2)} \le 4 b_l^6 e^{-a^2/(512 b_l^2)}$ (since $a \ge a_0 = 60 b_l\sqrt{\log(2+b_l^{-1})}$ implies $a^2/(512 b_l^2) \ge 7\log(2+b_l^{-1})$) yields $\le C \kappa^{1/2} b_l^{6-2\gamma} e^{-a^2/(512 b_l^2)}\|f_l\|_{H^1}$, which is summable over all dyadic $a \ge a_0$ with zero $\kappa$-loss!
+     - *On $\mathcal{E}_{a,2}$:* Because $|w_2(s)| \le \frac{a}{8}$, the shifted arc $A_a + w_2(s)$ lies inside $\{|\sin\phi| \in [\frac{3}{8}a, 5a]\}$, so translation invariance of $H^\gamma(\mathbb{T})$ yields the **shifted Hardy inequality** $\|f_l(\cdot + w_2(s))\|_{L^2(A_a)} = \|f_l\|_{L^2(A_a + w_2(s))} \le C_\gamma a^\gamma \|f_l\|_{H^\gamma(\mathbb{T})}$ (and similarly for $P_{\le N} f_l$ and $P_{>N} f_l$). Furthermore, on $\mathcal{E}_{a,1} \cap \mathcal{E}_{a,2}$, both $\sin(\vartheta + w_1(r))$ and $\sin(\vartheta + w_2(r))$ have the **same sign** as $\sin\vartheta$ and magnitude $\ge \frac{3}{8}a$ on $A_a$, giving the exact phase lower bound $|\partial_\vartheta \Phi_{\mathrm{tot}}| \ge \frac{1}{4}a(\kappa\tau + \ell s) \ge \frac{1}{4}a\kappa\tau$. Because $e^{-i\frac{2}{3}\ell\int_0^s\cos(\vartheta+w_2(r))\,dr}$ has modulus $1$ and is independent of $\tau$, repeating Steps 2–4 of Section 2.3 verbatim in $\tau \in [0, D_k]$ (with $\mathcal{E}_{a,1}^c$ bounded identically as in Section 2.3) gives $C a^{\gamma + \frac{1}{2} - 2\alpha}\kappa^{1/2}\|f_l\|_{H^\gamma}$.
+   Summing the convergent geometric series $\sum_{a} a^{\gamma + \frac{1}{2} - 2\alpha} < \infty$ proves (4.12). $\square$
+
    From (4.12) we get **both** bounds immediately:
    - *(Region A, $t$-Schur integral)* By Cauchy–Schwarz in $\tau$ (since $\alpha > \frac{1}{2}$),
      $$
-     \sup_{s \in [0, D_l]} \int_s^{s + 2D_k} |K_{\kappa,\ell}(t,s)|\,dt \le \left(\int_0^\infty (1+\kappa\tau)^{-2\alpha}\,d\tau\right)^{1/2} C_{\alpha,\gamma}\kappa^{1/2}\|f_l\|_{H^\gamma} \le C_\epsilon \|f_l\|_{H^\gamma(\mathbb{T})}.
+     \sup_{s \in [0, D_l]} \int_s^{s + D_k} |K_{\kappa,\ell}(t,s)|\,dt \le \left(\int_0^\infty (1+\kappa\tau)^{-2\alpha}\,d\tau\right)^{1/2} C_{\alpha,\gamma}\kappa^{1/2}\|f_l\|_{H^1} \le C_\epsilon \|f_l\|_{H^1(\mathbb{T})}.
      \tag{4.13}
      $$
-   - *(Region B, Minkowski in $s$)* For $t > \max(1, 2s)$, $\tau = t - s > t/2$, so $1 + t \le 4\tau \le 4\kappa^{-1}(1+\kappa\tau)$. Hence by Minkowski's integral inequality in $s$ and (4.12),
+   - *(Region B, Minkowski in $s$)* For $t > \max(1, 2s)$, $\tau = t - s > t/2 > 1/2$, so $1 + t \le 4\tau = 4\kappa^{-1}(\kappa\tau) \le 4\kappa^{-1}(1+\kappa\tau)$ (strictly bounded away from zero lag!). Hence by Minkowski's integral inequality in $s$ and (4.12),
      $$
-     \left\|(1+t)^\alpha \int_0^{t/2} |K_{\kappa,\ell}(t,s)|\,|\psi(s)|\,ds\right\|_{L^2_t(1,\infty)} \le C \kappa^{-\alpha} \int_0^{D_l} |\psi(s)| \cdot C_{\alpha,\gamma}\kappa^{1/2}\|f_l\|_{H^\gamma}\,ds
-     \le C_\epsilon \kappa^{-\epsilon} \|f_l\|_{H^\gamma} \|(1+s)^\alpha \psi\|_{L^2_s},
+     \left\|(1+t)^\alpha \int_0^{t/2} |K_{\kappa,\ell}(t,s)|\,|\psi(s)|\,ds\right\|_{L^2_t(1,\infty)} \le C \kappa^{-\alpha} \int_0^{D_l} |\psi(s)| \cdot C_{\alpha,\gamma}\kappa^{1/2}\|f_l\|_{H^1}\,ds
+     \le C_\epsilon \kappa^{-\epsilon} \|f_l\|_{H^1} \|(1+s)^\alpha \psi\|_{L^2_s},
      \tag{4.14}
      $$
      where $\kappa^{\frac{1}{2}-\alpha} = \kappa^{-\epsilon} \le 1$ actually gains a negative power of $\kappa$!
@@ -702,52 +763,54 @@ Split the $s$-integral in $\mathcal{K}_{\mathrm{main}}\psi$ into $s \in [0, M T_
 $$
 \|U_\ell(s) f_l\|_{H^\gamma(\mathbb{T})} \le C e^{-\lambda_l s} \left(\frac{|\ell|}{\nu}\right)^{\gamma/3} M^{-\frac{3}{2}-\frac{\gamma}{2}} \|f_l\|_{H^1} = C e^{-\lambda_l s} \left(\frac{|\ell|}{\nu}\right)^{\frac{3\gamma - 1}{10}} \|f_l\|_{H^1}.
 $$
-At $\gamma = \frac{1}{2} + 3\epsilon$, the exponent is $\frac{3\gamma-1}{10} = \frac{1}{20} + \frac{9\epsilon}{10} < \frac{1}{20} + \epsilon$. Applying Theorem 1 (1.6) on $(1+t-s)^\alpha$ and (1.8) on $(1+s)^\alpha$ immediately bounds the $s \ge M T_l$ part by
+At $\gamma = \frac{1}{2} + 3\epsilon$, the exponent is $\frac{3\gamma-1}{10} = \frac{1}{20} + \frac{9\epsilon}{10} < \frac{1}{20} + \epsilon$. Using the exact weight-difference decomposition $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$ with Theorem 1 (1.8) on $(1+s)^\alpha$ and Minkowski + Theorem 1 (1.6) on $(t-s)^\alpha$ (giving $|\kappa|^{-\epsilon} \le 1$, with **zero** positive power of $|\kappa|$) bounds the $s \ge M T_l$ part by
 $$
 C_\epsilon \left(\frac{|\ell|}{\nu}\right)^{\frac{1}{20}+\epsilon} \|f_l\|_{H^1} \|(1+s)^\alpha w\psi\|_{L^2_s}.
 \tag{4.16}
 $$
 
-**Part 2B ($0 \le s \le \min(t, M T_l)$ and $0 \le \tau \le 2 D_k$):**
+**Part 2B ($0 \le s \le \min(t, M T_l)$ and $0 \le \tau \le D_k$):**
 On $s \le M T_l$, the random phase vector $\mathbf{V}_w(t,s)$ in (4.9) has components
 $$
 V_{w,1} = \frac{2}{3}\kappa\int_0^\tau \cos w_1(r)\,dr - \frac{2}{3}|\ell|\int_0^s \cos w_2(r)\,dr, \qquad V_{w,2} = -\frac{2}{3}\kappa\int_0^\tau \sin w_1(r)\,dr + \frac{2}{3}|\ell|\int_0^s \sin w_2(r)\,dr.
 $$
-On the good event $\mathcal{E}_0$ ($\sup |w_1|, \sup |w_2| \le \frac{1}{4}$), notice that the echo center $t_* = t_*(s)$ (where $V_{w,1} = 0$) occurs at $\tau_* \asymp \frac{|\ell|}{\kappa} s$, so $t_* = s + \tau_* \asymp \frac{\kappa + |\ell|}{\kappa} s = \frac{\mu}{\kappa} s$. Therefore:
-- On $t \le 4\frac{\mu}{\kappa} s$ (or $t \le 1$): $\frac{(1+t)^\alpha}{(1+s)^\alpha} \le C \left(\frac{\mu}{\kappa}\right)^\alpha$!
-- On $t > \max(1, 4\frac{\mu}{\kappa} s)$: $\kappa\tau \ge 3|\ell|s$, so $V_{w,1} \ge \frac{1}{3}\kappa\tau$, and repeating the exact Minkowski bound (4.14) gives $C_\epsilon \kappa^{-\epsilon}\|f_l\|_{H^\gamma}\|(1+s)^\alpha\psi\|_{L^2_s}$!
+Split the box $0 \le s \le M T_l$, $0 \le \tau \le D_k$ cleanly at the echo boundary $\kappa\tau = 20|\ell|s$:
 
-It remains to bound the unweighted $L^2_s(0, M T_l) \to L^2_t$ norm of $K_{\kappa,\ell}(t,s)$ on $0 \le s \le M T_l$, $0 \le \tau \le 2 D_k$. For fixed paths $w_1, w_2$ on $\mathcal{E}_0$, write $V_{w,1}(t,s) = X_1(\tau) - X_2(s)$, where $X_1(\tau) = \frac{2}{3}\kappa\int_0^\tau \cos w_1(r)\,dr$ has $X_1'(\tau) \in [\frac{1}{2}\kappa, \frac{2}{3}\kappa]$ and $X_2(s) = \frac{2}{3}|\ell|\int_0^s \cos w_2(r)\,dr$ has $X_2'(s) \in [\frac{1}{2}|\ell|, \frac{2}{3}|\ell|]$. Note that $\partial_\tau V_{w,1} \asymp \kappa$ and $\partial_s V_{w,1} = -X_1'(t-s) - X_2'(s) \asymp -(\kappa + |\ell|) = -\mu$. Setting $V := |\mathbf{V}_w(t,s)| = \sqrt{V_{w,1}^2 + V_{w,2}^2}$, decompose $\sin(\vartheta + w_1(\tau)) = \sin(\vartheta - \alpha_w)\cos(\alpha_w + w_1(\tau)) + \cos(\vartheta - \alpha_w)\sin(\alpha_w + w_1(\tau))$:
+- **Non-echo sub-region ($\kappa\tau > 20|\ell|s$):** On $\mathcal{E}_{a,1}\cap\mathcal{E}_{a,2}$, the $\kappa$-phase dominates ($|\partial_\vartheta\Phi_{\mathrm{tot}}| \ge (\frac{1}{4} - \frac{1}{6})a\kappa\tau = \frac{1}{12}a\kappa\tau$), and on $\mathcal{E}_0$ we have $V_{w,1} \ge \frac{1}{3}\kappa\tau$. Hence (4.12) holds on $\tau \in [20\frac{|\ell|}{\kappa}s, D_k]$ (yielding $\tau$-Schur $\le C_\epsilon\|f_l\|_{H^2}$ and, on $t > \max(1, 21\frac{\mu}{\kappa}s)$, Minkowski in $s$ bounded by $C_\epsilon\kappa^{-\epsilon}\|f_l\|_{H^2}\|(1+s)^\alpha\psi\|_{L^2_s}$). For the $s$-Schur integral on $\kappa\tau > 20|\ell|s$ (where $s \in [0, \frac{\kappa}{20\mu} t]$ and $V_{w,1} \ge \frac{1}{4}\kappa t$), the first term integrates to $\int_0^{\frac{\kappa}{20\mu}t} \frac{C\kappa}{1 + \frac{1}{4}\kappa t}\,ds \le C\frac{\kappa}{\mu} \le C$ (no logarithm!), and the second term ($|V_{w,2}| \lesssim G_1\kappa\tau\sqrt{\nu\tau} + G_2|\ell|s\sqrt{\nu s}$) integrates to $\int_0^{D_k} (\nu\kappa)^{1/2}\,d\tau = 1$.
 
-1. **First term ($\sin(\vartheta-\alpha_w)$):** One integration by parts over $\mathbb{T}$ gives $\frac{C\kappa}{1+V}\|f_l\|_{H^1} \le \frac{C\kappa}{1+|V_{w,1}|}\|f_l\|_{H^1}$. Changing variables $u = V_{w,1}$ in $\tau$ ($du \asymp \kappa\,d\tau$) and in $s$ ($|du| \asymp \mu\,ds$) yields both Schur integrals bounded by
-   $$
-   C \log\big(2 + \kappa D_k + |\ell| M T_l\big)\|f_l\|_{H^1} \le C \log\big(2 + (\kappa + |\ell|)/\nu\big)\|f_l\|_{H^1}.
-   $$
-2. **Second term ($\sin(\alpha_w + w_1(\tau))$):** Since $|\sin(\alpha_w + w_1(\tau))| \le \frac{|V_{w,2}|}{V} + |w_1(\tau)|$, van der Corput's lemma bounds this contribution by
-   $$
-   C\kappa\left(\frac{|V_{w,2}|}{(1 + |V_{w,1}| + |V_{w,2}|)^{3/2}} + \frac{|w_1(\tau)|}{(1 + |V_{w,1}|)^{1/2}}\right)\|f_l\|_{H^1}.
-   $$
-   - For the $|V_{w,2}|$ piece: using $\int_{-\infty}^\infty \frac{W\,du}{(1 + |u| + W)^{3/2}} \le 4 W^{1/2}$, the Schur integrals in $\tau$ and $s$ are bounded by $C (\sup |V_{w,2}|)^{1/2}$ on the echo zone $\kappa\tau \le 2|\ell|s$:
-     - The $w_2$ part of $|V_{w,2}|$ satisfies $|V_{w,2}^{(2)}| \le C G_2 |\ell|s\sqrt{\nu s} \le C G_2 M^{3/2}$, so $(|V_{w,2}^{(2)}|)^{1/2} \le C G_2^{1/2} M^{3/4} = C G_2^{1/2}(|\ell|/\nu)^{1/20}$.
-     - The $w_1$ part satisfies $|V_{w,2}^{(1)}| \le C G_1 \kappa\tau\sqrt{\nu\tau}$. On $\kappa\tau \le 2|\ell|s \le 2|\ell| M T_l$, we have $\tau \le 2\frac{|\ell|}{\kappa} M \nu^{-1/3}|\ell|^{-2/3}$, so
-       $$
-       \big(\kappa\tau\sqrt{\nu\tau}\big)^{1/2} = \kappa^{1/2}\nu^{1/4}\tau^{3/4} \le 2^{3/4}\left(\frac{|\ell|}{\kappa}\right)^{1/4} M^{3/4} = 2^{3/4}\left(\frac{|\ell|}{\kappa}\right)^{1/4}\left(\frac{|\ell|}{\nu}\right)^{1/20}.
-       $$
-     - Outside the echo zone ($\kappa\tau > 2|\ell|s$), $V_{w,1} \ge \frac{1}{3}\kappa\tau$, so $\kappa\frac{\kappa\tau\sqrt{\nu\tau}}{(\kappa\tau)^{3/2}} = \kappa^{1/2}\nu^{1/2}$, whose integral over $\tau \in [0, 2D_k]$ is $2$.
-   - For the $|w_1(\tau)| \le 2 G_1 b_k$ piece: on $\tau \in [0, 2D_k]$ and $s \in [0, M T_l]$, the variable $u = V_{w,1}$ varies over an interval of length at most $2\kappa D_k + |\ell| M T_l$. Hence the $\tau$-Schur integral is $\le C b_k (\kappa D_k)^{1/2} = C$, and the $s$-Schur integral is
+- **Echo sub-region ($\kappa\tau \le 20|\ell|s$, $0 \le s \le M T_l$):** Notice that on this sub-region, $t = s + \tau \le (1 + 20\frac{|\ell|}{\kappa})s \le 20\frac{\mu}{\kappa} s$, so $\frac{(1+t)^\alpha}{(1+s)^\alpha} \le C(\frac{\mu}{\kappa})^\alpha$ everywhere, AND the entire range of $V_{w,1}$ is bounded **independently of $\kappa$**:
+  $$
+  |V_{w,1}| \le \frac{2}{3}\kappa\tau + \frac{2}{3}|\ell|s \le 14|\ell| M T_l = 14\left(\frac{|\ell|}{\nu}\right)^{2/5}.
+  $$
+  For fixed paths $w_1, w_2$ on $\mathcal{E}_0$, write $V_{w,1}(t,s) = X_1(\tau) - X_2(s)$ with $X_1'(\tau) \in [\frac{1}{2}\kappa, \frac{2}{3}\kappa]$, $X_2'(s) \in [\frac{1}{2}|\ell|, \frac{2}{3}|\ell|]$, $\partial_\tau V_{w,1} \asymp \kappa$, and $\partial_s V_{w,1} \asymp -\mu$. Decomposing $\sin(\vartheta + w_1(\tau)) = \sin(\vartheta - \alpha_w)\cos(\alpha_w + w_1(\tau)) + \cos(\vartheta - \alpha_w)\sin(\alpha_w + w_1(\tau))$:
+  1. **First term ($\sin(\vartheta-\alpha_w)$):** One integration by parts gives $\frac{C\kappa}{1+|V_{w,1}|}\|f_l\|_{H^1}$. Changing variables $u = V_{w,1}$ in $\tau$ ($du \asymp \kappa\,d\tau$) and in $s$ ($|du| \asymp \mu\,ds$) over $|u| \le 14(|\ell|/\nu)^{2/5}$ bounds both Schur integrals **independently of $\kappa$** by
      $$
-     \le C\frac{\kappa}{\mu} b_k\Big((\kappa D_k)^{1/2} + (|\ell| M T_l)^{1/2}\Big) \le C + C\frac{\kappa^{3/4}|\ell|^{1/6}}{\kappa+|\ell|}\nu^{1/12} M^{1/2} \le C\left(\frac{|\ell|}{\nu}\right)^{1/20}.
+     C \log\left(2 + \frac{|\ell|}{\nu}\right)\|f_l\|_{H^1} \le C_\epsilon \left(\frac{|\ell|}{\nu}\right)^{\epsilon/2}\|f_l\|_{H^1}.
      $$
+  2. **Second term ($\sin(\alpha_w + w_1(\tau))$):** Van der Corput's lemma bounds this contribution by
+     $$
+     C\kappa\left(\frac{|V_{w,2}|}{(1 + |V_{w,1}| + |V_{w,2}|)^{3/2}} + \frac{|w_1(\tau)|}{(1 + |V_{w,1}|)^{1/2}}\right)\|f_l\|_{H^1}.
+     $$
+     - For the $|V_{w,2}|$ piece: using $\int_{-\infty}^\infty \frac{W\,du}{(1 + |u| + W)^{3/2}} \le 4 W^{1/2}$, both Schur integrals are bounded by $C(\sup |V_{w,2}|)^{1/2}$ on $\kappa\tau \le 20|\ell|s$:
+       - $|V_{w,2}^{(2)}| \le C G_2 |\ell|s\sqrt{\nu s} \le C G_2 M^{3/2} \implies (|V_{w,2}^{(2)}|)^{1/2} \le C G_2^{1/2}(|\ell|/\nu)^{1/20}$;
+       - $|V_{w,2}^{(1)}| \le C G_1 \kappa\tau\sqrt{\nu\tau}$ with $\tau \le 20\frac{|\ell|}{\kappa} M T_l \implies (|V_{w,2}^{(1)}|)^{1/2} \le C G_1^{1/2}(\frac{|\ell|}{\kappa})^{1/4}(|\ell|/\nu)^{1/20}$.
+     - For the $|w_1(\tau)|$ piece on $\kappa\tau \le 20|\ell|s \le 20|\ell| M T_l$: $|w_1(\tau)| \le 2 G_1 \sqrt{\nu\tau} \le 10 G_1 \sqrt{\nu\frac{|\ell|}{\kappa} M T_l}$, while the $u = V_{w,1}$ interval has length $\le 28|\ell| M T_l$. Hence the $\tau$-Schur integral is $\le C G_1 (\frac{|\ell|}{\kappa})^{1/2} M (\frac{\nu}{|\ell|})^{1/6} \le C G_1 (\frac{\mu}{\kappa})^{1/2}$, and the $s$-Schur integral is $\le C G_1 \frac{\kappa}{\mu}(\frac{|\ell|}{\kappa})^{1/2} M (\frac{\nu}{|\ell|})^{1/6} \le C G_1$. Their geometric mean (Schur test) is $\le C G_1 (\frac{\mu}{\kappa})^{1/4}$!
 
-Taking expectations over $G_1, G_2$, absorbing $\log(2 + (\kappa+|\ell|)/\nu) \le C_\epsilon\big((|\ell|/\nu)^{\epsilon/2} + (\mu/\kappa)^{\epsilon/2}\big)$, and noting $\left(\frac{\mu}{\kappa}\right)^\alpha \left(\frac{|\ell|}{\kappa}\right)^{1/4} \le \left(\frac{\mu}{\kappa}\right)^{\alpha+\frac{1}{4}}$ (together with (4.16) and (4.3)–(4.5)) yields (1.16).
+Taking expectations over $G_1, G_2$ and multiplying by $(\frac{\mu}{\kappa})^\alpha$ (noting $(\frac{\mu}{\kappa})^\alpha (\frac{\mu}{\kappa})^{1/4} = (\frac{|m|}{|k|})^{\alpha+\frac{1}{4}}$ and $|\ell| = |l|$) together with (4.16) and (4.3)–(4.5) proves (1.16).
 
-### 4.5. Proof of (1.17) (Pointwise $L^\infty_t$ Bound at Low Frequency)
+### 4.5. Proof of (1.17) (Frequency-Separated Pointwise $L^\infty_t$ Bound)
 
-For fixed $t \in [0, T]$, split $\int_0^t$ into the region $\{s \ge t/2\} \cup \{t \le 4\frac{\mu}{\kappa} s\}$ and its complement $\{s < \min(t/2, \frac{\kappa}{4\mu} t)\}$:
-- On $\{s \ge t/2\} \cup \{t \le 4\frac{\mu}{\kappa} s\}$: $(1+t)^\alpha \le C(\frac{\mu}{\kappa})^\alpha (1+s)^\alpha$, so pulling out $\sup_s (1+s)^\alpha w(s)|\psi(s)|$ leaves the exact $s$-Schur integral $\int_0^t |K_{\kappa,\ell}(t,s)|\,ds \le C_\epsilon\left(\frac{|\kappa|+|\ell|}{\nu}\right)^{\frac{1}{20}+\epsilon}\|f_l\|_{H^2}$ established in Sections 4.3–4.4 (plus (4.16) on $s \ge M T_l$ via (1.9) and (4.11)).
-- On $\{s < \min(t/2, \frac{\kappa}{4\mu} t)\}$: we have $\tau \ge t/2$ and $V \ge \frac{1}{3}\kappa t$, so the two-IBP bound for $f_l \in H^2_{\mathrm{odd}}(\mathbb{T})$ gives $|K_{\kappa,\ell}(t,s)| \le C\kappa(1+\kappa t)^{-5/4}\|f_l\|_{H^2} + C\kappa(\kappa t)^{-1/2}(|\alpha_w|+|w_1(\tau)|)\|f_l\|_{H^1}$. Multiplying by $(1+t)^\alpha$ and integrating $|\psi(s)|$ over $s \in [0, t/2]$ using $\int_0^{t/2}|\psi(s)|\,ds \le \min\big(t^{1/2}\|\psi\|_{L^2},\, C_\epsilon\|(1+s)^\alpha\psi\|_{L^2}\big)$ bounds both terms by $C_\epsilon (|\kappa|+|\ell|)^{1/2}\|f_l\|_{H^2}\|(1+s)^\alpha\psi\|_{L^2_s}$ (on $\tau \le 2D_k$, $(1+t)^\alpha \kappa(\kappa t)^{-1/2}(\nu t)^{1/2} \le (\nu\kappa)^{\frac{1}{2}-\frac{\alpha}{2}} \le 1$).
+To ensure that no positive power of $|k|$ multiplies $\sup_s (1+s)^\alpha w(s)|\psi(s)|$, set the echo cutoff for the pointwise bound to $M_1 := (\nu/|l|)^{-1/10}$ and split the integral $\int_0^t$ in (1.14) into four explicit pieces:
+1. **Secondary terms $\mathcal{K}_{\sin 2\vartheta}$, $\mathcal{K}_{\mathrm{corr},l}$, $\mathcal{K}_{\mathrm{corr},k}$, and $f_l^{\mathrm{mid}}$ (when $|l| < \frac{1}{2}|k|$):**
+   - For $\mathcal{K}_{\sin 2\vartheta}$ and $f_l^{\mathrm{mid}}$, Theorem 1 (1.9) with $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$ and Cauchy–Schwarz against $\|(1+s)^\alpha w\psi\|_{L^2_s}$ (using $\| |k|(1+|k|\tau)^{-3/4}\|_{L^2_\tau} = C|k|^{1/2}$ and $\tau^\alpha |k|(1+|k|\tau)^{-3/4} \le |k|^{1-\alpha} \le |k|^{1/2}$) bounds both by $C_\epsilon |k|^{\frac{1}{2}+\frac{\epsilon}{2}}\nu^{-\frac{\epsilon}{2}}\|g_{0,l}\|_{H^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$.
+   - For $\mathcal{K}_{\mathrm{corr},l}$, parabolic smoothing at $\tilde{\gamma} = \frac{3}{4}$ gives $\sup_{s\ge 0} e^{\lambda_l s}\|\mathcal{C}_\ell(s) f_l\|_{H^{3/4}} \le C (\nu/|l|)^{\frac{1}{3}-\frac{3}{8}}\|f_l\|_{H^1} = C(|l|/\nu)^{1/24}\|f_l\|_{H^1}$, so Theorem 1 (1.9) + Cauchy–Schwarz gives $\le C_\epsilon |k|^{\frac{1}{2}+\frac{\epsilon}{2}}\nu^{-\frac{\epsilon}{2}}(|l|/\nu)^{1/24}\|g_{0,l}\|_{H^1}\|(1+s)^\alpha w\psi\|_{L^2_s}$.
+   - For $\mathcal{K}_{\mathrm{corr},k}$, the $L^2_\tau$ bound in (4.5) and Cauchy–Schwarz in $s$ give $\le C_\epsilon \big((\nu|k|)^{1/4} + \nu^{-\frac{\epsilon}{2}}\big)\|f_l\|_{L^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$.
+2. **Tail $s \ge M_1 T_l$ (including $s \ge D_l$):** By (4.11) at $\tilde{\gamma} = \frac{3}{4}$, $\|U_\ell(s) f_l\|_{H^{3/4}} \le C e^{-\lambda_l s} (|l|/\nu)^{\frac{1}{4}} M_1^{-\frac{15}{8}}\|f_l\|_{H^1} = C e^{-\lambda_l s} (|l|/\nu)^{1/16}\|f_l\|_{H^1}$. Applying Theorem 1 (1.9) with $(1+t)^\alpha = (1+s)^\alpha + [(1+t)^\alpha - (1+s)^\alpha]$ and Cauchy–Schwarz in $s$ yields $\le C_\epsilon |k|^{\frac{1}{2}+\frac{\epsilon}{2}}\nu^{-\frac{\epsilon}{2}}(|l|/\nu)^{1/16}\|f_l\|_{H^1}\|(1+s)^\alpha w\psi\|_{L^2_s}$.
+3. **Non-echo far region $0 \le s < \min(t/2, \frac{\kappa}{20\mu} t, M_1 T_l)$ (with $\tau \in [0, D_k]$):** Here $\tau > t/2$ and $V \ge \frac{1}{4}|k|t$, so the two-IBP + van der Corput bound for $f_l \in H^2_{\mathrm{odd}}(\mathbb{T})$ gives $|K_{\kappa,\ell}(t,s)| \le C |k|(1+|k|t)^{-5/4}\|f_l\|_{H^2} + C |k|(|k|t)^{-1/2}(|\alpha_w|+|w_1(\tau)|)\|f_l\|_{H^1}$. Multiplying by $(1+t)^\alpha$ (note $(1+t)^\alpha |k|(1+|k|t)^{-5/4} \le |k|$ and on $\tau \le D_k$, $(1+t)^\alpha |k|(|k|t)^{-1/2}(\nu t)^{1/2} \le C D_k^{\alpha - 1} \le C$) and integrating $|\psi(s)|$ using $\int_0^{t/2} w|\psi|\,ds \le C_\epsilon\|(1+s)^\alpha w\psi\|_{L^2_s}$ yields $\le C_\epsilon |k|\,\|f_l\|_{H^2}\|(1+s)^\alpha w\psi\|_{L^2_s}$.
+4. **Echo / near region $s \in [0, \min(t, M_1 T_l)]$ with $s \ge t/2$ or $|k|\tau \le 20|l|s$ (plus long $\tau$-slabs $\tau \ge D_k$):**
+   On this region, $\frac{(1+t)^\alpha}{(1+s)^\alpha} \le C(1 + \frac{|m|}{|k|})^\alpha \le C(1 + |l|)^\alpha$ (**zero positive power of $|k|$**). Pulling out $\sup_{0\le s\le T}(1+s)^\alpha w(s)|\psi(s)|$ leaves the exact $s$-Schur integral over this region established in Sections 4.2–4.4 (with $M$ replaced by $M_1$, giving $M_1^{3/4} = (|l|/\nu)^{3/40}$ and $\frac{|l|}{|k|} \le |l|$), which is bounded **with zero positive power of $|k|$** by $C_\epsilon (|l|/\nu)^{\frac{3}{40}+\epsilon}(1+|l|)^{\alpha+\frac{1}{4}}\|f_l\|_{H^2}$!
 
-Combining both regions with the secondary terms (4.3)–(4.5) yields (1.17) and completes Theorem 3. $\square$
+Combining pieces 1–4 yields (1.17) and completes Theorem 3. $\square$
 
 ---
 
@@ -763,11 +826,11 @@ $$
 \text{(H1)} &\quad \sup_{0\le t\le T} X_7(t) \le R, \qquad \sup_{0\le t\le T} |g(t)| \le \frac{1}{12}, \\
 \text{(H2)} &\quad \sup_{0\le t\le T} w(t) X_6(t) \le R, \\
 \text{(H3)} &\quad \sup_{0\le t\le T} \|\tilde{g}(t)\|_{H^7_x L^2_\theta} \le M_1 R^2, \\
-\text{(H4)} &\quad \|(1+t)^\alpha w(t) Y_7(t)\|_{L^2_t(0,T)} \le R, \qquad \sup_{0\le t\le T} (1+t)^\alpha w(t) Y_1(t) \le R,
+\text{(H4)} &\quad \|(1+t)^\alpha w(t) Y_7(t)\|_{L^2_t(0,T)} \le R, \qquad \left(\sum_{k\ne 0} (1+|k|^2)\sup_{0\le t\le T} (1+t)^{2\alpha} w(t)^2 |r_k(t)|^2\right)^{1/2} \le R,
 \end{aligned}
 \tag{5.1}
 $$
-we show that each bound improves strictly (to $\le \frac{1}{2} R$, $\le \frac{1}{2} M_1 R^2$, and $|g| \le \frac{1}{24}$). Note immediately from (H4) and Cauchy–Schwarz in $t$ (since $\alpha = \frac{1}{2}+\epsilon > \frac{1}{2}$):
+we show that each bound improves strictly (to $\le \frac{1}{2} R$, $\le \frac{1}{2} M_1 R^2$, and $|g| \le \frac{1}{24}$). Note immediately that the second bound in (H4) strictly dominates $\sup_{0\le t\le T} (1+t)^\alpha w(t) Y_1(t) \le R$, and by Cauchy–Schwarz in $t$ (since $\alpha = \frac{1}{2}+\epsilon > \frac{1}{2}$):
 $$
 \int_0^T w(t) Y_7(t)\,dt \le \left(\int_0^\infty (1+t)^{-2\alpha}\,dt\right)^{1/2} \|(1+t)^\alpha w Y_7\|_{L^2_t(0,T)} \le C_\epsilon R.
 \tag{5.2}
@@ -836,25 +899,25 @@ $$
 
 #### A. Closing $\|(1+t)^\alpha w(t) Y_7(t)\|_{L^2_t(0,T)}$
 
-1. **Linear term:** By Theorem 1 (1.6),
+1. **Linear term:** Using $(1+t)^{2\alpha} \le (1+|k|t)^{2\alpha}$ (valid for all $|k| \ge 1$ and $t \ge 0$, including $t = 0$) and the Jacobian $dt = |k|^{-1}(|k|\,dt)$ in Theorem 1 (1.6),
    $$
-   \left(\sum_{k\ne 0} |k|^{14}\int_0^\infty (1+t)^{2\alpha} w(t)^2 |P L_k(t) g_{0,k}|^2\,dt\right)^{1/2} \le C_\epsilon \left(\sum_{k\ne 0} |k|^{14 - 2\alpha - 1} \|g_{0,k}\|_{H^\gamma_\theta}^2\right)^{1/2} \le C_\epsilon \|g_0\|_{H^{7+\gamma}} \le C_\epsilon \delta.
+   \left(\sum_{k\ne 0} |k|^{14}\int_0^\infty (1+t)^{2\alpha} w(t)^2 |P L_k(t) g_{0,k}|^2\,dt\right)^{1/2} \le C_\epsilon \left(\sum_{k\ne 0} |k|^{13} \|g_{0,k}\|_{H^\gamma_\theta}^2\right)^{1/2} \le C_\epsilon \|g_0\|_{H^{\frac{13}{2}+\gamma}} \le C_\epsilon \|g_0\|_{H^8} = C_\epsilon \delta,
    \tag{5.10}
    $$
-   *(Since $|k|^{14}(1+t)^{2\alpha} \le |k|^{14 - 2\alpha}(1+|k|t)^{2\alpha}$ and $14 - 2\alpha - 1 = 12 - 2\epsilon < 14$.)*
+   since $\frac{13}{2} + \gamma = 7 + 3\epsilon < 8$.
 
-2. **Term I (coherent $g_{\mathrm{lin}} r$):** Multiply by $|k|^7$, take $\ell^2_k L^2_t((1+t)^{2\alpha} w^2 dt)$, and split the convolution sum $l + m = k$ ($k_1 = l_1 + m_1$) into three cases:
-   - **Case 1a ($k_1 l_1 > 0$ and $|l_1| \ge \frac{1}{2}|k_1|$):** $|k_1|^7 \le 2^7 |l_1|^7$. By Theorem 3 (1.15a) and Young's convolution in $k_1$ ($\ell^2$ on $l_1$, $\ell^1$ on $m_1$, using $\sum_{m_1\ne 0} |m_1|^{-7} \le C$):
+2. **Term I (coherent $g_{\mathrm{lin}} r$):** Multiply by $|k|^7$, take $\ell^2_k L^2_t((1+t)^{2\alpha} w^2 dt)$, and split the convolution sum $l + m = k$ ($k_1 = l_1 + m_1$) into three cases (using $\sum_{m_1\ne 0} |m|^{-2} \le |n|^{-2}\frac{\pi^2}{3} \le \frac{\pi^2}{3}$ so all constants are independent of $n$):
+   - **Case 1a ($k_1 l_1 > 0$ and $|l| \ge \frac{1}{2}|k|$):** $|k|^7 \le 2^7 |l|^7$. By Theorem 3 (1.15a) and Young's convolution in $k_1$ ($\ell^2$ on $l_1$, $\ell^1$ on $m_1$):
      $$
-     \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \left(\sum_{l_1\ne 0} |l_1|^{14} \|g_{0,l}\|_{H^1_\theta}^2\right)^{1/2} \sum_{m_1\ne 0} \|(1+s)^\alpha w r_m\|_{L^2_s} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \|g_0\|_{H^8} \|(1+s)^\alpha w Y_7\|_{L^2_s} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \delta R.
+     \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \left(\sum_{l_1\ne 0} |l|^{14} \|g_{0,l}\|_{H^1_\theta}^2\right)^{1/2} \sum_{m_1\ne 0} \|(1+s)^\alpha w r_m\|_{L^2_s} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \|g_0\|_{H^8} \|(1+s)^\alpha w Y_7\|_{L^2_s} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \delta R.
      $$
-   - **Case 1b ($k_1 l_1 > 0$ and $|l_1| < \frac{1}{2}|k_1|$):** $|m_1| \ge \frac{1}{2}|k_1|$, so $|k_1|^7 \le 2^7 |m_1|^7$. By Theorem 3 (1.15b) and Young's convolution ($\ell^1$ on $l_1$, $\ell^2$ on $m_1$):
+   - **Case 1b ($k_1 l_1 > 0$ and $|l| < \frac{1}{2}|k|$):** $|m| \ge \frac{1}{2}|k|$, so $|k|^7 \le 2^7 |m|^7$. By Theorem 3 (1.15b) and Young's convolution ($\ell^1$ on $l_1$, $\ell^2$ on $m_1$):
      $$
      \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \left(\sum_{l_1\ne 0} \|g_{0,l}\|_{H^2_\theta}\right) \|(1+s)^\alpha w Y_7\|_{L^2_s} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \|g_0\|_{H^8} R = C_\epsilon \nu^{-\frac{\epsilon}{2}} \delta R.
      $$
-   - **Case 2 ($k_1 l_1 < 0$):** $|m_1| = |k_1| + |l_1| > \max(|k_1|, |l_1|)$. By Theorem 3 (1.16) (with the unified factor $(|m_1|/|k_1|)^{\alpha+1/4}$), notice that $|k_1|^7 (|m_1|/|k_1|)^{\alpha+1/4} = |k_1|^{7-\alpha-1/4} |m_1|^{\alpha+1/4} \le |m_1|^7$! Therefore by Young's convolution ($\ell^1$ on $l_1$, $\ell^2$ on $m_1$, noting $\sum_{l_1\ne 0} |l_1|^{\frac{1}{20}+\epsilon}\|g_{0,l}\|_{H^1_\theta} \le C\|g_0\|_{H^8}$):
+   - **Case 2 ($k_1 l_1 < 0$):** $|m| = |k| + |l| > \max(|k|, |l|)$. By Theorem 3 (1.16) (with full 2D norms $|l|, |m|, |k|$), notice $|k|^7 (|m|/|k|)^{\alpha+1/4} = |k|^{7-\alpha-1/4} |m|^{\alpha+1/4} \le |m|^7$. Therefore by Young's convolution ($\ell^1$ on $l_1$, $\ell^2$ on $m_1$, noting $\sum_{l_1\ne 0} |l|^{\frac{1}{20}+\epsilon}\|g_{0,l}\|_{H^2_\theta} \le C\|g_0\|_{H^5} \le C\|g_0\|_{H^8}$ with $C$ independent of $n$):
      $$
-     \le C_\epsilon \nu^{-\frac{1}{20}-\epsilon} \left(\sum_{l_1\ne 0} |l_1|^{\frac{1}{20}+\epsilon} \|g_{0,l}\|_{H^1_\theta}\right) \|(1+s)^\alpha w Y_7\|_{L^2_s} \le C_\epsilon \nu^{-\frac{1}{20}-\epsilon} \delta R.
+     \le C_\epsilon \nu^{-\frac{1}{20}-\epsilon} \left(\sum_{l_1\ne 0} |l|^{\frac{1}{20}+\epsilon} \|g_{0,l}\|_{H^2_\theta}\right) \|(1+s)^\alpha w Y_7\|_{L^2_s} \le C_\epsilon \nu^{-\frac{1}{20}-\epsilon} \delta R.
      $$
    Collecting all three cases,
    $$
@@ -863,12 +926,20 @@ $$
    $$
    Since $\delta \le c_\epsilon \nu^{\frac{1}{8}+\epsilon} \ll \nu^{\frac{1}{20}+\epsilon}$, we have $C_\epsilon \nu^{-\frac{1}{20}-\epsilon}\delta R \ll R$ with massive room to spare!
 
-3. **Term II (remainder $\tilde{g} r$):** Split $(1+t)^\alpha \le 2^\alpha\big((1+t-s)^\alpha + (1+s)^\alpha\big)$ inside Term II:
-   - **Part II-1 ($(1+t-s)^\alpha$):** Apply Minkowski's inequality in $s$ and Theorem 1 (1.6) (noting $|k|^7 (1+t-s)^\alpha \cdot |k|^{-1/2} \|i(k\cdot e)(\tilde{g} r)_k\|_{H^\gamma_\theta} \le C |k|^{7+\frac{1}{2}-\alpha} \|(\tilde{g} r)_k\|_{H^\gamma_\theta} = C |k|^{7-\epsilon}\|(\tilde{g} r)_k\|_{H^\gamma_\theta} \le C |k|^7 \|(\tilde{g} r)_k\|_{H^\gamma_\theta}$!):
+3. **Term II (remainder $\tilde{g} r$):** Apply the **exact weight-difference decomposition**
+   $$
+   (1+t)^\alpha = (1+s)^\alpha + \big[(1+t)^\alpha - (1+s)^\alpha\big], \qquad 0 \le (1+t)^\alpha - (1+s)^\alpha \le (t-s)^\alpha \quad (\forall\, 0 \le s \le t),
+   $$
+   which holds since $u \mapsto (1+u)^\alpha$ has decreasing derivative $\alpha(1+u)^{\alpha-1} \le \alpha u^{\alpha-1}$ for $\alpha \in (0, 1)$, and vanishes identically at zero lag $t - s = 0$:
+   - **Part II-1 (Weight difference $(1+t)^\alpha - (1+s)^\alpha \le (t-s)^\alpha$):** Because $(t-s)^\alpha = |k|^{-\alpha}(|k|(t-s))^\alpha \le |k|^{-\alpha}(1+|k|(t-s))^\alpha$ holds for every $t \ge s \ge 0$ (including zero lag!), applying Minkowski's inequality in $s$ and Theorem 1 (1.6) (with $dt = |k|^{-1}(|k|\,dt)$) gives
      $$
-     \left\| \int_0^t (1+t-s)^\alpha e^{\lambda(t-s)} P L_k(t-s)(i k\cdot e\, w(s)(\tilde{g} r)_k(s))\,ds \right\|_{\ell^2_k(|k|^{14}) L^2_t} \le C_\epsilon \int_0^T w(s) \|\tilde{g}(s) r(s)\|_{H^7_x H^\gamma_\theta}\,ds.
+     \begin{aligned}
+     \left\| \int_0^t \big[(1+t)^\alpha - (1+s)^\alpha\big] e^{\lambda(t-s)} P L_k(t-s)\big(i k\cdot e\, w(s)(\tilde{g} r)_k(s)\big)\,ds \right\|_{L^2_t(0,T)}
+     &\le C_\epsilon |k|^{-\alpha - \frac{1}{2}} \int_0^T w(s) \|i(k\cdot e)(\tilde{g} r)_k(s)\|_{H^\gamma_\theta}\,ds \\
+     &\le C_\epsilon |k|^{\frac{1}{2}-\alpha} \int_0^T w(s) \|(\tilde{g} r)_k(s)\|_{H^\gamma_\theta}\,ds.
+     \end{aligned}
      $$
-     By the product rule in $H^7_x$ (using $H^1_x \hookrightarrow L^\infty_x$ in 1D),
+     Since $\alpha = \frac{1}{2} + \epsilon$, $|k|^{\frac{1}{2}-\alpha} = |k|^{-\epsilon} \le 1$. Multiplying by $|k|^7$ and taking $\ell^2_k$ (via Minkowski in $s$) yields $\le C_\epsilon \int_0^T w(s)\|\tilde{g}(s) r(s)\|_{H^7_x H^\gamma_\theta}\,ds$. By the product rule in $H^7_x$ (using $H^1_x \hookrightarrow L^\infty_x$ in 1D),
      $$
      \|\tilde{g} r\|_{H^7_x H^\gamma_\theta} \le C\Big(\|\tilde{g}\|_{H^7_x H^\gamma_\theta} Y_1 + \|\tilde{g}\|_{H^1_x H^\gamma_\theta} Y_7\Big).
      $$
@@ -890,7 +961,7 @@ $$
        \left\| \|\tilde{g}\|_{H^7_x \dot{H}^\gamma_\theta} \cdot (1+s)^\alpha w Y_1 \right\|_{L^2_s} \le \|\tilde{g}\|_{L^{2/\gamma}_s H^7_x \dot{H}^\gamma_\theta} \|(1+s)^\alpha w Y_1\|_{L^{\frac{2}{1-\gamma}}_s} \le C R^3 \nu^{-\gamma/2}!!
        $$
 
-   Combining (5.10), (5.11), and Parts II-1 and II-2 gives
+   Combining (5.10), (5.11), and Parts II-1 and II-2 re-establishes
    $$
    \|(1+t)^\alpha w Y_7\|_{L^2_t(0,T)} \le C_\epsilon \delta + C_\epsilon \nu^{-\frac{1}{20}-\epsilon}\delta R + C_\epsilon R^3 \nu^{-\frac{1}{4}-\frac{3\epsilon}{2}}.
    \tag{5.12}
@@ -901,27 +972,32 @@ $$
    $$
    Since $R = M_0 \delta \le M_0 c_\epsilon \nu^{\frac{1}{8}+\epsilon} \ll \nu^{\frac{1}{8}+\frac{3\epsilon}{4}}$, (5.12) closes strictly to $\le \frac{1}{2} R$!
 
-#### B. Closing $\sup_{0\le t\le T} (1+t)^\alpha w(t) Y_1(t)$
+#### B. Closing the Frequency-Summable Pointwise Norm $\left(\sum_{k\ne 0}(1+|k|^2)\sup_{0\le t\le T}(1+t)^{2\alpha}w(t)^2|r_k(t)|^2\right)^{1/2}$
 
-In (5.9), take the $H^1_x$ norm (note $Y_1^2 = \sum_{k\ne 0} (1+|k|^2)|r_k|^2$, and by (H4) we have $|r_m(s)| \le |m|^{-1} Y_1(s)$):
+In (5.9), take $\sup_{0\le t\le T}(1+t)^\alpha w(t)|\cdot|$ on each mode $k \ne 0$, multiply by $\langle k \rangle = \sqrt{1+|k|^2} \le 2|k|$, and take the $\ell^2_k$ norm:
 1. **Linear term:** For $g_{0,k} \in H^2(\mathbb{T})$, integrating by parts twice in $\phi$ on $|\sin\phi| \ge \max(60 b, (1+z)^{-1/2})$ in (2.11) (and using the same split for $\mathcal{C}_\eta$ as in Section 2.5) gives $|P L_k(t) g_{0,k}| \le C e^{-\lambda_k t} (1+|k|t)^{-1}\|g_{0,k}\|_{H^2(\mathbb{T})}$ with no logarithmic factor. Since $\alpha < 1$,
    $$
-   \sup_{t\ge 0} (1+t)^\alpha w(t) Y_1^{\mathrm{lin}}(t) \le C \|g_0\|_{H^2_x H^2_\theta} \le C \delta.
+   \left(\sum_{k\ne 0}(1+|k|^2)\sup_{t\ge 0}(1+t)^{2\alpha} w(t)^2 |P L_k(t) g_{0,k}|^2\right)^{1/2} \le C \|g_0\|_{H^1_x H^2_\theta} \le C \delta.
    $$
-2. **Term I:** By Theorem 3 (1.17) and Cauchy–Schwarz in $k, l, m$ (using $\|g_{0,l}\|_{H^2_\theta} \le |l|^{-6}\delta$ and $|k| \le |l| + |m|$):
+2. **Term I:** By the frequency-separated pointwise bound Theorem 3 (1.17), for each $k \ne 0$,
    $$
-   \sup_{0\le t\le T} (1+t)^\alpha w(t) \|\text{Term I}\|_{H^1_x} \le C_\epsilon \nu^{-\frac{1}{20}-\epsilon} \delta R \ll R.
+   \sup_{0\le t\le T}(1+t)^\alpha w(t)|\text{Term I}_k(t)| \le C_\epsilon \nu^{-\frac{3}{40}-\epsilon} \sum_{l+m=k} |l|^{\frac{3}{40}+\epsilon}\|g_{0,l}\|_{H^2_\theta}\left[|k|\,\|(1+s)^\alpha w r_m\|_{L^2_s} + (1+|l|)^{\alpha+\frac{1}{4}}\sup_{0\le s\le T}(1+s)^\alpha w(s)|r_m(s)|\right].
    $$
-3. **Term II:** By Theorem 1 (1.9) applied to $(\tilde{g} r)_k(s)$ (using $\log(2+|k|/\nu) \le C_\epsilon (|k|/\nu)^{\epsilon/2}$ and $\|(\tilde{g} r)(s)\|_{H^3_x H^{3/4}_\theta} \le C \|\tilde{g}(s)\|_{H^3_x H^{3/4}_\theta} Y_3(s)$):
+   Multiplying by $\langle k \rangle \le 2|k|$, using $|k|^2 \le 2(|l|^2+|m|^2)$ on the first bracket and $|k| \le |l| + |m|$ on the second bracket (which has **zero** extra power of $|k|$!), and applying Young's convolution inequality ($\ell^1_{l_1} \times \ell^2_{m_1} \to \ell^2_{k_1}$, with constants independent of $n$):
+   - First bracket: $\le C_\epsilon \nu^{-\frac{3}{40}-\epsilon}\left(\sum_{l_1\ne 0}|l|^{2+\frac{3}{40}+\epsilon}\|g_{0,l}\|_{H^2_\theta}\right)\|(1+s)^\alpha w Y_7\|_{L^2_s} \le C_\epsilon \nu^{-\frac{3}{40}-\epsilon} \|g_0\|_{H^6} R \le C_\epsilon \nu^{-\frac{3}{40}-\epsilon}\delta R$.
+   - Second bracket: $\le C_\epsilon \nu^{-\frac{3}{40}-\epsilon}\left(\sum_{l_1\ne 0}|l|^{1+\alpha+\frac{1}{4}+\frac{3}{40}+\epsilon}\|g_{0,l}\|_{H^2_\theta}\right)\left(\sum_{m_1\ne 0}(1+|m|^2)\sup_{0\le s\le T}(1+s)^{2\alpha}w(s)^2|r_m(s)|^2\right)^{1/2} \le C_\epsilon \nu^{-\frac{3}{40}-\epsilon} \|g_0\|_{H^6} R \le C_\epsilon \nu^{-\frac{3}{40}-\epsilon}\delta R$.
+
+   Since $\delta \le c_\epsilon \nu^{\frac{1}{8}+\epsilon}$ and $\frac{3}{40} = \frac{1}{8} - \frac{1}{20} < \frac{1}{8}$, we obtain $C_\epsilon \nu^{-\frac{3}{40}-\epsilon}\delta R \le C_\epsilon c_\epsilon \nu^{\frac{1}{20}} R \ll R$.
+3. **Term II:** For each $k \ne 0$ and $t \in [0, T]$, Theorem 1 (1.9) and $(1+t)^\alpha \le (1+s)^\alpha + (t-s)^\alpha$ give
    $$
-   (1+t)^\alpha w(t) \|\text{Term II}(t)\|_{H^1_x} \le C_\epsilon \nu^{-\frac{\epsilon}{2}} \int_0^t \frac{(1+t)^\alpha}{(1+t-s)^{3/4}} \|\tilde{g}(s)\|_{H^3_x H^{3/4}_\theta} w(s) Y_3(s)\,ds.
+   (1+t)^\alpha w(t) |\text{Term II}_k(t)| \le C_\epsilon \nu^{-\frac{\epsilon}{2}} |k|^{1+\frac{\epsilon}{2}}\int_0^t \frac{(1+s)^\alpha + (t-s)^\alpha}{(1+|k|(t-s))^{3/4}} w(s)\|(\tilde{g} r)_k(s)\|_{H^{3/4}_\theta}\,ds.
    $$
-   Use $(1+t)^\alpha \lesssim (1+t-s)^\alpha + (1+s)^\alpha$ and $\sup_s \|\tilde{g}(s)\|_{H^3_x H^{3/4}_\theta} \le C R^2 \nu^{-1/4}$ from (5.6b)!
-   - For $(1+t-s)^\alpha$: $\frac{(1+t-s)^\alpha}{(1+t-s)^{3/4}} \le 1$ (since $\alpha < \frac{3}{4}$), leaving $\int_0^T w Y_3\,ds \le C_\epsilon R$!
-   - For $(1+s)^\alpha$: apply Cauchy–Schwarz in $s$ using $\|(1+t-s)^{-3/4}\|_{L^2(0,t)} \le C$ (since $\frac{3}{2} > 1$!) and $\|(1+s)^\alpha w Y_3\|_{L^2_s} \le R$!
-   Thus
+   - For $(t-s)^\alpha$: $\frac{(t-s)^\alpha}{(1+|k|(t-s))^{3/4}} \le |k|^{-\alpha}$ (since $\alpha < \frac{3}{4}$), giving $\sup_{0\le t\le T} \le C_\epsilon \nu^{-\frac{\epsilon}{2}}|k|^{1-\alpha+\frac{\epsilon}{2}}\int_0^T w(s)\|(\tilde{g} r)_k(s)\|_{H^{3/4}_\theta}\,ds$.
+   - For $(1+s)^\alpha$: Cauchy–Schwarz in $s$ using $\|(1+|k|\tau)^{-3/4}\|_{L^2_\tau(0,\infty)} = C|k|^{-1/2}$ gives $\sup_{0\le t\le T} \le C_\epsilon \nu^{-\frac{\epsilon}{2}}|k|^{\frac{1}{2}+\frac{\epsilon}{2}}\left(\int_0^T (1+s)^{2\alpha} w(s)^2 \|(\tilde{g} r)_k(s)\|_{H^{3/4}_\theta}^2\,ds\right)^{1/2}$.
+
+   Multiplying by $\langle k \rangle \le 2|k|$, taking the $\ell^2_k$ norm (by Minkowski in $s$ for the first term and Fubini for the second), and using (5.6b) ($\sup_s \|\tilde{g}\|_{H^2_x H^{3/4}_\theta} \le C R^2 \nu^{-1/4}$) together with (5.2) and (H4) gives
    $$
-   \sup_{0\le t\le T} (1+t)^\alpha w(t) \|\text{Term II}(t)\|_{H^1_x} \le C_\epsilon R^3 \nu^{-\frac{1}{4}-\frac{\epsilon}{2}} \ll R \qquad\left(\text{since } R \le M_0 c_\epsilon \nu^{\frac{1}{8}+\epsilon}\right).
+   \left(\sum_{k\ne 0}(1+|k|^2)\sup_{0\le t\le T}(1+t)^{2\alpha} w(t)^2 |\text{Term II}_k(t)|^2\right)^{1/2} \le C_\epsilon R^3 \nu^{-\frac{1}{4}-\frac{\epsilon}{2}} \ll R \qquad\left(\text{since } R \le M_0 c_\epsilon \nu^{\frac{1}{8}+\epsilon}\right).
    \tag{5.13}
    $$
 Hence both parts of (H4) improve strictly to $\le \frac{1}{2} R$, closing the entire bootstrap!

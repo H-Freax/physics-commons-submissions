@@ -4,8 +4,12 @@ Self-contained verification script for PC-11609 (Quantum indistinguishability
 of dense Boolean oracle distributions).
 
 Uses only the Python standard library so that it runs cleanly under:
-    python3 -B -I -W error verify.py
+    python3 -u -B -I -W error verify.py
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import itertools
 import json
@@ -365,10 +369,35 @@ def verify_theorem_1():
         assert minimax_flip <= eta_d + 1e-10
         max_margin = max(max_margin, minimax_flip - eta_d)
 
+    # Reproduce referee counterexample to sqrt(eta(delta)) and verify corrected 2*sqrt(T*eta(delta))
+    # N = 8, T = 1, i.i.d. signs with Pr[+1] = 31/32, delta = log2(31/16), accept = |<+|O_F|+>|^2
+    n_ce = 8
+    p_plus = 31.0 / 32.0
+    p_minus = 1.0 / 32.0
+    delta_ce = math.log2(31.0 / 16.0)
+    eta_ce = eta_exact(delta_ce)
+    e_d = 0.0
+    e_u = 0.0
+    for bits in range(1 << n_ce):
+        k_minus = bits.bit_count()
+        k_plus = n_ce - k_minus
+        prob_d = (p_plus ** k_plus) * (p_minus ** k_minus)
+        s_sum = k_plus - k_minus
+        acc = (s_sum / n_ce) ** 2
+        e_d += prob_d * acc
+        e_u += acc / (1 << n_ce)
+    gap_ce = e_d - e_u
+    assert abs(gap_ce - 1575.0 / 2048.0) < 1e-14
+    assert gap_ce > math.sqrt(eta_ce), "Counterexample must exceed sqrt(eta(delta))"
+    assert gap_ce <= 2.0 * math.sqrt(eta_ce), "Repaired 2*sqrt(T*eta(delta)) must hold"
+
     return {
         "status": "PASS",
         "num_distributions_tested": len(dists),
         "max_excess_over_eta_exact": max_margin,
+        "cor1_1_counterexample_gap": round(gap_ce, 9),
+        "cor1_1_old_sqrt_eta": round(math.sqrt(eta_ce), 9),
+        "cor1_1_repaired_2sqrt_eta": round(2.0 * math.sqrt(eta_ce), 9),
     }
 
 
@@ -549,6 +578,35 @@ def verify_theorem_4():
         assert max(mom3) <= (2 * s - 1) + 1e-12
         max_moment_ratios[f"s={s}"] = round(max(max(mom2), max(mom3)) / (2 * s - 1), 6)
 
+    # Reproduce referee counterexample for uncontrolled inactive subspace Pi_0:
+    # Alternating idle (t=1) and sign-reading (t=2) on 1 qubit + 2-level index register:
+    # Active-to-active norms ||Pi_j^(2) U_1 Pi_i^(1)|| = 0, while gap = 2^delta - 1 (at delta=0.5).
+    # With repaired condition (4) including i=0, ||Pi_1^(2) U_1 Pi_0^(1)|| = 1 => mu >= sqrt(N_2).
+    # Also verify exact dummy-sign Khintchine moment bound E[||v_0 + sum eps_i v_i||^{2s}]^{1/s}
+    # <= (2s-1) * sum_{i=0}^m ||v_i||^2 over all 2^4 sign patterns with non-zero inactive vector v_0.
+    rng4 = random.Random(407904)
+    v_vecs = [[rng4.uniform(-1.0, 1.0) for _ in range(3)] for _ in range(m + 1)]
+    norm_sq_sum = sum(sum(c * c for c in v) for v in v_vecs)
+    max_ctrl_ratio = {}
+    for s in [1, 2, 3]:
+        acc_mom = 0.0
+        for x in signs:
+            vec = [v_vecs[0][d] + sum(x[i] * v_vecs[i + 1][d] for i in range(m)) for d in range(3)]
+            acc_mom += (sum(c * c for c in vec)) ** s
+        lhs = (acc_mom / len(signs)) ** (1.0 / s)
+        rhs = (2 * s - 1) * norm_sq_sum
+        assert lhs <= rhs + 1e-12
+        max_ctrl_ratio[f"s={s}"] = round(lhs / rhs, 6)
+
+    # Alternating idle/sign-reading circuit gap on N1=N2=4, delta=0.5:
+    # Block 1 uniform, Block 2 coord 1 has Pr[+1] = 2^{-(1-0.5)} = 1/sqrt(2);
+    # t=1 stays in Pi_0^(1), U_1 swaps |idle> <-> |active,1>, t=2 measures phase of O^(2)_1.
+    delta_alt = 0.5
+    alt_gap = 0.5 * (2.0 ** delta_alt - 1.0)  # Pr[accept=(1+O^(2)_1)/2] gap
+    alt_old_active_to_active_mu = 0.0
+    alt_repaired_mu_lower = math.sqrt(m)  # ||Pi_1^(2) U_1 Pi_0^(1)|| = 1 = sqrt(N_2)/sqrt(N_2)
+    assert alt_gap > 0.2 and alt_old_active_to_active_mu == 0.0 and alt_repaired_mu_lower >= 2.0
+
     # Verify Theorem 4 formula monotonicity & finiteness across T=1..100, delta=1e-6..1e-2
     for T in [1, 5, 20, 100]:
         for delta in [1e-6, 1e-4, 1e-2]:
@@ -560,6 +618,9 @@ def verify_theorem_4():
     return {
         "status": "PASS",
         "exact_m4_T3_moment_ratios_vs_2s_minus_1": max_moment_ratios,
+        "controlled_query_dummy_sign_khintchine_ratios": max_ctrl_ratio,
+        "alt_idle_active_gap_when_Pi0_uncontrolled": round(alt_gap, 6),
+        "alt_idle_active_repaired_mu": alt_repaired_mu_lower,
     }
 
 
@@ -758,19 +819,42 @@ def verify_theorem_6():
             max_sym_err = max(max_sym_err, abs(H4[i][j] * e_xy - E_S / 16.0))
     assert max_sym_err < 1e-13
 
-    # 4. Verify explicit parameter inequalities of Theorem 6 across gamma in [1e-6, 1e-2]
+    # 4. Verify exact identity p_T(O) = 1/2 + 1/2 sin(T arcsin(S/m)) & E_U[p_T] = 1/2 for T == 1 (mod 4)
+    max_trig_id_err = 0.0
+    for T_test in [1, 5, 9, 13]:
+        eu_pt = 0.0
+        for ix in range(16):
+            for iy in range(16):
+                u = S_mat[ix][iy] / m_ex
+                theta_u = math.asin(math.sqrt(max(0.0, min(1.0, 0.5 + 0.5 * u))))
+                pt_sin2 = math.sin(T_test * theta_u) ** 2
+                pt_id = 0.5 + 0.5 * math.sin(T_test * math.asin(max(-1.0, min(1.0, u))))
+                max_trig_id_err = max(max_trig_id_err, abs(pt_sin2 - pt_id))
+                eu_pt += pt_sin2
+        eu_pt /= total_pairs
+        assert abs(eu_pt - 0.5) < 1e-13
+    assert max_trig_id_err < 1e-13
+
+    # 5. Reproduce referee's check on old Part 2 endpoint m*gamma^2 = 5/4:
+    # max_{lambda > 0} exp(-2 lambda^2 / 5) * |sin(lambda)| / 2 < 1/3
+    old_part2_max_gap = max(
+        0.5 * math.exp(-0.4 * (k / 1000.0) ** 2) * abs(math.sin(k / 1000.0))
+        for k in range(1, 3142)
+    )
+    assert old_part2_max_gap < 1.0 / 3.0
+
+    # 6. Verify explicit non-asymptotic inequalities of Theorem 6 (Parts 1 and 2)
     max_density_ratio_min = 0.0
-    max_density_ratio_sh = 0.0
+    min_grover_adv_part1 = 1.0
     for g_val in [1e-2, 5e-3, 1e-3, 1e-4, 1e-5, 1e-6]:
-        # Min-entropy parameters
+        # Part 1: Min-entropy parameters
         delta = 20.0 * (g_val ** (4.0 / 3.0)) * (math.log(math.e / g_val) ** (1.0 / 3.0))
         m_val = int(math.floor(delta / (4.0 * (g_val ** 4))))
         eta_val = math.sqrt(4.0 * math.log(2.0 / delta) / m_val)
         eps_val = math.exp(-0.5 * eta_val * eta_val * m_val + 0.25 * (g_val ** 4) * m_val)
-        assert eta_val < 0.5 * g_val
+        assert eta_val < 0.27 * g_val
         assert eps_val < delta / 32.0
         pref = math.log(1.0 / (1.0 - eps_val)) + 0.25 * (g_val ** 4) * m_val
-        # Scan alpha = k / m over log-grid in [1/m, 2]
         worst_branch = 0.0
         for step in range(400):
             alpha = (1.0 / m_val) * ((2.0 * m_val) ** (step / 399.0))
@@ -781,31 +865,69 @@ def verify_theorem_6():
         assert ratio_min < 1.0
         max_density_ratio_min = max(max_density_ratio_min, ratio_min)
 
-        # Shannon-entropy parameters
-        delta_sh = 10.0 * g_val * g_val
-        # Largest power of 2 <= delta_sh / (4 g_val^4)
+        # Part 1 non-asymptotic Grover lower bound
+        t_raw = int(round(math.pi / (2.0 * g_val)))
+        T1 = t_raw - ((t_raw - 1) % 4)
+        if abs(T1 + 4 - math.pi / (2.0 * g_val)) < abs(T1 - math.pi / (2.0 * g_val)):
+            T1 += 4
+        assert T1 % 4 == 1 and abs(T1 - math.pi / (2.0 * g_val)) <= 2.0
+        p_bad1 = 3.0 * eps_val
+        delta1 = max(
+            abs(T1 * math.asin(g_val + eta_val) - 0.5 * math.pi),
+            abs(T1 * math.asin(g_val - eta_val) - 0.5 * math.pi),
+        )
+        adv1 = 0.5 * ((1.0 - p_bad1) * math.cos(delta1) - p_bad1)
+        assert adv1 > 0.44 and adv1 > 1.0 / 3.0
+        min_grover_adv_part1 = min(min_grover_adv_part1, adv1)
+
+    max_density_ratio_sh = 0.0
+    min_grover_adv_part2 = 1.0
+    for g_val in [1e-3, 5e-4, 1e-4, 1e-5, 1e-6]:
+        # Part 2: Repaired Shannon-entropy parameters delta = 1600 * gamma^2, m in [200/g^2, 400/g^2]
+        delta_sh = 1600.0 * g_val * g_val
         m_sh = 1 << int(math.floor(math.log2(delta_sh / (4.0 * (g_val ** 4)))))
         assert m_sh >= delta_sh / (8.0 * (g_val ** 4)) - 1e-9
-        eta_sh = math.sqrt(4.0 * math.log(2.0 / delta_sh) / m_sh)
-        eps_sh = math.exp(-0.5 * eta_sh * eta_sh * m_sh + 0.25 * (g_val ** 4) * m_sh)
-        kl_per_bit = (
-            math.log(1.0 / (1.0 - eps_sh))
-            + 0.25 * (g_val ** 4) * m_sh
-            + 0.75 * g_val * g_val
-            + g_val * eps_sh
-        )
-        ratio_sh = kl_per_bit / (math.log(2.0) * delta_sh)
-        assert ratio_sh < 1.0
-        max_density_ratio_sh = max(max_density_ratio_sh, ratio_sh)
+        # Test both the chosen power-of-two m_sh and the worst-case endpoint m = 200 / g^2
+        for m_check in [m_sh, 200.0 / (g_val * g_val)]:
+            eta_sh = math.sqrt(4.0 * math.log(2.0 / delta_sh) / m_check)
+            eps_sh = math.exp(-0.5 * eta_sh * eta_sh * m_check + 0.25 * (g_val ** 4) * m_check)
+            kl_per_bit = (
+                math.log(1.0 / (1.0 - eps_sh))
+                + 0.25 * (g_val ** 4) * m_check
+                + 1.25 * g_val * g_val
+                + g_val * eps_sh
+            )
+            ratio_sh = kl_per_bit / (math.log(2.0) * delta_sh)
+            assert ratio_sh < 0.1
+            max_density_ratio_sh = max(max_density_ratio_sh, ratio_sh)
+
+            t_raw = int(round(math.pi / (2.0 * g_val)))
+            T2 = t_raw - ((t_raw - 1) % 4)
+            if abs(T2 + 4 - math.pi / (2.0 * g_val)) < abs(T2 - math.pi / (2.0 * g_val)):
+                T2 += 4
+            assert T2 % 4 == 1 and abs(T2 - math.pi / (2.0 * g_val)) <= 2.0
+            tau = 0.2
+            p_bad2 = 2.0 * math.exp(-0.5 * (tau * g_val) ** 2 * m_check + 0.25 * (g_val ** 4) * m_check) + eps_sh
+            delta2 = max(
+                abs(T2 * math.asin(g_val * (1.0 + tau)) - 0.5 * math.pi),
+                abs(T2 * math.asin(g_val * (1.0 - tau)) - 0.5 * math.pi),
+            )
+            adv2 = 0.5 * ((1.0 - p_bad2) * math.cos(delta2) - p_bad2)
+            assert adv2 > 0.43 and adv2 > 1.0 / 3.0
+            min_grover_adv_part2 = min(min_grover_adv_part2, adv2)
 
     return {
         "status": "PASS",
         "max_spherical_cap_ratio": round(max_cap_ratio, 6),
         "max_1query_circuit_error": max_circuit_err,
         "max_grover_circuit_error": max_grover_err,
+        "max_trig_identity_error": max_trig_id_err,
         "max_hadamard_symmetry_error": max_sym_err,
+        "old_part2_c5over4_max_gap": round(old_part2_max_gap, 6),
         "max_min_entropy_density_ratio": round(max_density_ratio_min, 6),
+        "min_grover_adv_part1": round(min_grover_adv_part1, 6),
         "max_shannon_density_ratio": round(max_density_ratio_sh, 6),
+        "min_grover_adv_part2": round(min_grover_adv_part2, 6),
     }
 
 

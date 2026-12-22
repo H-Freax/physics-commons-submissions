@@ -29,6 +29,10 @@ Certifies:
      r_k^2 * r_k^{-2} cancellation and R_j^{alpha - s - 1} scaling.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import math
 import random
 import sys
@@ -840,6 +844,135 @@ def test_7_angular_iterated_disk_telescoping() -> None:
     print(f"  Total L^2 bounds at R={R_list}: {[round(b, 5) for b in total_bounds]}, empirical exp={emp_exp:.3f} (theory {theory_exp:.3f})  [PASS]")
 
 
+def test_8_revision1_counterexamples_and_repairs() -> None:
+    print("[CHECK 8] Revision 1 referee counterexamples & repairs (odd-N log intervals, 10 L_k PoU, integer/bounded neutralization)")
+
+    # 8a. Referee Counterexample 1: odd N in d=1, s=0 with two intervals of length N/2
+    #     separated by R_N = 2*(N+1)*exp(N^2) -> half-integer charge imbalance |q| >= 1/2
+    #     forces >= pi*N^2/2 (and >= pi*N^2 summing both annuli) of truncated field energy!
+    for N in [3, 5, 7]:
+        min_q_abs = min(abs(n1 - 0.5 * N) for n1 in range(N + 1))
+        check_assert(abs(min_q_abs - 0.5) < 1e-15, f"Half-integer imbalance mismatch for N={N}")
+        # Annulus around I_1: N <= rho <= R_N / 2 = (N+1) * exp(N^2)
+        # Flux Gauss lower bound: int_N^{R_N/2} (2*pi*q^2 / rho) d rho = 2*pi*q^2 * (N^2 + log((N+1)/N))
+        log_ratio = (N * N) + math.log((N + 1.0) / N)
+        single_annulus_lb = 2.0 * math.pi * (min_q_abs ** 2) * log_ratio
+        two_annuli_lb = 2.0 * single_annulus_lb
+        target_lb = 0.5 * math.pi * (N * N)
+        check_assert(single_annulus_lb > target_lb, f"Single-annulus bound failed for N={N}")
+        check_assert(two_annuli_lb > math.pi * (N * N), f"Two-annuli bound failed for N={N}")
+
+    # Contrast with single-interval cell-partition exact expectation for d=1, s=0:
+    #   E_cells[H_N] = -(1/2) * N * int_0^1 int_0^1 (-log|x-y|) dx dy = -(3/4) * N < 0
+    # Verify int_0^1 int_0^1 (-log|x-y|) dx dy = 2 * int_0^1 (1-u)(-log u) du = 2 * int_0^inf (1 - e^{-t}) t e^{-t} dt = 3/2
+    nt = 8000
+    t_max = 35.0
+    ht = t_max / nt
+    log_cell_int = 0.0
+    for i in range(nt + 1):
+        t = i * ht
+        w = 1.0 if (i == 0 or i == nt) else (4.0 if i % 2 == 1 else 2.0)
+        log_cell_int += w * (2.0 * (1.0 - math.exp(-t)) * t * math.exp(-t))
+    log_cell_int *= ht / 3.0
+    check_assert(abs(log_cell_int - 1.5) < 1e-10, f"Unit-cell log integral != 3/2: {log_cell_int}")
+    print(f"  8a. Odd-N two-interval log energy lb > pi*N^2/2 (N=3,5,7); single-interval unit-cell int = {log_cell_int:.12f} (exact 1.5, E_cells[H_N] = -3N/4)  [PASS]")
+
+    # 8b. Referee Counterexample 2: gap at r = 10 L_k in old L_m = 100^m L_0 cutoffs vs repaired dyadic PoU
+    L0 = 1.0
+    Lambda = 100.0
+    k_idx = 1
+    L_k = (Lambda ** k_idx) * L0  # 100.0
+    D_N = 1.0e6
+    # Old broken cutoffs supported on [0.5 L_m, 2 L_m] for m = 1, 2 (since 4 L_2 = 40000 <= D_N/4 = 250000)
+    r_gap = 10.0 * L_k  # 1000.0
+    old_cover_at_gap = sum(1 for m in [1, 2] if 0.5 * (Lambda ** m) * L0 <= r_gap <= 2.0 * (Lambda ** m) * L0)
+    check_assert(old_cover_at_gap == 0, "Expected old cutoffs to vanish at 10 L_k")
+
+    # Repaired telescoping dyadic PoU: R_p = 2^p L_k, 8 R_{p_max} <= D_N / 4
+    p_max = 0
+    while 8.0 * (2.0 ** (p_max + 1)) * L_k <= 0.25 * D_N:
+        p_max += 1
+    R_pmax = (2.0 ** p_max) * L_k
+    check_assert(R_pmax > D_N / 64.0, "R_pmax lower bound violated")
+
+    def dyadic_pou_sum(r: float) -> float:
+        total = bump(r / (2.0 * L_k))  # zeta_0
+        for p in range(1, p_max + 1):
+            Rp = (2.0 ** p) * L_k
+            total += bump(r / (2.0 * Rp)) - bump(r / Rp)  # zeta_p
+        total += 1.0 - bump(r / (2.0 * R_pmax))  # zeta_ext
+        return total
+
+    max_pou_err = 0.0
+    for idx in range(500):
+        # Log-spaced from L_k to 10 * D_N, plus exact r_gap = 10 L_k
+        r = L_k * ((10.0 * D_N / L_k) ** (idx / 499.0))
+        max_pou_err = max(max_pou_err, abs(dyadic_pou_sum(r) - 1.0))
+    gap_val = dyadic_pou_sum(r_gap)
+    max_pou_err = max(max_pou_err, abs(gap_val - 1.0))
+    check_assert(max_pou_err < 1e-14, f"Repaired dyadic PoU failed: err={max_pou_err}")
+
+    # Verify repaired dyadic cross-term geometric sum scales as O(1/M)
+    for s in [1.0, 1.5]:
+        dyadic_factor = 1.0 / (1.0 - 2.0 ** (-(1.0 + 0.5 * s)))
+        check_assert(dyadic_factor < 1.7, f"Unexpected dyadic geometric factor: {dyadic_factor}")
+    print(f"  8b. Old cutoffs at 10*L_k: count={old_cover_at_gap} (gap confirmed); repaired dyadic PoU (p_max={p_max}) max|sum-1| = {max_pou_err:.2e}, at 10*L_k = {gap_val:.12f}  [PASS]")
+
+    # 8c. Referee Counterexample 3: exact integer-particle, bounded-density, finite-energy neutralization (gamma_tilde_T, mu_T)
+    s_dlr = 1.5
+    alpha_dlr = 1.25  # < 1 + s/2 = 1.75
+    # Verify 1D circle self-energy diverges for s >= 1 whereas 2D annulus A_2 self-energy is finite!
+    # On 1D circle of radius R: integral int_{eps}^{pi} (2 sin(theta/2))^{-s} d theta blows up as eps^{1-s} -> +inf
+    circle_vals = []
+    for eps in [1e-1, 1e-2, 1e-3]:
+        # Simpson on [eps, pi]
+        ns = 400
+        hs = (math.pi - eps) / ns
+        val = 0.0
+        for i in range(ns + 1):
+            th = eps + i * hs
+            w = 1.0 if (i == 0 or i == ns) else (4.0 if i % 2 == 1 else 2.0)
+            val += w * ((2.0 * math.sin(0.5 * th)) ** (-s_dlr))
+        circle_vals.append(val * hs / 3.0)
+    check_assert(circle_vals[-1] > 5.0 * circle_vals[0], "1D circle Riesz self-energy should diverge for s=1.5")
+
+    # Test exact integer-particle & bounded-density construction for BOTH signs of D_T = n_T - |B_T|
+    field_errs = []
+    for T in [100.0, 400.0, 1600.0]:
+        vol_BT = math.pi * T * T
+        for sign_tag, delta_n in [("deficit", -int(round(T ** alpha_dlr))), ("excess", +int(round(T ** alpha_dlr)))]:
+            n_T = max(0, int(round(vol_BT)) + delta_n)
+            K_T = max(0, math.ceil(vol_BT - n_T))
+            N_T = n_T + K_T
+            M_T = N_T - vol_BT
+            check_assert(isinstance(K_T, int) and K_T >= 0, "K_T must be nonnegative integer")
+            check_assert(isinstance(N_T, int) and N_T >= 0, "N_T must be nonnegative integer")
+            check_assert(M_T >= -1e-12, f"M_T must be nonnegative: {M_T}")
+            if n_T < vol_BT:
+                check_assert(0.0 <= M_T < 1.0 + 1e-12, f"Deficit case should have M_T in [0, 1): {M_T}")
+            R_far = max(10.0 * T, math.sqrt(M_T + K_T + 1.0))
+            area_A1 = 3.0 * math.pi * R_far * R_far
+            area_A2 = 5.0 * math.pi * R_far * R_far
+            rho_A2 = M_T / area_A2
+            # Uniform L^infty density bound <= 1 and exact neutrality int mu_T == N_T
+            check_assert(0.0 <= rho_A2 <= 1.0 / (5.0 * math.pi) + 1e-12 < 1.0, f"Annulus density > 1: {rho_A2}")
+            total_bg = vol_BT + rho_A2 * area_A2
+            check_assert(abs(total_bg - N_T) < 1e-9, f"Neutrality failed: {total_bg} vs {N_T}")
+            # Finite 2D Riesz self-energy bound on A_2: int_{A_2} int_{A_2} |x-y|^{-s} rho^2 <= rho^2 * |A_2| * (2*pi / (2-s)) * (6 R_far)^{2-s}
+            annulus_self_energy_ub = (rho_A2 ** 2) * area_A2 * (2.0 * math.pi / (2.0 - s_dlr)) * ((6.0 * R_far) ** (2.0 - s_dlr))
+            check_assert(math.isfinite(annulus_self_energy_ub) and annulus_self_energy_ub >= 0.0, "Annulus self-energy must be finite")
+            if sign_tag == "deficit":
+                # Deterministic compensating electric field bound on B_{18 L_M}: s*(K_T + M_T)*(9T)^{-s-1}
+                f_err = s_dlr * (K_T + M_T) * ((9.0 * T) ** (-s_dlr - 1.0))
+                field_errs.append(f_err)
+
+    # Check empirical decay rate of compensating field error: theory is alpha - s - 1 = 1.25 - 1.5 - 1.0 = -1.25
+    emp_decay = math.log(field_errs[-1] / field_errs[0]) / math.log(1600.0 / 100.0)
+    theory_decay = alpha_dlr - s_dlr - 1.0
+    check_assert(abs(emp_decay - theory_decay) < 0.05, f"Compensating field decay mismatch: {emp_decay} vs {theory_decay}")
+    print(f"  8c. 1D circle self-energy diverges ({circle_vals[0]:.2f} -> {circle_vals[-1]:.2f}); exact integer N_T & ||mu_T||_inf=1 verified; field err decay exp = {emp_decay:.3f} (theory {theory_decay:.3f})  [PASS]")
+
+
 def main() -> None:
     print("=" * 78)
     print("PC-4064 VERIFICATION SUITE: Translation Invariance of 1D & 2D Riesz Equilibria")
@@ -851,8 +984,9 @@ def main() -> None:
     test_5_onsager_jensen_macroscopic()
     test_6_negative_controls()
     test_7_angular_iterated_disk_telescoping()
+    test_8_revision1_counterexamples_and_repairs()
     print("=" * 78)
-    print("ALL 7 VERIFICATION CHECKS PASSED SUCCESSFULLY.")
+    print("ALL 8 VERIFICATION CHECKS PASSED SUCCESSFULLY.")
     print("=" * 78)
 
 

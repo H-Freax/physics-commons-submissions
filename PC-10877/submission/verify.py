@@ -25,7 +25,13 @@ Verifies:
 """
 
 import math
+import os
 import time
+
+# Prevent OpenBLAS/OMP thread oversubscription on high-core-count machines
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.linalg import eigh, expm

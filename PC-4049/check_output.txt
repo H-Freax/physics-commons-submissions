@@ -1,7 +1,7 @@
 {
   "problem": "PC-4049",
   "verdict": "ALL_CHECKS_PASSED",
-  "elapsed_seconds": 0.4585,
+  "elapsed_seconds": 0.3005,
   "checks": {
     "bessel_k0": {
       "K0_1": 0.4210244382407082,
@@ -236,6 +236,16 @@
       "passed": true
     },
     "negative_controls": {
+      "referee_4pair_counterexample": {
+        "old_summed_lhs": 4.246,
+        "old_summed_rhs": 3.1152,
+        "old_summed_fails": true,
+        "repaired_prod_lhs": 10.768445,
+        "repaired_amgm_rhs": 84.155477,
+        "repaired_full_rhs": 94.176758,
+        "repaired_holds": true
+      },
+      "repaired_product_max_ratio_over_1800_trials": 0.486783,
       "gff_pairing_max_log_excess_C100": 47.1234,
       "phase_space_scaling": {
         "d=2": {
@@ -248,6 +258,77 @@
           "empirical_UV_exponent": 2.0
         }
       },
+      "passed": true
+    },
+    "jaffe_smirnov_soloviev_wick_series": {
+      "bipartite_identity_checks": [
+        {
+          "r": 2,
+          "k": 1,
+          "num_matrices": 3,
+          "sum_kappa_over_K": 24,
+          "exact_2rk_fact": 24
+        },
+        {
+          "r": 2,
+          "k": 2,
+          "num_matrices": 5,
+          "sum_kappa_over_K": 40320,
+          "exact_2rk_fact": 40320
+        },
+        {
+          "r": 3,
+          "k": 1,
+          "num_matrices": 21,
+          "sum_kappa_over_K": 720,
+          "exact_2rk_fact": 720
+        }
+      ],
+      "subpoly_n4_eps1p5": [
+        {
+          "delta": 0.01,
+          "log_I0_pow6": 3.8666,
+          "log_delta_1p5_prod": -3.0411
+        },
+        {
+          "delta": 0.0001,
+          "log_I0_pow6": 6.8556,
+          "log_delta_1p5_prod": -6.9599
+        },
+        {
+          "delta": 1e-08,
+          "log_I0_pow6": 11.665,
+          "log_delta_1p5_prod": -15.9661
+        },
+        {
+          "delta": 1e-12,
+          "log_I0_pow6": 15.6056,
+          "log_delta_1p5_prod": -25.8409
+        }
+      ],
+      "e0_prime_violation_n43": [
+        {
+          "s": 1,
+          "beta": 1.0,
+          "k_opt": 3955567,
+          "margin_over_n_4_3": 0.313932,
+          "c0_exact": 0.313954
+        },
+        {
+          "s": 5,
+          "beta": 5.0,
+          "k_opt": 3955567,
+          "margin_over_n_4_3": 0.313875,
+          "c0_exact": 0.313954
+        },
+        {
+          "s": 20,
+          "beta": 50.0,
+          "k_opt": 3955567,
+          "margin_over_n_4_3": 0.313539,
+          "c0_exact": 0.313954
+        }
+      ],
       "passed": true
     }
   }

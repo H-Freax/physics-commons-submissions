@@ -1,0 +1,25 @@
+=== Check 1: Theorem 1 (Stabilizer Approximation) & Corollaries 1.1-1.3 ===
+  PASS: 1003 Hamiltonians verified; max (1-l_stab)/(1-l_max) = 1.707107 <= 2+sqrt(2) = 3.414214
+  PASS: Corollary 1.2 ||I - |0^5><0^5|||_P1 = 1.9375; Corollary 1.3 FF=-1.39e-17 vs frustrated=0.073223
+=== Check 2: Lemma 2.1 & Theorem 2 (Piecewise & Exponential Pauli 1-Norm Bounds) ===
+  M=16 (gamma=0.1250): E0=0 ->   13.000 (LB=0.500), E0=0.5 ->   7.548 (ln ratio=0.7880 ~ 1-0.5^2=0.75), FF=1.4999
+  M=20 (gamma=0.1000): E0=0 ->   32.151 (LB=0.625), E0=0.5 ->  14.114 (ln ratio=0.7628 ~ 1-0.5^2=0.75), FF=1.5000
+  M=24 (gamma=0.0833): E0=0 ->   80.395 (LB=0.750), E0=0.5 ->  27.841 (ln ratio=0.7583 ~ 1-0.5^2=0.75), FF=1.5000
+  PASS: Sub-unit counterexample f(x)=x^5/3: old LB=0.37065 > L=1/3, repaired LB=0.02598 <= L=1/3
+  PASS: Repaired piecewise Lemma 2.1, Theorem 2 exponential blowup, exact (1-E0^2) scaling, and FF negative control verified
+=== Check 3: Theorem 3 (Anticommutation Graph & Ferromagnetic XZ Sandwich) ===
+  PASS: K_5 exact equality (0.447214 == 1/sqrt(5)); 200 ferro XZ sandwich verified (max lmax/sqrt(alpha*) = 0.995810)
+  PASS: 200 signed XZ 1/2-approx & Lovasz upper bound verified; frustrated-sign negative control lmax=0.3333 < alpha*=1
+=== Check 4: Theorem 4 (Dimension-Independent Uhlmann No-Oracularization) ===
+  PASS: Steane [[7,1,3]] s=1,2 exact Uhlmann overlap=1.000000; negative control s=3 oracle D=0.000000
+  PASS: Noisy N=2 encoding (eps=0.0200): max D(z0,x0)=0.1809 <= 4*sqrt(eps)=0.5657, min Uhlmann ov=0.9702
+=== Check 5: Theorem 5 (Entanglement-Assisted SMP Answer Compression Lower Bound) ===
+  PASS: IND_t embedding verified exhaustively (t=1,2,3); Bell-state L=1 bit I(U:M_A B)=0.665332 <= 1.0
+  PASS: Pinsker bound (2/ln 2)*delta^2 verified; linear-parity negative control achieves L=1 bit for all t
+=== Check 6: Theorem 6 ([[3,1,2]]_GF4 3-Prover Frontier & k=2 Impossibility) ===
+  PASS: [[3,1,2]]_GF4 verified (dim=4, distance=2, exact rho_t=I/4, logical qubit algebra, stabilizer support)
+  PASS: [[3,1,2]]_GF16 verified (w=6, self-dual GF(2)-basis=(8, 11, 13, 15)); k=2 impossibility verified
+  PASS: Thm 6(3) skewed CE (r=20): avg_bias=0.25 with L=1; repaired LB=0.03607 <= 1
+
+ALL 6 VERIFICATION CHECKS PASSED.
+{"checks_passed": 6, "checks_total": 6, "elapsed_seconds": 0.785, "problem": "PC-11168", "status": "PASS", "summary": {"theorem_1": {"max_empirical_ratio": 1.707107, "theorem_1_constant": 3.414214}, "theorem_2": {"M=16": {"exp_ratio_vs_0.75": 0.788, "ff_endpoint_norm": 1.4999, "gamma": 0.125, "min_norm_E0_0": 13.0, "min_norm_E0_0.5": 7.5476}, "M=20": {"exp_ratio_vs_0.75": 0.7628, "ff_endpoint_norm": 1.5, "gamma": 0.1, "min_norm_E0_0": 32.151, "min_norm_E0_0.5": 14.1137}, "M=24": {"exp_ratio_vs_0.75": 0.7583, "ff_endpoint_norm": 1.5, "gamma": 0.0833, "min_norm_E0_0": 80.3953, "min_norm_E0_0.5": 27.8414}, "referee_L_lt_1_ce": {"delta": 0.0218754, "old_eq5_invalid": 0.370651, "repaired_eq5_valid": 0.025977, "true_L": 0.333333}}, "theorem_3": {"ferro_max_ratio_to_sqrt_alpha": 0.99581, "k5_exact": 0.447214}, "theorem_4": {"noisy_N2_bound": 0.565685, "noisy_N2_max_D": 0.18088, "steane": {"s=1": {"D_oracle_0_1": 1.0, "D_rest_0_plus": 0.0, "Uhlmann_overlap": 1.0}, "s=2": {"D_oracle_0_1": 1.0, "D_rest_0_plus": 0.0, "Uhlmann_overlap": 1.0}, "s=3": {"D_oracle_0_1": 0.0, "D_rest_0_plus": 0.70710678, "Uhlmann_overlap": 0.707107}}}, "theorem_5": {"bell_1bit_mutual_info": 0.665332, "pinsker_const": 2.88539}, "theorem_6": {"gf16_self_dual_basis": [8, 11, 13, 15], "gf4_code_dim": 4, "thm6_3_repaired_lb": 0.036067, "thm6_3_skewed_ce_avg_bias": 0.25}}}

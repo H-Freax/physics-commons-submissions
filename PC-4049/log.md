@@ -29,6 +29,22 @@
     - Checked robustness against all equivalent Schwartz norms (summed sup, $L^1$/$L^2$-Sobolev, harmonic-oscillator norms, product-form $(E0'')$, and pointwise `(LG)`).
 
 - **13:35–13:38 UTC+8 — Standalone Verification & Packaging.**
-  - Wrote pure-Python 3 stdlib verifier `submission/verify.py` and executed it in an isolated `/tmp` directory under `python3 -B -I -W error`.
+  - Wrote pure-Python 3 stdlib verifier `submission/verify.py` and executed it in an isolated temporary directory under `python3 -B -I -W error`.
   - All 6 verification suites passed in `0.53 s` (including exact finite witness $n = 2^{91}, k = 10$ for $(s, \alpha, \beta) = (1, 10^{10}, 1)$).
   - Finalized `submission/solution.md`, `check_output.txt`, `README.md`, `log.md`, and `ISSUE_DRAFT.md`, and audited for zero privacy leaks and zero stray artifacts.
+
+## 2026-12-22 — Revision 1 (Official Review on #4234)
+
+- **Review Point 1 (Jaffe 1965 & Smirnov–Soloviev `arXiv:math-ph/0010001v3` comparison):**
+  - Downloaded and inspected the full primary LaTeX source of A. G. Smirnov and M. A. Soloviev, *Test function space for Wick power series*, `arXiv:math-ph/0010001v3` (Section 1, Eq. (12) `lab15`, and Reference `[1]` citing A. Jaffe, Ann. Phys. 32 (1965), 127).
+  - Added Section 5.5 and Proposition 5.2 to `submission/solution.md`: proved directly from Smirnov–Soloviev Eq. (12) that the single-field massive 2D Wick entire series $d_{2k} = 1/((2k)!)^2$ has sub-polynomial fixed-order Euclidean singularities $S_n^{\mathrm{Wick}}(x) \le I_0(2\sqrt{M_m(\delta)})^{\binom{n}{2}} = O_{n,\varepsilon}(\delta^{-\varepsilon})$ (via $\kappa! \ge (K!)^2$) and violates $(E0')$ via positive bipartite contractions at rate $\exp(c_0 n^{4/3} - O(n \ln n))$ ($c_0 = (e^2 \kappa_0 / 16)^{1/3} \approx 0.3139$, using the exact combinatorial identity $\sum_{\text{bipartite } K:\,\kappa_v=2k} \kappa!/K! = (2rk)!$).
+  - Added an explicit side-by-side comparison table identifying the precise new structural contributions of Theorem 3.1's independent-mass construction (decoupled Fock sectors with zero cross-degree contractions, temperedness under much slower coefficient decay $c_k = ((2k)!)^{-1/2}$ stabilized purely by super-exponential mass separation $m_k = e^{k^2}$, and tunable UV scale separation dialing the violation smoothly down to $\exp(\frac{1}{4(s+2)} n (\ln n)^2)$).
+- **Review Point 2 (Repair of Proposition 6.1 weight inequality):**
+  - Reproduced the referee's 4-pair counterexample ($v_j = (0, j/100)$, $u_j = (0.9, 0)$, $t_j = 0.1$, $j = 1, 2, 3, 4$), confirming $1 + |x(u,v)|^2 = 4.246 > 3.1152 = 3(1 + |x(t \odot u, v)|^2)$.
+  - Replaced the false summed weight inequality in Proposition 6.1 with the valid individual pair-weight product bound combined with AM–GM:
+    $\prod_{j=1}^n (1 + |x_{i_j}|^2 + |x_{l_j}|^2)^{d+1} \le 3^{n(d+1)} \prod_{j=1}^n (1 + |v_j + t_j u_j|^2 + |v_j|^2)^{d+1} \le 3^{n(d+1)} (1 + |x(t \odot u, v)|^2/n)^{n(d+1)} \le 3^{n(d+1)} (1 + |x(t \odot u, v)|^2)^{n(d+1)}$,
+    rederiving the tightened bound $|S_{2n}(f)| \le (2n-1)!! (2 A \, 3^{d+1} \frac{d^{r/2}}{r!} \frac{\pi^d}{d!})^n |f|_{2ns}$ with $s = r + d + 1$.
+- **Verification:**
+  - Added single-thread BLAS/OMP environment guards at top of `submission/verify.py`, added the explicit 4-pair counterexample + 1,800-trial repaired product-weight check to Check 6, and added Check 7 verifying Proposition 5.2 (exact bipartite identity, $\kappa! \ge (K!)^2$, sub-polynomial bound, and $\Omega(n^{4/3})$ margin).
+  - Re-ran `python3 -u -B -I -W error verify.py` in a fresh isolated temporary copy outside the repository: all 7 checks passed in `0.3005 s` with zero warnings; captured exact output in both `submission/check_output.txt` and `check_output.txt`.
+  - Prepared `UPDATED_ISSUE_TITLE.txt`, `UPDATED_ISSUE_BODY.md`, and `REVISION_COMMENT.md` and completed full privacy and hygiene audit.

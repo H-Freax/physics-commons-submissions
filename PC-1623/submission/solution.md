@@ -23,7 +23,7 @@ In this work we establish four rigorous advances on PC-1623:
    where $R(y) f = \sum_{j=1}^N \langle \Phi_j(y), f \rangle_{\mathcal{H}} \, \Phi_j(y)$. The constant $K_2^{(1)} / (2\pi) = \|Q\|_2^2 / (4\pi)$ is **exact and sharp**.
    - **Corollary 1.1 (Complete Resolution of PC-1623 in the Radial Subspace):** For every $N \ge 1$ and every orthonormal family $\psi_1, \dots, \psi_N \in H^1_{\mathrm{rad}}(\mathbb{R}^2)$, $\sum_{j=1}^N \int_{\mathbb{R}^2} |\nabla \psi_j|^2 \, dx \ge K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx$. Thus $K_2^{\mathrm{rad}} = K_2^{(1)}$ and $L_{1,2}^{(m=0)} = L_{1,2}^{(1)}$ **exactly**.
    - **Corollary 1.2 (Full-Spectrum Sharp 2D Lieb–Thirring Bound for Radial Potentials with $\|V_-\|_{L^1(\mathbb{R}^2)} \le 4\pi$):** Combining Theorem 1 with an exact Birman–Schwinger trace bound on every angular-momentum channel $|m| \ge 1$, we prove that every radial potential $V \in L^1_{\mathrm{rad}}(\mathbb{R}^2) \cap L^2_{\mathrm{rad}}(\mathbb{R}^2)$ satisfying the scale-invariant condition $\|V_-\|_{L^1(\mathbb{R}^2)} \le 4\pi$ has zero non-radial negative eigenvalues and satisfies the **full-spectrum** sharp 2D Lieb–Thirring inequality $\mathrm{Tr}(-\Delta + V)_- \le L_{1,2}^{(1)} \int_{\mathbb{R}^2} V_-^2 \, dx$. Since $\|Q\|_2^2 \approx 11.7008965 < 4\pi \approx 12.5663706$, this strictly contains an open $L^1$-neighborhood of the entire Townes soliton manifold.
-   - **Corollary 1.3 (General Non-Radial Polar Hilbert–Schmidt Bound and Strictness for $m \neq 0$):** Taking $\mathcal{H} = L^2(\mathbb{S}^1)$ yields for *every* (non-radial) orthonormal family $\psi_1, \dots, \psi_N \in H^1(\mathbb{R}^2)$ the sharp radial-derivative bound $\sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j|^2 \, dx \ge \frac{K_2^{(1)}}{2\pi} \int_0^\infty \left(\iint_{\mathbb{S}^1 \times \mathbb{S}^1} |\gamma(r\omega, r\omega')|^2 \, d\omega \, d\omega'\right) r \, dr$, and shows $K_2^{(m)} > K_2^{(1)}$ strictly in every fixed angular-momentum sector $m \neq 0$.
+   - **Corollary 1.3 (General Non-Radial Polar Hilbert–Schmidt Bound, Angular-Factor Correction, and Uniform Gap for $m \neq 0$):** Taking $\mathcal{H} = L^2(\mathbb{S}^1)$ yields for *every* (non-radial) orthonormal family $\psi_1, \dots, \psi_N \in H^1(\mathbb{R}^2)$ the sharp radial-derivative bound $\sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j|^2 \, dx \ge \frac{K_2^{(1)}}{2\pi} \int_0^\infty \left(\iint_{\mathbb{S}^1 \times \mathbb{S}^1} |\gamma(r\omega, r\omega')|^2 \, d\omega \, d\omega'\right) r \, dr$. For separated profiles $\psi_j(r,\theta) = \chi(\theta) f_j(r)$ normalized by $\int_{\mathbb{S}^1} |\chi|^2 \, d\theta = 2\pi$, this gives $\sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j|^2 \, dx \ge \frac{2\pi}{\int_{\mathbb{S}^1} |\chi|^4 \, d\theta} K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx$ (which reduces to $K_2^{(1)}$ iff $|\chi| = 1$ a.e.). Furthermore, scaling the flux in (2.17) and absorbing the excess term into the centrifugal energy proves a **uniform positive gap** $K_2^{(m)} \ge \tau_m K_2^{(1)} > K_2^{(1)}$ over all $N \ge 1$ and all finite orthonormal families in every fixed angular-momentum sector $m \neq 0$, where $\tau_m = \frac{1 + \sqrt{1 + 4 m^2 / C_H}}{2}$ with $C_H = H_Q(1) = \frac{1}{M}\int_{\mathbb{R}^2} |x|^2 |\nabla Q|^2 \, dx \in [1.59375058, 1.59375302]$ (giving $\tau_1 \ge 1.4367229$ for $m = \pm 1$).
 
 2. **Theorem 2 (Exact 2D Coulomb-Matrix / Non-Abelian Menger-Curvature Bogomol'nyi Identity):** For any finite orthonormal family $u_1, \dots, u_N \in H^1(\mathbb{R}^2)$ (with no symmetry assumptions) and any $\lambda > 0$, letting $\mathbf{A}(x) = \frac{1}{2\pi} \int_{\mathbb{R}^2} \frac{x-y}{|x-y|^2} U(y) U(y)^* \, dy$ solve $\nabla \cdot \mathbf{A} = U U^*$, we prove the exact identity
    $$
@@ -43,6 +43,7 @@ In this work we establish four rigorous advances on PC-1623:
    - $K_2^{(1)} \in [5.8504481631, \, 5.8504483614]$,
    - $L_{1,2}^{(1)} \in [0.042731767645, \, 0.042731769094]$,
    - $L_{1,2}^{(1)} / L_{1,2}^{\mathrm{cl}} \in [1.0739664584, \, 1.0739664949]$,
+   - $C_H = H_Q(1) \in [1.59375058, \, 1.59375302]$ (yielding uniform sector gaps $\tau_1 \ge 1.4367229$, $\tau_2 \ge 2.1612643$),
    - and $N_-(-\Delta - Q^2) = 1$ (exact absence of any second negative eigenvalue in all angular-momentum channels $m \in \mathbb{Z}$).
 
 **Honest Scope Note:** This manuscript does **not** claim to settle the unrestricted non-radial problem $K_2 = K_2^{(1)}$ for general non-radial multi-orbital families $\psi_1, \dots, \psi_N \in H^1(\mathbb{R}^2)$ or for radial potentials with $\|V_-\|_{L^1(\mathbb{R}^2)} > 4\pi$ having non-radial bound states. The best known universal upper bound for all potentials remains $L_{1,2} \le \frac{2}{\sqrt{3}} L_{1,2}^{\mathrm{cl}}$ (Read–Schulz, 2026). All claims proved here are stated with their exact hypotheses.
@@ -337,14 +338,86 @@ $$
 $$
 Because $W \in L^1 \cap L^2$ is non-zero, the support of $W$ has positive Lebesgue measure, so the strictly positive kernel $G_m(r, s)$ has at least two nonzero eigenvalues on $\operatorname{supp}(W)$ (indeed, $G_m(r, s)$ is not of rank $1$, since for any $0 < r_1 < r_2$ in the essential support of $W$, $\det\bigl[G_m(r_i, r_j)\bigr]_{i,j=1}^2 = \frac{r_1 r_2}{4 m^2}(1 - (r_1/r_2)^{2|m|}) > 0$). Hence $K_m$ has at least two strictly positive eigenvalues, so its operator norm satisfies the strict inequality $\|K_m\|_{\mathrm{op}} < \mathrm{Tr}(K_m) \le 1$. By the Birman–Schwinger principle, $H_m \ge -\frac{d^2}{dr^2} + \frac{m^2 - 1/4}{r^2} - W$ has no negative eigenvalues for any $|m| \ge 1$. Thus $\mathrm{Tr}(-\Delta + V)_- = \mathrm{Tr}(H_0)_-$ and Corollary 1.1 yields (2.23). $\square$
 
-**Corollary 1.3 (Non-Radial Polar Hilbert–Schmidt Bound and Strictness for $m \neq 0$).** *For every $N \ge 1$ and every finite orthonormal family $\psi_1, \dots, \psi_N \in H^1(\mathbb{R}^2)$ (with no symmetry assumption), letting $\gamma(x, y) = \sum_{j=1}^N \psi_j(x) \overline{\psi_j(y)}$,*
+**Corollary 1.3 (Non-Radial Polar Hilbert–Schmidt Bound, Exact Angular-Factor Scalar Density Inequality, and Uniform Gap for $m \neq 0$).**
+*(a) (Polar Hilbert–Schmidt radial-derivative bound): For every $N \ge 1$ and every finite orthonormal family $\psi_1, \dots, \psi_N \in H^1(\mathbb{R}^2)$ (with no symmetry assumption), letting $\gamma(x, y) = \sum_{j=1}^N \psi_j(x) \overline{\psi_j(y)}$,*
 $$
 \sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j(x)|^2 \, dx \ge \frac{K_2^{(1)}}{2\pi} \int_0^\infty \left(\iint_{\mathbb{S}^1 \times \mathbb{S}^1} |\gamma(r \omega, r \omega')|^2 \, d\omega \, d\omega'\right) r \, dr.
 \tag{2.24}
 $$
-*In particular, if $\psi_j(r, \theta) = \chi(\theta) f_j(r)$ for a fixed angular profile $\chi \in L^2(\mathbb{S}^1)$ normalized by $\int_{\mathbb{S}^1} |\chi(\theta)|^2 \, d\theta = 2\pi$ (such as $\chi(\theta) = e^{i m \theta}$ for any fixed $m \in \mathbb{Z}$), then $\sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j|^2 \, dx \ge K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx$; whenever $m \neq 0$, adding the strictly positive angular kinetic energy gives $\sum_{j=1}^N \int_{\mathbb{R}^2} |\nabla \psi_j|^2 \, dx > K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx$.*
+*(b) (Separated angular profiles): If $\psi_j(r, \theta) = \chi(\theta) f_j(r)$ for a fixed angular profile $\chi \in L^4(\mathbb{S}^1)$ normalized by $\int_{\mathbb{S}^1} |\chi(\theta)|^2 \, d\theta = 2\pi$, then*
+$$
+\sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j(x)|^2 \, dx \ge \frac{2\pi}{\int_{\mathbb{S}^1} |\chi(\theta)|^4 \, d\theta} \, K_2^{(1)} \int_{\mathbb{R}^2} \rho(x)^2 \, dx.
+\tag{2.25}
+$$
+*By Cauchy–Schwarz, $\int_{\mathbb{S}^1} |\chi(\theta)|^4 \, d\theta \ge 2\pi$, with equality (so that the prefactor equals $K_2^{(1)}$) if and only if $|\chi(\theta)| = 1$ for a.e. $\theta \in \mathbb{S}^1$ (for instance $\chi(\theta) = e^{i m \theta}$).*
 
-*Proof.* Apply Theorem 1 with $\mathcal{H} = L^2(\mathbb{S}^1, d\theta)$ and $\Phi_j(y)(\theta) := \psi_j(\sqrt{2y}, \theta)$. Then $\mathrm{Tr}_{\mathcal{H}}(R(y)^2) = \iint_{\mathbb{S}^1 \times \mathbb{S}^1} |\gamma(r\omega, r\omega')|^2 \, d\omega \, d\omega'$ with $r = \sqrt{2y}$, giving (2.24). When $\psi_j(r, \theta) = \chi(\theta) f_j(r)$ with $\|\chi\|_{L^2(\mathbb{S}^1)}^2 = 2\pi$, we have $\rho(r, \theta) = |\chi(\theta)|^2 \sum_j |f_j(r)|^2$ and $\iint |\gamma(r\omega, r\omega')|^2 \, d\omega \, d\omega' = 4\pi^2 (\sum_j |f_j(r)|^2)^2$; if $|\chi| \equiv 1$ (e.g. $\chi(\theta) = e^{i m \theta}$), this equals $2\pi \int_{\mathbb{S}^1} \rho(r, \theta)^2 \, d\theta$, yielding $\sum_j \int |\partial_r \psi_j|^2 \ge K_2^{(1)} \int \rho^2$. For $m \neq 0$, $\int_{\mathbb{R}^2} \frac{m^2}{r^2} \rho \, dx > 0$. $\square$
+*(c) (Uniform positive gap in every fixed angular-momentum sector $m \neq 0$): Define the finite-rank infimum in the angular-momentum sector $H^1_m(\mathbb{R}^2) := \{ \psi(r,\theta) = (2\pi)^{-1/2} e^{i m \theta} \Phi(r^2/2) \in H^1(\mathbb{R}^2) \}$ by*
+$$
+K_2^{(m)} := \inf_{N \ge 1} \inf_{\substack{\psi_1, \dots, \psi_N \in H^1_m(\mathbb{R}^2) \\ \langle \psi_i, \psi_j \rangle = \delta_{ij}}} \frac{\sum_{j=1}^N \int_{\mathbb{R}^2} |\nabla \psi_j(x)|^2 \, dx}{\int_{\mathbb{R}^2} \rho(x)^2 \, dx}.
+$$
+*Set the finite Townes moment constant*
+$$
+C_H := H_Q(1) = \int_0^1 q_Q(t)^2 \, dt = \frac{1}{M} \int_{\mathbb{R}^2} |x|^2 |\nabla Q(x)|^2 \, dx \in (0, \infty).
+\tag{2.26}
+$$
+*Then for every $m \in \mathbb{Z} \setminus \{0\}$, uniformly over all $N \ge 1$ and all finite orthonormal families in $H^1_m(\mathbb{R}^2)$,*
+$$
+K_2^{(m)} \ge \tau_m K_2^{(1)} > K_2^{(1)}, \qquad \text{where} \quad \tau_m := \frac{1 + \sqrt{1 + 4 m^2 / C_H}}{2} > 1.
+\tag{2.27}
+$$
+*(In Theorem 4 we certify $C_H \in [1.59375058, 1.59375302]$, giving explicit uniform lower bounds $\tau_1 \ge 1.4367229$ and $\tau_2 \ge 2.1612643$.)*
+
+*Proof.* (a) Apply Theorem 1 with $\mathcal{H} = L^2(\mathbb{S}^1, d\theta)$ and $\Phi_j(y)(\theta) := \psi_j(\sqrt{2y}, \theta)$. Then $\mathrm{Tr}_{\mathcal{H}}(R(y)^2) = \iint_{\mathbb{S}^1 \times \mathbb{S}^1} |\gamma(r\omega, r\omega')|^2 \, d\omega \, d\omega'$ with $r = \sqrt{2y}$, giving (2.24).
+
+(b) When $\psi_j(r, \theta) = \chi(\theta) f_j(r)$ with $\int_{\mathbb{S}^1} |\chi(\theta)|^2 \, d\theta = 2\pi$, set $F(r) := \sum_{j=1}^N |f_j(r)|^2$. Then $\rho(r, \theta) = |\chi(\theta)|^2 F(r)$, so
+$$
+\int_{\mathbb{R}^2} \rho(x)^2 \, dx = \left(\int_{\mathbb{S}^1} |\chi(\theta)|^4 \, d\theta\right) \int_0^\infty F(r)^2 r \, dr,
+$$
+whereas $\iint_{\mathbb{S}^1 \times \mathbb{S}^1} |\gamma(r\omega, r\omega')|^2 \, d\omega \, d\omega' = \left(\int_{\mathbb{S}^1} |\chi(\theta)|^2 \, d\theta\right)^2 F(r)^2 = 4\pi^2 F(r)^2$. Substituting into (2.24) gives
+$$
+\sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j|^2 \, dx \ge \frac{K_2^{(1)}}{2\pi} \cdot 4\pi^2 \int_0^\infty F(r)^2 r \, dr = \frac{2\pi}{\int_{\mathbb{S}^1} |\chi(\theta)|^4 \, d\theta} \, K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx,
+$$
+proving (2.25). The factor $\frac{2\pi}{\int_{\mathbb{S}^1} |\chi|^4 d\theta}$ is indispensable when $|\chi|$ is non-constant: for example, with $f(r) = \pi^{-1/2} r e^{-r^2/2}$ and $\chi(\theta) = 5^{-1/2}(1 + 2\cos\theta + 2\cos 2\theta)$, $\psi = f\chi$ has $\|\psi\|_2^2 = 1$, $\int_{\mathbb{S}^1} |\chi|^2 d\theta = 2\pi$, $\int_{\mathbb{S}^1} |\chi|^4 d\theta = \frac{34\pi}{5}$, $\int_{\mathbb{R}^2} |\partial_r \psi|^2 dx = 1$, and $\int_{\mathbb{R}^2} \rho^2 dx = \frac{17}{20\pi}$, yielding the radial kinetic ratio $\frac{20\pi}{17} \approx 3.6960 < K_2^{(1)} \approx 5.8504$, whereas (2.25) holds cleanly since $\frac{5}{17} K_2^{(1)} \approx 1.7207 < \frac{20\pi}{17}$.
+
+(c) Fix $m \in \mathbb{Z} \setminus \{0\}$. Writing $\psi_j(r, \theta) = (2\pi)^{-1/2} e^{i m \theta} \Phi_j(y)$ ($y = r^2 / 2$), each $\Phi_j$ lies in the Hilbert space $\mathcal{D}_m := \{ \Phi \in L^2(0, \infty) : \int_0^\infty (|\Phi|^2 + 2y |\Phi'|^2 + \frac{m^2}{2y}|\Phi|^2) \, dy < \infty \}$, with
+$$
+T_{\mathrm{rad}} := \sum_{j=1}^N \int_{\mathbb{R}^2} |\partial_r \psi_j|^2 \, dx = \sum_{j=1}^N \int_0^\infty 2y |\Phi_j'(y)|^2 \, dy, \qquad
+T_{\mathrm{cent}} := \sum_{j=1}^N \int_{\mathbb{R}^2} \frac{m^2}{r^2} |\psi_j|^2 \, dx = \frac{m^2}{2} \int_0^\infty \frac{\mathrm{Tr}(P(y))}{y} \, dy,
+$$
+and $\int_0^\infty \mathrm{Tr}(P(y)^2) \, dy = 2\pi \int_{\mathbb{R}^2} \rho^2 \, dx$ (as $|e^{im\theta}| = 1$). We first observe that $C_c^\infty((0, \infty))$ is dense in $\mathcal{D}_m$: taking a smooth cutoff $\chi_\delta(y)$ equal to $0$ on $[0, \delta]$ and $1$ on $[2\delta, \infty)$ with $0 \le \chi_\delta' \le 2/\delta$, we have on $[\delta, 2\delta]$ that $2y (\chi_\delta')^2 \le 4\delta \cdot 4/\delta^2 = 16/\delta \le 32/y$, so $\int_0^\infty 2y |\chi_\delta' \Phi|^2 \, dy \le 32 \int_\delta^{2\delta} \frac{|\Phi(y)|^2}{y} \, dy \to 0$ as $\delta \downarrow 0$ by dominated convergence (since $|\Phi|^2/y \in L^1(0, \infty)$). Truncating smoothly at $\infty$ with $\eta_R(y) = \chi_1(2 - y/R)$ (where $\int_R^{2R} 2y |\eta_R' \Phi|^2 \, dy \le \frac{16}{R} \int_R^{2R} |\Phi|^2 \, dy \to 0$), mollifying on $(0, \infty)$, and applying Gram–Schmidt reduces the proof of (2.27) to orthonormal $\Phi_1, \dots, \Phi_N \in C_c^\infty((0, \infty))$.
+
+For $\Phi_1, \dots, \Phi_N \in C_c^\infty((0, \infty))$, $A(y) = \int_0^y P(t) \, dt$ vanishes identically near $y = 0$ and equals $I_N$ for large $y$, so integration by parts gives
+$$
+T_{\mathrm{cent}} = \frac{m^2}{2} \int_0^\infty \frac{\mathrm{Tr}(A'(y))}{y} \, dy = \frac{m^2}{2} \left[\frac{\mathrm{Tr}(A(y))}{y}\right]_0^\infty + \frac{m^2}{2} \int_0^\infty \frac{\mathrm{Tr}(A(y))}{y^2} \, dy = \frac{m^2}{2} \int_0^\infty \frac{\mathrm{Tr}(A(y))}{y^2} \, dy.
+\tag{2.28}
+$$
+Now fix $\alpha \in (0, 1)$ and $\tau > 1$. Scaling the polynomial flux $q_n \mapsto \tau q_n$ in Step 2 (equation (2.17)) multiplies the linear flux term by $\tau$ and the quadratic $H$-term by $\tau^2$; passing $n \to \infty$ as in Step 3 yields
+$$
+T_{\mathrm{rad}} \ge \tau \int_0^\infty \sum_{i,j=1}^N |P_{ij}(y)|^2 q_\alpha[\lambda_i, \lambda_j] \, dy - \frac{\tau^2}{2} \int_0^\infty \frac{\mathrm{Tr}(H_\alpha(A(y)))}{y^2} \, dy.
+$$
+Rearranging this inequality and applying Steps 4–5 of Theorem 1 (which established that the parenthesized expression below is nonnegative for every $\alpha \in (0, 1)$) gives
+$$
+\begin{aligned}
+T_{\mathrm{rad}} - \tau \alpha c_* \int_0^\infty \mathrm{Tr}(P(y)^2) \, dy
+&\ge \tau \left(\int_0^\infty \sum_{i,j=1}^N |P_{ij}|^2 \left(q_\alpha[\lambda_i, \lambda_j] - \alpha c_*\right) dy - \frac{1}{2} \int_0^\infty \frac{\mathrm{Tr}(H_\alpha(A))}{y^2} \, dy\right) \\
+&\quad - \frac{\tau(\tau - 1)}{2} \int_0^\infty \frac{\mathrm{Tr}(H_\alpha(A(y)))}{y^2} \, dy \\
+&\ge -\frac{\tau(\tau - 1)}{2} \int_0^\infty \frac{\mathrm{Tr}(H_\alpha(A(y)))}{y^2} \, dy.
+\end{aligned}
+$$
+By Lemma 1, $q_Q(t) \ge 0$ is strictly increasing on $[0, 1)$, so $H_Q(u) = \int_0^u q_Q(t)^2 \, dt$ is convex on $[0, 1]$ with $H_Q(0) = 0$. Moreover, changing variables $t = m_Q(r^2 / 2)$ ($dt = \frac{2\pi}{M} Q(r)^2 r \, dr$) confirms that $C_H$ is finite:
+$$
+C_H = H_Q(1) = \int_0^1 q_Q(t)^2 \, dt = \frac{2\pi}{M} \int_0^\infty \left(\frac{r Q'(r)}{Q(r)}\right)^2 Q(r)^2 r \, dr = \frac{2\pi}{M} \int_0^\infty r^3 (Q'(r))^2 \, dr = \frac{1}{M} \int_{\mathbb{R}^2} |x|^2 |\nabla Q(x)|^2 \, dx < \infty.
+$$
+By convexity of $H_Q$ with $H_Q(0) = 0$, $H_Q(u) \le C_H u$ for all $u \in [0, 1]$. Consequently, for every $s \in [0, 1]$ and every $\alpha \in (0, 1)$,
+$$
+H_\alpha(s) = \frac{1}{\alpha} H_Q(\alpha s) \le \frac{1}{\alpha} (C_H \alpha s) = C_H s.
+\tag{2.29}
+$$
+Because $0 \le A(y) \le I_N$ has all eigenvalues in $[0, 1]$, (2.29) yields $\mathrm{Tr}(H_\alpha(A(y))) \le C_H \mathrm{Tr}(A(y))$ for every $y > 0$. Combining this with (2.28) at $\tau = \tau_m$ (which solves $\tau_m(\tau_m - 1) C_H = m^2$) gives
+$$
+T_{\mathrm{rad}} + T_{\mathrm{cent}} - \tau_m \alpha c_* \int_0^\infty \mathrm{Tr}(P(y)^2) \, dy \ge \frac{1}{2} \int_0^\infty \frac{\left(m^2 - \tau_m(\tau_m - 1) C_H\right) \mathrm{Tr}(A(y))}{y^2} \, dy = 0.
+$$
+Letting $\alpha \uparrow 1$ and using $c_* \int_0^\infty \mathrm{Tr}(P^2) \, dy = K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx$ proves $\sum_{j=1}^N \int_{\mathbb{R}^2} |\nabla \psi_j|^2 \, dx \ge \tau_m K_2^{(1)} \int_{\mathbb{R}^2} \rho^2 \, dx$ for every finite orthonormal family in $H^1_m(\mathbb{R}^2)$, establishing (2.27). $\square$
 
 ---
 
@@ -453,25 +526,66 @@ K_2^{(1)} \int \rho_R^2 = \frac{M}{2(1 - s^2)^2} \left(\frac{4}{M} + \frac{2 + 4
 $$
 Multiplying $T(R) - K_2^{(1)} \int \rho_R^2$ by $(1 - s^2)^2$ and simplifying $2(1-s^2)(1+s^2) - 2 = -2 s^4$ and $-2s(1-s^2) + 4s = 2s(1+s^2)$ proves (4.1).
 
-For the asymptotics (4.2), since $(-\Delta + 1) Q = Q^3$ and the fundamental solution of $-\Delta + 1$ on $\mathbb{R}^2$ is $G_1(x) = \frac{1}{2\pi} K_0(|x|)$, we have $Q(x) = \frac{1}{2\pi} \int_{\mathbb{R}^2} K_0(|x - y|) Q(y)^3 \, dy$. Using the standard Bessel asymptotic $K_0(|x - y|) = K_0(|x|) e^{(x/|x|)\cdot y} (1 + O((1+|y|^2)/|x|))$ as $|x| \to \infty$ (with $Q(y)^3$ decaying like $e^{-3|y|}$) yields
+For the asymptotics (4.2), since $(-\Delta + 1) Q = Q^3$ and the fundamental solution of $-\Delta + 1$ on $\mathbb{R}^2$ is $G_1(x) = \frac{1}{2\pi} K_0(|x|)$, we have $Q(x) = \frac{1}{2\pi} \int_{\mathbb{R}^2} K_0(|x - y|) Q(y)^3 \, dy$. Set $\kappa := \frac{1}{2\pi} \int_{\mathbb{R}^2} e^{y_1} Q(y)^3 \, dy = \int_0^\infty I_0(r) Q(r)^3 r \, dr > 0$ and define the remainder $\eta(x) := Q(x) - \kappa K_0(|x|)$. We first establish the quantitative remainder bound
 $$
-Q(x) = \kappa K_0(|x|)\left(1 + O(|x|^{-1})\right), \qquad \kappa = \frac{1}{2\pi} \int_{\mathbb{R}^2} e^{y_1} Q(y)^3 \, dy = \int_0^\infty I_0(r) Q(r)^3 r \, dr > 0.
+|\eta(x)| \le C |x|^{-3/2} e^{-|x|} \quad (|x| \ge 1), \qquad |\eta(x)| \le C_1 K_0(|x|) \quad (x \in \mathbb{R}^2 \setminus \{0\}).
+\tag{4.4}
 $$
-Consequently:
-1. For $J_3(R) := \int_{\mathbb{R}^2} Q_+^3 Q_- \, dx = \int_{\mathbb{R}^2} Q(y)^3 Q(y - R e_1) \, dy$, dominated convergence with $Q(y - R e_1) = \kappa K_0(R) e^{y_1}(1 + O(R^{-1}))$ gives
+Indeed, from $K_0(s) = \sqrt{\frac{\pi}{2s}} e^{-s} \cdot \frac{1}{\sqrt{\pi}} \int_0^\infty t^{-1/2} e^{-t} (1 + \frac{t}{2s})^{-1/2} \, dt$ and $1 - \frac{t}{4s} \le (1 + \frac{t}{2s})^{-1/2} \le 1$, we have $K_0(s) = \sqrt{\frac{\pi}{2s}} e^{-s}(1 + \theta(s))$ with $-\frac{1}{8s} \le \theta(s) \le 0$ for all $s > 0$. Fix $x \in \mathbb{R}^2$ with $r := |x| \ge 1$ and unit vector $\hat{x} = x / r$; by radial symmetry of $Q$, $\kappa = \frac{1}{2\pi} \int_{\mathbb{R}^2} e^{\hat{x} \cdot y} Q(y)^3 \, dy$. Split $\eta(x) = \frac{1}{2\pi} \int_{\mathbb{R}^2} (K_0(|x - y|) - K_0(r) e^{\hat{x}\cdot y}) Q(y)^3 \, dy$ at $|y| \le \frac{2}{3} r$ and $|y| > \frac{2}{3} r$:
+- On $|y| \le \frac{2}{3} r$, we have $|x - y| \ge \frac{1}{3} r$ and $r - \hat{x}\cdot y \ge \frac{1}{3} r$, so $\delta(x, y) := |x - y| - (r - \hat{x}\cdot y) = \frac{|y|^2 - (\hat{x}\cdot y)^2}{|x - y| + r - \hat{x}\cdot y} \in [0, \frac{3|y|^2}{2r}]$. Using $|\sqrt{r/|x - y|} - 1| \le \sqrt{3}|y|/r$, $0 \le 1 - e^{-\delta(x,y)} \le \frac{3|y|^2}{2r}$, and $|\frac{1 + \theta(|x - y|)}{1 + \theta(r)} - 1| \le \frac{C}{r}$ for $r \ge 1$, we get $|K_0(|x - y|) - K_0(r) e^{\hat{x}\cdot y}| \le C K_0(r) e^{\hat{x}\cdot y} \frac{1 + |y| + |y|^2}{r}$. Multiplying by $Q(y)^3 \le C' e^{-3|y|}$ and integrating over $|y| \le \frac{2}{3} r$ gives $O(r^{-1} K_0(r)) = O(r^{-3/2} e^{-r})$.
+- On $|y| > \frac{2}{3} r$, $K_0(r) \int_{|y| > 2r/3} e^{\hat{x}\cdot y} Q(y)^3 \, dy = O(r^{-1/2} e^{-r} \cdot e^{-4r/3}) = O(e^{-2r})$. For $\int_{|y| > 2r/3} K_0(|x - y|) Q(y)^3 \, dy$: on $|x - y| \le 1$, $|y| \ge r - 1$ gives $O(r^{-3/2} e^{-3r})$; on $|x - y| > 1$, $K_0(|x - y|) Q(y)^3 \le C e^{-|x-y| - 3|y|} \le C e^{-(|x-y| + |y|) - \frac{3}{2}|y| - \frac{1}{2}|y|} \le C e^{-2r - |y|/2}$, integrating to $O(e^{-2r})$.
+
+This proves the first inequality in (4.4). Since $K_0(r) \ge K_0(1) > 0$ on $(0, 1]$ and $Q$ is bounded, $|\eta(x)| \le Q(0) + \kappa K_0(|x|) \le C_1 K_0(|x|)$ on $0 < |x| \le 1$, while for $|x| \ge 1$ the first inequality implies $|\eta(x)| \le C_1 K_0(|x|)$, giving the second inequality in (4.4).
+
+We now evaluate all three overlap integrals using **exact 2D elliptic coordinates** centered at $0$ and $R e_1$ ($R \ge 4$):
+$$
+x_1 = \frac{R}{2}(1 + \xi \zeta), \qquad x_2 = \pm \frac{R}{2} \sqrt{(\xi^2 - 1)(1 - \zeta^2)}, \qquad (\xi, \zeta) \in [1, \infty) \times [-1, 1],
+$$
+which cover $\mathbb{R}^2$ globally (with factor $2$ for the upper and lower half-planes $x_2 \gtrless 0$) and satisfy the exact identities
+$$
+|x| = \frac{R}{2}(\xi + \zeta), \qquad |x - R e_1| = \frac{R}{2}(\xi - \zeta), \qquad |x| + |x - R e_1| = R \xi, \qquad dx = \frac{|x|\,|x - R e_1|}{\sqrt{(\xi^2 - 1)(1 - \zeta^2)}} \, d\zeta \, d\xi.
+\tag{4.5}
+$$
+1. For $J_3(R) := \int_{\mathbb{R}^2} Q_+^3 Q_- \, dx = \int_{\mathbb{R}^2} Q(y)^3 Q(y - R e_1) \, dy$, splitting at $|y| \le \frac{2}{3} R$ and $|y| > \frac{2}{3} R$ exactly as above gives
    $$
    J_3(R) = 2\pi \kappa^2 K_0(R)(1 + O(R^{-1})) = \kappa^2 \sqrt{2\pi^3} \, R^{-1/2} e^{-R} (1 + O(R^{-1})).
    $$
-2. For $s(R) = M^{-1} \int_{\mathbb{R}^2} Q(x) Q(x - R e_1) \, dx$, splitting $\mathbb{R}^2$ into the two balls $B(0, R/4)$, $B(R e_1, R/4)$ (which contribute $O(R^{-1/2} e^{-R})$) and the exterior where $Q(x) = \kappa K_0(|x|)(1 + O(|x|^{-1}))$ gives
+2. For $s(R) = M^{-1} \int_{\mathbb{R}^2} Q(x) Q(x - R e_1) \, dx$, note that excising radius-$R/4$ balls around $0$ and $R e_1$ would discard an $\Omega(R^{1/2} e^{-R})$ contribution of the same leading order as $M s(R)$. Instead, we substitute $Q = \kappa K_0 + \eta$ globally over all of $\mathbb{R}^2$:
    $$
-   M s(R) = \kappa^2 \int_{\mathbb{R}^2} K_0(|x|) K_0(|x - R e_1|) \, dx \cdot (1 + O(R^{-1})) = \pi \kappa^2 R K_1(R) (1 + O(R^{-1})) = \pi \kappa^2 \sqrt{\frac{\pi}{2}} R^{1/2} e^{-R} (1 + O(R^{-1})),
+   M s(R) = \kappa^2 \int_{\mathbb{R}^2} K_0(|x|) K_0(|x - R e_1|) \, dx + 2\kappa \int_{\mathbb{R}^2} \eta(x) K_0(|x - R e_1|) \, dx + \int_{\mathbb{R}^2} \eta(x) \eta(x - R e_1) \, dx.
    $$
-   using the exact Fourier identity $\int_{\mathbb{R}^2} K_0(|x|) K_0(|x - R e_1|) \, dx = \frac{1}{(2\pi)^2} \int_{\mathbb{R}^2} \frac{4\pi^2}{(1+|k|^2)^2} e^{i k_1 R} \, dk = \pi R K_1(R)$.
-3. Therefore $\frac{2 s(R)}{M} J_3(R) = \frac{2\pi^3 \kappa^4}{M^2} e^{-2R}(1 + O(R^{-1}))$, while $s(R)^4 = O(R^2 e^{-4R}) = o(e^{-2R})$.
-4. For $J_{22}(R) := \int_{\mathbb{R}^2} Q_+^2 Q_-^2 \, dx$, since $Q(r) \le C (1 + r)^{-1/2} e^{-r}$ and $r_+ + r_- \ge R$ with $r_+ + r_- - R \ge c \frac{x_2^2}{R}$ for $|x_1| \le R/2$:
-   - On $|x_1| \ge R/2 - 1$, one factor has distance $\ge R - 1$ to the other center, giving $O(R^{-1} e^{-2R})$;
-   - On $|x_1| \le R/2 - 1$, $r_+ r_- \ge (R/2 - |x_1|)(R/2 + |x_1|) = R^2/4 - x_1^2$, and the transverse Gaussian integral over $x_2 \in \mathbb{R}$ gives $O\!\left(e^{-2R} \int_{-R/2+1}^{R/2-1} (R^2/4 - x_1^2)^{-1} \sqrt{(R^2/4 - x_1^2)/R} \, dx_1\right) = O(R^{-1/2} e^{-2R})$.
-   Hence $J_{22}(R) = O(R^{-1/2} e^{-2R})$, which is strictly smaller than $\frac{2 s(R)}{M} J_3(R) \asymp e^{-2R}$ by a factor of $R^{-1/2}$. Substituting into (4.1) proves (4.2).
+   - The main term is exact by Plancherel's theorem ($\widehat{K_0}(k) = \frac{2\pi}{1 + |k|^2}$):
+     $$
+     \kappa^2 \int_{\mathbb{R}^2} K_0(|x|) K_0(|x - R e_1|) \, dx = \frac{\kappa^2}{(2\pi)^2} \int_{\mathbb{R}^2} \frac{4\pi^2}{(1+|k|^2)^2} e^{i k_1 R} \, dk = \pi \kappa^2 R K_1(R) = \pi \kappa^2 \sqrt{\frac{\pi}{2}} R^{1/2} e^{-R} (1 + O(R^{-1})).
+     $$
+   - For the cross term $I_\eta(R) := \int_{\mathbb{R}^2} |\eta(x)| K_0(|x - R e_1|) \, dx$, split $\mathbb{R}^2$ into the unit disks $B(0, 1)$, $B(R e_1, 1)$, and $\Omega_R := \{x \in \mathbb{R}^2 : |x| \ge 1,\; |x - R e_1| \ge 1\}$:
+     - On $B(0, 1)$, $|\eta| \le C_1 K_0 \in L^1(B(0,1))$ and $|x - R e_1| \ge R - 1$, contributing $O(R^{-1/2} e^{-R})$.
+     - On $B(R e_1, 1)$, $|x| \ge R - 1$ implies $|\eta(x)| \le C R^{-3/2} e^{-R}$ while $K_0 \in L^1(B(0,1))$, contributing $O(R^{-3/2} e^{-R})$.
+     - On $\Omega_R$, (4.4) gives $|\eta(x)| K_0(|x - R e_1|) \le C' |x|^{-3/2} |x - R e_1|^{-1/2} e^{-|x| - |x - R e_1|}$, and $|x| = \frac{R}{2}(\xi + \zeta) \ge 1$ gives $\xi + \zeta \ge \max(1 + \zeta, 2/R)$ while $\xi - \zeta \le \xi + 1$. Substituting (4.5) yields
+       $$
+       \int_{\Omega_R} |\eta(x)| K_0(|x - R e_1|) \, dx \le 2 C' \iint_{\xi \ge 1,\, |\zeta| \le 1} \frac{\sqrt{\frac{\xi + 1}{\max(1 + \zeta, 2/R)}}}{\sqrt{(\xi^2 - 1)(1 - \zeta^2)}} e^{-R\xi} \, d\zeta \, d\xi
+       = 2 C' \left(\int_1^\infty \frac{e^{-R\xi}}{\sqrt{\xi - 1}} \, d\xi\right) \left(\int_{-1}^1 \frac{d\zeta}{\sqrt{1 - \zeta^2}\sqrt{\max(1+\zeta, 2/R)}}\right).
+       $$
+       The $\xi$-integral equals $\sqrt{\pi / R} \, e^{-R}$ identically. For the $\zeta$-integral ($R \ge 4$), splitting at $-1 + 2/R$ and $0$ gives
+       $$
+       \int_{-1}^{-1+2/R} \frac{d\zeta}{\sqrt{1-\zeta}\sqrt{1+\zeta}\sqrt{2/R}} + \int_{-1+2/R}^0 \frac{d\zeta}{(1+\zeta)\sqrt{1-\zeta}} + \int_0^1 \frac{d\zeta}{(1+\zeta)\sqrt{1-\zeta}} \le 2 + \ln\!\left(\frac{R}{2}\right) + 2 = O(\log R).
+       $$
+       Hence $I_\eta(R) = O(R^{-1/2} (\log R) e^{-R})$.
+   - By the second inequality of (4.4), $\left|\int_{\mathbb{R}^2} \eta(x) \eta(x - R e_1) \, dx\right| \le C_1 I_\eta(R) = O(R^{-1/2} (\log R) e^{-R})$.
+   Combining all three pieces yields
+   $$
+   M s(R) = \pi \kappa^2 \sqrt{\frac{\pi}{2}} R^{1/2} e^{-R} \big(1 + O(R^{-1} \log R)\big).
+   $$
+3. Therefore $\frac{2 s(R)}{M} J_3(R) = \frac{2\pi^3 \kappa^4}{M^2} e^{-2R}(1 + O(R^{-1} \log R))$, while $s(R)^4 = O(R^2 e^{-4R}) = o(R^{-1/2} e^{-2R})$.
+4. For $J_{22}(R) := \int_{\mathbb{R}^2} Q_+^2 Q_-^2 \, dx = \int_{\mathbb{R}^2} Q(x)^2 Q(x - R e_1)^2 \, dx$, since $Q$ is bounded and $Q(r) = O(r^{-1/2} e^{-r})$ as $r \to \infty$, there exists $C_Q > 0$ such that $Q(x)^2 \le \frac{C_Q}{1 + |x|} e^{-2|x|}$ for all $x \in \mathbb{R}^2$. Applying the global elliptic-coordinate identity (4.5) over all of $\mathbb{R}^2$ (with no transverse small-angle approximation for $|x_2| \gg R$) and using $\frac{|x|\,|x - R e_1|}{(1 + |x|)(1 + |x - R e_1|)} \le 1$ everywhere on $\mathbb{R}^2$ gives
+   $$
+   J_{22}(R) \le C_Q^2 \int_{\mathbb{R}^2} \frac{e^{-2(|x| + |x - R e_1|)}}{(1 + |x|)(1 + |x - R e_1|)} \, dx
+   = 2 C_Q^2 \int_1^\infty \int_{-1}^1 \frac{|x|\,|x - R e_1|}{(1 + |x|)(1 + |x - R e_1|)} \frac{e^{-2 R \xi}}{\sqrt{(\xi^2 - 1)(1 - \zeta^2)}} \, d\zeta \, d\xi
+   \le 2\pi C_Q^2 K_0(2 R) = O(R^{-1/2} e^{-2R}),
+   $$
+   where we used $\int_{-1}^1 (1 - \zeta^2)^{-1/2} d\zeta = \pi$ and $\int_1^\infty (\xi^2 - 1)^{-1/2} e^{-2 R \xi} d\xi = K_0(2 R) = \sqrt{\frac{\pi}{4 R}} e^{-2R}(1 + O(R^{-1}))$.
+
+   Since $R^{-1} \log R = o(R^{-1/2})$, both the error in $\frac{2s}{M} J_3$ and the term $\frac{1+2s^2}{M} J_{22}$ are $O(R^{-1/2} e^{-2R})$, strictly smaller than the leading positive term $\frac{2\pi^3 \kappa^4}{M^2} e^{-2R}$. Substituting into (4.1) proves (4.2).
 
 (b) Expanding $\rho_{\gamma_\varepsilon} = u_1^2 + \varepsilon |u_2|^2 = \frac{Q^2}{M} + \varepsilon |u_2|^2$ and using $\int |\nabla u_1|^2 = 1$, $\int u_1^4 = 2/M$, and $K_2^{(1)} = M/2$ directly yields (4.3). Because $(-\Delta - Q^2) Q = -Q$, $Q$ is the simple ground state of $-\Delta - Q^2$; since $N_-(-\Delta - Q^2) = 1$ (Theorem 4), $-\Delta - Q^2 \ge 0$ on $\{Q\}^\perp$, with strict positivity for every nonzero $u_2 \perp Q$ because $0$ is not an eigenvalue (as the unique radial zero-energy solution $v$ of Theorem 4 diverges logarithmically, and $\|K_m\|_{\mathrm{op}} < 1$ excludes zero-energy resonances for all $|m| \ge 1$). $\square$
 
@@ -493,8 +607,12 @@ K_2^{(1)} \in [5.8504481631, \, 5.8504483614], \qquad L_{1,2}^{(1)} \in [0.04273
 \tag{5.3}
 $$
 $$
-\frac{L_{1,2}^{(1)}}{L_{1,2}^{\mathrm{cl}}} = \frac{4\pi}{\|Q\|_2^2} \in [1.0739664584, \, 1.0739664949].
+\frac{L_{1,2}^{(1)}}{L_{1,2}^{\mathrm{cl}}} = \frac{4\pi}{\|Q\|_2^2} \in [1.0739664584, \, 1.0739664949],
 \tag{5.4}
+$$
+$$
+C_H = H_Q(1) \in [1.59375058, \, 1.59375302], \qquad \tau_1 \in [1.43672290, \, 1.43672342], \qquad \tau_2 \in [2.16126433, \, 2.16126549].
+\tag{5.5}
 $$
 *Moreover, the Schrödinger operator $-\Delta - Q^2$ on $L^2(\mathbb{R}^2)$ has **exact** negative eigenvalue count $N_-(-\Delta - Q^2) = 1$ (with simple eigenvalue $E_1 = -1$ and no other negative eigenvalues).*
 
@@ -509,9 +627,9 @@ $$
    Since $Q$ is decreasing, $\mu_{\min}^2 := 1 - \frac{1}{4 R^2} - Q(R)^2 \le 1 - \frac{1}{4 r^2} - Q(r)^2 \le 1$ for all $r \ge R$. By the maximum principle on $[R, \infty)$ (as $w(\infty) = 0$), $w(R) e^{-(r - R)} \le w(r) \le w(R) e^{-\mu_{\min}(r - R)}$ for all $r \ge R$. Squaring and integrating $2\pi \int_R^\infty Q(r)^2 r \, dr = 2\pi \int_R^\infty w(r)^2 \, dr$ gives the elementary two-sided tail bound
    $$
    \pi R Q(R)^2 \le 2\pi \int_R^\infty Q(r)^2 r \, dr \le \frac{\pi R Q(R)^2}{\mu_{\min}}.
-   \tag{5.5}
+   \tag{5.6}
    $$
-   Adding (5.5) to $M(R)$ in outward-rounded arithmetic yields (5.2)–(5.4) and certifies $\|Q\|_2^2 < 4\pi$.
+   Adding (5.6) to $M(R)$ in outward-rounded arithmetic yields (5.2)–(5.4) and certifies $\|Q\|_2^2 < 4\pi$. Similarly, propagating the sixth ODE component $H'(r) = 2\pi r^3 (Q'(r))^2$ to $R = 9.0$ and noting that $w > 0$, $w'' \in [\mu_{\min}^2 w, w]$, and $w(\infty) = 0$ imply $w' < 0$ and $\mu_{\min} w \le -w' \le w$ on $[R, \infty)$ (multiplying $w'' - w \le 0$ and $w'' - \mu_{\min}^2 w \ge 0$ by $2w' < 0$ and integrating to $\infty$), we have $\mu_{\min} r^{-1/2} w(r) \le |Q'(r)| = r^{-1/2}|w'(r)| + \frac{1}{2} r^{-3/2} w(r) \le (1 + \frac{1}{2R}) r^{-1/2} w(r)$ for all $r \ge R$. Squaring and integrating against $2\pi r^3$ against the exponential envelopes $w(R) e^{-(r-R)} \le w(r) \le w(R) e^{-\mu_{\min}(r-R)}$ yields the certified interval enclosures (5.5) for $C_H = H(\infty)/M$, $\tau_1$, and $\tau_2$.
 3. **Certified proof of $N_-(-\Delta - Q^2) = 1$:**
    - For all $|m| \ge 1$, Corollary 1.2 with $V = -Q^2$ and $\|Q\|_2^2 < 4\pi$ immediately implies $N_-(H_m) = 0$.
    - For $m = 0$, the interval integration of $v$ on $[0, 9.0]$ certifies that $v > 0$ on $[0, r_1^-]$, $v' < 0$ across $[r_1^-, r_1^+]$, and $v < 0$ on $[r_1^+, 9.0]$ with $v(9.0) < 0$ and $9 v'(9.0) < -0.795$. On $[R, \infty)$ ($R = 9.0$), as long as $v < 0$ and $r v'(r) \le 0$, we have $-v(s) \le |v(R)| + |R v'(R)| \ln(s/R) \le |v(R)| + |R v'(R)| \frac{s-R}{R}$, so integrating $(r v')' = -r Q^2 v = w(r)^2 (-v)$ gives

@@ -1,13 +1,14 @@
 === Suite 1: Exact Rational Proof of Parallel Contraction Constants ===
-  [PASS] j=2: M=6, eps_0=1/192, good_unique >= 1001/1528 (> 1/2), delta_par >= 1001/24448 (> 1/32)
-  [PASS] j=3: M=8, eps_0=1/256, good_unique >= 1337/2040 (> 1/2), delta_par >= 1337/32640 (> 1/32)
+  [PASS] j=2: M=6, eps_0=1/192, good_unique >= 1001/1528 (> 1/2), delta_par >= 1001/24448 (> 1/32; 262144x vs 2^-23)
+  [PASS] j=3: M=8, eps_0=1/256, good_unique >= 1337/2040 (> 1/2), delta_par >= 1337/32640 (> 1/32; 262144x vs 2^-23)
+  [PASS] Classical iteration of arXiv:2609.28461v2 Lemma 3.1 Eq. (24) verified.
 === Suite 2: Exact Parameter Instantiation for Gay-Jeronimo (t=4, k=2) ===
   [PASS] t=4, k=2: tau=8, kappa=(1/81)*rho^3, C_mix=8192, non-circular r_req(rho=0.1)=250, unified (alpha, delta) inequalities verified.
 === Suite 3: Finite 4D Cubical Cosheaf CSS Code & Linear Chain Homotopy ===
-  [PASS] 4D cosheaf [[212, 14]] (dim A = 9152): all double-complex, contraction, homotopy (p=0..4), and 500/500 5-line reduction identities verified in 0.41s.
+  [PASS] 4D cosheaf [[212, 14]] (dim A = 9152): all double-complex, contraction, homotopy (p=0..4), and 500/500 5-line reduction identities verified in 5.00s.
          Locality: {'phi_1': {'max_row_wt': 8, 'max_col_wt': 2, 'nnz': 144}, 'phi_2': {'max_row_wt': 4, 'max_col_wt': 4, 'nnz': 224}, 'psi_2': {'max_row_wt': 8, 'max_col_wt': 8, 'nnz': 296}, 'h_1': {'max_row_wt': 9, 'max_col_wt': 6, 'nnz': 228}}
 === Suite 4: End-to-End 4D Colored Parallel Flip & Metacheck Single-Shot Decoding ===
-  [PASS] T^4(3) [[486, 6, 9]]: 36 colors (j=2), 34 colors (j=3); 100/100 clean, 100/100 single-shot, adversarial coboundary-ambiguity (|e+f|_R=1 <= |v|=3), and lightcone diff/|v| <= 0.50 (49 nontrivial) verified in 0.35s.
+  [PASS] T^4(3) [[486, 6, 9]]: 36 colors (j=2), 34 colors (j=3); 100/100 clean, 100/100 single-shot, adversarial coboundary-ambiguity (|e+f|_R=1 <= |v|=3), and lightcone diff/|v| <= 0.50 (49 nontrivial) verified in 4.30s.
 === Suite 5: Negative Controls ===
   [PASS] NC1 (1-qubit greedy trap vs vertex-star flip): weight-4 2x2 sheet on T^4(3) has syn_wt=8, max 1-qubit gain=0 (STUCK), vertex-star flip gain=8!
   [PASS] NC2 (unrepaired noisy syndrome): direct degree-2 decode leaves residual syndrome weight 1 > 0 (metacheck repair reduces it to 0).
@@ -17,7 +18,7 @@
 {
   "problem": "PC-9992",
   "status": "ALL_CHECKS_PASSED",
-  "total_elapsed_sec": 0.805,
+  "total_elapsed_sec": 9.877,
   "suite_1_parallel_contraction": {
     "j=2": {
       "facet_multiplicity_M": 6,
@@ -26,7 +27,8 @@
       "bad_frac_ub": "48/191",
       "good_unique_lb": "1001/1528",
       "delta_parallel_exact": "1001/24448",
-      "delta_parallel_clean_lb": "1/32"
+      "delta_parallel_clean_lb": "1/32",
+      "improvement_factor_vs_2e_minus_23": 262144
     },
     "j=3": {
       "facet_multiplicity_M": 8,
@@ -35,8 +37,10 @@
       "bad_frac_ub": "64/255",
       "good_unique_lb": "1337/2040",
       "delta_parallel_exact": "1337/32640",
-      "delta_parallel_clean_lb": "1/32"
-    }
+      "delta_parallel_clean_lb": "1/32",
+      "improvement_factor_vs_2e_minus_23": 262144
+    },
+    "iterated_suppressor_lemma3_1_check": "PASS"
   },
   "suite_2_parameter_instantiation": {
     "t": 4,
@@ -74,7 +78,7 @@
       }
     },
     "reduction_trials_passed": 500,
-    "elapsed_sec": 0.41
+    "elapsed_sec": 5.002
   },
   "suite_4_4d_torus_decoders": {
     "code": "T^4(3) [[486, 6, 9]]",
@@ -86,7 +90,7 @@
     "lightcone_trials": 100,
     "lightcone_nontrivial_perturbations": 49,
     "max_1round_lightcone_diff_per_v": 0.5,
-    "elapsed_sec": 0.346
+    "elapsed_sec": 4.299
   },
   "suite_5_negative_controls": {
     "nc1_1qubit_max_gain": 0,

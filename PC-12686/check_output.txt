@@ -30,14 +30,30 @@ PC-12686 Independent Pure-Stdlib Verification Suite
     Exact Davies (Gauss):   1.948865e-02  (vs sqrt(2)*gap(1) = 1.935516e-02)
     Exact Davies (Metrop):  3.053077e-01
     Exact Davies (Ohmic):   4.185940e-01
-  [PASS] Convolution monotonicity and Davies rate comparisons certified in 1D & 2D.
+  [Review Point 2A] Sharp-frequency CS growth vs. size-uniform time-averaged OFT identity:
+    |B_H cap [-2.0,2.0]| for n=2,3,4 (grows with n!): [7, 23, 87]
+    Exact time-average identity max |K_1^G(nu,nu) - K_Gauss^D(nu,nu)/sqrt(2)| = 5.551e-17
+    Min Gaussian OFT tail weight for |nu|>omega0: 0.977250 (>= 0.500000)
+  [Review Point 2B] Super-Ohmic (s=2,3) violation vs. Ohmic (s=1) KMS & lower envelope:
+    Ohmic (s=1): gamma(0)=0.500000, KMS err=5.551e-17, min env ratio=0.491736 > 0
+    Glauber:     gamma(0)=0.500000, KMS err=1.110e-16
+    Super-Ohmic: gamma_{s=2}(0)=0.000000, gamma_{s=3}(0)=0.000000 (EXCLUDED!)
+  [PASS] Convolution monotonicity, size-uniform OFT time-average, and bath rate hypotheses certified.
 
 === TEST 4: Macroscopic-Bath Modular Symmetry, T-Monotonicity & Lamb-Shift Stability ===
   Bath modular symmetry max error = 1.110e-16
   MB gaps (T/beta = 0.5, 1, 2, 5): [0.820035, 0.94031, 0.945287, 0.945349]
   Exact Ohmic Davies limit (T=inf): 0.945349
   Renormalized H_S^* (alpha^2=1e-3) MB gap at T=beta: 0.940312 (unpert: 0.940310)
-  [PASS] Macroscopic-bath modular identity, T-monotonicity, and Lamb-shift stability certified.
+  [Review Point 1A] Old buggy parent identity counterexample vs. Corrected Parseval identity:
+    OLD buggy identity energy on |rho^{1/2}> (A=Z, nu=0): 0.460710 > 0 (counterexample!)
+    CORRECTED Parseval energy on |rho^{1/2}> (A=Z+X):      7.879e-34
+    CORRECTED Parseval vs exact Bohr form on general Y:    diff = 9.689e-11
+  [Review Point 1B] Gaussian deconvolution L^2 divergence vs. exact K_{beta/2}^MB = sqrt(2)*c0*K_1^G:
+    Gaussian r_a=const integral over [-R,R]: R=10 -> 36.69, R=100 -> 366.86 (diverges!)
+    Exact Gaussian kernel identity max |K_{beta/2}^MB - sqrt(2)*c0*K_1^G| = 2.776e-17
+    Ohmic Gaussian-cutoff (wc=4/beta) strip L^2 norm at Im=5pi/(4beta):   6.715847 < inf
+  [PASS] Macroscopic-bath parent identity, deconvolution class, T-monotonicity & Lamb-shift certified.
 
 === TEST 5: 2D Low-T Frustration-Free Perturbation Scaling & Gap Stability (Theorem 3) ===
   Strict locality check ||[a_{0,0}, O_site3]||_F: L=7.712e-16, R=0.000e+00
@@ -50,7 +66,17 @@ PC-12686 Independent Pure-Stdlib Verification Suite
 === TEST 6: Doubled-Gibbs Markov-Purification Local-TQO & Symmetry-Breaking Control ===
   Positive control (h=1.2, SSM at beta=2.0): ker_dim=8, Met_gap=0.213476, TQO_err(Z0)=0.007301, TQO_err(X0*X0)=0.010608, 2*TV_bound=0.023562
   Negative control (h=0.0, broken Z2 at beta=2.0): ker_dim=8, Met_gap=0.001789, TQO_err(Z0)=0.929349, TQO_err(X0*X0)=0.000000, 2*TV_bound=0.964028
-  [PASS] Doubled-Gibbs Markov-purification Local-TQO bound and symmetry-breaking control certified.
+  [Review Point 3A] 3D rare-activation-variable counterexample to concentric-shell -> Local-Gap:
+    Max conditional P(eta_y=1 | rest) <= 3.3535e-04 (<< p_c^3D ~ 0.3116)
+    Exposed free-boundary Ising square (beta*J=1.0): R=2 gap=4.8593e-02, R=3 gap=3.2300e-03 (ratio=15.0x drop!)
+  [Review Point 3B] Classical frozen-exterior parent restriction (matched vs. mismatched blocks):
+    Matched-boundary blocks: unique 0 mode, min gap = 0.24232 > 0
+    Mismatched-boundary blocks: empty kernel, min eig = 0.08559 > 0
+  [Review Point 3C] 2D Toric Code first-principles Local-Gap (Lemma 4.1(3b)) & Local-TQO (Lemma 4.2(b)):
+    Exact CSS commutativity ||[L_{X,0}^D, L_{Z,0}^D]||_F = 0.000e+00
+    Comb-tree gaps (Lp=2,3,4, beta*J=1.0): even=[0.421, 0.2905, 0.2281], odd=[0.6145, 0.4263, 0.3077]
+    Free-check purification factorization error = 5.551e-17; full-graph dev = 0.03750 <= tanh(beta*J)^2 = 0.36526
+  [PASS] Local-TQO, rare-activation counterexample, frozen-exterior & 2D toric code gaps certified.
 
 === TEST 7: Perturbed Commuting Quantum Stabilizer (Toric-Code Plaquette) & Trace Decay ===
   Perturbed 4-qubit stabilizer (g=0.15, beta=1.0): KMS gap=0.410658, Davies gap=0.605995
@@ -69,4 +95,4 @@ PC-12686 Independent Pure-Stdlib Verification Suite
   [PASS] Rapid collapse of E_KMS / D_rho on high-energy eigenstates at large beta confirmed.
 
 ================================================================
-ALL 8 VERIFICATION TESTS PASSED in 19.90s.
+ALL 8 VERIFICATION TESTS PASSED in 22.81s.

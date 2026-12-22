@@ -1,0 +1,11 @@
+PC-90455 Exact Rational SOS Verifier
+Certificate: r = 647/1000 (= 0.647000), L = 9, k = 1, degree = 20
+[PASS] Exact threshold: r = 647/1000, tau = 1294/1647, tau^2 = 1674436/2712609
+[PASS] Check 1: R(q)^T R(q) = |q|^4 I, det R(q) = |q|^6, R(p*q) = R(p)R(q), and Lemma 8.3 safe-zone identities verified in Z[p,q].
+[PASS] Check 2: All 99 integer solid harmonics (ell=1..9) verified harmonic, Fischer-orthogonal, degree-2*ell homogeneous, and R(q)-invariant.
+[PASS] Check 3a: All 17 harmonic PSD blocks C_{ell,pm} certified positive semidefinite by exact integer Gershgorin witnesses.
+[PASS] Check 4: Exact rational trace T* = 7.997383576141 < 8  =>  1 + floor(T*) = 8 <= 8.
+[PASS] Check 3b: All 16 SOS Gram blocks Sigma_a^(chi) certified positive semidefinite by exact integer Gershgorin witnesses.
+[PASS] Check 5: Exact degree-20 SOS polynomial identity (|q|^2)^1*G(q) == sigma_0 + sigma_1*U_h + sigma_2*Q_h + sigma_3*U_h*Q_h verified across all 1771 monomials (286 nonzero, 1485 identically zero) with ZERO residual.
+[PASS] Check 6: Sanity check on 4-cylinder square packing: diagonal = T*, all 12 off-diagonals <= -1, quadratic form sum = 19.153299 >= 0.
+VERDICT_JSON: {"problem": "PC-90455", "valid": true, "claim": "improvement of the published record", "bound_proved": "R_9 < 647/1000 = 0.647000", "previous_upper_bound": "R_9 < 0.726 (Glazyrin, arXiv:2611.00251v1)", "L": 9, "k": 1, "exact_1_plus_T_star_approx": 8.997383576141, "N_max_bound": 8, "psd_blocks_verified": 33, "sos_monomials_verified": 286}

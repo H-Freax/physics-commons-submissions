@@ -10,25 +10,24 @@ Derived strictly from **P0**, **M0**, and **M1** (without local purity **A0**, t
 
 1. **Mixed-State Annulus Simplex Theorem (Theorem 1):** The information convex set $\Sigma(X \mid \sigma)$ of a contractible thick annulus $X$ is a finite simplex with pairwise orthogonal extreme points $\{\rho_a\}_{a \in \mathcal{C}}$ ($\rho_1 = \sigma_X$), resolving the companion open problem on the annulus simplex theorem in Sec. II.E of `arXiv:2506.04221`.
 2. **Exact Sector-Weight Formula & Universal Mass Gap (Theorem 2):** With $w_a := e^{S(\rho_a) - S(\sigma_X)} \ge 1$ ($w_1 = 1$), $e^{2\gamma_{\mathrm{LW}}} = \sum_{a \in \mathcal{C}} w_a \ge |\mathcal{C}|$. Hence for **all** mixed-state fixed points, $\gamma_{\mathrm{LW}} \in \{0\} \cup [\frac{1}{2}\log 2, \infty)$ — the open interval $(0, \frac{1}{2}\log 2)$ is strictly forbidden.
-3. **Koashi–Imoto $C^*$-Algebra Structure Theorem (Theorem 3):** Every information convex set $\Sigma(\Omega \mid \sigma)$ equals the fixed-point state space of local Petz recovery channels on $\mathrm{supp}(\rho^\star_\Omega)$ and decomposes as $\bigoplus_j \mathcal{D}(\mathcal{H}_{A_j}) \otimes \omega_{B_j}$.
-4. **Mixed-State Merging, Pair-of-Pants Decomposition, and Commutative Hypergroup (Theorem 4):** Proves the mixed-state merging lemma without **A0**, orthogonal decomposition $\Sigma(Y) = \bigoplus_{a,b,c} \Sigma_{ab}^c(Y)$, anti-sectors with $w_{\bar{a}} = w_a$, all three merging sum rules, and 4-punctured-sphere associativity, endowing $\mathcal{C}$ with a finite commutative hypergroup structure — and identifies the continuous 2-element hypergroup $H_w$ ($w \ge 1$) showing why sphere/pants sum rules alone cannot establish discreteness above $\frac{1}{2}\log 2$.
-5. **Complete Exact Quantization for Classical & Single-Block Quantum Fixed Points (Theorem 5):** Via the figure-eight partition $Y = L M R B$, proves $w_a \in \mathbb{Z}_{\ge 1}$, $e^{2\gamma_{\mathrm{LW}}} = N \in \mathbb{Z}_{\ge 1}$, $\gamma_{\mathrm{LW}} = \frac{1}{2}\log N$, and integer fusion coefficients $N_{ab}^c = W_{ab}^c/w_c \in \mathbb{Z}_{\ge 0}$ for **all** classical fixed points, and $\gamma_{\mathrm{LW}} = \frac{1}{2}\log N$ for all single-block / conditionally-separable quantum figure-eight fixed points.
+3. **Koashi–Imoto $C^*$-Algebra Structure Theorem (Theorem 3):** For every well-buffered region $\Omega$ (Definition 3.1, covering all thick disks, annuli, pairs of pants, and multi-hole disks of width $\ge 4 l_0$), $\Sigma(\Omega \mid \sigma)$ coincides with the fixed-point state space $\mathcal{D}(\mathcal{F}(\overline{\Phi})) = \bigoplus_j \mathcal{D}(\mathcal{H}_{A_j}) \otimes \omega_{B_j}$ of local Petz recovery channels on $\mathrm{supp}(\rho^\star_\Omega)$; for general (e.g. thin) regions, $\Sigma(\Omega \mid \sigma)$ is the subset of this ambient fixed-point space satisfying the explicit local marginal constraints $\rho_b = \sigma_b$.
+4. **Mixed-State Merging, Pair-of-Pants Decomposition, and Commutative Hypergroup (Theorem 4):** Proves the mixed-state merging lemma without **A0** on three-layer thick overlaps $B = B_1 \cup B_2 \cup B_3$ (verifying every local marginal and every local bulk/boundary **P0** condition), planar orthogonal decomposition $\Sigma(Y) = \bigoplus_{a,b,c} \Sigma_{ab}^c(Y)$, planar vacuum fusion, all three merging sum rules, commutativity, and 3-hole disk associativity; and on a sphere $S^2$ (justifying outer vacuum capping), anti-sectors with $w_{\bar{a}} = w_a$ and cyclic symmetry $W_{ab}^c = W_{b\bar{c}}^{\bar{a}}$, endowing $\mathcal{C}$ with a finite commutative hypergroup structure — while exhibiting the continuous 2-element hypergroup $H_w$ ($w \ge 1$) showing why sphere/pants sum rules alone cannot establish discreteness above $\frac{1}{2}\log 2$.
+5. **Complete Exact Quantization for Classical Fixed Points and Reduced/Classical-Buffer Quantum Fixed Points (Theorem 5 & Corollary 5.1):** Via the planar figure-eight partition $Y = L M R B$, proves $w_a \in \mathbb{Z}_{\ge 1}$, $e^{2\gamma_{\mathrm{LW}}} = N \in \mathbb{Z}_{\ge 1}$, $\gamma_{\mathrm{LW}} = \frac{1}{2}\log N$, and integer fusion coefficients $N_{ab}^c = W_{ab}^c/w_c \in \mathbb{Z}_{\ge 0}$ for **all** classical fixed points (purely planar, independent of spherical outer capping); proves the reduced three-party quantum figure-eight quantization theorem ($\lambda = N \in \mathbb{Z}_{\ge 1}$) under explicit reduced hypotheses $I(L:R\mid M)=0$ and $\sigma_{XY} = \lambda \Pi_{XY}(\tau_X \otimes \tau_Y)$; and derives all reduced hypotheses with the identical $\lambda = e^{2\gamma_{\mathrm{LW}}}$ for any 2D quantum fixed point whose figure-eight buffer $B = B_1 \cup B_2$ is classical-quantum (including decoupled buffers).
 6. **Canonical Purification Local Purity & Deformation Audit (Theorem 6):** Proves that $|\sqrt{\sigma}\rangle$ always satisfies pure-state **A0** exactly above scale $3 l_0$ with boundary-localized reflected entropy $S(RR')_{|\sqrt{\sigma}\rangle} = S_R(B_{\mathrm{in}} : B_{\mathrm{out}})$, exhibits an explicit 8-party local single-layer obstruction to naive **A1** lifting, and quantitatively audits six candidate continuous deformations.
 
 ## Files
 
 - `submission/solution.md`: Complete self-contained mathematical proofs of Theorems 1–6 and deformation obstruction analysis.
 - `submission/verify.py`: Standalone Python 3 (`numpy`) verification suite executing 7 quantitative algebraic and numerical checks in `< 1 s`.
-- `check_output.txt`: Verbatim output of `python3 -B -I -W error verify.py` run from a fresh isolated copy of `submission/`.
-- `log.md`: Timestamped UTC research log documenting literature audit, theorem development, failed hypotheses, and verification.
-- `ISSUE_DRAFT.md`: Ready-to-review Physics Commons submission draft.
+- `check_output.txt` / `submission/check_output.txt`: Verbatim output of `python3 -u -B -I -W error verify.py` run from a fresh isolated copy of `submission/`.
+- `log.md`: Timestamped UTC research log documenting literature audit, theorem development, failed hypotheses, revision fixes, and verification.
 
 ## Reproduction
 
 From a directory containing `submission/verify.py` (with `numpy` installed):
 
 ```sh
-python3 -B -I -W error verify.py
+python3 -u -B -I -W error verify.py
 ```
 
 Expected final line:

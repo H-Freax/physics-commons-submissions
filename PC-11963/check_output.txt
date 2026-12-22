@@ -7,20 +7,23 @@
   [PASS] Z4 m^2-decohered IMTO is genuinely mixed: S(R_q S)=1.000 bits
   [PASS] Simultaneous coherent memory I(R_q > S) = 2.000000 bits (B_ss = -1)
   [PASS] Simultaneous classical memory I(R_c : S) = 2.000000 bits (chi_sw = -1)
+  [PASS] Noncontractible anticommutation verified: {W_x^{e^2}, W_y^m} = 0 (cannot both act by scalars)
 === TEST 3: Exact Rotated-Petz Recovery & Disk-to-Torus Lifting ===
   [PASS] Pure TC  (gen noise): I_0=0.6931, dI=0.3242, d_Petz(00)=1.8014e-01 <= sqrt(dI)=5.6942e-01, d_lift=1.8014e-01
   [PASS] rho_loop (gen noise): I_0=0.0000, dI=0.0000, d_Petz(00)=1.1102e-16 <= sqrt(dI)=2.1073e-08, d_lift=1.1102e-16
   [PASS] rho_psi  (gen noise): I_0=0.6931, dI=0.4294, d_Petz(00)=2.6227e-01 <= sqrt(dI)=6.5531e-01, d_lift=2.6227e-01
-  [PASS] Coherent Disk-to-Torus Lifting (R+TC, single-sector Petz): d=4.64e-16, I_coh=1.0000->1.0000 bits
-  [PASS] Contractibility necessity: non-contractible AB has d_AB=1.0, recovery fails with d=1.000
+  [PASS] Coherent Disk-to-Torus Lifting (R+TC, single-sector Petz): d=4.42e-16, I_coh=1.0000->1.0000 bits
+  [PASS] Non-unitary single-sector Petz on wrapping AB: d_AB=1.0, fails on sector (0,1) with d=1.000
+  [PASS] Wrapping unitary + inverse recovers all 4 sectors (max_err=0.0e+00); 4x4 atlas Euclidean diam < 0.495*L < L/2
   [PASS] 3x3 Torus Contractible-Disk Lifting (ALL 4 classical sectors, |AB|=4): max_err=0.00e+00
   [PASS] Dressed Strong-Weak Anomaly on corrupted state (d_noise=0.158): <W_tilde>=+1.000000, <W_tilde U_tilde>=-1.000000, d_sectors=1.000000, d_weak_sym=1.11e-16
 === TEST 4: Negative Controls & Algebraic CMI Instability ===
   [PASS] Bare two-way local connection on T^2: d(E(rho_loop), |0>)=0.0e+00, d(R(|0>), rho_loop)=0.0e+00
   [PASS] Z-dephasing TC -> rho_loop (p, I_coh, I_cl): (0.00: +2.000, 2.000), (0.05: +1.542, 2.000), (0.25: +0.186, 2.000), (0.50: +0.000, 2.000)
   [PASS] X-dephasing rho_loop -> trivial (p, I_cl):   (0.00: 2.000), (0.05: 1.542), (0.25: 0.186), (0.50: 0.000)
-  [PASS] Newsom-Levin algebraic CMI (eps=0.35, nA=nB=nC): slope=-1.936 (exact -2.0), ratio=0.9667
-  [PASS] Newsom-Levin fixed nA=nC=4 at nB=24: I_num=7.031e-07, I_asym=7.586e-07, ratio=0.9269
-  [PASS] Block-colored LRC_poly Petz bound on algebraic xi=inf state (L, b=L^{2/3}, eps_rev): (1000: b=100, 8.390e-03), (10000: b=464, 3.897e-03), (100000: b=2154, 1.808e-03)
+  [PASS] Newsom-Levin completed-state algebraic CMI (eps=0.35, nA=nB=nC): slope=-1.936 (exact -2.0), ratio=0.9667
+  [PASS] Newsom-Levin completed-state fixed nA=nC=4 at nB=24: I_num=7.031e-07, I_asym=7.586e-07, ratio=0.9269
+  [PASS] Conditional Corollary 4b scaling (assuming same O(b^-2) on intermediate states; L, b=L^{2/3}, eps_rev): (1000: b=100, 8.390e-03), (10000: b=464, 3.897e-03), (100000: b=2154, 1.808e-03)
 
-ALL TESTS PASSED in 15.41 s.
+ALL TESTS PASSED in 29.97 s.
+VERDICT_JSON: {"checks_passed": 4, "elapsed_seconds": 29.97, "problem": "PC-11963", "status": "PASS"}

@@ -4,11 +4,14 @@ Self-contained verification suite for PC-7723 (Optimal Polynomial Intersection
 quantum-classical running-time separation over polynomial-size fields).
 
 Verifies:
-  1. Hyperelliptic Jacobian arithmetic (Cantor's algorithm) and exact
-     Bombieri-Weil character-sum equidistribution bounds (full & interval).
+  1. Hyperelliptic Jacobian arithmetic (Cantor's algorithm), the F(0)=0
+     quadratic-character obstruction & X -> X+c shift isomorphism (Lemma 2.2),
+     and exact Bombieri-Weil character-sum equidistribution bounds (full,
+     X_QR interval, and X_QR^(2) interval).
   2. Exact-independence half-width bucket-filtered K-tree lemma (exact
-     uniformity over all pairs) and multi-level K-tree execution on cyclic
-     and non-cyclic finite Abelian groups.
+     uniformity over all pairs), modular-subtraction box invariance on
+     untouched full-range coordinates (including the (1,0),(1,1) box (2,2)
+     budget 2 test), and multi-level K-tree execution on Z_97 x Z_101.
   3. Theorem 1: End-to-end Scalar OPI over quadratic extension fields F_{p^2}
      (q = p^2 = Theta(n^2)), including recovery of (F, u, v) purely from the
      explicit lists S_a, Riemann-Roch uniqueness (dim null = 1, deg B = k-1,
@@ -16,17 +19,22 @@ Verifies:
   4. Theorem 2: End-to-end 2-Folded OPI over prime fields F_p (p = Theta(n)),
      including recovery of (F, u, v) from S_a^(2), exact maximum score
      g_max/n^(2) over X_QR^(2), and relation extraction.
-  5. Classical index-calculus DLP reduction: solving an unknown discrete log
-     in Jac(C)(F_101) (prime order M = 10243) via OPI relation extraction and
-     random-self-reducibility linear algebra mod M.
+  5. Classical modulus-aware index-calculus DLP reduction (Theorem 5.1) and
+     generic-divisor density (Lemma 2.1): solving unknown discrete logs in
+     both a prime-order Jacobian (M = 10243) and a cofactor-2 subgroup
+     (|J| = 9874 = 2 * 4937, ell = 4937, using only ell without knowing f).
   6. Theorem 3 (structural barriers & prime-field Weil self-encoding):
      balanced prime-field quadratic self-encoding 4 X^M Q(X) + 1 in QR_p U {0},
-     plus asymptotic exponent checks separating F_{p^h}^* (L[1/3]) from
-     Jac(C)(F_p) (L[1/2]) under K-tree post-processing.
+     Theorem 3b projective & split-divisor bounds, and Theorem 3c asymptotic
+     exponent checks including h = ceil((ln p)^2 / ln ln p).
 
 Run with:
-  python3 -B -I -W error verify.py
+  python3 -u -B -I -W error verify.py
 """
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import random
@@ -128,6 +136,19 @@ def poly_eval(a, x, p):
 
 def poly_deriv(a, p):
     return poly_trim([(i * a[i]) % p for i in range(1, len(a))])
+
+
+def poly_shift(a, c, p):
+    """Return polynomial a(X + c) mod p."""
+    res = []
+    pow_xc = [1]
+    xc = [c % p, 1]
+    for coef in a:
+        if coef:
+            term = [(coef * x) % p for x in pow_xc]
+            res = poly_add(res, term, p)
+        pow_xc = poly_mul(pow_xc, xc, p)
+    return poly_trim(res)
 
 
 def tonelli_shanks(n, p):
@@ -324,31 +345,42 @@ def rational_reconstruct_evals(points_vals, deg_num, deg_den, p):
 # ============================================================================
 # 4. Exact-Independence Half-Width Bucket-Filtered K-Tree on Abelian Groups
 # ============================================================================
-def half_width_bucket_merge(left_list, right_list, box_dims, bucket_budget):
+def half_width_bucket_merge(left_list, right_list, box_dims, bucket_budget, group_mods=None):
     """
     One level of the exact-independence bucket-filtered K-tree on
-    box = prod_j [0, box_dims[j]).
+    box = prod_j [0, box_dims[j]) inside prod_j Z_{group_mods[j]}.
+
+    Maintains the prefix-active-full box invariant:
+      - killed coordinates j < j_active have box_dims[j] == 1;
+      - at most one active coordinate j_active has 2 <= box_dims[j_active] <= group_mods[j_active];
+      - untouched coordinates j > j_cut have full range box_dims[j] == group_mods[j]
+        and use modular subtraction (lc[j] - rc[j]) % group_mods[j].
 
     Each element is (coord_tuple, payload).
     Returns (merged_list, next_box_dims), where every element in merged_list
-    has coord_tuple = left_coord - right_coord in prod_j [0, next_box_dims[j]).
-    Disjoint one-to-one matching preserves exact mutual independence.
+    has coord_tuple in prod_j [0, next_box_dims[j]) and equals left - right
+    in prod_j Z_{group_mods[j]}.
     """
     s = len(box_dims)
+    if group_mods is None:
+        group_mods = tuple(box_dims)
     remaining = max(1, bucket_budget)
     b_counts = [1] * s
     next_dims = list(box_dims)
     boundary_j = None
     boundary_W = None
+    j_cut = -1
 
     for j in range(s):
         R = box_dims[j]
         if R <= 1:
+            j_cut = j
             continue
         if remaining >= R:
             b_counts[j] = R
             next_dims[j] = 1
             remaining //= R
+            j_cut = j
         elif remaining >= 2 and R >= 4:
             bj = min(remaining, R // 4)
             if bj >= 1:
@@ -358,15 +390,24 @@ def half_width_bucket_merge(left_list, right_list, box_dims, bucket_budget):
                     boundary_j = j
                     boundary_W = W
                     next_dims[j] = W // 2
+                    j_cut = j
                     break
+        else:
+            break
 
-    # Bucket left and right elements
+    # Verify prefix-active-full invariant on untouched suffix j > j_cut
+    for j in range(j_cut + 1, s):
+        assert box_dims[j] == group_mods[j], (
+            f"Untouched coord {j} must have full range {group_mods[j]}, got {box_dims[j]}"
+        )
+
+    # Bucket left and right elements using ONLY coordinates <= j_cut
     left_buckets = {}
     for coord, payload in left_list:
         if boundary_j is not None and coord[boundary_j] >= b_counts[boundary_j] * boundary_W:
             continue
         key = []
-        for j in range(s):
+        for j in range(j_cut + 1):
             if b_counts[j] == 1 and j != boundary_j:
                 continue
             if j == boundary_j:
@@ -384,7 +425,7 @@ def half_width_bucket_merge(left_list, right_list, box_dims, bucket_budget):
             if (coord[boundary_j] % boundary_W) >= (boundary_W // 2):
                 continue  # half-width filter u in [0, W/2)
         key = []
-        for j in range(s):
+        for j in range(j_cut + 1):
             if b_counts[j] == 1 and j != boundary_j:
                 continue
             if j == boundary_j:
@@ -408,8 +449,16 @@ def half_width_bucket_merge(left_list, right_list, box_dims, bucket_budget):
                 diff_b = lc[boundary_j] - rc[boundary_j]
                 if not (0 <= diff_b < boundary_W // 2):
                     continue
-            new_coord = tuple(lc[j] - rc[j] for j in range(s))
-            merged.append((new_coord, (lp, rp)))
+            new_coord = []
+            for j in range(s):
+                if j <= j_cut:
+                    val = lc[j] - rc[j]
+                else:
+                    # Modular subtraction on untouched full-range coordinates
+                    val = (lc[j] - rc[j]) % group_mods[j]
+                assert 0 <= val < next_dims[j], f"Coord {j} out of box: {val} not in [0, {next_dims[j]})"
+                new_coord.append(val)
+            merged.append((tuple(new_coord), (lp, rp)))
 
     return merged, next_dims
 
@@ -487,14 +536,49 @@ def verify_test_1_jacobian_and_weil():
         max_full_sum = max(max_full_sum, abs(s_val))
     assert max_full_sum <= weil_full_bound + 1e-9, f"{max_full_sum} > {weil_full_bound}"
 
-    # Verify Bombieri-Weil + Polya-Vinogradov interval bound on a contiguous half-interval
+    # Verify Bombieri-Weil + Polya-Vinogradov interval bounds on X_QR and X_QR^(2)
+    assert F[0] != 0
     interval = [a for a in X_qr if 0 <= a < p // 2]
-    pv_bound = (2 * h + 2) * math.sqrt(p) * (1.0 + math.log(p)) + (2 * h + 1)
+    pv_bound = (2 * h + 1) * math.sqrt(p) * (1.0 + math.log(p)) + (2 * h + 1)
     max_interval_sum = 0.0
     for m in test_chars:
         s_val = sum(2.0 * math.cos(two_pi_over_M * ((m * dlogs[a]) % M)) for a in interval)
         max_interval_sum = max(max_interval_sum, abs(s_val))
     assert max_interval_sum <= pv_bound
+
+    interval_sq = [a for a in interval if a != 0 and pow(a, (p - 1) // 2, p) == 1]
+    pv_bound_sq = (2 * h + 2) * math.sqrt(p) * (1.0 + math.log(p)) + (2 * h + 2)
+    max_interval_sq_sum = 0.0
+    for m in test_chars:
+        s_val = sum(2.0 * math.cos(two_pi_over_M * ((m * dlogs[a]) % M)) for a in interval_sq)
+        max_interval_sq_sum = max(max_interval_sq_sum, abs(s_val))
+    assert max_interval_sq_sum <= pv_bound_sq
+
+    # Reproduce the F(0)=0 obstruction & Lemma 2.2 X -> X + c isomorphism transfer:
+    # On F0(X) = X^5 + X^2 + X over F_101, div(X) = 2((0,0) - inf) gives a nontrivial
+    # 2-torsion character chi_0([P_a^+- - inf]) = (a/p) which is identically +1 on X_QR^(2).
+    F0 = [0, 1, 1, 0, 0, 1]
+    assert poly_xgcd(F0, poly_deriv(F0, p), p)[0] == [1]
+    D0_weier = ((0, 1), ())  # (0, 0) - inf
+    assert jac_add(D0_weier, D0_weier, F0, h, p) == ((1,), ())
+    X_qr_F0 = [a for a in range(1, p) if tonelli_shanks(poly_eval(F0, a, p), p) is not None]
+    chi0_on_all = [1 if pow(a, (p - 1) // 2, p) == 1 else -1 for a in X_qr_F0]
+    chi0_on_folded = [1 if pow(a, (p - 1) // 2, p) == 1 else -1 for a in X_qr_F0 if pow(a, (p - 1) // 2, p) == 1]
+    assert -1 in chi0_on_all and all(v == 1 for v in chi0_on_folded)
+    # Deterministic shift c=1 gives F_shift(X) = F0(X + 1) with F_shift(0) = F0(1) = 3 != 0
+    c_shift = 1
+    F_shift = poly_shift(F0, c_shift, p)
+    assert F_shift[0] == poly_eval(F0, c_shift, p) == 3 and F_shift[0] != 0
+    # Verify tau_{c,*}: (u(X), v(X)) -> (u(X+c), v(X+c)) is a group homomorphism
+    pts_F0 = [
+        (((-a) % p, 1), (min(tonelli_shanks(poly_eval(F0, a, p), p), p - tonelli_shanks(poly_eval(F0, a, p), p)),))
+        for a in X_qr_F0[:6]
+    ]
+    def shift_div(D_in):
+        return (tuple(poly_shift(list(D_in[0]), c_shift, p)), tuple(poly_shift(list(D_in[1]), c_shift, p)))
+    for i in range(4):
+        Da, Db = pts_F0[i], pts_F0[i + 1]
+        assert shift_div(jac_add(Da, Db, F0, h, p)) == jac_add(shift_div(Da), shift_div(Db), F_shift, h, p)
 
     return {
         "p": p,
@@ -506,7 +590,12 @@ def verify_test_1_jacobian_and_weil():
         "weil_full_bound": round(weil_full_bound, 4),
         "max_interval_char_sum": round(max_interval_sum, 4),
         "bombieri_weil_pv_bound": round(pv_bound, 4),
-        "curve_data": (p, h, F, X_qr, y_map, P_div, G, M, dlogs),
+        "max_interval_sq_char_sum": round(max_interval_sq_sum, 4),
+        "bombieri_weil_pv_sq_bound": round(pv_bound_sq, 4),
+        "F0_obstruction_reproduced": True,
+        "F0_shift_c": c_shift,
+        "F_shift_const_term": F_shift[0],
+        "curve_data": (p, h, F, X_qr, y_map, P_div, G, M, dlogs, order_map),
     }
 
 
@@ -528,6 +617,28 @@ def verify_test_2_ktree_exact_uniformity_and_abelian():
         assert survived * 2 == total
         assert all(c == half_W for c in counts), f"Non-uniform for W={W}: {counts}"
 
+    # Referee's exact regression test for Proposition 4.4 modular subtraction:
+    # Merging (1, 0) and (1, 1) in box (2, 2) with budget 2 MUST return (0, 1) in [0,1) x [0,2)
+    ref_merged, ref_dims = half_width_bucket_merge(
+        [((1, 0), "L")], [((1, 1), "R")], box_dims=(2, 2), bucket_budget=2, group_mods=(2, 2)
+    )
+    assert ref_dims == [1, 2]
+    assert len(ref_merged) == 1 and ref_merged[0][0] == (0, 1)
+    # Exhaustive check over all 16 pairs in Z_2 x Z_2 with budget 2: exact uniform on [0,1) x [0,2)
+    z2_counts = {(0, 0): 0, (0, 1): 0}
+    for x0 in range(2):
+        for x1 in range(2):
+            for y0 in range(2):
+                for y1 in range(2):
+                    out, od = half_width_bucket_merge(
+                        [((x0, x1), "L")], [((y0, y1), "R")], (2, 2), 2, group_mods=(2, 2)
+                    )
+                    assert od == [1, 2]
+                    if out:
+                        assert len(out) == 1
+                        z2_counts[out[0][0]] += 1
+    assert z2_counts == {(0, 0): 4, (0, 1): 4}
+
     # Multi-level K-tree on a NON-CYCLIC finite Abelian group Z_m1 x Z_m2
     rng = random.Random(2026)
     dims = (97, 101)  # |J| = 9797
@@ -544,13 +655,14 @@ def verify_test_2_ktree_exact_uniformity_and_abelian():
             lst.append((c_shift, ([f"L{i}_{idx}"], [c])))
         lists.append(lst)
 
-    # Level 0 -> Level 1: bucket_budget = 97 (kills coordinate 0 completely!)
-    m01, dims1 = half_width_bucket_merge(lists[0], lists[1], dims, bucket_budget=97)
-    m23, dims1b = half_width_bucket_merge(lists[2], lists[3], dims, bucket_budget=97)
+    # Level 0 -> Level 1: bucket_budget = 97 (kills coordinate 0, modular subtraction on coord 1)
+    m01, dims1 = half_width_bucket_merge(lists[0], lists[1], dims, bucket_budget=97, group_mods=dims)
+    m23, dims1b = half_width_bucket_merge(lists[2], lists[3], dims, bucket_budget=97, group_mods=dims)
     assert dims1 == dims1b == [1, 101]
     assert len(m01) > 0 and len(m23) > 0
+    assert all(0 <= c[0] < 1 and 0 <= c[1] < 101 for c, _ in m01 + m23)
     # Level 1 -> Level 2: exact match on coordinate 1 (budget = 101)
-    top, dims2 = half_width_bucket_merge(m01, m23, dims1, bucket_budget=101)
+    top, dims2 = half_width_bucket_merge(m01, m23, dims1, bucket_budget=101, group_mods=dims)
     assert dims2 == [1, 1]
     assert len(top) > 0
     coord, payload = top[0]
@@ -569,6 +681,8 @@ def verify_test_2_ktree_exact_uniformity_and_abelian():
 
     return {
         "exact_uniformity_W_tested": [4, 10, 24, 60],
+        "box_2x2_merge_10_11": list(ref_merged[0][0]),
+        "z2x2_exhaustive_uniform_counts": [z2_counts[(0, 0)], z2_counts[(0, 1)]],
         "noncyclic_group": list(dims),
         "level1_sizes": [len(m01), len(m23)],
         "level2_zero_solutions": len(top),
@@ -615,11 +729,11 @@ def solve_opi_instance_with_dlog_oracle(
                 lst.append(((val,), (pts, signs)))
             lists.append(lst)
 
-        # Level 0 -> Level 1: bucket_budget = 40 (reduces M=10447 -> ~130)
-        m01, d1 = half_width_bucket_merge(lists[0], lists[1], (M,), bucket_budget=40)
-        m23, _ = half_width_bucket_merge(lists[2], lists[3], (M,), bucket_budget=40)
+        # Level 0 -> Level 1: bucket_budget = 40 (reduces M -> ~130)
+        m01, d1 = half_width_bucket_merge(lists[0], lists[1], (M,), bucket_budget=40, group_mods=(M,))
+        m23, _ = half_width_bucket_merge(lists[2], lists[3], (M,), bucket_budget=40, group_mods=(M,))
         # Level 1 -> Level 2: exact match on remaining range d1[0]
-        top, d2 = half_width_bucket_merge(m01, m23, d1, bucket_budget=d1[0])
+        top, d2 = half_width_bucket_merge(m01, m23, d1, bucket_budget=d1[0], group_mods=(M,))
         if top:
             coord, payload = top[0]
             assert coord == (0,)
@@ -656,7 +770,7 @@ def solve_opi_instance_with_dlog_oracle(
 
 def verify_test_3_and_4_opi_theorems(curve_data):
     """Verify Theorem 1 (Scalar OPI over F_{p^2}) and Theorem 2 (2-Folded F_p)."""
-    p, h, F, X_qr, y_map, P_div, G, M, dlogs = curve_data
+    p, h, F, X_qr, y_map, P_div, G, M, dlogs, _order_map = curve_data
     rng = random.Random(42)
 
     # Pick random generic target D = target_exp * G
@@ -884,24 +998,35 @@ def verify_test_3_and_4_opi_theorems(curve_data):
 
 def verify_test_5_classical_dlp_reduction(curve_data):
     """
-    End-to-end verification of the classical index-calculus reduction:
-    given an OPI oracle returning relations of weight g_max for random D,
-    recover an unknown discrete logarithm x_secret in Jac(C)(F_101) (M=10243).
+    End-to-end verification of:
+      (a) Lemma 2.1 generic-divisor density bound on Jac(C)(F_101);
+      (b) Theorem 5.1 classical index-calculus reduction on prime-order M = 10243;
+      (c) Theorem 5.1 modulus-aware reduction on a cofactor-2 subgroup
+          (|J| = 9874 = 2 * 4937, ell = 4937) using ONLY ell without knowing f or |J|.
     """
-    p, h, F, X_qr, y_map, P_div, G, M, dlogs = curve_data
+    p, h, F, X_qr, y_map, P_div, G, M, dlogs, order_map = curve_data
     rng = random.Random(999)
     n_fb = len(X_qr)
     idx_of = {a: i for i, a in enumerate(X_qr)}
     k = 6
 
-    # Secret target T = x_secret * G
+    # (a) Exact generic-divisor count on Jac(Y^2 = X^5 + X + 19)(F_101)
+    non_gen_count = sum(
+        1 for (u_t, _v_t) in order_map
+        if (len(u_t) - 1 < h) or (poly_xgcd(list(u_t), F, p)[0] != [1])
+    )
+    lemma21_bound = (3 * h + 2) * (p ** (h - 1))
+    assert non_gen_count <= lemma21_bound
+    generic_frac = (M - non_gen_count) / M
+    assert generic_frac > 0.95
+
+    # (b) Prime-order reduction: secret target T = x_secret * G mod M = 10243
     x_secret = 7319
     T = jac_mul(G, x_secret, F, h, p)
 
-    # Collect relations on random D_j = a_j * G using the OPI solver
     rel_vecs = []
     rel_exps = []
-    n_collect = n_fb + 12  # slightly over n_fb so span covers factor base
+    n_collect = n_fb + 12
     for _ in range(n_collect):
         while True:
             aj = rng.randrange(1, M)
@@ -916,12 +1041,10 @@ def verify_test_5_classical_dlp_reduction(curve_data):
         vec = [0] * n_fb
         for a, sig in zip(s_pts, s_signs):
             vec[idx_of[a]] = (-sig) % M
-        # Check: sum vec[i] * dlogs[a_i] == aj mod M
         assert sum(vec[i] * dlogs[X_qr[i]] for i in range(n_fb)) % M == aj
         rel_vecs.append(vec)
         rel_exps.append(aj)
 
-    # Now randomize unknown target T: D_T = T + r * G
     while True:
         r_mask = rng.randrange(1, M)
         DT = jac_add(T, jac_mul(G, r_mask, F, h, p), F, h, p)
@@ -929,7 +1052,6 @@ def verify_test_5_classical_dlp_reduction(curve_data):
         if len(uT) - 1 == h and poly_xgcd(uT, F, p)[0] == [1]:
             break
     eval_pts_T = [a for a in X_qr if poly_eval(uT, a, p) != 0]
-    # Note: the OPI oracle only sees DT; here we simulate the oracle internally
     true_DT_exp = (x_secret + r_mask) % M
     _, _, t_pts, t_signs = solve_opi_instance_with_dlog_oracle(
         p, h, F, y_map, P_div, M, dlogs, eval_pts_T, uT, vT, true_DT_exp, k, rng
@@ -938,17 +1060,110 @@ def verify_test_5_classical_dlp_reduction(curve_data):
     for a, sig in zip(t_pts, t_signs):
         vT_vec[idx_of[a]] = (-sig) % M
 
-    # Solve vT_vec = sum c_j * rel_vecs[j] mod M (WITHOUT using x_secret!)
     coeffs = solve_linear_combination_mod(rel_vecs, vT_vec, M)
     assert coeffs is not None, "Target relation not in span of collected relations"
     x_recovered = (sum(c * a for c, a in zip(coeffs, rel_exps)) - r_mask) % M
     assert x_recovered == x_secret, f"Recovered {x_recovered} != secret {x_secret}"
 
+    # (c) Cofactor-2 modulus-aware reduction on F22 = X^5 + X + 22 over F_101
+    # |J| = 9874 = 2 * 4937, prime subgroup order ell = 4937, cofactor f = 2.
+    # Reduction solves strictly mod ell = 4937 WITHOUT knowing f = 2 or |J| = 9874.
+    F22 = [22, 1, 0, 0, 0, 1]
+    assert poly_xgcd(F22, poly_deriv(F22, p), p)[0] == [1]
+    X_qr22, y_map22, P_div22 = [], {}, {}
+    for a in range(p):
+        val = poly_eval(F22, a, p)
+        if val:
+            y = tonelli_shanks(val, p)
+            if y is not None:
+                y = min(y, p - y)
+                X_qr22.append(a)
+                y_map22[a] = y
+                P_div22[a] = (((-a) % p, 1), (y,))
+    G_full = P_div22[X_qr22[0]]
+    omap22 = {}
+    cur = ((1,), ())
+    for e in range(15000):
+        if cur in omap22:
+            M22 = e
+            break
+        omap22[cur] = e
+        cur = jac_add(cur, G_full, F22, h, p)
+    ell = 4937
+    cofactor = 2
+    assert M22 == cofactor * ell and is_prime(ell) and math.gcd(cofactor, ell) == 1
+    assert all(P_div22[a] in omap22 for a in X_qr22)
+    dlogs22 = {a: omap22[P_div22[a]] for a in X_qr22}
+    # Subgroup generator G_sub = 2 * G_full has exact prime order ell = 4937
+    G_sub = jac_mul(G_full, cofactor, F22, h, p)
+    assert jac_mul(G_sub, ell, F22, h, p) == ((1,), ())
+    # Generic count inside the prime-order subgroup <G_sub>
+    sub_non_gen = sum(
+        1 for (u_t, _v_t), e_val in omap22.items()
+        if (e_val % cofactor == 0) and ((len(u_t) - 1 < h) or (poly_xgcd(list(u_t), F22, p)[0] != [1]))
+    )
+    assert sub_non_gen <= lemma21_bound
+    sub_generic_frac = (ell - sub_non_gen) / ell
+    assert sub_generic_frac > 0.9
+
+    x_sub_secret = 3187
+    T_sub = jac_mul(G_sub, x_sub_secret, F22, h, p)
+    n_fb22 = len(X_qr22)
+    idx22 = {a: i for i, a in enumerate(X_qr22)}
+    rel_vecs22, rel_exps22 = [], []
+    for _ in range(n_fb22 + 12):
+        while True:
+            aj = rng.randrange(1, ell)
+            Dj = jac_mul(G_sub, aj, F22, h, p)
+            uj, vj = list(Dj[0]), list(Dj[1])
+            if len(uj) - 1 == h and poly_xgcd(uj, F22, p)[0] == [1]:
+                break
+        eval_pts22 = [a for a in X_qr22 if poly_eval(uj, a, p) != 0]
+        # Full-group exponent of Dj = aj * G_sub is (cofactor * aj) mod M22
+        full_exp = (cofactor * aj) % M22
+        _, _, s_pts, s_signs = solve_opi_instance_with_dlog_oracle(
+            p, h, F22, y_map22, P_div22, M22, dlogs22, eval_pts22, uj, vj, full_exp, k, rng
+        )
+        # Note: reduction records vec mod ell ONLY (no f or M22 used!)
+        vec = [0] * n_fb22
+        for a, sig in zip(s_pts, s_signs):
+            vec[idx22[a]] = (-sig) % ell
+        rel_vecs22.append(vec)
+        rel_exps22.append(aj)
+
+    while True:
+        r_sub = rng.randrange(1, ell)
+        DT_sub = jac_add(T_sub, jac_mul(G_sub, r_sub, F22, h, p), F22, h, p)
+        uT, vT = list(DT_sub[0]), list(DT_sub[1])
+        if len(uT) - 1 == h and poly_xgcd(uT, F22, p)[0] == [1]:
+            break
+    eval_pts22_T = [a for a in X_qr22 if poly_eval(uT, a, p) != 0]
+    full_exp_T = (cofactor * ((x_sub_secret + r_sub) % ell)) % M22
+    _, _, t_pts, t_signs = solve_opi_instance_with_dlog_oracle(
+        p, h, F22, y_map22, P_div22, M22, dlogs22, eval_pts22_T, uT, vT, full_exp_T, k, rng
+    )
+    vT_sub = [0] * n_fb22
+    for a, sig in zip(t_pts, t_signs):
+        vT_sub[idx22[a]] = (-sig) % ell
+    coeffs_sub = solve_linear_combination_mod(rel_vecs22, vT_sub, ell)
+    assert coeffs_sub is not None
+    x_sub_recovered = (sum(c * a for c, a in zip(coeffs_sub, rel_exps22)) - r_sub) % ell
+    assert x_sub_recovered == x_sub_secret
+    assert jac_mul(G_sub, x_sub_recovered, F22, h, p) == T_sub
+
     return {
         "M": M,
+        "non_gen_count": non_gen_count,
+        "lemma21_bound": lemma21_bound,
+        "generic_fraction": round(generic_frac, 4),
         "relations_collected": n_collect,
         "x_secret": x_secret,
         "x_recovered": x_recovered,
+        "cofactor2_J_order": M22,
+        "cofactor2_prime_ell": ell,
+        "cofactor2_sub_generic_fraction": round(sub_generic_frac, 4),
+        "cofactor2_x_secret": x_sub_secret,
+        "cofactor2_x_recovered": x_sub_recovered,
         "exact_match": True,
     }
 
@@ -1001,9 +1216,28 @@ def verify_test_6_barriers_and_weil_encoding():
         l13_ratio = ((ln_M ** (1.0 / 3.0)) * (math.log(ln_M) ** (2.0 / 3.0))) / ln_p
         l12_ratio = ((ln_M ** 0.5) * (math.log(ln_M) ** 0.5)) / ln_p
         exp_checks.append((log2_p, round(l13_ratio, 4), round(l12_ratio, 4)))
-    # Confirm L[1/3] ratio shrinks while L[1/2] ratio grows
+    # Confirm L[1/3] ratio shrinks while L[1/2] ratio grows at h = c * log2(p)
     assert exp_checks[2][1] < exp_checks[1][1] < exp_checks[0][1]
     assert exp_checks[2][2] > exp_checks[1][2] > exp_checks[0][2]
+
+    # Verify Theorem 3c corrected threshold counterexample:
+    # At h = ceil((ln p)^2 / ln ln p) = o((ln p)^2), ln L_{p^h}[1/3] / ln p -> inf!
+    counter_3c = []
+    for log2_p in (1000, 10000, 100000, 1000000):
+        ln_p = log2_p * math.log(2.0)
+        h_ce = math.ceil((ln_p ** 2) / math.log(ln_p))
+        ln_M = h_ce * ln_p
+        l13_ce = ((ln_M ** (1.0 / 3.0)) * (math.log(ln_M) ** (2.0 / 3.0))) / ln_p
+        counter_3c.append((log2_p, h_ce, round(l13_ce, 4)))
+    assert counter_3c[3][2] > counter_3c[2][2] > counter_3c[1][2] > counter_3c[0][2]
+
+    # Verify Theorem 3b projective density < p^{-(k-1)} and split-divisor bound << 1
+    p_3b, h_3b, k_3b = 10**12, 3, 12
+    g_3b = 2 * k_3b + h_3b  # 27 <= p^{1/4} = 1000, k >= 2h
+    proj_dens = (p_3b ** (k_3b + 1) * (p_3b - 1)) / (p_3b ** (2 * k_3b + 1) - 1)
+    assert proj_dens < p_3b ** (-(k_3b - 1))
+    split_ub = 4.0 * p_3b * ((2 * g_3b) ** h_3b) * ((4.0 * g_3b * g_3b / p_3b) ** k_3b)
+    assert split_ub < 1e-80
 
     return {
         "weil_p": p,
@@ -1011,6 +1245,8 @@ def verify_test_6_barriers_and_weil_encoding():
         "weil_max_rand_sat": round(max_rand_sat, 4),
         "weil_upper_bound": round(weil_bound, 4),
         "asymptotic_log_ratios_L13_vs_L12": exp_checks,
+        "thm3c_counterexample_h_lnp2_over_lnlnp": counter_3c,
+        "thm3b_split_const_B_bound_log10": round(math.log10(split_ub), 2),
     }
 
 

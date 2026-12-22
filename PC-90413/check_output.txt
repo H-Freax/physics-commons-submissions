@@ -1,4 +1,4 @@
-=== Stage 1: Explicit New Witness Verification & Energy Audit ===
+=== Stage 1: Explicit Witness Verification & Energy Audit ===
   PASS d34_Z75.json         | A=(34,) B=(75,) d= 34 n= 75 E= 2278 (mutated: REJECT)
   PASS d38_Z93.json         | A=(38,) B=(93,) d= 38 n= 93 E= 2850 (mutated: REJECT)
   PASS d35_Z71.json         | A=(35,) B=(71,) d= 35 n= 71 E= 2415 (mutated: REJECT)
@@ -35,21 +35,21 @@
   EXCLUDE24 A=Z2xZ10 raw_bin=8323 canon=37 lifts4_C8=74 lifts4_C4xC2=4 lifts8_C8=0 lifts8_C4xC2=0 pos_ctrl_cap4=1
 
 === Stage 6: Exact Exclusion of d=20 -> Z_23 (Both Domains) & Controls ===
-  CTRL Z12->Z13 thresh=18 found=1 nodes=559 time=0.197673s
-  CTRL Z2xZ6->Z13 thresh=18 found=0 nodes=476 time=0.171827s
-  CTRL Z2xZ6->Z14 thresh=29 found=0 nodes=1090 time=0.201651s
-  CTRL Z2xZ6->Z15 thresh=38 found=0 nodes=5118 time=0.211698s
-  CTRL Z2xZ6->Z16 thresh=40 found=0 nodes=8372 time=0.226188s
-  CTRL Z2xZ6->Z17 thresh=32 found=0 nodes=29559 time=0.398113s
-  CTRL Z2xZ6->Z18 thresh=56 found=0 nodes=60277 time=0.397656s
-  CTRL Z2xZ6->Z19 thresh=40 found=1 nodes=123 time=0.263705s
-  CTRL Z14->Z15 thresh=76 found=0 nodes=26046 time=0.157924s
-  CTRL Z14->Z17 thresh=63 found=0 nodes=63814 time=0.751338s
-  CTRL Z14->Z19 thresh=80 found=0 nodes=238199 time=3.02766s
-  CTRL Z14->Z20 thresh=142 found=1 nodes=14754 time=0.304031s
+  CTRL Z12->Z13 thresh=18 found=1 nodes=459 time=0.0501566s
+  CTRL Z2xZ6->Z13 thresh=18 found=0 nodes=476 time=0.0279039s
+  CTRL Z2xZ6->Z14 thresh=29 found=0 nodes=1090 time=0.035618s
+  CTRL Z2xZ6->Z15 thresh=38 found=0 nodes=5118 time=0.0277396s
+  CTRL Z2xZ6->Z16 thresh=40 found=0 nodes=8372 time=0.0229323s
+  CTRL Z2xZ6->Z17 thresh=32 found=0 nodes=29559 time=0.0518961s
+  CTRL Z2xZ6->Z18 thresh=56 found=0 nodes=60277 time=0.0619119s
+  CTRL Z2xZ6->Z19 thresh=40 found=1 nodes=106 time=0.0229612s
+  CTRL Z14->Z15 thresh=76 found=0 nodes=26046 time=0.0457463s
+  CTRL Z14->Z17 thresh=63 found=0 nodes=63814 time=0.160291s
+  CTRL Z14->Z19 thresh=80 found=0 nodes=238199 time=0.495909s
+  CTRL Z14->Z20 thresh=142 found=1 nodes=1946 time=0.0629567s
   CTRL Z20->Z31_trace best_z=89 accepted=1
-  EXCLUDE23 A=Z2xZ10 thresh=60 found=0 nodes=64603754 time=483.139s
-  EXCLUDE23 A=Z20 thresh=60 found=0 nodes=94415570 time=528.568s
+  EXCLUDE23 A=Z2xZ10 thresh=60 found=0 nodes=64603754 time=150.876s
+  EXCLUDE23 A=Z20 thresh=60 found=0 nodes=94415570 time=156.084s
 
-SUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Cyclic targets: 34->Z_75, 38->Z_93, Z2xZ6->Z_19 (none <=18) | Literature witnesses verified
-VERDICT_JSON: {"cyclic_target_witnesses": {"Z2xZ6_min_cyclic_Z19": 19, "Z34_to_Z75": 75, "Z38_to_Z93": 93}, "elapsed_sec": 1084.61, "exclude_20_23": {"Z20_Z23_nodes": 94415570, "Z2xZ10_Z23_nodes": 64603754, "controls_only": false}, "exclude_20_24": {"Z20_lifts8": 0, "Z2xZ10_lifts8": 0, "Z2xZ10_raw_bin_py": 8323}, "independent_N20_lower_confirmed": 25, "literature_construction_witnesses_verified": {"MG_Props_8_10_RS_IV_3_d115_Z2xF121": 242, "MG_Props_8_10_RS_IV_3_d118_Z3xF121": 363, "RS_Prop_IV_4_d35_Z71": 71, "RS_Prop_IV_4_d39_Z79": 79, "RS_Prop_IV_4_d44_Z89": 89, "RS_Prop_IV_4_d60_F121": 121, "RS_Prop_IV_4_d62_F125": 125}, "negative_controls_rejected": 7, "problem": "PC-90413", "status": "PASS", "theorem1_ruled_out_even_le_200": 22, "witnesses_verified": 10}
+SUMMARY: Independent exclusions d=20->|B|=23,24 (N(20)>=25, confirming #3920 N(20)>=28) | Odd-order cyclic targets: 34->Z_75 (tie #3920 C75), 38->Z_93 (beats #3920 C95; #3920 holds cyclic Z_74=Z2xZ37 and Z_82=Z2xZ41 by CRT) | Z2xZ6 min cyclic Z_19 (none <=18) | Literature witnesses verified
+VERDICT_JSON: {"elapsed_sec": 318.0, "exclude_20_23": {"Z20_Z23_nodes": 94415570, "Z2xZ10_Z23_nodes": 64603754, "controls_only": false}, "exclude_20_24": {"Z20_lifts8": 0, "Z2xZ10_lifts8": 0, "Z2xZ10_raw_bin_py": 8323}, "independent_N20_lower_confirmed": 25, "literature_construction_witnesses_verified": {"MG_Props_8_10_RS_IV_3_d115_Z2xF121": 242, "MG_Props_8_10_RS_IV_3_d118_Z3xF121": 363, "RS_Prop_IV_4_d35_Z71": 71, "RS_Prop_IV_4_d39_Z79": 79, "RS_Prop_IV_4_d44_Z89": 89, "RS_Prop_IV_4_d60_F121": 121, "RS_Prop_IV_4_d62_F125": 125}, "negative_controls_rejected": 7, "noncyclic_domain_cyclic_target_separation": {"Z2xZ6_min_cyclic_Z19": 19}, "odd_order_cyclic_target_witnesses": {"Z34_to_Z75": 75, "Z38_to_Z93": 93}, "problem": "PC-90413", "status": "PASS", "theorem1_ruled_out_even_le_200": 22, "witnesses_verified": 10}

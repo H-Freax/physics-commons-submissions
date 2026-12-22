@@ -1,32 +1,37 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-10565:
+Self-contained verification script for Physics Commons PC-10565 (Revision 1):
 Late-time spin and energy transport in isotropic power-law Heisenberg chains
 H_alpha = J sum_{i < j} S_i . S_j / |i - j|^alpha  (2 < alpha < infinity).
 
-Runs cleanly under: python3 -B -I -W error verify.py
+Runs cleanly under: python3 -u -B -I -W error verify.py
 Verifies:
-  1. Exact spin & energy current formulas, static susceptibilities, Riemann-zeta
-     sum rules, and exact Haldane-Shastry (alpha=2) / NN XXX (alpha=inf) limits.
-  2. Exact open-chain dipole identity <(P_Q(t)-P_Q(0))^2> = ||int_0^t J_Q(s)ds||_HS^2,
-     short-time power-law tail C_S(x, t) = J^2 t^2 / (16 |x|^{2 alpha}) + O(t^4),
-     and bridge-cancellation / 2-edge-connectivity scaling of t^4 and t^6 terms.
-  3. Exact SU(2) 2-body/3-body/4-body commutator identities, Gram matrices,
-     and the exact 2-body triplet non-existence obstruction phi(alpha) > 0.
-  4. Exact 3-body SU(2)-invariant non-existence obstruction I(alpha) > 0 (both
-     algebraically via SymPy and via the 4-line analytic derivative bound), plus
-     exact [H_Inoz(kappa), Q_3^Inoz(kappa)] = 0 and >99.43% Inozemtsev energy
-     Drude-weight Mazur saturation across 0 <= kappa <= infinity.
-  5. Exact O(3^{-alpha}) Inozemtsev proximity, optimal 3-body leakage rates
-     gamma_3*(alpha) and gamma_E^Inoz(alpha), exact alpha -> infinity asymptotics,
-     spin-current leakage rate gamma_{J_S}(alpha) ~ c_S (alpha - 2), and
-     unconditional finite-time ballistic energy/spin lower & upper bounds.
-  6. Explicit Lieb-Robinson velocities v_mu(kappa*) and Duhamel tracking bounds.
-  7. Exact diagonalization on L=8 open chains and L=10 periodic rings verifying
-     all current identities, unconditional bounds, and prethermal plateaus.
+  1. Exact SU(2) 2/3/4-body commutator identities & Gram matrices.
+  2. Exact symbolic proofs of Theorems 3 & 4 (2-body & 3-body non-existence
+     obstructions, exact Inozemtsev conservation [H_Inoz, Q3_Inoz] = 0, and
+     exact alpha -> infinity symbolic leakage limits).
+  3. Certified continuous-range uniform bounds over infinite sums:
+     - Mazur fraction eta_E^Inoz(kappa) >= 0.99430 across ALL kappa in [0, inf],
+       reproducing the exact upper bound at kappa = log(7/2)/2 (<= 0.994312897250)
+       and locating the true minimum (~0.99430974 near kappa ~ 0.637914).
+     - Minimized coupling distance eps_1(alpha) <= 0.0990 across ALL alpha > 2,
+       certified lower bound eps_1(9/4) >= 0.097439 > 0.096988957687199,
+       explicit witness q = 647/1024 (< 0.099), and distinction from the r=2
+       matching distance eps_1^match(9/4) > 0.1316 (> 0.13).
+  4. Explicit reproduction of the box-kernel counterexample g_N(u, v) = 1 for
+     1 <= u, v <= N (showing gamma(H_alpha, Q_{g_N}) = O(N^{-1/2}) -> 0 and
+     overlap eta(Q_{g_N}, J_E^alpha) = O(N^{-2}) -> 0), alongside well-posed
+     finite-diameter (D=11) and explicit Inozemtsev-witness leakage tables.
+  5. Exact diagonalization on L=8 open chains and L=10 periodic rings verifying
+     the finite-volume dipole identity, static energy tail, initial spin
+     curvature, bridge-cancellation scaling, and prethermal current plateaus.
 """
 
 from __future__ import annotations
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import json
 import math
@@ -53,7 +58,6 @@ def f_inoz_scalar(kappa: float, r: int) -> float:
     kr = kappa * r
     if kr > 350.0:
         return 0.0
-    # Use log-stable evaluation for large kappa: sinh(k)/sinh(kr) = exp(-k(r-1))*(1-e^{-2k})/(1-e^{-2kr})
     if kr > 20.0:
         ratio = math.exp(-kappa * (r - 1)) * (1.0 - math.exp(-2.0 * kappa)) / (1.0 - math.exp(-2.0 * kr))
         return ratio * ratio
@@ -88,8 +92,6 @@ def g_inoz_matrix(kappa: float, mmax: int) -> np.ndarray:
             if kuv > 350.0:
                 continue
             if kuv > 20.0 or kappa > 20.0:
-                # sinh(k)^3 / (sinh(ku) sinh(kv) sinh(k(u+v)))
-                # = exp(-k(2u + 2v - 3)) * (1-e^{-2k})^3 / ((1-e^{-2ku})(1-e^{-2kv})(1-e^{-2kuv}))
                 expo = -kappa * (2 * (u + v) - 3)
                 if expo < -700.0:
                     continue
@@ -177,48 +179,39 @@ def verify_su2_identities() -> dict:
     def comm(A: np.ndarray, B: np.ndarray) -> np.ndarray:
         return A @ B - B @ A
 
-    # 1. i[S_0.S_1, S_1.S_2] = T_{012}
     e1 = float(np.linalg.norm(1j * comm(dot(0, 1, 3), dot(1, 2, 3)) - triple(0, 1, 2, 3)))
     assert_close(e1, 0.0, 1e-14, "i[S0.S1, S1.S2] == T012")
 
-    # 2. i[S_0.S_1, (S_0 x S_1)^z] = (1/2)(S_0^z - S_1^z)
     e2 = float(np.linalg.norm(1j * comm(dot(0, 1, 2), cross_z(0, 1, 2)) - 0.5 * (op_on(0, sz, 2) - op_on(1, sz, 2))))
     assert_close(e2, 0.0, 1e-14, "i[S0.S1, (S0 x S1)^z] == (S0^z - S1^z)/2")
 
-    # 3. i[S_0.S_1, (S_1 x S_2)^z] = S_1^z(S_0.S_2) - S_0^z(S_1.S_2)
     V0 = op_on(0, sz, 3) @ dot(1, 2, 3)
     V1 = op_on(1, sz, 3) @ dot(0, 2, 3)
     V2 = op_on(2, sz, 3) @ dot(0, 1, 3)
     e3 = float(np.linalg.norm(1j * comm(dot(0, 1, 3), cross_z(1, 2, 3)) - (V1 - V0)))
     assert_close(e3, 0.0, 1e-14, "i[S0.S1, (S1 x S2)^z] == V1 - V0")
 
-    # 4. Gram matrix of V0, V1, V2 == (1/64)*[[3,1,1],[1,3,1],[1,1,3]]
     Gv = np.array([[np.real(np.trace(A @ B) / 8.0) for B in (V0, V1, V2)] for A in (V0, V1, V2)])
     Gv_exact = np.array([[3, 1, 1], [1, 3, 1], [1, 1, 3]], dtype=np.float64) / 64.0
     assert_close(float(np.linalg.norm(Gv - Gv_exact)), 0.0, 1e-14, "Gram matrix of V0,V1,V2")
 
-    # 5. i[S_0.S_1, T_{012}] = (1/2)(S_0.S_2 - S_1.S_2)
     e5 = float(np.linalg.norm(1j * comm(dot(0, 1, 3), triple(0, 1, 2, 3)) - 0.5 * (dot(0, 2, 3) - dot(1, 2, 3))))
     assert_close(e5, 0.0, 1e-14, "i[S0.S1, T012] == (S0.S2 - S1.S2)/2")
 
-    # 6. i[S_0.S_1, T_{123}] = (S_0.S_2)(S_1.S_3) - (S_0.S_3)(S_1.S_2)
     O1 = dot(0, 1, 4) @ dot(2, 3, 4)
     O2 = dot(0, 2, 4) @ dot(1, 3, 4)
     O3 = dot(0, 3, 4) @ dot(1, 2, 4)
     e6 = float(np.linalg.norm(1j * comm(dot(0, 1, 4), triple(1, 2, 3, 4)) - (O2 - O3)))
     assert_close(e6, 0.0, 1e-14, "i[S0.S1, T123] == O2 - O3")
 
-    # 7. Gram matrix of O1, O2, O3 == (3/256)*[[3,1,1],[1,3,1],[1,1,3]]
     Go = np.array([[np.real(np.trace(A @ B) / 16.0) for B in (O1, O2, O3)] for A in (O1, O2, O3)])
     Go_exact = np.array([[3, 1, 1], [1, 3, 1], [1, 1, 3]], dtype=np.float64) * (3.0 / 256.0)
     assert_close(float(np.linalg.norm(Go - Go_exact)), 0.0, 1e-14, "Gram matrix of O1,O2,O3")
 
-    # 8. Exact norms <(S_0.S_1)^2> = 3/16, <((S_0 x S_1)^z)^2> = 1/8, <T_{012}^2> = 3/32
     assert_close(float(np.real(np.trace(dot(0, 1, 2) @ dot(0, 1, 2)) / 4.0)), 3.0 / 16.0, 1e-15, "<(S0.S1)^2>")
     assert_close(float(np.real(np.trace(cross_z(0, 1, 2) @ cross_z(0, 1, 2)) / 4.0)), 1.0 / 8.0, 1e-15, "<((S0 x S1)^z)^2>")
     assert_close(float(np.real(np.trace(triple(0, 1, 2, 3) @ triple(0, 1, 2, 3)) / 8.0)), 3.0 / 32.0, 1e-15, "<T012^2>")
 
-    # 9. Exact SWAP operator identity: S_0.S_1 = (1/2) P_01 - (1/4) I, ||[S_0.S_1, A]|| <= ||A||
     P01 = 2.0 * dot(0, 1, 2) + 0.5 * np.eye(4, dtype=np.complex128)
     assert_close(float(np.linalg.norm(P01 @ P01 - np.eye(4))), 0.0, 1e-14, "P01^2 == I")
 
@@ -226,28 +219,23 @@ def verify_su2_identities() -> dict:
 
 
 # ============================================================================
-# SECTION 2: Exact Symbolic Proofs of Theorems 3 & 4 (2-body & 3-body obstructions)
+# SECTION 2: Exact Symbolic Proofs of Theorems 3 & 4
 # ============================================================================
 def verify_symbolic_nonexistence_theorems() -> dict:
-    # --- Part A: 2-body SU(2)-triplet obstruction ---
     f1, f2, f3, f4, f5 = sp.symbols("f1 f2 f3 f4 f5", positive=True)
     w1, w2, w3 = sp.symbols("w1 w2 w3")
-    # d0(1,1) = f1*(w2 - w1) + 2*f2*w1 = 0
-    # d1(1,2) = -f1*w3 + f1*w2 - f2*w1 + f2*w3 = 0
-    # d0(1,2) = f1*(w3 - w2) + f3*(w1 + w2) = 0
     sol_w2 = sp.solve(f1 * (w2 - w1) + 2 * f2 * w1, w2)[0]
     sol_w3 = sp.solve((-f1 * w3 + f1 * w2 - f2 * w1 + f2 * w3).subs(w2, sol_w2), w3)[0]
     obs_2body = sp.factor((f1 * (w3 - w2) + f3 * (w1 + w2)).subs({w2: sol_w2, w3: sol_w3}))
     expected_2body = 2 * w1 * (f3 * (f1 - f2) ** 2 - f1 * f2 ** 2) / (f1 * (f1 - f2))
     assert sp.simplify(obs_2body - expected_2body) == 0, "2-body obstruction mismatch"
 
-    # Check Inozemtsev satisfies f3*(f1-f2)^2 - f1*f2^2 == 0 identically!
     k = sp.Symbol("k", positive=True)
     fi1, fi2, fi3 = 1 / sp.sinh(k) ** 2, 1 / sp.sinh(2 * k) ** 2, 1 / sp.sinh(3 * k) ** 2
     assert sp.simplify((fi3 * (fi1 - fi2) ** 2 - fi1 * fi2 ** 2).rewrite(sp.exp)) == 0, "Inozemtsev 2-body identity failed"
 
-    # Check d0, d1, d2 == 0 for HS (w(r)=1/r) and Inozemtsev (w(r)=coth(kr))!
-    u, v, w = sp.symbols("u v w", positive=True)
+    u, v = sp.symbols("u v", positive=True)
+    w = sp.Symbol("w", positive=True)
     d0_hs = (1 / u ** 2) * (1 / (u + v) - 1 / v) + (1 / (u + v) ** 2) * (1 / u + 1 / v)
     d1_hs = (1 / u ** 2) * (1 / v - 1 / (u + v)) + (1 / v ** 2) * (1 / (u + v) - 1 / u)
     assert sp.simplify(d0_hs) == 0 and sp.simplify(d1_hs) == 0, "HS 2-body conservation failed"
@@ -255,19 +243,15 @@ def verify_symbolic_nonexistence_theorems() -> dict:
     d1_in = (1 / sp.sinh(u) ** 2) * (sp.coth(v) - sp.coth(u + v)) + (1 / sp.sinh(v) ** 2) * (sp.coth(u + v) - sp.coth(u))
     assert sp.simplify(d0_in.rewrite(sp.exp)) == 0 and sp.simplify(d1_in.rewrite(sp.exp)) == 0, "Inozemtsev coth identity failed"
 
-    # Check 2-body power-law monotonicity function phi(a) = (2/sqrt(3))^a - (1/sqrt(3))^a - 1
     a = sp.Symbol("a", real=True)
     phi = (2 / sp.sqrt(3)) ** a - (1 / sp.sqrt(3)) ** a - 1
     assert sp.simplify(phi.subs(a, 2)) == 0, "phi(2) != 0"
 
-    # --- Part B: 3-body SU(2)-invariant obstruction ---
     f01, f12, f23, f02, f13, f03 = sp.symbols("f01 f12 f23 f02 f13 f03")
     g012, g123, g013, g023 = sp.symbols("g012 g123 g013 g023")
     c1 = -f02 * g013 - f02 * g123 - f03 * g012 + f03 * g123 + f12 * g013 - f12 * g023 + f13 * g012 + f13 * g023
     c2 = -f01 * g023 + f01 * g123 + f03 * g012 - f03 * g123 - f12 * g013 + f12 * g023 - f23 * g012 + f23 * g013
-    c3 = -(c1 + c2)
 
-    # Verify Inozemtsev [H_Inoz, Q3_Inoz] == 0 symbolically for ALL u, v, w > 0!
     subs_inoz = {
         f01: 1 / sp.sinh(u) ** 2, f12: 1 / sp.sinh(v) ** 2, f23: 1 / sp.sinh(w) ** 2,
         f02: 1 / sp.sinh(u + v) ** 2, f13: 1 / sp.sinh(v + w) ** 2, f03: 1 / sp.sinh(u + v + w) ** 2,
@@ -279,8 +263,6 @@ def verify_symbolic_nonexistence_theorems() -> dict:
     assert sp.simplify(c1.subs(subs_inoz).rewrite(sp.exp)) == 0, "Inozemtsev c1 != 0"
     assert sp.simplify(c2.subs(subs_inoz).rewrite(sp.exp)) == 0, "Inozemtsev c2 != 0"
 
-    # Verify unsymmetrized (1,1,1) and (1,2,1) force g12=g21 and g13=g31,
-    # and elimination from (1,1,2), (1,1,3), (1,2,2) yields cubic invariant I(f1..f5)!
     fmap = {1: f1, 2: f2, 3: f3, 4: f4, 5: f5}
     g11, g12, g13, g14, g22, g23 = sp.symbols("g11 g12 g13 g14 g22 g23")
     gmap = {(1, 1): g11, (1, 2): g12, (2, 1): g12, (1, 3): g13, (3, 1): g13,
@@ -314,7 +296,6 @@ def verify_symbolic_nonexistence_theorems() -> dict:
     assert sp.simplify(A12 + 2 * (f1 - f2) * ((f1 - f3) ** 2) * (f1 - f4) * I_poly) == 0, "A12 factor mismatch"
     assert sp.simplify(A11 - 2 * (f1 - f2) * ((f1 - f3) ** 2) * (f2 - f4) * I_poly) == 0, "A11 factor mismatch"
 
-    # Verify exact factorization I(alpha) = (1 - 2^-a) * 4^-a * h(alpha) and h(2) == 0!
     I_alpha = I_poly.subs({f1: 1, f2: 2 ** (-a), f3: 3 ** (-a), f4: 4 ** (-a), f5: 5 ** (-a)})
     h_alpha = (
         sp.Rational(4, 3) ** a + 3 ** (-a) - 2
@@ -323,28 +304,27 @@ def verify_symbolic_nonexistence_theorems() -> dict:
     assert sp.simplify(sp.expand((1 - 2 ** (-a)) * (4 ** (-a)) * h_alpha - I_alpha)) == 0, "h(a) identity failed"
     assert sp.simplify(h_alpha.subs(a, 2)) == 0, "h(2) != 0"
 
-    # Verify analytic lower bound on h'(a) for ALL a >= 2!
     pos_lb = (16.0 / 9.0) * math.log(4.0 / 3.0)
     neg_ub = math.log(3.0) / 9.0 + (1.0 / 25.0) * math.log(2.0) + (1.0 / 5.0) * math.log(5.0 / 2.0)
     margin = pos_lb - neg_ub
     assert margin > 0.178, f"h'(a) margin too small: {margin}"
 
-    # Verify elementary rational-bound check:
-    # ln(4/3) > 2/7, ln(3) < 11/10, ln(2) < 7/10, ln(5/2) < 1
     assert math.log(4.0 / 3.0) > 2.0 / 7.0
     assert math.log(3.0) < 11.0 / 10.0
     assert math.log(2.0) < 7.0 / 10.0
     assert math.log(5.0 / 2.0) < 1.0
-    rat_margin = sp.Rational(16, 9) * sp.Rational(2, 7) - sp.Rational(1, 9) * sp.Rational(11, 10) - sp.Rational(1, 25) * sp.Rational(7, 10) - sp.Rational(1, 5)
+    rat_margin = (
+        sp.Rational(16, 9) * sp.Rational(2, 7)
+        - sp.Rational(1, 9) * sp.Rational(11, 10)
+        - sp.Rational(1, 25) * sp.Rational(7, 10)
+        - sp.Rational(1, 5)
+    )
     assert rat_margin == sp.Rational(138, 875) and rat_margin > 0
 
-    # Verify Haldane-Shastry W_2(u,v) == 3 / (u v (u+v))!
     W_hs = (u + v) / (u ** 2 * v ** 2) - u / (v ** 2 * (u + v) ** 2) - v / (u ** 2 * (u + v) ** 2)
     assert sp.simplify(W_hs - 3 / (u * v * (u + v))) == 0, "W_HS identity failed"
 
-    # Verify exact alpha -> infinity symbolic limits:
-    # (a) lim_{a->inf} 2^a * gamma(J_E) = 1/2
-    # At order e2 = 2^-a: f1=1, f2=e2, g_JE(1,1)=1, g_JE(1,2)=g_JE(2,1)=(3/2)*e2; all others O(e3).
+    # Exact alpha -> infinity symbolic limits:
     e2, e3 = sp.symbols("e2 e3", positive=True)
     f_e2 = {1: sp.Integer(1), 2: e2}
     g_je_e2 = {(1, 1): sp.Integer(1), (1, 2): sp.Rational(3, 2) * e2, (2, 1): sp.Rational(3, 2) * e2}
@@ -363,8 +343,6 @@ def verify_symbolic_nonexistence_theorems() -> dict:
                 q_je += sp.Rational(1, 2) * (l1 ** 2 + l2 ** 2 + l1 * l2)
     assert sp.simplify(q_je - sp.Rational(1, 4)) == 0, f"lim (2^a gam_JE)^2 != 1/4: {q_je}"
 
-    # (b) lim_{a->inf} 3^a * gamma(Q3_Inoz(kappa*)) = sqrt(2)
-    # Matching f_Inoz(2) = e2 gives g_Inoz(1,2)/g_Inoz(1,1) = e2 + O(e2^2), cancelling O(e2) identically!
     f_e3 = {1: sp.Integer(1), 2: e2, 3: e3}
     g_in_e3 = {(1, 1): sp.Integer(1), (1, 2): e2, (2, 1): e2}
     q_in_e2 = sp.Integer(0)
@@ -387,13 +365,294 @@ def verify_symbolic_nonexistence_theorems() -> dict:
     assert sp.simplify(q_in_e2) == 0, f"Inoz O(2^-a) did not cancel: {q_in_e2}"
     assert sp.simplify(q_in_e3 - 2) == 0, f"lim (3^a gam_Inoz)^2 != 2: {q_in_e3}"
 
+    # Verify interior cancellation of box kernel g_N: c2 == 0 identically when all 4 g's == 1!
+    c1_box = sp.simplify(c1.subs({g012: 1, g123: 1, g013: 1, g023: 1}))
+    c2_box = sp.simplify(c2.subs({g012: 1, g123: 1, g013: 1, g023: 1}))
+    assert sp.simplify(c1_box - 2 * (f13 - f02)) == 0, "Box kernel interior c1 mismatch"
+    assert c2_box == 0, "Box kernel interior c2 != 0"
+
     return {"h_prime_lower_bound": margin, "I_alpha_verified": True}
 
 
 # ============================================================================
-# SECTION 3: Sum rules, Inozemtsev Mazur saturation, & leakage rates
+# SECTION 3: Certified Continuous-Range Bounds (Point 1) & Box Counterexample (Point 2)
 # ============================================================================
-def build_optimal_3body_gamma(f_arr: np.ndarray, Dmax: int, K_eval: int = 22) -> tuple[float, float]:
+def _eta_interval_lb(a: float, b: float, M: int, eps_fp: float = 1e-12) -> float:
+    """
+    Rigorous lower bound on eta_E^Inoz(kappa) for ALL q = exp(-2*kappa) in [a, b]
+    over the full infinite double sum u, v >= 1, using exact monotonicity of f_q(r)
+    and gtilde_q(u,v) in q plus analytic geometric/algebraic tail upper bounds.
+    """
+    z2 = (math.pi ** 2) / 6.0
+    ka = -0.5 * math.log(a)
+    r_idx = np.arange(1, 2 * M + 2, dtype=np.float64)
+    u_idx = np.arange(1, M + 1, dtype=np.float64)[:, None]
+    v_idx = np.arange(1, M + 1, dtype=np.float64)[None, :]
+    ui = np.arange(1, M + 1)[:, None]
+    vi = np.arange(1, M + 1)[None, :]
+
+    fa = np.empty(2 * M + 2, dtype=np.float64)
+    fb = np.empty(2 * M + 2, dtype=np.float64)
+    fa[1:] = ((1.0 - a) ** 2) * (a ** (r_idx - 1.0)) / ((1.0 - a ** r_idx) ** 2) * (1.0 - eps_fp)
+    fb[1:] = ((1.0 - b) ** 2) * (b ** (r_idx - 1.0)) / ((1.0 - b ** r_idx) ** 2) * (1.0 + eps_fp)
+    fa[1], fb[1] = 1.0 - eps_fp, 1.0 + eps_fp
+
+    ga = (
+        ((1.0 - a) ** 2) * (1.0 - a * a) * (a ** (u_idx + v_idx - 2.0))
+        / ((1.0 - a ** u_idx) * (1.0 - a ** v_idx) * (1.0 - a ** (u_idx + v_idx)))
+        * (1.0 - eps_fp)
+    )
+    gb = (
+        ((1.0 - b) ** 2) * (1.0 - b * b) * (b ** (u_idx + v_idx - 2.0))
+        / ((1.0 - b ** u_idx) * (1.0 - b ** v_idx) * (1.0 - b ** (u_idx + v_idx)))
+        * (1.0 + eps_fp)
+    )
+    ga[0, 0] = 1.0 - eps_fp
+    gb[0, 0] = 1.0 + eps_fp
+
+    W_lo = np.maximum(
+        0.0,
+        u_idx * fa[vi] * (fa[ui] - fb[ui + vi]) + v_idx * fa[ui] * (fa[vi] - fb[ui + vi]),
+    ) * (1.0 - eps_fp)
+    W_hi = (
+        u_idx * fb[vi] * (fb[ui] - fa[ui + vi]) + v_idx * fb[ui] * (fb[vi] - fa[ui + vi])
+    ) * (1.0 + eps_fp)
+
+    dot_lo = float(np.sum(W_lo * ga)) * (1.0 - eps_fp)
+    nw2_hi = float(np.sum(W_hi * W_hi)) * (1.0 + eps_fp)
+    ng2_hi = float(np.sum(gb * gb)) * (1.0 + eps_fp)
+
+    xb = b * b
+    omx = 1.0 - xb
+    gtail_geo = 2.0 * (xb ** M) / (omx * omx)
+    gtail_alg = (4.0 * (math.cosh(ka) ** 2)) * (2.0 * z2 / (3.0 * (M ** 3)))
+    gtail = min(gtail_geo, gtail_alg) * (1.0 + eps_fp)
+
+    U0 = (xb ** M) / omx
+    U1 = (M * omx + 1.0) * (xb ** M) / (omx * omx)
+    U2 = (xb ** M) * (M * M / omx + 2.0 * M / (omx * omx) + (1.0 + xb) / (omx ** 3))
+    V0, V1, V2 = 1.0 / omx, 1.0 / (omx * omx), (1.0 + xb) / (omx ** 3)
+    wtail_geo = 2.0 * (U2 * V0 + 2.0 * U1 * V1 + U0 * V2)
+    sk_k = math.sinh(ka) / ka
+    wtail_alg = (sk_k ** 8) * (18.0 * z2 / (M ** 3) + (8.0 * ka * ka / 3.0) * (z2 / M + 0.5 / (M * M)))
+    wtail = min(wtail_geo, wtail_alg) * (1.0 + eps_fp)
+
+    return (dot_lo * dot_lo) / ((nw2_hi + wtail) * (ng2_hi + gtail)) * (1.0 - eps_fp)
+
+
+def verify_certified_continuous_bounds() -> dict:
+    # --- A. Certified uniform lower bound on eta_E^Inoz(kappa) over ALL kappa in [0, inf] ---
+    z2 = (math.pi ** 2) / 6.0
+    T222 = (math.pi ** 6) / 2835.0
+
+    # Endpoint 1: kappa in [0, 0.015] (q in [exp(-0.03), 1]) via |a'(t)| <= (2/3) min(1, t)
+    k1 = 0.015
+    du = (z2 / math.sqrt(3.0)) * k1
+    dv = (math.sqrt(3.0) + 4.0 / 3.0) * z2 * k1
+    th = math.asin(du / math.sqrt(T222)) + math.asin(dv / (3.0 * math.sqrt(T222)))
+    lb_small_k = math.cos(th) ** 2
+
+    # Endpoint 2: q in [0, 0.02] (kappa >= 0.5*ln(50)) via geometric tail
+    q0 = 0.02
+    x = q0 * q0
+    r_g2 = x * (2.0 - x) / ((1.0 - x) ** 2)
+    S0, S1 = x / (1.0 - x), x / ((1.0 - x) ** 2)
+    S2, S3 = x * (1.0 + x) / ((1.0 - x) ** 3), x * (1.0 + 4.0 * x + x * x) / ((1.0 - x) ** 4)
+    r_w2 = (4.0 / 9.0) * (S3 + 5.0 * S2 + 8.0 * S1 + 4.0 * S0)
+    lb_small_q = 1.0 / ((1.0 + r_g2) * (1.0 + r_w2))
+
+    # Interior: q in [0.02, 0.9705] (note exp(-0.03) = 0.9704455... < 0.9705)
+    # Use adaptive bisection targeting certified lower bound >= 0.99430!
+    target_lb = 0.99430
+    stack: list[tuple[float, float, int]] = [
+        (0.02, 0.20, 14),
+        (0.20, 0.40, 20),
+        (0.40, 0.70, 32),
+        (0.70, 0.88, 55),
+        (0.88, 0.9705, 130),
+    ]
+    certified_eta_lb = min(lb_small_k, lb_small_q)
+    sub_count = 0
+    while stack:
+        a, b, M = stack.pop()
+        sub_count += 1
+        lb = _eta_interval_lb(a, b, M)
+        if lb >= target_lb:
+            certified_eta_lb = min(certified_eta_lb, lb)
+        else:
+            if b - a < 1e-6:
+                raise AssertionError(f"Adaptive certification failed to reach {target_lb} on [{a}, {b}]: lb={lb}")
+            mid = 0.5 * (a + b)
+            stack.append((mid, b, M))
+            stack.append((a, mid, M))
+
+    assert certified_eta_lb >= 0.99430, f"Certified eta_Inoz LB too low: {certified_eta_lb}"
+
+    # Verify exact point witness from referee: kappa = log(7/2)/2 (q = 2/7)
+    k_ref = 0.5 * math.log(3.5)
+    M_ref = 60
+    fa_ref = f_inoz_array(k_ref, 2 * M_ref + 5)
+    W_ref = W_matrix_from_f(fa_ref, M_ref)
+    G_ref = g_inoz_matrix(k_ref, M_ref)
+    eta_ref = float(np.sum(W_ref * G_ref) ** 2 / (np.sum(W_ref * W_ref) * np.sum(G_ref * G_ref)))
+    assert eta_ref <= 0.994312897250, f"Referee upper bound at log(7/2)/2 violated: {eta_ref}"
+    assert eta_ref >= certified_eta_lb, "Certified LB exceeded point value!"
+
+    # Locate numerical minimum of eta_E^Inoz(kappa)
+    def eta_point(kap: float) -> float:
+        fa_ = f_inoz_array(kap, 90)
+        W_ = W_matrix_from_f(fa_, 42)
+        G_ = g_inoz_matrix(kap, 42)
+        return float(np.sum(W_ * G_) ** 2 / (np.sum(W_ * W_) * np.sum(G_ * G_)))
+
+    res_eta = opt.minimize_scalar(eta_point, bounds=(0.55, 0.72), method="bounded", options={"xatol": 1e-11})
+    eta_min_num = float(res_eta.fun)
+    kap_eta_min = float(res_eta.x)
+    assert certified_eta_lb <= eta_min_num <= eta_ref
+
+    # --- B. Certified bounds on coupling distance eps_1(alpha) over ALL alpha in (2, inf) ---
+    # 1. Endpoint (2, 2.08]: witness kappa = 0 => eps_1(alpha) <= zeta(2) - zeta(2.08)
+    ub_small_a = zeta(2.0) - zeta(2.08)
+    # 2. Endpoint [3.5, inf): witness kappa_match => |f_pl - f_in| summed over r>=3
+    q_35 = math.exp(-2.0 * math.acosh(2.0 ** (3.5 / 2.0 - 1.0)))
+    ub_large_a = (3.0 ** (-3.5)) + (3.0 ** (-2.5)) / 2.5 + (q_35 ** 2) / (1.0 - q_35)
+
+    # 3. Interior [2.08, 3.50]: adaptive certification proving sup_{alpha > 2} eps_1(alpha) <= 0.0990
+    R_cert = 1600
+    r_vec = np.arange(1, R_cert + 1, dtype=np.float64)
+    target_eps_ub = 0.0990
+    a_stack: list[tuple[float, float]] = [
+        (2.08, 2.20),
+        (2.20, 2.24),
+        (2.24, 2.29),
+        (2.29, 2.35),
+        (2.35, 2.55),
+        (2.55, 3.00),
+        (3.00, 3.50),
+    ]
+    certified_eps_ub = max(ub_small_a, ub_large_a)
+    a_sub_count = 0
+    while a_stack:
+        a_lo, a_hi = a_stack.pop()
+        a_sub_count += 1
+        am = 0.5 * (a_lo + a_hi)
+        fa = r_vec ** (-a_lo)
+        fb = r_vec ** (-a_hi)
+        fm = r_vec ** (-am)
+        # Fast midpoint witness q using first 200 terms
+        r_short = r_vec[:200]
+        fm_short = fm[:200]
+        res_q = opt.minimize_scalar(
+            lambda q: float(np.sum(np.abs(fm_short - ((1.0 - q) ** 2) * (q ** (r_short - 1.0)) / ((1.0 - q ** r_short) ** 2)))),
+            bounds=(0.01, 0.92),
+            method="bounded",
+            options={"xatol": 1e-7},
+        )
+        q_w = float(res_q.x)
+        fi = ((1.0 - q_w) ** 2) * (q_w ** (r_vec - 1.0)) / ((1.0 - q_w ** r_vec) ** 2)
+        s_main = float(np.sum(np.maximum(np.abs(fa - fi), np.abs(fb - fi)))) * (1.0 + 1e-12)
+        tail_pl = (R_cert ** (1.0 - a_lo)) / (a_lo - 1.0) * (1.0 + 1e-12)
+        tail_in = (q_w ** R_cert) / (1.0 - q_w) * (1.0 + 1e-12)
+        ub = s_main + tail_pl + tail_in
+        if ub <= target_eps_ub:
+            certified_eps_ub = max(certified_eps_ub, ub)
+        else:
+            if a_hi - a_lo < 1e-5:
+                raise AssertionError(f"Adaptive eps_1 UB failed on [{a_lo}, {a_hi}]: ub={ub}")
+            a_stack.append((am, a_hi))
+            a_stack.append((a_lo, am))
+
+    assert certified_eps_ub <= 0.0990, f"Certified eps_1 UB exceeded 0.0990: {certified_eps_ub}"
+
+    # 4. Certified LOWER bound on minimized eps_1(9/4) over ALL q in [0, 1]
+    R_lb = 400
+    r_lb = np.arange(1, R_lb + 1, dtype=np.float64)
+    f_94 = r_lb ** (-2.25)
+    q_edges = np.linspace(0.0, 1.0, 2001)
+    eps_lb_94 = 1e9
+    for i in range(len(q_edges) - 1):
+        qa, qb = float(q_edges[i]), float(q_edges[i + 1])
+        fa_s = np.where(r_lb == 1, 1.0, 0.0 if qa == 0.0 else ((1.0 - qa) ** 2) * (qa ** (r_lb - 1.0)) / ((1.0 - qa ** r_lb) ** 2)) * (1.0 - 1e-12)
+        fb_s = np.where(r_lb == 1, 1.0, (r_lb ** (-2.0)) if qb == 1.0 else ((1.0 - qb) ** 2) * (qb ** (r_lb - 1.0)) / ((1.0 - qb ** r_lb) ** 2)) * (1.0 + 1e-12)
+        diff_lo = np.maximum(0.0, np.maximum(f_94 - fb_s, fa_s - f_94))
+        val = float(np.sum(diff_lo)) * (1.0 - 1e-12)
+        if val < eps_lb_94:
+            eps_lb_94 = val
+    assert eps_lb_94 >= 0.096988957687199, f"eps_1(9/4) certified LB below referee value: {eps_lb_94}"
+
+    # 5. Exact point checks at alpha = 9/4:
+    #    (i) q = 647/1024 (< 0.099), (ii) r=2 matching (> 0.13)
+    R_pt = 2000
+    r_pt = np.arange(1, R_pt + 1, dtype=np.float64)
+    f94_pt = r_pt ** (-2.25)
+    tail_94 = zeta(2.25) - float(np.sum(f94_pt))
+
+    def dist_94_at_q(q_val: float) -> float:
+        fi_ = ((1.0 - q_val) ** 2) * (q_val ** (r_pt - 1.0)) / ((1.0 - q_val ** r_pt) ** 2)
+        return float(np.sum(np.abs(f94_pt - fi_))) + tail_94
+
+    q_ref = 647.0 / 1024.0
+    dist_94_qref = dist_94_at_q(q_ref)
+    assert dist_94_qref < 0.099, f"dist at q=647/1024 not < 0.099: {dist_94_qref}"
+    assert eps_lb_94 <= dist_94_qref
+
+    kap_match_94 = math.acosh(2.0 ** (2.25 / 2.0 - 1.0))
+    q_match_94 = math.exp(-2.0 * kap_match_94)
+    dist_94_match = dist_94_at_q(q_match_94)
+    assert dist_94_match > 0.13, f"r=2 matched distance at alpha=9/4 not > 0.13: {dist_94_match}"
+
+    return {
+        "certified_eta_inoz_lb": certified_eta_lb,
+        "eta_subintervals": sub_count,
+        "eta_at_log7over2_half": eta_ref,
+        "eta_min_num": eta_min_num,
+        "kap_eta_min": kap_eta_min,
+        "certified_eps1_ub": certified_eps_ub,
+        "eps1_subintervals": a_sub_count,
+        "certified_eps1_94_lb": eps_lb_94,
+        "dist_94_q_647_1024": dist_94_qref,
+        "dist_94_r2_match": dist_94_match,
+    }
+
+
+def verify_box_kernel_counterexample() -> dict:
+    """
+    Reproduce the referee's finite-range box-kernel counterexample:
+    g_N(u, v) = 1 for 1 <= u, v <= N and 0 otherwise, confirming
+    gamma(H_alpha, Q_{g_N}) = O(N^{-1/2}) -> 0 and
+    eta(Q_{g_N}, J_E^alpha) = O(N^{-2}) -> 0 as N -> infinity.
+    """
+    alpha = 3.0
+    M_w = 200
+    u2 = np.arange(1, M_w + 1, dtype=np.float64)[:, None]
+    v2 = np.arange(1, M_w + 1, dtype=np.float64)[None, :]
+    W_full_sq = float(
+        np.sum(
+            ((u2 + v2) / (u2 ** alpha * v2 ** alpha)
+             - u2 / (v2 ** alpha * (u2 + v2) ** alpha)
+             - v2 / (u2 ** alpha * (u2 + v2) ** alpha)) ** 2
+        )
+    )
+    rows = []
+    for N in [4, 8, 16, 32]:
+        K = 2 * N + 2
+        f_arr = f_pl_array(alpha, 3 * K + 5)
+        G = np.zeros((2 * K + 5, 2 * K + 5), dtype=np.float64)
+        G[1 : N + 1, 1 : N + 1] = 1.0
+        gam = math.sqrt(gamma_4body_sq(f_arr, G, K))
+        W_N = W_matrix_from_f(f_arr, N)[1:, 1:]
+        eta = float(np.sum(W_N) ** 2 / ((N * N) * W_full_sq))
+        rows.append({"N": N, "gamma": round(gam, 6), "sqrtN_gamma": round(math.sqrt(N) * gam, 5), "eta": eta, "N2_eta": round(N * N * eta, 4)})
+    # Monotone decay of both gamma and eta toward 0
+    assert rows[-1]["gamma"] < 0.5 * rows[0]["gamma"]
+    assert rows[-1]["eta"] < 0.02 * rows[0]["eta"]
+    return {"alpha": alpha, "rows": rows}
+
+
+# ============================================================================
+# SECTION 4: Sum rules, Finite-Diameter Variational Benchmark & Leakage Table
+# ============================================================================
+def build_finite_diameter_3body_gamma(f_arr: np.ndarray, Dmax: int, K_eval: int = 22) -> tuple[float, float]:
     pairs = [(u, v) for u in range(1, Dmax) for v in range(u, Dmax - u + 1)]
     p_idx = {p: i for i, p in enumerate(pairs)}
     sq_mult = np.sqrt(np.array([1.0 if u == v else 2.0 for (u, v) in pairs], dtype=np.float64))
@@ -438,7 +697,6 @@ def build_optimal_3body_gamma(f_arr: np.ndarray, Dmax: int, K_eval: int = 22) ->
 
     evals, evecs = np.linalg.eigh(A)
     v_opt = evecs[:, 0]
-    # Reconstruct full G_opt on (2*K_eval+5) and evaluate full 4-body leakage on K_eval box!
     G_opt = np.zeros((2 * K_eval + 6, 2 * K_eval + 6), dtype=np.float64)
     for i, (u, v) in enumerate(pairs):
         val = float(v_opt[i] / sq_mult[i])
@@ -451,7 +709,6 @@ def build_optimal_3body_gamma(f_arr: np.ndarray, Dmax: int, K_eval: int = 22) ->
 
 
 def verify_sum_rules_and_leakage() -> dict:
-    # 1. Exact Mordell-Tornheim sum T(2,2,2) = pi^6 / 2835 = (1/3) zeta(6)
     M_mt = 300
     u = np.arange(1, M_mt + 1, dtype=np.float64)[:, None]
     v = np.arange(1, M_mt + 1, dtype=np.float64)[None, :]
@@ -459,7 +716,6 @@ def verify_sum_rules_and_leakage() -> dict:
     T222_exact = (math.pi ** 6) / 2835.0
     assert_close(T222_num, T222_exact, 5e-8, "Mordell-Tornheim T(2,2,2)")
 
-    # Exact HS ballistic velocities: v_S^HS = pi / sqrt(12), v_E^HS = pi / sqrt(28)
     vS_hs = math.sqrt(0.5 * zeta(2.0))
     assert_close(vS_hs, math.pi / math.sqrt(12.0), 1e-14, "HS v_S_max == pi/sqrt(12)")
     JE_var_hs = (3.0 / 128.0) * 9.0 * T222_exact
@@ -467,44 +723,27 @@ def verify_sum_rules_and_leakage() -> dict:
     vE_hs = math.sqrt(JE_var_hs / chiE_hs)
     assert_close(vE_hs, math.pi / math.sqrt(28.0), 1e-14, "HS v_E_max == pi/sqrt(28)")
 
-    # 2. Inozemtsev exact conservation and >99.43% energy-current Mazur saturation
-    M_in = 50
-    min_eta_inoz = 1.0
-    inoz_table = {}
-    for kappa in [0.0, 0.1, 0.2, 0.4, 0.6, 1.0, 1.5, 2.0, 3.0, 5.0]:
-        fa = f_inoz_array(kappa, 2 * M_in + 5)
-        W = W_matrix_from_f(fa, M_in)
-        G = g_inoz_matrix(kappa, M_in)
-        eta = float(np.sum(W * G) ** 2 / (np.sum(W * W) * np.sum(G * G)))
-        min_eta_inoz = min(min_eta_inoz, eta)
-        inoz_table[f"{kappa:.1f}"] = round(eta, 9)
-        if kappa == 0.0:
-            assert_close(eta, 1.0, 1e-12, "HS eta == 1")
-    assert min_eta_inoz > 0.9943, f"Inozemtsev min eta too low: {min_eta_inoz}"
-
-    # Verify gamma_4body(H_Inoz, Q3_Inoz) == 0 numerically
     K_chk = 18
     fa_in = f_inoz_array(0.5, 4 * K_chk + 5)
     G_in = g_inoz_matrix(0.5, 2 * K_chk + 5)
     gam_in_self = math.sqrt(gamma_4body_sq(fa_in, G_in, K_chk))
     assert_close(gam_in_self, 0.0, 1e-14, "gamma(H_Inoz, Q3_Inoz) == 0")
 
-    # 3. Power-law H_alpha: eps_1(alpha), gamma(J_E), gamma(Q3_Inoz), gamma_3*(alpha),
-    #    gamma(J_S), v_S_max, v_E_max, Lieb-Robinson velocity v_mu(kappa*)!
     K_pl = 20
     D_opt = 11
     pl_results = {}
-    max_eps1 = 0.0
-    max_gam_inoz = 0.0
-    max_gam_opt = 0.0
-    min_eta_pl_inoz = 1.0
-
-    for alpha in [2.05, 2.2, 2.5, 3.0, 4.0, 4.5, 6.0, 8.0, 10.0]:
+    for alpha in [2.05, 2.25, 2.5, 3.0, 4.0, 4.5, 6.0, 8.0, 10.0]:
         fa = f_pl_array(alpha, max(4 * K_pl + 10, 400))
         Wa = W_matrix_from_f(fa, 2 * K_pl + 5)
         gam_JE = math.sqrt(gamma_4body_sq(fa, Wa, K_pl))
 
-        # Minimize gamma_4body(H_alpha, Q3_Inoz(kappa))
+        # r = 2 matching witness kappa_match
+        kap_match = math.acosh(2.0 ** (alpha / 2.0 - 1.0))
+        G_match = g_inoz_matrix(kap_match, 2 * K_pl + 5)
+        gam_match = math.sqrt(max(gamma_4body_sq(fa, G_match, K_pl), 0.0))
+        eta_match = float(np.sum(Wa * G_match) ** 2 / (np.sum(Wa * Wa) * np.sum(G_match * G_match)))
+
+        # Best Inozemtsev witness over kappa >= 0
         res_g = opt.minimize_scalar(
             lambda kap: gamma_4body_sq(fa, g_inoz_matrix(kap, 2 * K_pl + 5), K_pl),
             bounds=(0.0, 8.0),
@@ -515,18 +754,19 @@ def verify_sum_rules_and_leakage() -> dict:
         gam_inoz = math.sqrt(max(float(res_g.fun), 0.0))
         eta_inoz = float(np.sum(Wa * G_opt) ** 2 / (np.sum(Wa * Wa) * np.sum(G_opt * G_opt)))
 
-        # Minimize l1 distance eps_1(alpha) = sum_{r>=1} |r^-a - f_Inoz^k(r)|
+        # Minimized l1 distance vs r=2 matched l1 distance
         R_l1 = 400
-        # Analytic tail bound beyond R_l1: sum_{r>R_l1} r^-alpha <= R_l1^(1-alpha)/(alpha-1)
+        tail_pl = zeta(alpha) - float(np.sum(fa[1 : R_l1 + 1]))
+
         def l1_dist(kap: float) -> float:
             fi = f_inoz_array(kap, R_l1)
-            return float(np.sum(np.abs(fa[1 : R_l1 + 1] - fi[1 : R_l1 + 1])))
+            return float(np.sum(np.abs(fa[1 : R_l1 + 1] - fi[1 : R_l1 + 1]))) + tail_pl
 
-        res_l1 = opt.minimize_scalar(l1_dist, bounds=(0.0, 8.0), method="bounded")
+        res_l1 = opt.minimize_scalar(l1_dist, bounds=(0.0, 8.0), method="bounded", options={"xatol": 1e-11})
         kap_l1 = float(res_l1.x)
-        eps1 = float(res_l1.fun) + (R_l1 ** (1.0 - alpha)) / (alpha - 1.0)
+        eps1_match = l1_dist(kap_match)
+        eps1_min = min(float(res_l1.fun), eps1_match)
 
-        # Explicit Lieb-Robinson velocity v_mu(kap_l1) with mu = min(1.0, kap_l1)
         mu = min(1.0, kap_l1)
         fi_lr = f_inoz_array(kap_l1, 200)
         r_idx = np.arange(1, 201, dtype=np.float64)
@@ -534,63 +774,43 @@ def verify_sum_rules_and_leakage() -> dict:
         Smu = float(np.sum(fi_lr[1:] * np.exp(mu * r_idx)))
         v_lr = 3.0 * (S0 + Smu) / mu
 
-        # Optimal 3-body leakage rate on Dmax=11
-        gam_opt, eta_opt = build_optimal_3body_gamma(fa, D_opt)
+        # Finite-diameter (D=11) variational optimum
+        gam_D11, eta_D11 = build_finite_diameter_3body_gamma(fa, D_opt)
 
-        # Spin-current leakage rate
         K_s = 120
         fa_s = f_pl_array(alpha, 2 * K_s + 5)
         wa_s = np.arange(0, 2 * K_s + 6, dtype=np.float64) * fa_s
         gam_JS = math.sqrt(gamma_spin_sq(fa_s, wa_s, K_s))
 
-        # Ballistic velocity ceilings
         vS_max = math.sqrt(0.5 * zeta(2.0 * alpha - 2.0))
         W_sum_sq = float(np.sum(Wa[1:, 1:] ** 2))
         vE_max = math.sqrt(W_sum_sq / (8.0 * zeta(2.0 * alpha)))
 
-        max_eps1 = max(max_eps1, eps1)
-        max_gam_inoz = max(max_gam_inoz, gam_inoz)
-        max_gam_opt = max(max_gam_opt, gam_opt)
-        min_eta_pl_inoz = min(min_eta_pl_inoz, eta_inoz)
-
         pl_results[f"{alpha:.2f}"] = {
-            "eps1": round(eps1, 7),
-            "kap_l1": round(kap_l1, 4),
-            "v_lr": round(v_lr, 3),
-            "gam_JE": round(gam_JE, 7),
-            "gam_Inoz": round(gam_inoz, 7),
-            "kap_g": round(kap_g, 4),
-            "eta_Inoz": round(eta_inoz, 6),
-            "gam_opt3": round(gam_opt, 7),
-            "eta_opt3": round(eta_opt, 6),
-            "gam_JS": round(gam_JS, 6),
+            "eps1_min": round(eps1_min, 6),
+            "eps1_match": round(eps1_match, 6),
+            "v_lr": round(v_lr, 2),
+            "gam_JE": round(gam_JE, 6),
+            "gam_Inoz_match": round(gam_match, 6),
+            "eta_Inoz_match": round(eta_match, 5),
+            "gam_Inoz_opt": round(gam_inoz, 6),
+            "eta_Inoz_opt": round(eta_inoz, 5),
+            "gam_D11": round(gam_D11, 6),
+            "eta_D11": round(eta_D11, 5),
+            "gam_JS": round(gam_JS, 5),
             "vS_max": round(vS_max, 5),
             "vE_max": round(vE_max, 5),
         }
 
-    # Check exact alpha -> inf scaling checks at alpha=10:
-    # 3^10 * gam_Inoz(10) should be close to sqrt(2) = 1.4142 (within O((3/4)^10) ~ 15%)
-    g_in_10 = pl_results["10.00"]["gam_Inoz"]
-    assert 1.1 < g_in_10 * (3.0 ** 10) < 1.45, f"3^10*gam_Inoz(10) unexpected: {g_in_10 * 3**10}"
-    assert max_eps1 < 0.098, f"max_eps1 exceeded 0.098: {max_eps1}"
-    assert max_gam_inoz < 0.020, f"max_gam_inoz too large: {max_gam_inoz}"
-    assert max_gam_opt < 0.011, f"max_gam_opt too large: {max_gam_opt}"
-    assert min_eta_pl_inoz > 0.987, f"min_eta_pl_inoz too low: {min_eta_pl_inoz}"
+    # Check alpha -> infinity scaling for r=2 matched Inozemtsev witness at alpha=10:
+    g_m_10 = pl_results["10.00"]["gam_Inoz_match"]
+    assert 1.1 < g_m_10 * (3.0 ** 10) < 1.45, f"3^10*gam_Inoz_match(10) unexpected: {g_m_10 * 3**10}"
 
-    return {
-        "T222_exact": T222_exact,
-        "min_eta_inoz": min_eta_inoz,
-        "inoz_eta_table": inoz_table,
-        "max_eps1": max_eps1,
-        "max_gam_inoz": max_gam_inoz,
-        "max_gam_opt3": max_gam_opt,
-        "min_eta_pl_inoz": min_eta_pl_inoz,
-        "pl_table": pl_results,
-    }
+    return {"T222_exact": T222_exact, "pl_table": pl_results}
 
 
 # ============================================================================
-# SECTION 4: Exact Diagonalization on L=8 Open Chain & L=10 Periodic Ring
+# SECTION 5: Exact Diagonalization on L=8 Open Chain & L=10 Periodic Ring
 # ============================================================================
 def verify_ed_open_chain() -> dict:
     L = 8
@@ -641,18 +861,19 @@ def verify_ed_open_chain() -> dict:
         for b in range(a + 1, L):
             for c in range(b + 1, L):
                 u, v = b - a, c - b
-                W = (u + v) * (u ** (-alpha)) * (v ** (-alpha)) - u * (v ** (-alpha)) * ((u + v) ** (-alpha)) - v * (u ** (-alpha)) * ((u + v) ** (-alpha))
+                W = (
+                    (u + v) * (u ** (-alpha)) * (v ** (-alpha))
+                    - u * (v ** (-alpha)) * ((u + v) ** (-alpha))
+                    - v * (u ** (-alpha)) * ((u + v) ** (-alpha))
+                )
                 J_E_form += 0.5 * W * triple(a, b, c)
 
     err_JS = float(np.linalg.norm(J_S_comm - J_S_form))
     err_JE = float(np.linalg.norm(J_E_comm - J_E_form))
     assert_close(err_JS, 0.0, 1e-14, "L=8 open J_S formula")
     assert_close(err_JE, 0.0, 1e-13, "L=8 open J_E formula")
-
-    # Verify exact spin-energy decoupling <J_S J_E> == 0 and <S_x^z(t) h_0(0)> == 0
     assert_close(abs(np.trace(J_S_comm @ J_E_comm) / dim), 0.0, 1e-14, "<J_S J_E> == 0")
 
-    # Exact diagonalization
     evals, evecs = np.linalg.eigh(H)
     dE = evals[:, None] - evals[None, :]
     J_E_eb = evecs.conj().T @ J_E_comm @ evecs
@@ -661,22 +882,17 @@ def verify_ed_open_chain() -> dict:
     SzL_eb = evecs.conj().T @ Sz[L - 1] @ evecs
     h0_eb = evecs.conj().T @ h_sites[0] @ evecs
 
-    # Verify exact C_E(x, 0) = 3 / (64 x^{2 alpha})
     C_E_far = float(np.real(np.trace(h_sites[L - 1] @ h_sites[0]) / dim))
     C_E_pred = 3.0 / (64.0 * ((L - 1) ** (2.0 * alpha)))
-    assert_close(C_E_far, C_E_pred, 1e-15, "C_E(L-1, 0) exact power law")
+    assert_close(C_E_far, C_E_pred, 1e-15, "C_E(L-1, 0) exact static power law")
 
-    # Verify short-time C_S(L-1, t) = t^2 / (16 (L-1)^{2 alpha}) + O(t^4)
-    t_small = 1e-3
-    C_S_far = float(np.real(np.sum((SzL_eb * np.exp(1j * dE * t_small)) * Sz0_eb.T)) / dim)
-    C_S_pred = (t_small ** 2) / (16.0 * ((L - 1) ** (2.0 * alpha)))
-    assert_close(C_S_far / C_S_pred, 1.0, 1e-4, "Short-time C_S(L-1, t) tail")
+    # Initial spin curvature (1/2) d^2/dt^2 C_S(L-1, 0) == 1/(16 (L-1)^{2 alpha})
+    dd_CS_0 = float(np.real(-np.sum((dE ** 2) * SzL_eb * Sz0_eb.T) / dim))
+    assert_close(0.5 * dd_CS_0, 1.0 / (16.0 * ((L - 1) ** (2.0 * alpha))), 1e-15, "Exact spin curvature at t=0")
 
-    # Verify spin-energy cross-correlator <S_{L-1}^z(t) h_0(0)> == 0 at t=2.5
     cross_t = abs(np.sum((SzL_eb * np.exp(1j * dE * 2.5)) * h0_eb.T) / dim)
     assert_close(float(cross_t), 0.0, 1e-14, "<S_{L-1}^z(t) h_0> == 0")
 
-    # Verify dipole identity & unconditional lower/upper bounds on ||int_0^t J_E(s) ds||_HS
     norm_JE = math.sqrt(float(np.sum(np.abs(J_E_eb) ** 2)) / dim)
     gam_JE = math.sqrt(float(np.sum((dE ** 2) * (np.abs(J_E_eb) ** 2))) / dim) / norm_JE
     max_dip_err = 0.0
@@ -690,14 +906,13 @@ def verify_ed_open_chain() -> dict:
         val = math.sqrt(I_sq)
         if not (lb - 1e-12 <= val <= ub + 1e-12):
             raise AssertionError(f"Bound violated at t={t}: lb={lb}, val={val}, ub={ub}")
-    assert_close(max_dip_err, 0.0, 1e-13, "L=8 dipole identity")
+    assert_close(max_dip_err, 0.0, 1e-13, "L=8 finite-volume dipole identity")
 
-    # Verify bridge-cancellation scaling: 4-site cluster [0, 1, x-1, x] has c4 * x^{2a} -> 0 as x grows!
+    # 4-site cluster bridge-cancellation check for t^4 Taylor coefficient
     c4_vals = []
     for x_sep in [10, 20, 40]:
         pos = [0, 1, x_sep - 1, x_sep]
         N4 = 4
-        # Build 4-site ops quickly
         s4 = []
         for idx_s in range(N4):
             ops = []
@@ -723,7 +938,7 @@ def verify_ed_open_chain() -> dict:
         "L8_err_JS": err_JS,
         "L8_err_JE": err_JE,
         "L8_max_dipole_err": max_dip_err,
-        "L8_C_S_tail_ratio": C_S_far / C_S_pred,
+        "L8_spin_curvature_err": abs(0.5 * dd_CS_0 - 1.0 / (16.0 * ((L - 1) ** (2.0 * alpha)))),
     }
 
 
@@ -862,7 +1077,6 @@ def verify_ed_periodic_ring() -> dict:
             assert_close(float(C_JE[0]), 3.0 / 32.0, 1e-14, "L=10 NN XXX <J_E^2>/L = 3/32")
             assert_close(float(C_JS[0]), 1.0 / 8.0, 1e-14, "L=10 NN XXX <J_S^2>/L = 1/8")
 
-    # Confirm energy current autocorrelation stays > 98% up to t=50 even at alpha=2.5 on L=10!
     assert out["PL_a6.0"]["C_JE_normed"][-1] > 0.999
     assert out["PL_a3.0"]["C_JE_normed"][-1] > 0.98
     assert out["PL_a2.5"]["C_JE_normed"][-1] > 0.98
@@ -873,31 +1087,54 @@ def main() -> None:
     t0 = time.time()
     r1 = verify_su2_identities()
     r2 = verify_symbolic_nonexistence_theorems()
-    r3 = verify_sum_rules_and_leakage()
-    r4 = verify_ed_open_chain()
-    r5 = verify_ed_periodic_ring()
+    r3 = verify_certified_continuous_bounds()
+    r4 = verify_box_kernel_counterexample()
+    r5 = verify_sum_rules_and_leakage()
+    r6 = verify_ed_open_chain()
+    r7 = verify_ed_periodic_ring()
     elapsed = time.time() - t0
 
-    print("=== PC-10565 VERIFICATION SUMMARY ===")
-    print(f"[PASS] SU(2) 2/3/4-body commutator & Gram identities (max err = {r1['max_err']:.2e})")
-    print(f"[PASS] Exact 2-body & 3-body non-existence proofs (h'(a) >= {r2['h_prime_lower_bound']:.6f} > 0 for all a >= 2)")
-    print(f"[PASS] Sum rules & Inozemtsev Mazur bound (min eta_Inoz = {r3['min_eta_inoz']:.6f} > 0.9943 across all kappa)")
-    print(f"[PASS] Power-law leakage & proximity bounds (max eps1 = {r3['max_eps1']:.5f}, max gam_opt3 = {r3['max_gam_opt3']:.5f})")
+    print("=== PC-10565 VERIFICATION SUMMARY (REVISION 1) ===")
+    print(f"[PASS] 1. SU(2) 2/3/4-body commutator & Gram identities (max err = {r1['max_err']:.2e})")
+    print(f"[PASS] 2. Exact 2-body & 3-body non-existence proofs (h'(a) >= {r2['h_prime_lower_bound']:.6f} > 0 for all a >= 2)")
+    print(
+        f"[PASS] 3. Certified Inozemtsev Mazur fraction over ALL kappa in [0, inf] ({r3['eta_subintervals']} subintervals): "
+        f"eta_E^Inoz >= {r3['certified_eta_inoz_lb']:.8f} >= 0.99430; "
+        f"eta(log(7/2)/2) = {r3['eta_at_log7over2_half']:.12f} <= 0.994312897250; "
+        f"min ~ {r3['eta_min_num']:.10f} at kappa ~ {r3['kap_eta_min']:.6f}"
+    )
+    print(
+        f"[PASS] 4. Certified coupling distance eps_1(alpha) over ALL alpha > 2 ({r3['eps1_subintervals']} subintervals): "
+        f"sup eps_1 <= {r3['certified_eps1_ub']:.7f} <= 0.0990; "
+        f"eps_1(9/4) >= {r3['certified_eps1_94_lb']:.12f} > 0.096988957687199; "
+        f"dist(9/4, q=647/1024) = {r3['dist_94_q_647_1024']:.10f} < 0.099; "
+        f"eps_1^match(9/4) = {r3['dist_94_r2_match']:.10f} > 0.13"
+    )
+    print("[PASS] 5. Box-kernel counterexample g_N(u,v) = 1_{1<=u,v<=N} at alpha = 3.0:")
+    for row in r4["rows"]:
+        print(f"          N={row['N']:2d}: gamma={row['gamma']:.6f} (sqrt(N)*gamma={row['sqrtN_gamma']:.5f}), eta={row['eta']:.3e} (N^2*eta={row['N2_eta']:.4f})")
+
     print("\n--- Power-Law H_alpha Quantitative Table (J = 1) ---")
-    header = f"{'alpha':>6s} | {'eps_1':>9s} | {'v_LR':>6s} | {'gam(J_E)':>9s} | {'gam(Q3In)':>9s} | {'gam_3*':>9s} | {'eta_3*':>8s} | {'gam(J_S)':>8s} | {'vS_max':>7s} | {'vE_max':>7s}"
+    header = (
+        f"{'alpha':>6s} | {'eps1_min':>8s} | {'eps1_m':>8s} | {'v_LR':>6s} | "
+        f"{'gam(J_E)':>8s} | {'gam_Im':>8s} | {'gam_Io':>8s} | {'gam_D11':>8s} | {'eta_D11':>7s} | {'gam(J_S)':>8s}"
+    )
     print(header)
     print("-" * len(header))
-    for al, row in r3["pl_table"].items():
+    for al, row in r5["pl_table"].items():
         print(
-            f"{al:>6s} | {row['eps1']:9.6f} | {row['v_lr']:6.2f} | {row['gam_JE']:9.6f} | "
-            f"{row['gam_Inoz']:9.6f} | {row['gam_opt3']:9.6f} | {row['eta_opt3']:8.6f} | "
-            f"{row['gam_JS']:8.5f} | {row['vS_max']:7.4f} | {row['vE_max']:7.4f}"
+            f"{al:>6s} | {row['eps1_min']:8.6f} | {row['eps1_match']:8.6f} | {row['v_lr']:6.2f} | "
+            f"{row['gam_JE']:8.6f} | {row['gam_Inoz_match']:8.6f} | {row['gam_Inoz_opt']:8.6f} | "
+            f"{row['gam_D11']:8.6f} | {row['eta_D11']:7.5f} | {row['gam_JS']:8.5f}"
         )
 
-    print(f"\n[PASS] L=8 open-chain ED (J_S err={r4['L8_err_JS']:.2e}, J_E err={r4['L8_err_JE']:.2e}, dipole err={r4['L8_max_dipole_err']:.2e}, tail ratio={r4['L8_C_S_tail_ratio']:.6f})")
-    print("\n--- L=10 Periodic Ring ED Current Autocorrelations (t = 0, 5, 20, 50) ---")
-    for name, row in r5.items():
-        print(f"  {name:8s}: gam_JE={row['gam_JE_L10']:.5f}, C_JE(t)/C_JE(0)={row['C_JE_normed']}, C_JS(t)/C_JS(0)={row['C_JS_normed']}")
+    print(
+        f"\n[PASS] 6. L=8 open-chain ED (J_S err={r6['L8_err_JS']:.2e}, J_E err={r6['L8_err_JE']:.2e}, "
+        f"dipole err={r6['L8_max_dipole_err']:.2e}, spin curvature err={r6['L8_spin_curvature_err']:.2e})"
+    )
+    print("[PASS] 7. L=10 Periodic Ring ED Current Autocorrelations (t = 0, 5, 20, 50):")
+    for name, row in r7.items():
+        print(f"          {name:8s}: gam_JE={row['gam_JE_L10']:.5f}, C_JE(t)/C_JE(0)={row['C_JE_normed']}, C_JS(t)/C_JS(0)={row['C_JS_normed']}")
 
     verdict = {
         "problem": "PC-10565",
@@ -905,9 +1142,11 @@ def main() -> None:
         "elapsed_seconds": round(elapsed, 3),
         "checks_passed": 7,
         "h_prime_lower_bound": round(r2["h_prime_lower_bound"], 6),
-        "min_inozemtsev_energy_mazur_fraction": round(r3["min_eta_inoz"], 6),
-        "max_power_law_l1_distance_to_inozemtsev": round(r3["max_eps1"], 6),
-        "max_optimal_3body_leakage_rate": round(r3["max_gam_opt3"], 6),
+        "certified_eta_inoz_lb": round(r3["certified_eta_inoz_lb"], 6),
+        "eta_at_log7over2_half": round(r3["eta_at_log7over2_half"], 12),
+        "certified_eps1_ub": round(r3["certified_eps1_ub"], 6),
+        "certified_eps1_94_lb": round(r3["certified_eps1_94_lb"], 12),
+        "dist_94_r2_match": round(r3["dist_94_r2_match"], 6),
     }
     print("\nVERDICT_JSON:", json.dumps(verdict, sort_keys=True))
 

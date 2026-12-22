@@ -1,32 +1,35 @@
 #!/usr/bin/env python3
 """
-Independent pure-Python (stdlib-only) numerical verification suite for PC-12686:
+Independent pure-Python (stdlib-only) numerical verification suite for PC-12686 (Revision 1):
   "Equilibrium criteria for fast weak-bath thermalization of quantum spin lattices"
 
-Verifies:
+Verifies all theorems, repaired identities, AND reproduces every referee counterexample:
   1. Exact Gaussian modular-shift identity & KMS detailed balance (1D & 2D, low T).
-  2. Challenge #2914 counterexample & sharp admissibility dichotomy (Theorem 1):
-     - delta=0 noncommuting dimer with Z-only coupling: gap = 0 (sector trapping).
-     - delta>0 noncommuting dimer with Z-only coupling: trivial commutant, exact
-       product Gibbs state across dimers, yet gap = Theta(delta^2) -> 0.
-     - Locally irreducible single-site couplings {X, Z} and {X, Y, Z}: Omega(1) gap.
-  3. Convolution monotonicity from quasilocal KMS to exact Davies (Theorems 2a & 3b):
-     - Monotonicity lambda_gap(L_1^G) <= lambda_gap(L_2^G) <= lambda_gap(L_4^G) <= lambda_gap(L_Gauss^D).
-     - Exact rescaled bound sqrt(2) * lambda_gap(L_1^G) <= lambda_gap(L_Gauss^D).
-     - Pointwise Dirichlet comparison for Metropolis and Ohmic-cutoff Davies baths.
-  4. Macroscopic-bath modular symmetry, observation-time monotonicity, and Lamb-shift
-     perturbation stability (Theorems 2b & 3c).
-  5. Strict locality of commuting parent Hamiltonian A_0 = -L_{sigma_0}^G, linear O(g)
-     perturbation scaling of ||a_{g,i} - a_{0,i}||, and gap stability in 2D at low T (Theorem 3).
-  6. Doubled-Gibbs Markov-purification Local-TQO verification (positive SSM control vs
-     negative low-T symmetry-breaking control, Theorem 3).
-  7. Low-temperature noncommuting perturbed commuting stabilizer (toric-code plaquette)
-     and explicit trace-distance convergence certification (Theorem 3).
-  8. Direct diagnostic of why naive E_L >= c * D_{rho_beta} collapses at large beta
-     on high-energy eigenstates (Theorem 4).
+  2. Challenge #2914 counterexample & sharp admissibility dichotomy (Theorem 1).
+  3. Convolution monotonicity (Quasilocal KMS -> Exact Davies), PLUS Review Point 2:
+     - Sharp-frequency Cauchy-Schwarz |B_H| growth vs. size-uniform time-averaged OFT identity.
+     - Super-Ohmic (s=2,3) vanishing zero-frequency rate vs. Ohmic (s=1) KMS detailed balance & lower envelope.
+  4. Macroscopic-bath modular symmetry, T-monotonicity & Lamb-shift stability, PLUS Review Point 1:
+     - Old buggy parent identity assigns strictly positive energy to |rho^{1/2}> for nu=0 & non-even g_hat.
+     - Corrected Parseval parent identity (Lemma 3.2) matches Bohr kernel & annihilates |rho^{1/2}> identically.
+     - Gaussian constant deconvolution L^2 divergence vs. exact K_{beta/2}^MB = sqrt(2) c_0 K_1^G identity
+       and finite strip L^2 norm for Ohmic Gaussian-cutoff bath (omega_c > 2/beta).
+  5. Strict locality of commuting parent Hamiltonian A_0, O(g) norm scaling, and 2D low-T gap stability.
+  6. Classical Markov-purification Local-TQO vs. symmetry breaking, PLUS Review Point 3:
+     - 3D rare-activation-variable counterexample: concentric-shell mixing holds while frozen active
+       bottom face exposes an exponentially slow free-boundary 2D Ising square.
+     - Classical frozen-exterior parent restriction across matched & mismatched boundary blocks (Lemma 4.1(3a)).
+     - 2D Toric Code exact [L_X^D, L_Z^D] = 0 commutativity, 1D comb-tree local gaps (even & odd parities,
+       Lemma 4.1(3b)), and exact free-check purification factorization for Local-TQO (Lemma 4.2(b)).
+  7. Perturbed commuting quantum stabilizer (toric-code plaquette) & worst-case trace-distance decay.
+  8. Diagnostic of naive E_L / D_{rho_beta} collapse on high-energy eigenstates at large beta (Theorem 4).
 
-Runs cleanly under: python3 -B -I -W error verify.py
+Runs cleanly under: python3 -u -B -I -W error verify.py
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import cmath
 import math
@@ -718,7 +721,61 @@ def test_3_convolution_monotonicity():
         assert math.sqrt(2.0) * gaps[0] <= ev_dg[1] + 1e-10
         assert ev_dm[1] >= ev_dg[1] - 1e-10
         assert ev_do[1] > 0.0
-    print("  [PASS] Convolution monotonicity and Davies rate comparisons certified in 1D & 2D.")
+
+    # --- Review Point 2A: Sharp-frequency Cauchy-Schwarz |B_H| growth vs. size-uniform OFT time-average ---
+    print("  [Review Point 2A] Sharp-frequency CS growth vs. size-uniform time-averaged OFT identity:")
+    omega0 = 2.0
+    bh_counts = []
+    for n_ch in [2, 3, 4]:
+        Hc = mat_zeros(1 << n_ch)
+        for i in range(n_ch - 1):
+            Hc = mat_add(Hc, two_site_op(SZ, i, SZ, i + 1, n_ch), 1.0, -1.0)
+        for i in range(n_ch):
+            Hc = mat_add(Hc, site_op(SX, i, n_ch), 1.0, -0.73 - 0.07 * i)
+            Hc = mat_add(Hc, site_op(SZ, i, n_ch), 1.0, -0.31 - 0.05 * i)
+        evc, _ = hermitian_eigh(Hc, want_vecs=False)
+        freqs = set()
+        for a in range(len(evc)):
+            for b in range(len(evc)):
+                nu = round(evc[a] - evc[b], 7)
+                if abs(nu) <= omega0:
+                    freqs.add(nu)
+        bh_counts.append(len(freqs))
+    print(f"    |B_H cap [-{omega0},{omega0}]| for n=2,3,4 (grows with n!): {bh_counts}")
+    assert bh_counts[0] < bh_counts[1] < bh_counts[2]
+
+    # Verify exact time-average identity: lim_{T->inf} (1/2T) int_{-T}^T E_{1}^G(X(s), X(s)) ds = (1/sqrt(2)) E_{Gauss}^D(X, X)
+    # In the Bohr basis, time-averaging X(s) kills all nu1 != nu2 off-diagonal terms in K_1^G(nu1, nu2)!
+    # Check K_1^G(nu, nu) == (1/sqrt(2)) * (0.5 * gamma_Gauss(nu) * exp(beta*nu/2)) identically:
+    beta_chk = 2.0
+    K1G = kernel_ckg_gaussian(beta_chk, 1.0)
+    KDg = kernel_davies(beta_chk, gamma_gauss_davies(beta_chk))
+    max_tavg_err = max(abs(K1G(nu, nu) - KDg(nu, nu) / math.sqrt(2.0)) for nu in [-3.1, -1.2, 0.0, 0.7, 2.5])
+    # Also verify Gaussian tail weight int_{|w| > omega0/2} q_beta(w - nu)^2 dw >= 0.5 for all |nu| > omega0:
+    min_tail_wt = min(
+        0.5 * math.erfc(beta_chk * (0.5 * omega0 - abs(nu)) / math.sqrt(2.0))
+        for nu in [omega0 + 1e-6, omega0 + 0.5, omega0 + 2.0]
+    )
+    print(f"    Exact time-average identity max |K_1^G(nu,nu) - K_Gauss^D(nu,nu)/sqrt(2)| = {max_tavg_err:.3e}")
+    print(f"    Min Gaussian OFT tail weight for |nu|>omega0: {min_tail_wt:.6f} (>= 0.500000)")
+    assert max_tavg_err < 1e-15 and min_tail_wt >= 0.5
+
+    # --- Review Point 2B: Super-Ohmic zero-frequency violation vs. Ohmic KMS & lower envelope ---
+    print("  [Review Point 2B] Super-Ohmic (s=2,3) violation vs. Ohmic (s=1) KMS & lower envelope:")
+    g_ohm = gamma_ohmic_cutoff(beta_chk, wc=4.0)
+    g_glauber = lambda nu: 1.0 / (1.0 + math.exp(beta_chk * nu))
+    g_super2 = lambda nu: 0.0 if abs(nu) < 1e-12 else (abs(nu) * nu / (math.exp(beta_chk * nu) - 1.0)) * math.exp(-abs(nu) / 4.0)
+    g_super3 = lambda nu: 0.0 if abs(nu) < 1e-12 else ((nu * nu) * nu / (math.exp(beta_chk * nu) - 1.0)) * math.exp(-abs(nu) / 4.0)
+    ohm_kms_err = max(abs(g_ohm(-nu) - math.exp(beta_chk * nu) * g_ohm(nu)) for nu in [-2.5, -0.8, 0.0, 1.3, 2.7])
+    gl_kms_err = max(abs(g_glauber(-nu) - math.exp(beta_chk * nu) * g_glauber(nu)) for nu in [-2.5, -0.8, 0.0, 1.3, 2.7])
+    min_ohm_ratio = min((g_ohm(nu) * math.exp(0.5 * beta_chk * nu)) / math.exp(-0.25 * (beta_chk * nu) ** 2)
+                        for nu in [0.1 * k for k in range(-40, 41)])
+    print(f"    Ohmic (s=1): gamma(0)={g_ohm(0.0):.6f}, KMS err={ohm_kms_err:.3e}, min env ratio={min_ohm_ratio:.6f} > 0")
+    print(f"    Glauber:     gamma(0)={g_glauber(0.0):.6f}, KMS err={gl_kms_err:.3e}")
+    print(f"    Super-Ohmic: gamma_{{s=2}}(0)={g_super2(0.0):.6f}, gamma_{{s=3}}(0)={g_super3(0.0):.6f} (EXCLUDED!)")
+    assert g_ohm(0.0) > 0.0 and ohm_kms_err < 1e-13 and gl_kms_err < 1e-14 and min_ohm_ratio > 0.1
+    assert g_super2(0.0) == 0.0 and g_super3(0.0) == 0.0
+    print("  [PASS] Convolution monotonicity, size-uniform OFT time-average, and bath rate hypotheses certified.")
 
 # ---------------------------------------------------------------------------
 # TEST 4: Macroscopic-Bath Modular Symmetry, T-Monotonicity & Lamb-Shift Stability
@@ -771,7 +828,117 @@ def test_4_macroscopic_bath():
     assert zerr_s < 1e-12
     print(f"  Renormalized H_S^* (alpha^2=1e-3) MB gap at T=beta: {evs_mb[1]:.6f} (unpert: {gaps_mb[1]:.6f})")
     assert abs(evs_mb[1] - gaps_mb[1]) < 5e-3
-    print("  [PASS] Macroscopic-bath modular identity, T-monotonicity, and Lamb-shift stability certified.")
+
+    # --- Review Point 1A: Old buggy parent identity vs. Corrected Parseval parent identity (Lemma 3.2) ---
+    print("  [Review Point 1A] Old buggy parent identity counterexample vs. Corrected Parseval identity:")
+    beta_mb = 1.7
+    T_mb = 0.5 * beta_mb
+    g_hat_ne = lambda nu: math.exp(-0.125 * (beta_mb * nu + 1.0) ** 2)  # admissible non-even bath amplitude
+    # Old buggy identity on nu=0 coupling A=Z with Gibbs vector Y0 = rho^{1/2}:
+    dw = 0.05
+    old_buggy_energy = sum(
+        0.5 * math.sqrt(math.pi) * beta_mb * math.exp(-0.25 * (beta_mb * (k * dw)) ** 2)
+        * (g_hat_ne(k * dw) - g_hat_ne(-k * dw)) ** 2 * dw
+        for k in range(-200, 201)
+    )
+    # Corrected Parseval parent identity (Lemma 3.2) on 2-level system E=[0, 1.3], A = Z + X (both nu=0 and nu!=0):
+    E2 = [0.0, 1.3]
+    p2 = [math.exp(-beta_mb * e) for e in E2]
+    Z2 = sum(p2); p2 = [x / Z2 for x in p2]
+    A2 = [[1.0 + 0j, 0.8 + 0.2j], [0.8 - 0.2j, -1.0 + 0j]]
+    Y_gen = [[0.5 + 0.1j, -0.3 + 0.4j], [0.2 - 0.7j, 0.9 + 0.3j]]
+    Y_gibbs = [[math.sqrt(p2[0]) + 0j, 0j], [0j, math.sqrt(p2[1]) + 0j]]
+
+    def exact_mb_bohr_form(Y_mat):
+        freqs = sorted(set(round(E2[a] - E2[b], 12) for a in range(2) for b in range(2)))
+        B = {}
+        for nu in freqs:
+            M = [[0j, 0j], [0j, 0j]]
+            for a in range(2):
+                for b in range(2):
+                    s = 0j
+                    for c in range(2):
+                        if abs((E2[a] - E2[c]) - nu) < 1e-12:
+                            s += g_hat_ne(nu) * A2[a][c] * Y_mat[c][b]
+                        if abs((E2[c] - E2[b]) - nu) < 1e-12:
+                            s -= g_hat_ne(-nu) * Y_mat[a][c] * A2[c][b]
+                    M[a][b] = s
+            B[nu] = M
+        tot = 0j
+        for nu1 in freqs:
+            for nu2 in freqs:
+                d = nu1 - nu2
+                K = math.exp(-0.25 * (T_mb * d) ** 2) / (2.0 * math.cosh(0.25 * beta_mb * d))
+                ip = sum(B[nu1][a][b].conjugate() * B[nu2][a][b] for a in range(2) for b in range(2))
+                tot += K * ip
+        return tot.real
+
+    def corrected_parseval_form(Y_mat):
+        dt = 0.08
+        def norm2_at(tau):
+            s = 0.0
+            for a in range(2):
+                for b in range(2):
+                    val = 0j
+                    for c in range(2):
+                        nuL = E2[a] - E2[c]
+                        nuR = E2[c] - E2[b]
+                        val += g_hat_ne(nuL) * cmath.exp(1j * nuL * tau) * A2[a][c] * Y_mat[c][b]
+                        val -= Y_mat[a][c] * g_hat_ne(-nuR) * cmath.exp(1j * nuR * tau) * A2[c][b]
+                    s += abs(val) ** 2
+            return s
+        cache = {m: norm2_at(m * dt) for m in range(-160, 161)}
+        pref = 1.0 / (math.sqrt(math.pi) * T_mb)
+        tot = 0.0
+        for it in range(-80, 81):
+            gt = 1.0 / (beta_mb * math.cosh(2.0 * math.pi * (it * dt) / beta_mb))
+            for is_ in range(-80, 81):
+                ws = pref * math.exp(-((is_ * dt) / T_mb) ** 2)
+                tot += gt * ws * cache[it + is_] * dt * dt
+        return tot
+
+    ex_gen = exact_mb_bohr_form(Y_gen)
+    co_gen = corrected_parseval_form(Y_gen)
+    co_gibbs = corrected_parseval_form(Y_gibbs)
+    print(f"    OLD buggy identity energy on |rho^{{1/2}}> (A=Z, nu=0): {old_buggy_energy:.6f} > 0 (counterexample!)")
+    print(f"    CORRECTED Parseval energy on |rho^{{1/2}}> (A=Z+X):      {co_gibbs:.3e}")
+    print(f"    CORRECTED Parseval vs exact Bohr form on general Y:    diff = {abs(ex_gen - co_gen):.3e}")
+    assert old_buggy_energy > 0.4
+    assert co_gibbs < 1e-28
+    assert abs(ex_gen - co_gen) < 1e-9
+
+    # --- Review Point 1B: Gaussian constant deconvolution L^2 divergence vs exact kernel identity & Ohmic strip L^2 ---
+    print("  [Review Point 1B] Gaussian deconvolution L^2 divergence vs. exact K_{beta/2}^MB = sqrt(2)*c0*K_1^G:")
+    c0_g = 0.7
+    r_const = (c0_g ** -0.5) * math.exp(0.125)
+    l2_R10 = 2.0 * 10.0 * (r_const ** 2)
+    l2_R100 = 2.0 * 100.0 * (r_const ** 2)
+    K1G_mb = kernel_ckg_gaussian(beta_mb, 1.0)
+    max_gauss_id_err = 0.0
+    for nu1 in [-2.5, -0.7, 0.0, 1.2, 3.1]:
+        for nu2 in [-1.8, 0.0, 0.9, 2.7]:
+            d = beta_mb * (nu1 - nu2)
+            phi1 = math.sqrt(c0_g) * math.exp(-0.125 - 0.125 * (beta_mb * nu1) ** 2)
+            phi2 = math.sqrt(c0_g) * math.exp(-0.125 - 0.125 * (beta_mb * nu2) ** 2)
+            K_mb_g = math.exp(-d * d / 16.0) / (2.0 * math.cosh(d / 4.0)) * phi1 * phi2
+            max_gauss_id_err = max(max_gauss_id_err, abs(K_mb_g - math.sqrt(2.0) * c0_g * K1G_mb(nu1, nu2)))
+    # Ohmic Gaussian-cutoff (omega_c = 4/beta > 2/beta) finite strip L^2 norm on Im(nu) = 5*pi/(4*beta):
+    wc_g = 4.0 / beta_mb
+    y_strip = 5.0 * math.pi / (4.0 * beta_mb)
+    dnu = 0.05
+    strip_l2_sq = 0.0
+    for k in range(-300, 301):
+        z = complex(k * dnu, y_strip)
+        ratio_sinhc = (2.0 * cmath.sinh(0.5 * beta_mb * z)) / z
+        r_val = cmath.sqrt(ratio_sinhc) * cmath.exp(-(0.125 * beta_mb ** 2 - 0.5 / (wc_g ** 2)) * z * z)
+        strip_l2_sq += (abs(r_val) ** 2) * dnu
+    print(f"    Gaussian r_a=const integral over [-R,R]: R=10 -> {l2_R10:.2f}, R=100 -> {l2_R100:.2f} (diverges!)")
+    print(f"    Exact Gaussian kernel identity max |K_{{beta/2}}^MB - sqrt(2)*c0*K_1^G| = {max_gauss_id_err:.3e}")
+    print(f"    Ohmic Gaussian-cutoff (wc=4/beta) strip L^2 norm at Im=5pi/(4beta):   {math.sqrt(strip_l2_sq):.6f} < inf")
+    assert l2_R100 > 9.9 * l2_R10
+    assert max_gauss_id_err < 1e-15
+    assert 0.1 < math.sqrt(strip_l2_sq) < 1e4
+    print("  [PASS] Macroscopic-bath parent identity, deconvolution class, T-monotonicity & Lamb-shift certified.")
 
 # ---------------------------------------------------------------------------
 # TEST 5: 2D Low-T Frustration-Free Perturbation Quasilocality & Gap Stability
@@ -983,7 +1150,266 @@ def test_6_local_tqo_and_symmetry_breaking():
     gap_sb, tqo_sb, _ = run_tqo_case(0.0, "Negative control (h=0.0, broken Z2 at beta=2.0)")
     assert tqo_ssm < 0.02 and tqo_sb > 0.90
     assert gap_ssm > 50.0 * gap_sb
-    print("  [PASS] Doubled-Gibbs Markov-purification Local-TQO bound and symmetry-breaking control certified.")
+
+    # --- Review Point 3A: 3D Rare-Activation-Variable Counterexample ---
+    print("  [Review Point 3A] 3D rare-activation-variable counterexample to concentric-shell -> Local-Gap:")
+    bJ_act, bmu_act = 1.0, 10.0
+    p_act_max = 1.0 / (1.0 + math.exp(bmu_act - 2.0 * bJ_act))
+
+    def free_ising_square_z2odd_gap(R, betaJ):
+        N = R * R
+        dim = 1 << N
+        sq_edges = []
+        for r in range(R):
+            for c in range(R):
+                u = r * R + c
+                if c + 1 < R:
+                    sq_edges.append((u, u + 1))
+                if r + 1 < R:
+                    sq_edges.append((u, u + R))
+        E = [0.0] * dim
+        for s in range(dim):
+            e = 0.0
+            for u, v in sq_edges:
+                su = 1 if ((s >> u) & 1) == 0 else -1
+                sv = 1 if ((s >> v) & 1) == 0 else -1
+                e -= betaJ * su * sv
+            E[s] = e
+        emin = min(E)
+        w = [math.exp(-(e - emin)) for e in E]
+        Z = sum(w)
+        pi = [x / Z for x in w]
+
+        def apply_H(vec):
+            out = [0.0] * dim
+            for s in range(dim):
+                vs = vec[s]
+                acc = 0.0
+                for i in range(N):
+                    si = s ^ (1 << i)
+                    dE = E[si] - E[s]
+                    r_out = 1.0 if dE <= 0.0 else math.exp(-dE)
+                    r_sym = math.exp(-0.5 * abs(dE))
+                    acc += r_out * vs - r_sym * vec[si]
+                out[s] = acc
+            return out
+
+        v = [0.0] * dim
+        for s in range(dim):
+            mag = sum(1 if ((s >> i) & 1) == 0 else -1 for i in range(N))
+            v[s] = math.sqrt(pi[s]) * (1.0 if mag > 0 else (-1.0 if mag < 0 else 0.0))
+        nrm = math.sqrt(sum(x * x for x in v))
+        v = [x / nrm for x in v]
+        shift = 2.0 * N
+        mask = dim - 1
+        for _ in range(350):
+            Hv = apply_H(v)
+            v_new = [shift * v[s] - Hv[s] for s in range(dim)]
+            v_odd = [0.5 * (v_new[s] - v_new[s ^ mask]) for s in range(dim)]
+            nrm = math.sqrt(sum(x * x for x in v_odd))
+            v = [x / nrm for x in v_odd]
+        Hv = apply_H(v)
+        return sum(v[s] * Hv[s] for s in range(dim))
+
+    gap_sq2 = free_ising_square_z2odd_gap(2, bJ_act)
+    gap_sq3 = free_ising_square_z2odd_gap(3, bJ_act)
+    print(f"    Max conditional P(eta_y=1 | rest) <= {p_act_max:.4e} (<< p_c^3D ~ 0.3116)")
+    print(f"    Exposed free-boundary Ising square (beta*J=1.0): R=2 gap={gap_sq2:.4e}, R=3 gap={gap_sq3:.4e} "
+          f"(ratio={gap_sq2/gap_sq3:.1f}x drop!)")
+    assert p_act_max < 1e-3 and gap_sq3 < 0.1 * gap_sq2
+
+    # --- Review Point 3B: Classical frozen-exterior matched & mismatched boundary blocks (Lemma 4.1(3a)) ---
+    print("  [Review Point 3B] Classical frozen-exterior parent restriction (matched vs. mismatched blocks):")
+    beta_fe, J_fe, h_fe = 1.5, 1.0, 0.6
+
+    def E_fe(s):
+        bits = [1 if ((s >> (3 - i)) & 1) == 0 else -1 for i in range(4)]
+        return -J_fe * (bits[0] * bits[1] + bits[1] * bits[2] + bits[2] * bits[3]) - h_fe * sum(bits)
+
+    g_fe = gamma_metropolis(beta_fe)
+    min_matched_gap = float('inf')
+    min_mismatched_ev = float('inf')
+    for ze in range(4):
+        for we in range(4):
+            Mb = [[0.0] * 4 for _ in range(4)]
+            for i in [0, 1]:
+                bit = 1 << (1 - i)
+                for x in range(4):
+                    xi = x ^ bit
+                    nuL = E_fe((xi << 2) | ze) - E_fe((x << 2) | ze)
+                    nuR = E_fe((xi << 2) | we) - E_fe((x << 2) | we)
+                    if abs(nuL - nuR) < 1e-12:
+                        gm = 0.5 * g_fe(nuL)
+                        rt = math.exp(0.5 * beta_fe * nuL)
+                        Mb[x][x] += gm
+                        Mb[xi][xi] += gm * rt * rt
+                        Mb[x][xi] -= gm * rt
+                        Mb[xi][x] -= gm * rt
+                    else:
+                        Mb[x][x] += 0.5 * g_fe(nuL)
+                        Mb[xi][xi] += 0.5 * g_fe(-nuR)
+            evb, _ = householder_real_sym_eigh(Mb, want_vecs=False)
+            if (ze >> 1) == (we >> 1):
+                assert abs(evb[0]) < 1e-13
+                min_matched_gap = min(min_matched_gap, evb[1])
+            else:
+                min_mismatched_ev = min(min_mismatched_ev, evb[0])
+    print(f"    Matched-boundary blocks: unique 0 mode, min gap = {min_matched_gap:.5f} > 0")
+    print(f"    Mismatched-boundary blocks: empty kernel, min eig = {min_mismatched_ev:.5f} > 0")
+    assert min_matched_gap > 0.1 and min_mismatched_ev > 0.05
+
+    # --- Review Point 3C: 2D Toric Code [L_X^D, L_Z^D]=0, comb-tree local gaps & free-check Local-TQO ---
+    print("  [Review Point 3C] 2D Toric Code first-principles Local-Gap (Lemma 4.1(3b)) & Local-TQO (Lemma 4.2(b)):")
+    # (i) Exact commutativity [L_{X,0}^D, L_{Z,0}^D] = 0 on CSS stabilizer code H0 = -X0X1 - Z0Z1:
+    s2 = 1.0 / math.sqrt(2.0)
+    U_bell = [[s2, s2, 0.0, 0.0], [0.0, 0.0, s2, s2], [0.0, 0.0, s2, -s2], [s2, -s2, 0.0, 0.0]]
+    ev_bell = [-2.0, 0.0, 0.0, 2.0]
+    Ut_bell = [[complex(U_bell[r][c], 0.0) for r in range(4)] for c in range(4)]
+    Uc_bell = [[complex(U_bell[r][c], 0.0) for c in range(4)] for r in range(4)]
+
+    def build_css_Ldag(op_comp):
+        A_e = mat_mul(mat_mul(Ut_bell, op_comp), Uc_bell)
+        L_mat = mat_zeros(16)
+        freqs = sorted(set(ev_bell[a] - ev_bell[b] for a in range(4) for b in range(4)))
+        for nu in freqs:
+            gm = g_fe(nu)
+            Anu = [[A_e[a][b] if abs((ev_bell[a] - ev_bell[b]) - nu) < 1e-12 else 0j for b in range(4)] for a in range(4)]
+            Anud = mat_dag(Anu)
+            AnudAnu = mat_mul(Anud, Anu)
+            for a in range(4):
+                for b in range(4):
+                    row = a * 4 + b
+                    for c in range(4):
+                        for d in range(4):
+                            col = c * 4 + d
+                            L_mat[row][col] += gm * Anud[a][c] * Anu[d][b]
+                            if b == d:
+                                L_mat[row][col] -= 0.5 * gm * AnudAnu[a][c]
+                            if a == c:
+                                L_mat[row][col] -= 0.5 * gm * AnudAnu[d][b]
+        return L_mat
+
+    LX_css = build_css_Ldag(site_op(SX, 0, 2))
+    LZ_css = build_css_Ldag(site_op(SZ, 0, 2))
+    css_comm_err = mat_frob(mat_add(mat_mul(LX_css, LZ_css), mat_mul(LZ_css, LX_css), 1.0, -1.0))
+
+    # (ii) 1D comb-tree pair-flip local gaps (even & odd parities) at beta*J = 1.0:
+    def comb_tree_gap(Lp, betaJ, p0):
+        N = 2 * Lp - 1
+        dim = 1 << N
+        E = [0.0] * dim
+        for s in range(dim):
+            taus = [1] + [1 if ((s >> i) & 1) == 0 else -1 for i in range(Lp - 1)]
+            leaves = [1 if ((s >> (Lp - 1 + i)) & 1) == 0 else -1 for i in range(Lp)]
+            e = -betaJ * sum(leaves)
+            for i in range(Lp):
+                prod = leaves[i] * ((-1 if p0 else 1) if i == 0 else taus[i])
+                if i + 1 < Lp:
+                    prod *= taus[i + 1]
+                e -= betaJ * prod
+            E[s] = e
+        emin = min(E)
+        w = [math.exp(-(e - emin)) for e in E]
+        Z = sum(w)
+        psi0 = [math.sqrt(x / Z) for x in w]
+
+        def apply_H(vec):
+            out = [0.0] * dim
+            for s in range(dim):
+                vs = vec[s]
+                acc = 0.0
+                for i in range(N):
+                    si = s ^ (1 << i)
+                    dE = E[si] - E[s]
+                    r_out = 1.0 if dE <= 0.0 else math.exp(-dE)
+                    r_sym = math.exp(-0.5 * abs(dE))
+                    acc += r_out * vs - r_sym * vec[si]
+                out[s] = acc
+            return out
+
+        shift = 2.0 * N
+        v = [math.sin(1.234 * (s + 1)) for s in range(dim)]
+        for _ in range(250):
+            dot = sum(psi0[s] * v[s] for s in range(dim))
+            v = [v[s] - dot * psi0[s] for s in range(dim)]
+            nrm = math.sqrt(sum(x * x for x in v))
+            v = [x / nrm for x in v]
+            Hv = apply_H(v)
+            v = [shift * v[s] - Hv[s] for s in range(dim)]
+        dot = sum(psi0[s] * v[s] for s in range(dim))
+        v = [v[s] - dot * psi0[s] for s in range(dim)]
+        nrm = math.sqrt(sum(x * x for x in v))
+        v = [x / nrm for x in v]
+        Hv = apply_H(v)
+        return sum(v[s] * Hv[s] for s in range(dim))
+
+    ct_even = [comb_tree_gap(Lp, 1.0, 0) for Lp in [2, 3, 4]]
+    ct_odd = [comb_tree_gap(Lp, 1.0, 1) for Lp in [2, 3, 4]]
+
+    # (iii) Free-check exact purification factorization (Lemma 4.2(b)) on 8-vertex, 11-edge 2D-annulus graph:
+    tc_edges = [(0, 1), (0, 2), (1, 2), (1, 3), (2, 4), (3, 4), (3, 5), (4, 6), (5, 6), (5, 7), (6, 7)]
+    v_mask = [0] * 8
+    for ei, (u, v) in enumerate(tc_edges):
+        v_mask[u] |= (1 << ei)
+        v_mask[v] |= (1 << ei)
+
+    def tc_sigma_ke(betaJ, drop_v=None):
+        dim = 1 << len(tc_edges)
+        w = [0.0] * dim
+        for x in range(dim):
+            e = 0.0
+            for v in range(8):
+                if v == drop_v:
+                    continue
+                par = bin(x & v_mask[v]).count('1') & 1
+                e += (-betaJ if par == 0 else betaJ)
+            w[x] = math.exp(-e)
+        Z = sum(w)
+        pi = [val / Z for val in w]
+        by_ke = {}
+        for x in range(dim):
+            k = (x & 1) | (((x >> 1) & 1) << 1)
+            e = ((x >> 9) & 1) | (((x >> 10) & 1) << 1)
+            a = (x >> 2) & 0x7F
+            by_ke.setdefault((k, e), {})[a] = pi[x]
+        mats = []
+        for e in range(4):
+            M = [[0.0] * 4 for _ in range(4)]
+            for k1 in range(4):
+                d1 = by_ke[(k1, e)]
+                for k2 in range(4):
+                    d2 = by_ke[(k2, e)]
+                    M[k1][k2] = sum(math.sqrt(d1[a] * d2[a]) for a in d1)
+            mats.append(M)
+        return mats
+
+    bJ_tc = 0.7
+    t_tc = math.tanh(bJ_tc)
+    m_free = tc_sigma_ke(bJ_tc, drop_v=3)
+    m_full = tc_sigma_ke(bJ_tc, drop_v=None)
+    tr0 = sum(m_free[0][i][i] for i in range(4))
+    ref0 = [[m_free[0][i][j] / tr0 for j in range(4)] for i in range(4)]
+    max_free_fact_err = 0.0
+    for e in range(4):
+        tre = sum(m_free[e][i][i] for i in range(4))
+        for i in range(4):
+            for j in range(4):
+                max_free_fact_err = max(max_free_fact_err, abs(m_free[e][i][j] / tre - ref0[i][j]))
+    avg_full = [[sum(m_full[e][i][j] for e in range(4)) for j in range(4)] for i in range(4)]
+    max_full_dev = 0.0
+    for e in range(4):
+        tre = sum(m_full[e][i][i] for i in range(4))
+        diff = math.sqrt(sum((m_full[e][i][j] / tre - avg_full[i][j]) ** 2 for i in range(4) for j in range(4)))
+        max_full_dev = max(max_full_dev, diff)
+
+    print(f"    Exact CSS commutativity ||[L_{{X,0}}^D, L_{{Z,0}}^D]||_F = {css_comm_err:.3e}")
+    print(f"    Comb-tree gaps (Lp=2,3,4, beta*J=1.0): even={[round(x, 4) for x in ct_even]}, odd={[round(x, 4) for x in ct_odd]}")
+    print(f"    Free-check purification factorization error = {max_free_fact_err:.3e}; "
+          f"full-graph dev = {max_full_dev:.5f} <= tanh(beta*J)^2 = {t_tc**2:.5f}")
+    assert css_comm_err < 1e-14
+    assert min(ct_even) > 0.15 and min(ct_odd) > 0.20
+    assert max_free_fact_err < 1e-14 and max_full_dev < t_tc ** 2
+    print("  [PASS] Local-TQO, rare-activation counterexample, frozen-exterior & 2D toric code gaps certified.")
 
 # ---------------------------------------------------------------------------
 # TEST 7: Perturbed 2D Commuting Stabilizer (Toric-Code Plaquette) & Trace-Distance Decay

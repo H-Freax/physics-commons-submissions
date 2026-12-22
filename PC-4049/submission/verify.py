@@ -9,9 +9,14 @@ Pure Python 3 standard library only; runs cleanly under `python3 -B -I -W error`
 
 from __future__ import annotations
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 import json
 import math
+import random
 import sys
 import time
 
@@ -475,16 +480,77 @@ def check_linear_growth_violation(kappa_0: float) -> dict:
 
 def check_negative_controls() -> dict:
     """
-    Negative Control A: GFF Taylor-weight inequality & pairing bound.
+    Negative Control A: Proposition 6.1 GFF weight inequality (reproducing the
+      referee's 4-pair counterexample to the old summed inequality and verifying
+      the repaired individual pair-weight product + AM-GM estimate) & pairing bound.
     Negative Control B: 1-particle phase-space growth in d=2 vs d=3,4.
     """
-    # Control A1: 1 + |v+u|^2 + |v|^2 <= 3 * (1 + |v + t*u|^2 + |v|^2) for |u| < 1, t in [0, 1]
-    for vx in [-5.0, -1.0, -0.3, 0.0, 0.7, 3.0]:
-        for ux in [-0.99, -0.5, 0.0, 0.5, 0.99]:
-            for t in [0.0, 0.25, 0.5, 0.75, 1.0]:
-                lhs = 1.0 + (vx + ux) ** 2 + vx * vx
-                rhs = 3.0 * (1.0 + (vx + t * ux) ** 2 + vx * vx)
-                assert lhs <= rhs + 1e-12
+    # Control A0: Reproduce the referee's 4-pair counterexample to the false summed inequality
+    #   v_j = (0, j/100), u_j = (0.9, 0), t_j = 0.1 for j = 1, 2, 3, 4 (d = 2)
+    n_ce = 4
+    ce_x_uv_sq = 0.0
+    ce_x_tuv_sq = 0.0
+    ce_prod_lhs = 1.0
+    ce_prod_mid = 1.0
+    for j in range(1, n_ce + 1):
+        vx, vy = 0.0, j / 100.0
+        ux, uy = 0.9, 0.0
+        t = 0.1
+        pair_uv = (vx + ux) ** 2 + (vy + uy) ** 2 + vx * vx + vy * vy
+        pair_tuv = (vx + t * ux) ** 2 + (vy + t * uy) ** 2 + vx * vx + vy * vy
+        assert 1.0 + pair_uv <= 3.0 * (1.0 + pair_tuv) + 1e-12
+        ce_x_uv_sq += pair_uv
+        ce_x_tuv_sq += pair_tuv
+        ce_prod_lhs *= (1.0 + pair_uv)
+        ce_prod_mid *= (1.0 + pair_tuv)
+
+    old_summed_lhs = 1.0 + ce_x_uv_sq
+    old_summed_rhs = 3.0 * (1.0 + ce_x_tuv_sq)
+    assert old_summed_lhs > old_summed_rhs  # confirms failure: 4.246 > 3.1152
+
+    # Repaired product inequality on the exact 4-pair counterexample:
+    #   prod_j (1 + |x_{i_j}|^2 + |x_{l_j}|^2) <= 3^n * prod_j (1 + |v_j + t_j u_j|^2 + |v_j|^2)
+    #                                         <= 3^n * (1 + |x(t*u, v)|^2 / n)^n
+    #                                         <= 3^n * (1 + |x(t*u, v)|^2)^n
+    repaired_amgm = (3.0 ** n_ce) * ((1.0 + ce_x_tuv_sq / n_ce) ** n_ce)
+    repaired_rhs = (3.0 ** n_ce) * ((1.0 + ce_x_tuv_sq) ** n_ce)
+    assert ce_prod_lhs <= (3.0 ** n_ce) * ce_prod_mid + 1e-12
+    assert (3.0 ** n_ce) * ce_prod_mid <= repaired_amgm + 1e-12
+    assert repaired_amgm <= repaired_rhs + 1e-12
+
+    # Control A1: Verify repaired product inequality across 2000 deterministic random multi-pair configs
+    rng = random.Random(4049)
+    max_prod_ratio = 0.0
+    for d in (2, 3, 4):
+        for n_pairs in (1, 2, 4, 8, 12):
+            for _ in range(120):
+                prod_lhs = 1.0
+                prod_mid = 1.0
+                sum_tuv_sq = 0.0
+                for _j in range(n_pairs):
+                    v = [rng.uniform(-3.0, 3.0) for _ in range(d)]
+                    # Half in J (|u| < 1), half outside J (|u| >= 1, t = 1)
+                    if rng.random() < 0.7:
+                        raw = [rng.gauss(0.0, 1.0) for _ in range(d)]
+                        norm_raw = math.sqrt(sum(c * c for c in raw)) or 1.0
+                        rad = rng.uniform(0.0, 0.999)
+                        u = [rad * c / norm_raw for c in raw]
+                        t = rng.uniform(0.0, 1.0)
+                    else:
+                        u = [rng.uniform(-2.0, 2.0) for _ in range(d)]
+                        t = 1.0
+                    p_uv = sum((v[a] + u[a]) ** 2 + v[a] ** 2 for a in range(d))
+                    p_tuv = sum((v[a] + t * u[a]) ** 2 + v[a] ** 2 for a in range(d))
+                    assert 1.0 + p_uv <= 3.0 * (1.0 + p_tuv) + 1e-11
+                    prod_lhs *= (1.0 + p_uv)
+                    prod_mid *= (1.0 + p_tuv)
+                    sum_tuv_sq += p_tuv
+                amgm_ub = (3.0 ** n_pairs) * ((1.0 + sum_tuv_sq / n_pairs) ** n_pairs)
+                full_ub = (3.0 ** n_pairs) * ((1.0 + sum_tuv_sq) ** n_pairs)
+                assert prod_lhs <= (3.0 ** n_pairs) * prod_mid * (1.0 + 1e-11)
+                assert (3.0 ** n_pairs) * prod_mid <= amgm_ub * (1.0 + 1e-11)
+                assert amgm_ub <= full_ub * (1.0 + 1e-11)
+                max_prod_ratio = max(max_prod_ratio, prod_lhs / full_ub)
 
     # Control A2: (2n-1)!! * C^n <= alpha * ((2n)!)^1 for C = 100
     C = 100.0
@@ -522,8 +588,142 @@ def check_negative_controls() -> dict:
         phase_space[f"d={d}"] = {"empirical_UV_exponent": round(slope, 5)}
 
     return {
+        "referee_4pair_counterexample": {
+            "old_summed_lhs": round(old_summed_lhs, 6),
+            "old_summed_rhs": round(old_summed_rhs, 6),
+            "old_summed_fails": old_summed_lhs > old_summed_rhs,
+            "repaired_prod_lhs": round(ce_prod_lhs, 6),
+            "repaired_amgm_rhs": round(repaired_amgm, 6),
+            "repaired_full_rhs": round(repaired_rhs, 6),
+            "repaired_holds": ce_prod_lhs <= repaired_amgm <= repaired_rhs,
+        },
+        "repaired_product_max_ratio_over_1800_trials": round(max_prod_ratio, 6),
         "gff_pairing_max_log_excess_C100": round(max_excess, 4),
         "phase_space_scaling": phase_space,
+        "passed": True,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 7. Jaffe (1965) / Smirnov-Soloviev (math-ph/0010001v3) Wick entire series check
+# ---------------------------------------------------------------------------
+
+
+def _enum_bipartite_contingency(r: int, deg: int) -> list[list[list[int]]]:
+    """Enumerate all r x r nonnegative integer matrices with every row and col sum == deg."""
+    rows: list[list[int]] = []
+
+    def gen_row(idx: int, rem: int, cur: list[int]) -> None:
+        if idx == r - 1:
+            rows.append(cur + [rem])
+            return
+        for val in range(rem + 1):
+            gen_row(idx + 1, rem - val, cur + [val])
+
+    gen_row(0, deg, [])
+    mats: list[list[list[int]]] = []
+
+    def backtrack(row_idx: int, col_sums: list[int], acc: list[list[int]]) -> None:
+        if row_idx == r:
+            if all(c == deg for c in col_sums):
+                mats.append([list(rw) for rw in acc])
+            return
+        for rw in rows:
+            nxt = [col_sums[j] + rw[j] for j in range(r)]
+            if all(c <= deg for c in nxt):
+                acc.append(rw)
+                backtrack(row_idx + 1, nxt, acc)
+                acc.pop()
+
+    backtrack(0, [0] * r, [])
+    return mats
+
+
+def check_jaffe_wick_series(kappa_0: float) -> dict:
+    """
+    Verify Proposition 5.2 for the single-field massive 2D Wick entire series
+    d_{2k} = 1 / ((2k)!)^2 (Jaffe 1965; Smirnov-Soloviev Eq. (12)):
+      (a) Exact bipartite identity sum_K kappa!/K! == (2*r*k)! and kappa! >= (K!)^2
+      (b) Sub-polynomial fixed-order singularity bound I_0(2*sqrt(M(delta)))^{C(n,2)}
+      (c) Violation of (E0') at rate c_0 * n^(4/3) - O(n ln n) with c_0 = (e^2*kappa_0/16)^(1/3).
+    """
+    # (a) Exact bipartite combinatorial identity and kappa! >= (K!)^2
+    bipartite_checks = []
+    for r, k in [(2, 1), (2, 2), (3, 1)]:
+        deg = 2 * k
+        mats = _enum_bipartite_contingency(r, deg)
+        kappa_fac = (math.factorial(deg)) ** (2 * r)
+        total = 0
+        for mat in mats:
+            k_fac = 1
+            for rw in mat:
+                for val in rw:
+                    k_fac *= math.factorial(val)
+            assert kappa_fac >= k_fac * k_fac
+            assert kappa_fac % k_fac == 0
+            total += kappa_fac // k_fac
+        expected = math.factorial(2 * r * k)
+        assert total == expected, (r, k, total, expected)
+        bipartite_checks.append({
+            "r": r,
+            "k": k,
+            "num_matrices": len(mats),
+            "sum_kappa_over_K": total,
+            "exact_2rk_fact": expected,
+        })
+
+    # (b) Sub-polynomial singularity check: for fixed n=4, eps=1.5 (< 2 for L^1_loc),
+    #     delta^eps * I_0(2*sqrt(K_0(delta)/(2*pi)))^6 -> 0 as delta -> 0
+    subpoly_vals = []
+    for p in (2, 4, 8, 12):
+        delta = 10.0 ** (-p)
+        m_delta = bessel_k0_series(delta) / (2.0 * math.pi)
+        u = 2.0 * math.sqrt(m_delta)
+        # Compute I_0(u) = sum_{j>=0} (u/2)^{2j} / (j!)^2
+        i0_u = 1.0
+        term = 1.0
+        for j in range(1, 60):
+            term *= (0.5 * u) ** 2 / (j * j)
+            i0_u += term
+        log_bound = 6.0 * math.log(i0_u)  # C(4, 2) = 6
+        log_weighted = log_bound + 1.5 * math.log(delta)
+        subpoly_vals.append({"delta": delta, "log_I0_pow6": round(log_bound, 4), "log_delta_1p5_prod": round(log_weighted, 4)})
+    assert subpoly_vals[-1]["log_delta_1p5_prod"] < subpoly_vals[0]["log_delta_1p5_prod"] and subpoly_vals[-1]["log_delta_1p5_prod"] < -20.0
+
+    # (c) Asymptotic Omega(n^(4/3)) violation of (E0') for d_{2k} = 1/((2k)!)^2
+    c0_exact = ((math.e ** 2) * kappa_0 / 16.0) ** (1.0 / 3.0)
+    assert c0_exact > 0.31
+    wick_configs = []
+    for s, alpha, beta in [(1, 1e10, 1.0), (5, 1e10, 5.0), (20, 1e10, 50.0)]:
+        ln_Bs = (
+            math.log(16.0)
+            + s * math.log(18.0 * math.sqrt(2.0))
+            + (s + 2) * math.log(8.0 * math.sqrt(2.0))
+            + 2.0 * s * math.log(s)
+        )
+        # Evaluate at huge even n = 2 * 10^21 (works directly in log space without overflow)
+        n_asym = 2 * (10 ** 21)
+        ln_n = math.log(n_asym)
+        k_opt = int(((math.e ** 2) * kappa_0 * n_asym / 16.0) ** (1.0 / 3.0))
+        assert k_opt >= 100
+        # Exact Stirling lower bound on ln S_n^Wick(f_n) / n:
+        #   >= k * ln(e^3 * kappa_0 * n / (16 * k^3)) - 2 * ln(2 * e * k)
+        per_pt_lhs = k_opt * math.log((math.e ** 3) * kappa_0 * n_asym / (16.0 * (k_opt ** 3))) - 2.0 * math.log(2.0 * math.e * k_opt)
+        per_pt_rhs = (beta + 2.5 * s + 1.0) * ln_n + ln_Bs + math.log(alpha) / n_asym
+        margin_over_n43 = (per_pt_lhs - per_pt_rhs) / (n_asym ** (1.0 / 3.0))
+        assert margin_over_n43 > 0.99 * c0_exact, (s, beta, margin_over_n43, c0_exact)
+        wick_configs.append({
+            "s": s,
+            "beta": beta,
+            "k_opt": k_opt,
+            "margin_over_n_4_3": round(margin_over_n43, 6),
+            "c0_exact": round(c0_exact, 6),
+        })
+
+    return {
+        "bipartite_identity_checks": bipartite_checks,
+        "subpoly_n4_eps1p5": subpoly_vals,
+        "e0_prime_violation_n43": wick_configs,
         "passed": True,
     }
 
@@ -536,6 +736,7 @@ def main() -> int:
     res_mk = check_minkowski_convergence()
     res_lg = check_linear_growth_violation(res_k0["kappa_0"])
     res_nc = check_negative_controls()
+    res_jw = check_jaffe_wick_series(res_k0["kappa_0"])
     elapsed = time.monotonic() - t0
 
     report = {
@@ -549,6 +750,7 @@ def main() -> int:
             "minkowski_convergence": res_mk,
             "linear_growth_violation": res_lg,
             "negative_controls": res_nc,
+            "jaffe_smirnov_soloviev_wick_series": res_jw,
         },
     }
     print(json.dumps(report, indent=2))

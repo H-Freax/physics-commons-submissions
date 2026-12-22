@@ -24,6 +24,10 @@ Verifies:
   6. Three independent negative / falsification controls.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import time
@@ -82,7 +86,18 @@ def check_1_symbolic_and_lengths():
     assert sp.simplify(ur[2] - 2 * r * Y) == 0
     assert sp.simplify(ur[3] - 2 * X * Y) == 0
 
-    # Verify exact reduced lengths L_{4k+r} = 2^r * ((58 * 2^{4k} + 2) / 15) for n = 0..12
+    # Verify exact SU(2) commutator identity (Eq. 3.0): 1 - Re([p, q]) = 2 sin^2(phi) sin^4(psi)
+    psi_s, phi_s = sp.symbols("psi phi", positive=True)
+    cp, sp_ = sp.cos(psi_s), sp.sin(psi_s)
+    p_c = (cp, sp_, sp.Integer(0), sp.Integer(0))
+    q_c = (cp, sp_ * sp.cos(phi_s), sp_ * sp.sin(phi_s), sp.Integer(0))
+    P_c = (cp, -sp_, sp.Integer(0), sp.Integer(0))
+    Q_c = (cp, -sp_ * sp.cos(phi_s), -sp_ * sp.sin(phi_s), sp.Integer(0))
+    comm_c = qmul_sp(qmul_sp(qmul_sp(p_c, q_c), P_c), Q_c)
+    assert sp.simplify(1 - comm_c[0] - 2 * sp.sin(phi_s) ** 2 * sp_ ** 4) == 0
+
+    # Verify exact reduced lengths L_{4k+r} = 2^r * ((58 * 2^{4k} + 2) / 15) AND
+    # Lemma 3.4 boundary-cancelling interior-word SLP (<= 12n + 16 ops) for n = 0..12
     def tau_w(w):
         return w.translate(str.maketrans("pqPQ", "qpQP"))
 
@@ -99,6 +114,29 @@ def check_1_symbolic_and_lengths():
                 st.append(ch)
         return "".join(st)
 
+    # Interior-word SLP orbit (M, tau(M), rho(M), tr(M)) where u_k = p + M_k + tail_k
+    slp_nodes = {"p": "p", "P": "P", "q": "q", "Q": "Q"}
+    def slp_concat(a_id, b_id):
+        nid = f"n{len(slp_nodes)}"
+        slp_nodes[nid] = (a_id, b_id)
+        return nid
+    def slp_expand(nid, memo=None):
+        if memo is None:
+            memo = {}
+        if nid in memo:
+            return memo[nid]
+        v = slp_nodes[nid]
+        res = v if isinstance(v, str) else slp_expand(v[0], memo) + slp_expand(v[1], memo)
+        memo[nid] = res
+        return res
+
+    # Initial M_0 = "pQ", tau(M_0) = "qP", rho(M_0) = "Qp", tr(M_0) = "Pq"
+    m_id = slp_concat("p", "Q")
+    mt_id = slp_concat("q", "P")
+    mr_id = slp_concat("Q", "p")
+    mtr_id = slp_concat("P", "q")
+    tails = ["P", "Q", "p", "q"]
+
     w = "ppQP"
     expected_ends = ["QP", "PQ", "qp", "pq"]
     lengths = []
@@ -108,10 +146,39 @@ def check_1_symbolic_and_lengths():
         k, rem = divmod(n, 4)
         formula = (2**rem) * ((58 * (2 ** (4 * k)) + 2) // 15) if n >= 4 else 4 * (2**n)
         assert len(w) == formula, f"Length mismatch at n={n}: {len(w)} != {formula}"
+        # Verify SLP expansion matches freely reduced w character-for-character and #q <= L_n/2
+        u_slp_id = slp_concat(slp_concat("p", m_id), tails[n % 4])
+        w_from_slp = slp_expand(u_slp_id)
+        assert w_from_slp == w, f"Boundary-cancelling SLP mismatch at n={n}"
+        q_cnt = w_from_slp.count("q") + w_from_slp.count("Q")
+        assert 2 * q_cnt <= len(w_from_slp), f"#q exceeded L_n/2 at n={n}"
         if n < 12:
             w = red_w(w + (tau_w(w) if n % 2 == 0 else rho_w(w)))
+            r4 = n % 4
+            if r4 == 0:
+                nm = slp_concat(slp_concat(m_id, "P"), slp_concat("q", mt_id))
+                nmt = slp_concat(slp_concat(mt_id, "Q"), slp_concat("p", m_id))
+                nmr = slp_concat(slp_concat(mr_id, "q"), slp_concat("P", mtr_id))
+                nmtr = slp_concat(slp_concat(mtr_id, "p"), slp_concat("Q", mr_id))
+            elif r4 == 1:
+                nm = slp_concat(slp_concat(m_id, "Q"), slp_concat("Q", mr_id))
+                nmt = slp_concat(slp_concat(mt_id, "P"), slp_concat("P", mtr_id))
+                nmr = slp_concat(slp_concat(mr_id, "p"), slp_concat("p", m_id))
+                nmtr = slp_concat(slp_concat(mtr_id, "q"), slp_concat("q", mt_id))
+            elif r4 == 2:
+                nm = slp_concat(slp_concat(m_id, "p"), slp_concat("q", mt_id))
+                nmt = slp_concat(slp_concat(mt_id, "q"), slp_concat("p", m_id))
+                nmr = slp_concat(slp_concat(mr_id, "Q"), slp_concat("P", mtr_id))
+                nmtr = slp_concat(slp_concat(mtr_id, "P"), slp_concat("Q", mr_id))
+            else:
+                # r4 == 3: exact boundary cancellation q|Q -> pure concatenation!
+                nm = slp_concat(m_id, mr_id)
+                nmt = slp_concat(mt_id, mtr_id)
+                nmr = slp_concat(mr_id, m_id)
+                nmtr = slp_concat(mtr_id, mt_id)
+            m_id, mt_id, mr_id, mtr_id = nm, nmt, nmr, nmtr
 
-    print(f"[PASS] Check 1 (Symbolic & reduced lengths n=0..12): L_0..L_12 = {lengths}")
+    print(f"[PASS] Check 1 (Symbolic, commutator Eq.3.0, & boundary-cancelling SLP n=0..12): L_0..L_12 = {lengths}")
     return {"lengths_0_to_12": lengths}
 
 
@@ -250,8 +317,84 @@ def check_2_interval_constants_and_tower():
         val = 2.0**exp_p
         assert h_star(val) <= max(0, log_star(val) - 3)
 
+    # Verify Point 1 (reproducing t=16777217 fixed-point underflow & certifying stable half-angle solver)
+    t_edge = 2**24 + 1
+    t_prime_edge = int(mp.floor((1 - mp.mpf(beta_iv.a)) * t_edge))
+    P_old_edge = t_edge + 16 * ((t_edge - 1).bit_length()) + 64
+    assert t_prime_edge == 16776517 and P_old_edge == 16777681 and 2 * t_prime_edge > P_old_edge
+
+    # Verify base-case termination & margins for SB_base and ZB_base (11 <= t <= 2^24)
+    for t_b in list(range(11, 200)) + [2**16, 2**24]:
+        t1_b = t_b // 2
+        assert 5 <= t1_b < t_b
+        tp_b = (2 * t_b) // 3
+        tpp_b = (t_b + 2) // 3 + 4
+        assert tp_b < t_b and tpp_b < t_b and tp_b + tpp_b >= t_b + 4
+    # Verify SB_base sin(phi_target) lies in (0.088, 0.709) for worst-case psi bounds at t1 >= 5
+    psi_hi_fac = mp.iv.mpf("1")
+    psi_lo_fac = mp.iv.sin(mp.iv.mpf(1) / 16) / (mp.iv.mpf(1) / 16)
+    sin_phi_lo = (psi_lo_fac * mp.iv.mpf(2) ** mp.iv.mpf("-0.5")) / (8 * psi_hi_fac**2)
+    sin_phi_hi = (mp.iv.mpf(2) ** mp.iv.mpf("-0.5")) / (psi_lo_fac**2)
+    assert sin_phi_lo.a > mp.mpf("0.088") and sin_phi_hi.b < mp.mpf("0.709")
+
+    # Verify cancellation-free half-angle solve_zigzag in binary floating-point at P = 2t + 100 bits
+    # on deep-precision synthetic test t'=500, t=520 (where 2*t'=1000 > t+100 would fail fixed-point!)
+    old_prec = mp.mp.prec
+    try:
+        t_syn, tp_syn = 520, 500
+        mp.mp.prec = 2 * t_syn + 100
+        psi_syn = mp.mpf(2) ** (-tp_syn) * mp.mpf("1.37")
+        del_syn = mp.mpf(2) ** (-t_syn) * mp.mpf("1.11")  # right above early-return threshold!
+        n_s_syn = (mp.mpf("0.3"), mp.mpf("0.4"), mp.sqrt(mp.mpf("0.75")))
+        n_e_syn = (mp.mpf("-0.3"), mp.mpf("-0.4"), -mp.sqrt(mp.mpf("0.75")) + mp.mpf("1e-30"))
+        ne_nm = mp.sqrt(sum(c * c for c in n_e_syn))
+        n_e_syn = tuple(c / ne_nm for c in n_e_syn)
+        s_syn = (mp.cos(psi_syn), mp.sin(psi_syn) * n_s_syn[0], mp.sin(psi_syn) * n_s_syn[1], mp.sin(psi_syn) * n_s_syn[2])
+        e_syn = (mp.cos(del_syn), mp.sin(del_syn) * n_e_syn[0], mp.sin(del_syn) * n_e_syn[1], mp.sin(del_syn) * n_e_syn[2])
+        # Cancellation-free half-angle solve:
+        vs_syn = mp.sqrt(s_syn[1] ** 2 + s_syn[2] ** 2 + s_syn[3] ** 2)
+        ve_syn = mp.sqrt(e_syn[1] ** 2 + e_syn[2] ** 2 + e_syn[3] ** 2)
+        sin_half_del = ve_syn / mp.sqrt(2 * (1 + e_syn[0]))
+        cos_a2 = sin_half_del / vs_syn
+        sin_a2 = mp.sqrt(1 - cos_a2**2)
+        assert mp.mpf("0") < cos_a2 < mp.mpf("0.55") and sin_a2 > mp.mpf("0.83")
+        # Check exact residual using high precision reconstruction
+        e1_s = tuple(e_syn[k + 1] / ve_syn for k in range(3))
+        ns_s = tuple(s_syn[k + 1] / vs_syn for k in range(3))
+        ref_s = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(e1_s[0]) < mp.mpf("0.7") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
+        def _cr(a, b): return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+        def _dt(a, b): return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+        def _nm(a): return mp.sqrt(a[0]**2+a[1]**2+a[2]**2)
+        def _qm(a, b):
+            return (a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+                    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0])
+        def _qi(a): return (a[0], -a[1], -a[2], -a[3])
+        def _rb(a, b):
+            dt = _dt(a, b)
+            if dt < 0:
+                rf = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(a[0]) < mp.mpf("0.7") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
+                w = _cr(a, rf); wn = _nm(w); w = tuple(c/wn for c in w)
+                q_half = (mp.mpf(0), w[0], w[1], w[2])
+                return _qm(_rb((-a[0], -a[1], -a[2]), b), q_half)
+            cr = _cr(a, b); q = (1 + dt, cr[0], cr[1], cr[2]); qn = mp.sqrt(sum(c*c for c in q))
+            return tuple(c/qn for c in q)
+        e2_r = _cr(e1_s, ref_s); e2_n = _nm(e2_r); e2_s = tuple(c/e2_n for c in e2_r); e3_s = _cr(e1_s, e2_s)
+        dg = mp.hypot(s_syn[0], vs_syn * sin_a2)
+        cg, sg = s_syn[0] / dg, -(vs_syn * sin_a2) / dg
+        mv = tuple(cos_a2 * (cg * e1_s[k] + sg * e2_s[k]) for k in range(3))
+        dv = tuple(sin_a2 * e3_s[k] for k in range(3))
+        nu_s = tuple(mv[k] + dv[k] for k in range(3))
+        nv_s = tuple(mv[k] - dv[k] for k in range(3))
+        gu_s, gv_s = _rb(ns_s, nu_s), _rb(ns_s, nv_s)
+        prod_s = _qm(_qm(_qm(gu_s, s_syn), _qi(gu_s)), _qm(_qm(gv_s, s_syn), _qi(gv_s)))
+        diff_q = _qm(_qi(prod_s), e_syn)
+        res_syn = mp.atan2(mp.sqrt(diff_q[1]**2 + diff_q[2]**2 + diff_q[3]**2), diff_q[0])
+        assert res_syn < mp.mpf(2) ** (-t_syn - 80), f"Stable half-angle solver residual too large: {res_syn}"
+    finally:
+        mp.mp.prec = old_prec
+
     print(
-        f"[PASS] Check 2 (Outward-rounded mpmath.iv & tower lemma): "
+        f"[PASS] Check 2 (Outward-rounded mpmath.iv, base procedures, stable half-angle solver & tower lemma): "
         f"kappa0 in [{mp.nstr(mp.mpf(kappa0_iv.a), 14)}, {mp.nstr(mp.mpf(kappa0_iv.b), 14)}], "
         f"C_Trib in [{mp.nstr(mp.mpf(ctrib_iv.a), 12)}, {mp.nstr(mp.mpf(ctrib_iv.b), 12)}], "
         f"min_sweep/d >= {mp.nstr(mp.mpf(min_sweep_iv.a), 6)}, max(L_n/d_n^k0) <= {mp.nstr(mp.mpf(max_L_ratio.b), 6)}"
@@ -527,11 +670,9 @@ def check_5_end_to_end_non_algebraic_benchmark():
         return mp.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 + (a[3] - b[3]) ** 2)
 
     def qdist_geo_id(q):
-        """Cancellation-free geodesic distance d(q, 1) using asin(|Im(q)|) near 1."""
+        """Cancellation-free geodesic distance d(q, 1) via atan2(|Im(q)|, Re(q))."""
         im = mp.sqrt(q[1] ** 2 + q[2] ** 2 + q[3] ** 2)
-        if q[0] >= 0:
-            return mp.asin(min(mp.mpf(1), im))
-        return mp.pi - mp.asin(min(mp.mpf(1), im))
+        return mp.atan2(im, q[0])
 
     def qdist_geo(a, b):
         return qdist_geo_id(qmul_mp(qinv_mp(a), b))
@@ -595,19 +736,19 @@ def check_5_end_to_end_non_algebraic_benchmark():
 
     def rot_between(n_from, n_to):
         dot = vec_dot(n_from, n_to)
-        if dot > mp.mpf("1") - mp.mpf("1e-340"):
-            return (mp.mpf(1), mp.mpf(0), mp.mpf(0), mp.mpf(0))
-        if dot < -mp.mpf("1") + mp.mpf("1e-340"):
-            perp = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(n_from[0]) < mp.mpf("0.9") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
+        if dot < 0:
+            perp = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(n_from[0]) < mp.mpf("0.7") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
             ax = vec_cross(n_from, perp)
             nm = vec_norm(ax)
-            return (mp.mpf(0), ax[0] / nm, ax[1] / nm, ax[2] / nm)
+            q_half = (mp.mpf(0), ax[0] / nm, ax[1] / nm, ax[2] / nm)
+            return qmul_mp(rot_between((-n_from[0], -n_from[1], -n_from[2]), n_to), q_half)
         cr = vec_cross(n_from, n_to)
         q = (1 + dot, cr[0], cr[1], cr[2])
         nm = mp.sqrt(q[0] ** 2 + q[1] ** 2 + q[2] ** 2 + q[3] ** 2)
         return (q[0] / nm, q[1] / nm, q[2] / nm, q[3] / nm)
 
     def solve_zigzag(s_q, e_q):
+        """Cancellation-free half-angle zigzag solver (avoids c^2 - e_0 and sin^2(psi) underflow)."""
         c = s_q[0]
         s_im = (s_q[1], s_q[2], s_q[3])
         sin_psi = vec_norm(s_im)
@@ -615,20 +756,20 @@ def check_5_end_to_end_non_algebraic_benchmark():
         e_im = (e_q[1], e_q[2], e_q[3])
         sin_del = vec_norm(e_im)
         if sin_del < mp.mpf("1e-340"):
-            perp = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(n_s[0]) < mp.mpf("0.9") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
+            perp = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(n_s[0]) < mp.mpf("0.7") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
             ax = vec_cross(n_s, perp)
             nm = vec_norm(ax)
             return (mp.mpf(1), mp.mpf(0), mp.mpf(0), mp.mpf(0)), (mp.mpf(0), ax[0] / nm, ax[1] / nm, ax[2] / nm)
         e1 = (e_im[0] / sin_del, e_im[1] / sin_del, e_im[2] / sin_del)
-        ref = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(e1[0]) < mp.mpf("0.9") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
+        ref = (mp.mpf(1), mp.mpf(0), mp.mpf(0)) if abs(e1[0]) < mp.mpf("0.7") else (mp.mpf(0), mp.mpf(1), mp.mpf(0))
         e2_raw = vec_cross(e1, ref)
         nm2 = vec_norm(e2_raw)
         e2 = (e2_raw[0] / nm2, e2_raw[1] / nm2, e2_raw[2] / nm2)
         e3 = vec_cross(e1, e2)
-        cos_alpha = max(mp.mpf(-1), min(mp.mpf(1), (c**2 - e_q[0]) / (sin_psi**2)))
-        cos_a2 = mp.sqrt((1 + cos_alpha) / 2)
-        sin_a2 = mp.sqrt((1 - cos_alpha) / 2)
-        denom = mp.sqrt(c**2 + (sin_psi * sin_a2) ** 2)
+        sin_half_del = sin_del / mp.sqrt(2 * (1 + e_q[0]))
+        cos_a2 = min(mp.mpf(1), sin_half_del / sin_psi)
+        sin_a2 = mp.sqrt(max(mp.mpf(0), 1 - cos_a2**2))
+        denom = mp.hypot(c, sin_psi * sin_a2)
         cos_g = c / denom
         sin_g = -(sin_psi * sin_a2) / denom
         m = tuple(cos_a2 * (cos_g * e1[k] + sin_g * e2[k]) for k in range(3))
@@ -844,7 +985,14 @@ def check_5_end_to_end_non_algebraic_benchmark():
         assert err < mp.mpf(2) ** (-t)
         return w_new, w_len + 2 * s_len + 2 * u_len + 2 * v_len, w_slp + s_slp + u_slp + v_slp + 4
 
-    # Synthesize transcendental target U_target = exp(-i*(0.7 X + 0.5 Y + 0.3 Z))
+    # Reproduce Point 3 covering-radius counterexample: (8, 3, 9, 0)/sqrt(154) has distance > 0.12
+    # from all 118,097 words of length <= 10 over A_trans (confirming benchmark is target-specific)
+    q_ce = np.array([8.0, 3.0, 9.0, 0.0], dtype=np.float64) / math.sqrt(154.0)
+    ce_op_dist, ce_idx = NET_TREE.query(q_ce)
+    ce_geo_dist = math.acos(float(np.clip(np.dot(NET_PTS[ce_idx], q_ce), -1.0, 1.0)))
+    assert ce_geo_dist > 0.12 and ce_op_dist > 0.12
+
+    # Synthesize verified transcendental target U_target = exp(-i*(0.7 X + 0.5 Y + 0.3 Z))
     v_t = (mp.mpf("0.7"), mp.mpf("0.5"), mp.mpf("0.3"))
     nv = vec_norm(v_t)
     U_target = (mp.cos(nv), mp.sin(nv) * v_t[0] / nv, mp.sin(nv) * v_t[1] / nv, mp.sin(nv) * v_t[2] / nv)
@@ -876,9 +1024,10 @@ def check_5_end_to_end_non_algebraic_benchmark():
     sb_slope = float(np.polyfit(np.log(ts_arr), np.log(ls_arr), 1)[0])
 
     print(
-        f"[PASS] Check 5 (End-to-end non-algebraic benchmark): "
+        f"[PASS] Check 5 (End-to-end non-algebraic benchmark on verified U_target): "
         f"ZB certified up to t=220 bits (op_err={zb_results[-1]['op_err']}, len={zb_results[-1]['len']}, slp={zb_results[-1]['slp']}), "
-        f"SB* certified up to t=1000 bits (len={sb_results[-1]['len']}, slp={sb_results[-1]['slp']}, slope={sb_slope:.4f})"
+        f"SB* certified up to t=1000 bits (len={sb_results[-1]['len']}, slp={sb_results[-1]['slp']}, slope={sb_slope:.4f}); "
+        f"len<=10 net counterexample (8,3,9,0)/sqrt(154) geo_dist={ce_geo_dist:.6f} > 0.12 confirmed"
     )
     for row in zb_results:
         print(f"       ZB  t={row['t_bits']:3d} bits: op_err={row['op_err']:9s} <= 2^-{row['t_bits']:<3d} | len={row['len']:8d} | slp={row['slp']:5d}")

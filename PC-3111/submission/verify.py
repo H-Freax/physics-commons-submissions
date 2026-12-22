@@ -9,15 +9,19 @@ Runs cleanly under `python3 -B -I verify.py`.
 Verifies all four theorems proved in solution.md plus explicit falsification/negative controls:
   - Theorem 1: PPT obstruction for the specified Barizien-Brunner-Donnadieu-Sekatski Razborov
                measurement strategy {|u_x>, |v_y>} for EVERY integer m >= 1 and EVERY c in (0, 1).
-  - Theorem 2: Exact PPT = Separable collapse for the standard no-failure Hadamard-coset
-               Khot-Vishnoi Bell operator (Palazuelos / CABV) for EVERY n = 2^k >= 2 and eta in [0, 1/2].
+  - Theorem 2: Explicit four-operator closed form, exact PPT/separable optimum 1/n + 2(n-1)/n^2*(1-2*eta)^2,
+               and direct 3-term analytic PPT dual certificate + saturating separable state for the standard
+               no-failure Hadamard-coset Khot-Vishnoi Bell operator (Palazuelos / CABV) for EVERY n = 2^k >= 2
+               and eta in [0, 1/2] (noting that qualitative PPT = SEP under signed-permutation H_n x H_n
+               twirling already follows from Park et al., arXiv:2301.03849v2, Corollary 3.8 and Theorem 4.1).
   - Theorem 3: Explicit analytic bipartite 4x3 PPT genuine hidden nonlocality (PPT, exact 1-copy
                all-POVM LHS already certified up to eta = 2.5e-7 by Sekatski et al. arXiv:2304.03888
                Lemma 2 & Result 2, and independently by our smooth power-law Haar response proof
                which improves on (1-v)^{d-1} in the lower-visibility regime; filtered Bell violation > 0).
-  - Theorem 4: Direct-sum self-activation equivalence for PPT inputs or jointly undistillable
-               tuples E_D(rho_1 x ... x rho_k) = 0 (avoiding the Shor-Smolin-Terhal flag-pooling
-               obstruction), and product / one-pass adaptive sequential measurement no-go.
+  - Theorem 4: Direct-sum self-activation equivalence extending Navascues & Vertesi (arXiv:1010.5191v3,
+               Eq. (10)) to arbitrary k-tuples, coherent cross-block POVMs, PPT inputs, and jointly
+               undistillable tuples E_D(rho_1 x ... x rho_k) = 0 (avoiding the Shor-Smolin-Terhal
+               flag-pooling obstruction), plus product / one-pass adaptive sequential measurement no-go.
 """
 
 from fractions import Fraction

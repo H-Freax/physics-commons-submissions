@@ -4,11 +4,16 @@ Independent verifier for Physics Commons PC-5544:
   "Exact white-noise thresholds for balanced binary Bell correlations"
 
 Verifies four independent certified results from first principles:
-  1. Theorem 1 (Schmidt-rank finite-d lower bound p_c(|psi><psi|) >= 1 / K_G(min(d^2 - 1, r^2))
-     and uniform all-state bound p_corr(d) >= 1 / K_G(d^2 - 1), overlapping with accepted #3984
-     and concurrent #4037; uniform two-qubit threshold p_corr(2) = 1 / K_G(3)): verifies the
-     Schmidt-Hermitian embedding Phi_S(A) = S^{1/2} A S^{1/2} for both full-rank and rank-r < d
-     pure states, plus Krivine's K_G(3) integral bound.
+  1. Theorem 1 (Alternative symmetric-embedding proof of the weaker-or-equal finite-d bounds
+     p_c(|psi><psi|) >= 1 / K_G(min(d^2 - 1, r^2)), p_corr(d) >= 1 / K_G(d^2 - 1), and the
+     uniform two-qubit identity p_corr(2) = 1 / K_G(3) obtained with Acin-Gisin-Toner 2006
+     Theorem 1): note that Vertesi & Pal (Phys. Rev. A 79, 042106, 2009, Lemma 2,
+     arXiv:0812.1572v2) already establish the stronger or equal bounds p_c(psi) >= 1/K_G(2r - 1)
+     via Schmidt-support compression and p_corr(d) >= 1/K_G(2d - 1) (matching at r = 1 and d = 2,
+     and strictly stronger for r >= 2, d >= 4; #3984 and #4037 also give 1/K_G(d^2 - 1)).
+     Verifies the symmetric Schmidt-Hermitian embedding Phi_S(A) = S^{1/2} A S^{1/2} for both
+     full-rank and rank-r < d pure states, checks 2r - 1 <= min(d^2 - 1, r^2), plus Krivine's
+     K_G(3) integral bound.
   2. Theorem 2 (Certified Grassmannian Davie-Reeds upper bounds for the full maximally entangled
      states |Phi_4^+> and |Phi_6^+>): replays the exact integer cone bisection tree from the
      fundamental-weight cone {c_1 >= c_{d-1}, c_i >= 0} and certifies every vertex and every leaf
@@ -42,6 +47,11 @@ from functools import reduce
 from itertools import combinations, permutations, product
 from math import factorial, gcd
 from pathlib import Path
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import mpmath as mp
 import numpy as np
@@ -125,6 +135,8 @@ def verify_theorem1():
             assert rk <= min(d * d - 1, r_rank * r_rank), (
                 f"Dimension exceeded min(d^2-1, r^2) for d={d}, r={r_rank}: {rk}"
             )
+            # Confirm Vertesi-Pal (2009, Lemma 2) bound 2r - 1 <= min(d^2 - 1, r^2)
+            assert 2 * r_rank - 1 <= min(d * d - 1, r_rank * r_rank)
             schmidt_ranks_checked[r_rank] = rk
         rank = schmidt_ranks_checked[d]
         assert local_err < 1e-13, f"Identity mismatch for d={d}: {local_err}"
