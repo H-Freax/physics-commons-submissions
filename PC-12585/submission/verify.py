@@ -807,20 +807,69 @@ def check_negative_controls() -> dict:
     B4_74 = d74 * (1 - s74) / (1 - d74 * s74 * b74) * (2 + s74 + (1 - b74 + s74) * s74 / (b74 * b74 - s74))
     assert B4_74 > 3 * d74 + 1
 
-    # Control N4: Below Barg-Musin critical cosine c = 0.60 < c_SW(1/2), R_crit(1/2, 0.60) < F_S(1/2)
+    # Control N4: Below Barg-Musin critical cosine c = 0.60 < c_SW(1/2), R_crit(1/2, 0.60) < F_S(1/2),
+    # AND exact verification of Musin's 4D kissing-number polynomial f_4 (arXiv:math/0309430v3, Secs. 2 & 6-F):
+    # f_4(-0.7) > 0, unique negative root -t_0 with t_0 ~ 0.60794 (cap radius ~ 52.5588 deg),
+    # strictly outside cos(phi) > c_SW(1/2) ~ 0.63945 (whereas the Rankin boundary 45 deg is inside).
+    def musin_f4_exact(t: Fraction) -> Fraction:
+        return (
+            Fraction(1344, 25) * (t ** 9)
+            - Fraction(2688, 25) * (t ** 7)
+            + Fraction(1764, 25) * (t ** 5)
+            + Fraction(2048, 125) * (t ** 4)
+            - Fraction(1229, 125) * (t ** 3)
+            - Fraction(516, 125) * (t ** 2)
+            - Fraction(217, 500) * t
+            - Fraction(2, 125)
+        )
+
+    assert musin_f4_exact(Fraction(1, 2)) == 0
+    assert musin_f4_exact(Fraction(1, 1)) == Fraction(9387, 500)  # 18.774
+    assert musin_f4_exact(Fraction(-1, 1)) == Fraction(2853, 500)  # 5.706
+    f4_m07 = musin_f4_exact(Fraction(-7, 10))
+    assert f4_m07 > 0, f"Expected Musin f_4(-0.7) > 0, got {float(f4_m07)}"
+    # Exact rational bisection for negative root -t_0 in [-0.61, -0.60]
+    lo_t = Fraction(60, 100)
+    hi_t = Fraction(61, 100)
+    assert musin_f4_exact(-lo_t) < 0 and musin_f4_exact(-hi_t) > 0
+    for _ in range(60):
+        mid_t = (lo_t + hi_t) / 2
+        if musin_f4_exact(-mid_t) < 0:
+            lo_t = mid_t
+        else:
+            hi_t = mid_t
+    t0_musin = float((lo_t + hi_t) / 2)
+    phi0_musin_deg = math.degrees(math.acos(t0_musin))
+    assert abs(t0_musin - 0.60794) < 5e-5, f"Unexpected Musin t_0={t0_musin}"
+    assert abs(phi0_musin_deg - 52.5588) < 5e-3, f"Unexpected Musin angle={phi0_musin_deg}"
+
     s_half = 0.5
+    res_half = iv_salmon_at_m(iv_invert_s("0.50"))
+    F_half = res_half["F"].mid
+    c_sw_half = res_half["c_sw"].mid
+    assert t0_musin < c_sw_half < math.sqrt(0.5)
+    Q_musin = (1.0 - s_half) * (1.0 + s_half - 2.0 * t0_musin * t0_musin) / (1.0 - t0_musin * t0_musin)
+    R_crit_musin = -0.5 * math.log(Q_musin)
+    assert R_crit_musin < F_half
     c_below = 0.60
     Q_below = (1.0 - s_half) * (1.0 + s_half - 2.0 * c_below * c_below) / (1.0 - c_below * c_below)
     R_crit_below = -0.5 * math.log(Q_below)
-    F_half = iv_salmon_at_m(iv_invert_s("0.50"))["F"].mid
     assert R_crit_below < F_half
 
     print(
         f"  PASS: All 4 falsification controls triggered as expected "
         f"(N1: k4={float(k4_res):.4f}<0; N2: L(24)={float(lap_24):.5f}>1 [4th-moment cutoff]; "
-        f"N3: B4(74)={B4_74:.3f}>223; N4: R_crit(0.60)={R_crit_below:.5f}<F_S(1/2))."
+        f"N3: B4(74)={B4_74:.3f}>223; N4: Musin f4(-0.7)={float(f4_m07):.5f}>0, "
+        f"t0={t0_musin:.5f} [phi0={phi0_musin_deg:.4f} deg] < c_SW(1/2)={c_sw_half:.5f} < cos(45 deg), "
+        f"R_crit(t0)={R_crit_musin:.5f} < F_S(1/2))."
     )
-    return {"passed": True, "controls_passed": 4}
+    return {
+        "passed": True,
+        "controls_passed": 4,
+        "musin_f4_at_m07": float(f4_m07),
+        "musin_t0": t0_musin,
+        "musin_phi0_deg": phi0_musin_deg,
+    }
 
 
 def main() -> int:
@@ -858,6 +907,9 @@ def main() -> int:
             "d24_sixth_moment_L6": round(r4["d24_lap6"], 6),
             "strict_sep_B4_cutoff_d1": r5["strict_sep_B4_d1"],
             "sep_ratio_d1e6_alpha075": round(r5["sep_ratio_1e6_a075"], 3),
+            "musin_f4_at_m07": round(r6["musin_f4_at_m07"], 6),
+            "musin_t0": round(r6["musin_t0"], 6),
+            "musin_phi0_deg": round(r6["musin_phi0_deg"], 4),
         },
     }
     print(f"\nAll checks passed in {elapsed:.3f}s.")

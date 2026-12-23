@@ -18,9 +18,9 @@ We give a complete, self-contained proof of both particle-to-fluid hydrodynamic 
 
 ## Method
 
-- **$d$-Dimensional Linearized Boltzmann Theory (Section 2):** Direct derivation of the hard-sphere collision frequency $\nu_d(v)$, $d$-dimensional Carleman gain kernel ($|v-v'|^{-(d-2)}$ singularity), weighted Grad kernel estimates, spectral gap, bilinear $L^2$/$L^\infty$ bounds, and a self-contained Grad–Caflisch exponential decay proof for $L^{-1}$ ($0 \le \gamma < 1/4$) and $\mathcal{L}_{\mathcal{M}}^{-1}$ ($\mathcal{M}^{1-\eta}$ for all $\eta \in (0, 1/2)$) via $m_d = \lfloor d/4 \rfloor + 1$ Riesz-Young iterations and a truncated exponential barrier.
-- **Boltzmann-to-NSF in $d \ge 4$ (Section 3):** 3-term diffusive expansion $g_\delta = \delta g_1 + \delta^2 g_2 + \delta^3 g_3 + \delta^2 R_\delta$, closed via a global $H^s_x L^2_v$ contraction ($s = \lfloor d/2 \rfloor + 1 > d/2$) and a zero-$\delta$-loss single-step $L^\infty_x L^2_v \to L^\infty_{x,v}(\langle v \rangle^{d+1})$ Duhamel bootstrap, yielding remainder $O(\delta^2)$ in $e^{-|v|^2/4}\langle v \rangle^{-(d+1)} L^\infty$.
-- **Boltzmann-to-Euler in $d \ge 4$ without $\sup T < 2\inf T$ (Section 4):** Order-$K$ Hilbert expansion ($K = m = \lfloor d/2 \rfloor + 2$) with $d$-dimensional linearized Friedrichs symmetrizer $S = \operatorname{diag}(T/\rho, \rho I_d, \frac{d\rho}{2T})$, coupled Caflisch splitting $F_R = \mathcal{M}^{1/2} g_1 + \mathcal{M}_*^{1/2} g_2$ with $T_{\mathrm{glob}} = 2 T_{\max}$, weighted energy $\|g_1\|_{L^2}^2 + \delta^{-1}\|g_2\|_{L^2}^2$, and single-iteration $L^2 \to L^\infty$ bootstrap on $\mathbb{T}^d \times \mathbb{R}^d$ (losing $\delta^{-d/2}$, absorbed by $\delta^{m-1-d/2} \le \delta^{1/2}$).
+- **$d$-Dimensional Linearized Boltzmann Theory & Parameter Derivatives (Section 2):** Direct derivation of the hard-sphere collision frequency $\nu_d(v)$ and **both** distinct $d$-dimensional gain kernels $k_{2,a}(v, v')$ (singularity $|v - v'|^{-(d-2)}$) and $k_{2,b}(v, u)$ (singularity $|v - u|^{-1}$ with transverse integral bounded by symmetric decreasing rearrangement) from (1.2), proving exact energy conservation $Lh(0) = (K_{2,a} + K_{2,b} - K_1)h(0) = 0$ for $h(v) = |v|^2 M(v)^{1/2}$; weighted Grad kernel estimates, spectral gap, bilinear $L^2$/$L^\infty$ bounds, self-contained Grad–Caflisch exponential decay for $L^{-1}$ and $\mathcal{L}_{\mathcal{M}}^{-1}$ (Proposition 2.4), and fixed-$v$ weighted $(t,x)$-parameter-derivative bounds for $\mathcal{L}_{\mathcal{M}}^{-1}$ and $P_{\mathcal{M}}$ via Leibniz's rule on $(\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}})^\perp$ (Proposition 2.5).
+- **Boltzmann-to-NSF in $d \ge 4$ (Section 3):** Exact $\delta^{-2}$ nonlinear diffusive Boltzmann scaling (3.2) and 3-term expansion $g_\delta = \delta g_1 + \delta^2 g_2 + \delta^3 g_3 + \delta^2 R_\delta$ solving the exact remainder equation (3.11) with $\frac{2}{\delta}\Gamma(\widetilde{g}_\delta, R_\delta) + \Gamma(R_\delta, R_\delta) + \mathcal{R}_3$, closed via a global exponentially weighted $H^s_x L^2_v$ contraction ($\mathcal{Y}_{\delta,\Lambda}$, $s = \lfloor d/2 \rfloor + 1 > d/2$) and a symmetric-cutoff zero-$\delta$-loss $L^\infty_x L^2_v \to L^\infty_{x,v}(\langle v \rangle^{d+1})$ Duhamel bootstrap, yielding remainder $O(\delta^2)$ in $e^{-|v|^2/4}\langle v \rangle^{-(d+1)} L^\infty$.
+- **Boltzmann-to-Euler in $d \ge 4$ without $\sup T < 2\inf T$ (Section 4):** Order-$K$ Hilbert expansion ($K = m = \lfloor d/2 \rfloor + 2$) justified to all $(t,x)$-derivative orders via Proposition 2.5 and the corrected two-gain kernel, $d$-dimensional linearized Friedrichs symmetrizer $S = \operatorname{diag}(T/\rho, \rho I_d, \frac{d\rho}{2T})$, coupled Caflisch splitting $F_R = \mathcal{M}^{1/2} g_1 + \mathcal{M}_*^{1/2} g_2$ with $T_{\mathrm{glob}} = 2 T_{\max}$, rigorous non-autonomous linear transport evolution in (4.17) via characteristic-propagator contraction, weighted energy $\|g_1\|_{L^2}^2 + \delta^{-1}\|g_2\|_{L^2}^2$, single-iteration $L^2 \to L^\infty$ bootstrap, and coupled Banach contraction of the nonlinear remainder iteration.
 - **Particle-to-Fluid Coupling (Section 5):** Coupled with Theorem 1.1 of Hua (arXiv:2609.29566) via exact grand-canonical second-moment variance identities, hard-core initial monotonicity $0 \le f_1(0) \le n_0$, exact microscopic kinetic-energy conservation (removing velocity cutoffs for both momentum and energy), and $N/a_\varepsilon \xrightarrow{\mathbb{P}} 1$ concentration.
 
 ## Files
@@ -36,13 +36,13 @@ We give a complete, self-contained proof of both particle-to-fluid hydrodynamic 
 Run the standalone verifier in an isolated Python 3 environment:
 
 ```sh
-python3 -B -I -W error submission/verify.py
+python3 -u -B -I -W error submission/verify.py
 ```
 
 Expected final JSON verdict line:
 
 ```json
-{"valid": true, "problem": "PC-002268", "checks_passed": 6, "checks_total": 6, "dimensions_verified": [4, 5, 6, 7, 8, 10], "arbitrary_temperature_ratio_verified": true, "untruncated_empirical_moments_verified": true}
+{"valid": true, "problem": "PC-002268", "checks_passed": 7, "checks_total": 7, "dimensions_verified": [4, 5, 6, 7, 8, 10], "two_gain_kernels_verified": true, "nsf_delta_inv2_scaling_verified": true, "param_derivs_and_coupled_contraction_verified": true, "arbitrary_temperature_ratio_verified": true, "untruncated_empirical_moments_verified": true}
 ```
 
 ## Sources Used

@@ -27,7 +27,8 @@
     "passed": true,
     "S3_N": 6,
     "nonflat_split_max_cmi_err": 2.220446049250313e-16,
-    "nonflat_split_max_gamma_err": 5.551115123125783e-17
+    "nonflat_split_max_gamma_err": 5.551115123125783e-17,
+    "diagonal_petz_off_diag_C": 0.0
   },
   "check_5_single_block_quantum_figure_eight": {
     "passed": true,
@@ -83,7 +84,17 @@
         "ratio_000": 2.0,
         "ratio_011": 3.333333333333333
       }
-    }
+    },
+    "global_mix_single_site_M0_P0_M1": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "global_mix_iid_M0_P0_M1": [
+      0.06627772298751866,
+      0.02518749806407472,
+      0.03405804949419844
+    ]
   }
 }
-VERDICT: {"problem": "PC-13735", "status": "PASS", "checks_passed": 7, "checks_total": 7, "elapsed_seconds": 0.1891}
+VERDICT: {"problem": "PC-13735", "status": "PASS", "checks_passed": 7, "checks_total": 7, "elapsed_seconds": 0.195}

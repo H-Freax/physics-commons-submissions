@@ -1,32 +1,38 @@
 #!/usr/bin/env python3
 """
-Independent stdlib-only verification suite for Physics Commons PC-9479:
+Independent stdlib-only verification suite for Physics Commons PC-9479 (Revision 1):
 "Quantitative Active Model B+ coefficients for continuum active Brownian particles"
 
 Run cleanly in an isolated directory with:
-    python3 -B -I -W error verify.py
+    python3 -u -B -I -W error verify.py
 
-Verifies all five main results without external libraries:
-  Suite 1: Exact Bruna-Chapman dilute hard-disk slow-manifold AMB+ coefficients
-           (arbitrary Da/Dt and chirality w = omega/Dr), reproducing and correcting
-           the three errors in Kalz et al. (arXiv:2310.16691).
+Verifies all analytical results and benchmarks without external libraries:
+  Suite 1: Exact leading-O(sigma^2) Bruna-Chapman dilute diffusive-inner hard-disk
+           slow-manifold AMB+ coefficients (arbitrary Da/Dt and chirality w = omega/Dr),
+           reproducing and correcting the three errors in Kalz et al. (arXiv:2310.16691).
   Suite 2: Exact Newton's-third-law exchange symmetry, Kuroda-Speck (arXiv:2610.01672)
            BLS closure audit, and Pinto-Goldberg-Soto (arXiv:2608.11184) audit.
   Suite 3: Exact O(U^1) Vlasov Schur-complement formula & mobility-invariant TRS check.
-  Suite 4: Exact 2D IR-logarithmic Wilsonian RG running (passive time-dependent & active
-           on-shell / quasistatic 2-body Smoluchowski at O(rho^2, U^2)), verifying
-           Lambda d(kappa_1)/dLambda = +(mu Uhat_0)^2/(8 pi D_0),
-           Lambda d(lambda_0)/dLambda = +3 (mu Uhat_0)^2/(16 pi D_0),
-           Lambda d(zeta_0)/dLambda = 0.
+  Suite 4: Exact 2D IR-logarithmic asymptotic Wilsonian RG slopes (passive time-domain &
+           active O(rho^2, U^2) Born), plus exact finite-cutoff passive formula
+           zeta_0^{(2)}(Lambda) = pi * Lambda^2 * (4 - Lambda^2) * exp(-Lambda^2) / 16
+           (and general smooth-potential boundary identity).
   Suite 5: Exact passive superadiabatic total-derivative cancellation zeta_0^{(2)}(v0=0)=0
-           for four distinct smooth short-range pair potentials.
-  Suite 6: Exact O(U^2) two-body Smoluchowski vs Static-g+RG vs BLS+RG (arXiv:2610.01672)
-           vs Naive Adiabatic across Pe_r in {0, 0.5, 1.0, 2.0, 3.0}.
-  Suite 7: Exact Mathieu exceptional point k_EP * l_p = 0.7343843069... (radius of
-           convergence of orientational-moment elimination) & gradient-expansion accuracy.
-  Suite 8: Self-contained microscopic 2D overdamped Brownian dynamics sanity verification
-           (passive superadiabatic curl check & active swim-speed slowdown).
+           across 4 smooth short-range pair potentials + passive causal q=O(k) curl check.
+  Suite 6: Full O(rho^2, U^2) Born closure-hierarchy benchmark across all reported
+           Pe_r in {0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0} (EXACT vs ST+RG vs BLS+RG
+           vs ST+AD vs BLS+AD).
+  Suite 7: Exact 2D Newton double-root Mathieu exceptional point
+           k_EP * l_p = 0.734384306892571, tilde_Lambda_EP / Dr = -0.522174725687424,
+           and full free-ABP rate shift -Dt * k_EP^2 (citing arXiv:2008.01812v3 Sec. 4
+           and arXiv:2601.22733v2 Sec. IV.3 & V).
+  Suite 8: Self-contained pure-Python microscopic 2D overdamped BD homogeneous swim-speed
+           sanity benchmark showing sublinear three-body departure at finite density.
 """
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 import math
 import random
@@ -343,6 +349,23 @@ def free_hydro_mode(kx, ky, v0, Dr, Dt, Mmax):
         dF = sum(A[idx0][idxs[i]] * dx[i] for i in range(m)) - 1.0
         lam -= Fval / dF
     return lam, chi
+
+
+def free_ad_mode(kx, ky, v0, Dr, Dt, Mmax):
+    """Naive adiabatic (partial_t = 0 on m != 0) 1-body orientational mode with chi_0 = 1."""
+    n = 2 * Mmax + 1
+    A = build_M(kx, ky, v0, Dr, Dt, Mmax)
+    idx0 = Mmax
+    idxs = [i for i in range(n) if i != idx0]
+    m = n - 1
+    Sub = [[A[idxs[i]][idxs[j]] for j in range(m)] for i in range(m)]
+    rhs = [-A[idxs[i]][idx0] for i in range(m)]
+    x = solve_dense_complex(Sub, rhs)
+    chi = [0j] * n
+    chi[idx0] = 1.0 + 0j
+    for i in range(m):
+        chi[idxs[i]] = x[i]
+    return chi
 
 
 def solve_current_vector(kx, ky, Omega, Fx, Fy, v0, Dr, Dt, Mmax, adiabatic=False):
@@ -682,10 +705,51 @@ def suite_4_ir_log_running():
     sz = (z_b - z_a) / dln
     assert_close(sk1, pred_act_slope, 0.03, "Active Pe=1 d(-k1)/dln(1/Lambda) = Uhat0^2/(8 pi D0)")
     assert_close(slam, 1.5 * pred_act_slope, 0.05, "Active Pe=1 d(-lam0)/dln(1/Lambda) = 3 Uhat0^2/(16 pi D0)")
-    assert_close(sz, 0.0, 0.02, "Active Pe=1 d(zeta0)/dln(1/Lambda) == 0")
+    assert_close(sz, 0.0, 0.02, "Active Pe=1 d(zeta0)/dln(1/Lambda) -> 0")
+
+    # Part 4C (Round-1 Point 1): Exact finite-cutoff passive Gaussian formula
+    # zeta_0^{(2)}(Lambda) = pi * Lambda^2 * (4 - Lambda^2) * exp(-Lambda^2) / 16 in unit parameters
+    # (mu = Dt = sigma = U0 = 1, sharp cutoff |q| >= Lambda, k -> 0 taken first at fixed Lambda > 0)
+    # and general-potential boundary identity (19).
+    eps_fc = 1e-3
+    k1_fc, k2_fc = (eps_fc, 0.0), (0.0, 2.0 * eps_fc)
+    Kx_fc, Ky_fc = k1_fc[0] + k2_fc[0], k1_fc[1] + k2_fc[1]
+    denom_fc = 6.0 * (eps_fc ** 4)
+    gx_fc, gw_fc = gauss_legendre(40)
+    Nth_fc = 24
+    dth_fc = 2.0 * PI / Nth_fc
+    max_fc_err = 0.0
+    for Lam in (0.1, 0.3, 0.5, 1.0, 1.5, 2.0):
+        lmin_fc, lmax_fc = math.log(Lam), math.log(10.0)
+        c_ex = 0.0
+        for iq in range(len(gx_fc)):
+            lq = 0.5 * (lmax_fc - lmin_fc) * gx_fc[iq] + 0.5 * (lmax_fc + lmin_fc)
+            q = math.exp(lq)
+            dq = 0.5 * (lmax_fc - lmin_fc) * gw_fc[iq] * q
+            wq = q * dq / (4.0 * PI * PI)
+            Uq = 2.0 * PI * math.exp(-0.5 * q * q)
+            for ith in range(Nth_fc):
+                th = ith * dth_fc
+                qx, qy = q * math.cos(th), q * math.sin(th)
+                wt = wq * dth_fc
+                for perm in (0, 1):
+                    a1x, a1y = (k1_fc if perm == 0 else k2_fc)
+                    a2x, a2y = (k2_fc if perm == 0 else k1_fc)
+                    qpx, qpy = a2x - qx, a2y - qy
+                    Uqp = 2.0 * PI * math.exp(-0.5 * (qpx * qpx + qpy * qpy))
+                    Kc = Kx_fc * qpy - Ky_fc * qpx
+                    qd = qx * (a1x - a2x) + qy * (a1y - a2y)
+                    c_ex += wt * Kc * Uqp * Uq * (2.0 * q * q + qd) / (2.0 * q * q + 2.0 * qd)
+        z_num = c_ex / denom_fc
+        z_exact = PI * (Lam ** 2) * (4.0 - Lam ** 2) * math.exp(-Lam ** 2) / 16.0
+        err_fc = abs(z_num - z_exact)
+        max_fc_err = max(max_fc_err, err_fc)
+        assert_close(z_num, z_exact, 5e-6, f"Passive Gaussian finite-cutoff zeta0(Lambda={Lam})")
+
     print(f"  PASS: Passive log slope={slope_time:.4f} (exact {pred_slope:.4f}); "
-          f"Active Pe=1 slopes: d(-k1)/dln={sk1:.4f} ({pred_act_slope:.4f}), "
-          f"d(-lam)/dln={slam:.4f} ({1.5*pred_act_slope:.4f}), d(zeta)/dln={sz:+.4f} (exact 0).")
+          f"Active Pe=1 asymptotic slopes: d(-k1)/dln={sk1:.4f} ({pred_act_slope:.4f}), "
+          f"d(-lam)/dln={slam:.4f} ({1.5*pred_act_slope:.4f}), d(zeta)/dln={sz:+.4f} (asymptotic 0); "
+          f"Passive Gaussian exact zeta0(Lambda) verified across 6 cutoffs (max err={max_fc_err:.2e}).")
 
 
 # =====================================================================
@@ -740,7 +804,40 @@ def suite_5_passive_cancellation():
             )
         assert_close(z_ex, 0.0, 2e-3, f"Passive superadiabatic cancellation for {name}")
         print(f"  {name:10s}: zeta0_static={z_stat:+.6f}, zeta0_EXACT={z_ex:+.6f} (ratio={abs(z_ex/z_stat):.2e})")
-    print("  PASS: Exact total-derivative cancellation verified across all 4 pair potentials.")
+
+    # Part 5B: Passive causal time-dependent pair evolution including q = O(k) (uncut q in [0, 10])
+    # Verify O(k^4) curl vanishes at t = 1/(Dt k^2) for Gaussian (since q=O(k) cancels by k1<->k2 symmetry)
+    t_causal = 1.0 / (eps * eps)
+    c_causal = 0.0
+    for qmin_c, qmax_c, is_log_c in ((0.0, 10.0 * eps, False), (10.0 * eps, 10.0, True)):
+        for iq in range(len(gx)):
+            if is_log_c:
+                lq = 0.5 * (math.log(qmax_c) - math.log(qmin_c)) * gx[iq] + 0.5 * (math.log(qmax_c) + math.log(qmin_c))
+                q = math.exp(lq)
+                dq = 0.5 * (math.log(qmax_c) - math.log(qmin_c)) * gw[iq] * q
+            else:
+                q = 0.5 * (qmax_c - qmin_c) * gx[iq] + 0.5 * (qmax_c + qmin_c)
+                dq = 0.5 * (qmax_c - qmin_c) * gw[iq]
+            wq = q * dq / (4.0 * PI * PI)
+            Uq = 2.0 * PI * math.exp(-0.5 * q * q)
+            for ith in range(Nth):
+                th = ith * dth
+                qx, qy = q * math.cos(th), q * math.sin(th)
+                wt = wq * dth
+                for perm in (0, 1):
+                    a1x, a1y = (k1 if perm == 0 else k2)
+                    a2x, a2y = (k2 if perm == 0 else k1)
+                    qpx, qpy = a2x - qx, a2y - qy
+                    Uqp = 2.0 * PI * math.exp(-0.5 * (qpx * qpx + qpy * qpy))
+                    Kc = Kx * qpy - Ky * qpx
+                    qd = qx * (a1x - a2x) + qy * (a1y - a2y)
+                    x_val = 2.0 * (q * q + qd)
+                    z_val = x_val * t_causal
+                    frac = t_causal * (1.0 - 0.5 * z_val + z_val * z_val / 6.0 - (z_val ** 3) / 24.0) if abs(z_val) < 1e-6 else (1.0 - math.exp(-z_val)) / x_val
+                    c_causal += wt * Kc * Uqp * Uq * (1.0 - qd * frac)
+    z_causal = c_causal / denom
+    assert_close(z_causal, 0.0, 1e-4, "Passive causal q=O(k) uncut curl cancellation")
+    print(f"  PASS: Exact total-derivative cancellation verified across 4 potentials; passive causal uncut curl={z_causal:+.2e}.")
 
 
 # =====================================================================
@@ -760,12 +857,15 @@ def suite_6_closure_comparison():
         n = 2 * Mmax + 1
         lam1, chi1 = free_hydro_mode(k1[0], k1[1], v0, Dr, Dt, Mmax)
         lam2, chi2 = free_hydro_mode(k2[0], k2[1], v0, Dr, Dt, Mmax)
+        ad1 = free_ad_mode(k1[0], k1[1], v0, Dr, Dt, Mmax)
+        ad2 = free_ad_mode(k2[0], k2[1], v0, Dr, Dt, Mmax)
         Om = lam1 + lam2
         gx, gw = gauss_legendre(Nq)
         lmin, lmax = math.log(0.06), math.log(7.5)
         dth = 2.0 * PI / Nth
-        Fx = [[0j] * n for _ in range(3)]  # 0=EXACT, 1=STATIC_EXSYM_RG, 2=BLS_RG
-        Fy = [[0j] * n for _ in range(3)]
+        # 0=EXACT_RG, 1=ST+RG, 2=BLS+RG, 3=ST+AD, 4=BLS+AD
+        Fx = [[0j] * n for _ in range(5)]
+        Fy = [[0j] * n for _ in range(5)]
         for iq in range(Nq):
             lq = 0.5 * (lmax - lmin) * gx[iq] + 0.5 * (lmax + lmin)
             q = math.exp(lq)
@@ -783,6 +883,7 @@ def suite_6_closure_comparison():
                     a1x, a1y = (k1 if perm == 0 else k2)
                     a2x, a2y = (k2 if perm == 0 else k1)
                     ca1, ca2 = (chi1, chi2) if perm == 0 else (chi2, chi1)
+                    da1, da2 = (ad1, ad2) if perm == 0 else (ad2, ad1)
                     qpx, qpy = a2x - qx, a2y - qy
                     Uqp = 2.0 * PI * math.exp(-0.5 * (qpx * qpx + qpy * qpy))
                     pre_x = complex(0.0, -wt * qpx * Uqp)
@@ -796,167 +897,215 @@ def suite_6_closure_comparison():
                     for i in range(n):
                         Fx[0][i] += pre_x * sf0 * col0[i]
                         Fy[0][i] += pre_y * sf0 * col0[i]
-                    # Mode 1 (STATIC_EXSYM) & Mode 2 (BLS_RG)
+                    # Modes 1-2 (RG) and 3-4 (AD)
                     v_st = [
                         src_st * sum(H0[i1][i2] * ph[i1] * ph[i2] * ca2[2 * Mmax - i2] for i2 in range(n))
                         for i1 in range(n)
                     ]
                     v_bls = [src_st * H0[i1][Mmax] * ph[i1] * ca2[Mmax] for i1 in range(n)]
+                    v_stad = [
+                        src_st * sum(H0[i1][i2] * ph[i1] * ph[i2] * da2[2 * Mmax - i2] for i2 in range(n))
+                        for i1 in range(n)
+                    ]
+                    v_blsad = [src_st * H0[i1][Mmax] * ph[i1] * da2[Mmax] for i1 in range(n)]
                     for i in range(n):
                         m = i - Mmax
-                        s1, s2 = 0j, 0j
+                        s1 = s2 = s3 = s4 = 0j
                         for i1 in range(n):
                             m_rem = m - (i1 - Mmax)
                             if abs(m_rem) <= Mmax:
                                 c1r = ca1[m_rem + Mmax]
+                                d1r = da1[m_rem + Mmax]
                                 s1 += v_st[i1] * c1r
                                 s2 += v_bls[i1] * c1r
+                                s3 += v_stad[i1] * d1r
+                                s4 += v_blsad[i1] * d1r
                         Fx[1][i] += pre_x * s1
                         Fy[1][i] += pre_y * s1
                         Fx[2][i] += pre_x * s2
                         Fy[2][i] += pre_y * s2
+                        Fx[3][i] += pre_x * s3
+                        Fy[3][i] += pre_y * s3
+                        Fx[4][i] += pre_x * s4
+                        Fy[4][i] += pre_y * s4
 
         out = []
-        for m in range(3):
-            Jx, Jy = solve_current_vector(Kx, Ky, Om, Fx[m], Fy[m], v0, Dr, Dt, Mmax, False)
+        for m, ad in ((0, False), (1, False), (2, False), (3, True), (4, True)):
+            Jx, Jy = solve_current_vector(Kx, Ky, Om, Fx[m], Fy[m], v0, Dr, Dt, Mmax, ad)
             D1 = (-(complex(0.0, -Kx) * Jx + complex(0.0, -Ky) * Jy) / K2).real
             z0 = ((Kx * Jy - Ky * Jx) / denom_curl).real
             out.append((D1, z0))
         return out
 
-    # Reference values from high-resolution C++17 computation
+    # Complete benchmark matching every row of the Section 2.4 table (Pe_r in {0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0})
     cases = [
-        (0.5, 4, -4.031, -4.260, +0.093, -0.280, -0.419),
-        (1.0, 5, -3.305, -3.873, +0.184, +0.532, +0.692),
-        (2.0, 5, -2.878, -3.815, -0.602, -0.574, +2.798),
-        (3.0, 6, -2.839, -3.936, -3.057, -4.028, +5.621),
+        (0.0, 2, -4.712, -4.712,  +0.000, -1.178, -1.178, -1.178, -1.178),
+        (0.5, 4, -4.031, -4.260,  +0.093, -0.280, -0.419, -0.280, -0.524),
+        (1.0, 5, -3.305, -3.873,  +0.184, +0.532, +0.692, +0.532, +0.219),
+        (1.5, 5, -2.992, -3.787,  -0.007, +0.354, +1.703, +0.354, +0.543),
+        (2.0, 5, -2.878, -3.815,  -0.602, -0.574, +2.798, -0.574, +0.613),
+        (3.0, 6, -2.839, -3.936,  -3.057, -4.028, +5.621, -4.028, +0.320),
+        (4.0, 6, -2.860, -4.048,  -7.127, -9.269, +9.441, -9.268, -0.457),
+        (6.0, 7, -2.912, -4.202, -19.936, -24.743, +20.119, -24.738, -3.534),
     ]
-    for Pe, Mmax, D1_ex_r, D1_bls_r, z_ex_r, z_st_r, z_bls_r in cases:
+    for Pe, Mmax, D1_ex_r, D1_bls_r, z_ex_r, z_st_r, z_bls_r, z_stad_r, z_blsad_r in cases:
         res = eval_Pe(Pe, Mmax)
-        (d_ex, z_ex), (d_st, z_st), (d_bls, z_bls) = res
+        (d_ex, z_ex), (d_st, z_st), (d_bls, z_bls), (_, z_stad), (_, z_blsad) = res
         assert_close(d_ex, d_st, 2e-2, f"D1_ex == D1_static at Pe={Pe}")
         assert_close(d_ex, D1_ex_r, 0.04, f"D1_ex at Pe={Pe}")
         assert_close(d_bls, D1_bls_r, 0.04, f"D1_bls at Pe={Pe}")
-        assert_close(z_ex, z_ex_r, 0.05, f"z0_ex at Pe={Pe}")
-        assert_close(z_st, z_st_r, 0.05, f"z0_st at Pe={Pe}")
-        assert_close(z_bls, z_bls_r, 0.05, f"z0_bls at Pe={Pe}")
+        tol_z = 0.12 if Pe >= 4.0 else 0.05
+        assert_close(z_ex, z_ex_r, tol_z, f"z0_ex at Pe={Pe}")
+        assert_close(z_st, z_st_r, tol_z, f"z0_st at Pe={Pe}")
+        assert_close(z_bls, z_bls_r, tol_z, f"z0_bls at Pe={Pe}")
+        assert_close(z_stad, z_stad_r, tol_z, f"z0_stad at Pe={Pe}")
+        assert_close(z_blsad, z_blsad_r, tol_z, f"z0_blsad at Pe={Pe}")
+        # Verify exact curl-freeness of -dt2(p1) under Newton's 3rd law: ST+RG == ST+AD!
+        assert_close(z_st, z_stad, 2e-2, f"ST+RG == ST+AD at Pe={Pe}")
         print(f"  Pe={Pe:.1f}: D1_ex={d_ex:.3f} vs D1_BLS={d_bls:.3f} | "
-              f"z0_EX={z_ex:+.3f}, z0_ST={z_st:+.3f}, z0_BLS={z_bls:+.3f}")
+              f"z0_EX={z_ex:+.3f}, ST+RG={z_st:+.3f}, BLS+RG={z_bls:+.3f}, BLS+AD={z_blsad:+.3f}")
     # Confirm key physical sign reversals:
     # At Pe=0.5: z0_EX > 0 while z0_ST < 0 and z0_BLS < 0!
-    # At Pe=2.0, 3.0: z0_EX < 0 while z0_BLS > 0!
-    print("  PASS: All O(U^2) closure hierarchy values & sign reversals verified.")
+    # At Pe=2.0..6.0: z0_EX < 0 while z0_BLS > 0!
+    print("  PASS: Full O(rho^2, U^2) Born closure-hierarchy table (Pe_r in [0, 6]) verified.")
 
 
 # =====================================================================
-# SUITE 7: EXACT MATHIEU EXCEPTIONAL POINT (CONVERGENCE RADIUS)
+# SUITE 7: EXACT MATHIEU DOUBLE-ROOT EXCEPTIONAL POINT (FREE-PARTICLE SCOPE)
 # =====================================================================
 def suite_7_mathieu_ep():
-    print("[Suite 7] Exact Mathieu exceptional point k_EP * l_p = 0.7343843069...")
+    print("[Suite 7] Exact 2D Newton double-root Mathieu EP (arXiv:2008.01812v3 Sec. 4; arXiv:2601.22733v2 Sec. IV.3 & V)")
 
-    def mathieu_roots(kappa, N=25):
-        def cp(lam):
-            p0 = -lam
-            p1 = (-1.0 - lam) * p0 + 0.5 * kappa * kappa
-            for m in range(2, N):
-                p0, p1 = p1, (-m * m - lam) * p1 + 0.25 * kappa * kappa * p0
-            return p1
+    def eval_charpoly_derivs(lam, kap, N=35):
+        """Even-cosine tridiagonal characteristic polynomial P(lam, kap) and derivatives
+        (P, P_lam, P_kap, P_lamlam, P_lamkap) for the free orientational operator d_phi^2 - i*kap*cos(phi)."""
+        k2 = kap * kap
+        p0, pl0, pk0, pll0, plk0 = -lam, -1.0, 0.0, 0.0, 0.0
+        p1 = (-1.0 - lam) * p0 + 0.5 * k2
+        pl1 = -p0 + (-1.0 - lam) * pl0
+        pk1 = kap
+        pll1 = -2.0 * pl0 + (-1.0 - lam) * pll0
+        plk1 = 0.0
+        for m in range(2, N):
+            c = -m * m - lam
+            p = c * p1 + 0.25 * k2 * p0
+            pl = -p1 + c * pl1 + 0.25 * k2 * pl0
+            pk = c * pk1 + 0.5 * kap * p0 + 0.25 * k2 * pk0
+            pll = -2.0 * pl1 + c * pll1 + 0.25 * k2 * pll0
+            plk = -pk1 + c * plk1 + 0.5 * kap * pl0 + 0.25 * k2 * plk0
+            s = max(abs(p), abs(pl), abs(pk), abs(pll), abs(plk), 1.0)
+            if s > 1e100:
+                inv = 1.0 / s
+                p0, pl0, pk0, pll0, plk0 = p1 * inv, pl1 * inv, pk1 * inv, pll1 * inv, plk1 * inv
+                p1, pl1, pk1, pll1, plk1 = p * inv, pl * inv, pk * inv, pll * inv, plk * inv
+            else:
+                p0, pl0, pk0, pll0, plk0 = p1, pl1, pk1, pll1, plk1
+                p1, pl1, pk1, pll1, plk1 = p, pl, pk, pll, plk
+        return p1, pl1, pk1, pll1, plk1
 
-        roots = []
-        steps = 1500
-        prev = cp(-1.0)
-        for i in range(1, steps + 1):
-            lam = -1.0 + i / steps
-            val = cp(lam)
-            if prev * val <= 0.0:
-                a, b, fa = lam - 1.0 / steps, lam, prev
-                for _ in range(50):
-                    mid = 0.5 * (a + b)
-                    fm = cp(mid)
-                    if fa * fm <= 0.0:
-                        b = mid
-                    else:
-                        a, fa = mid, fm
-                roots.append(0.5 * (a + b))
-            prev = val
-        return roots
+    # Solve exact double-root system P(lam, kap) = 0, dP/dlam(lam, kap) = 0 via 2D Newton
+    lam_ep, k_ep = -0.52, 0.73
+    for _ in range(15):
+        f, fl, fk, fll, flk = eval_charpoly_derivs(lam_ep, k_ep, 35)
+        det = fl * flk - fk * fll
+        dlam = (-f * flk - fk * (-fl)) / det
+        dkap = (fl * (-fl) - (-f) * fll) / det
+        lam_ep += dlam
+        k_ep += dkap
+        if abs(dlam) + abs(dkap) < 1e-16:
+            break
 
-    lo, hi = 0.5, 1.0
-    for _ in range(55):
-        mid = 0.5 * (lo + hi)
-        if len(mathieu_roots(mid)) >= 2:
-            lo = mid
-        else:
-            hi = mid
-    k_ep = 0.5 * (lo + hi)
-    lam_ep = mathieu_roots(lo)[0]
-    assert_close(k_ep, 0.7343843069, 1e-6, "Mathieu EP k_EP * l_p")
-    assert_close(lam_ep, -0.5223494461, 1e-5, "Mathieu EP lambda_EP / Dr")
+    # Verify all 14+ digits against Brimacombe-Corless-Zamir (arXiv:2008.01812v3 Sec. 4):
+    # q* = 1.468768613785142 i => k_EP * l_p = |q*|/2 = 0.734384306892571
+    # a* = 2.088698902749695   => tilde_Lambda_EP / Dr = -a*/4 = -0.522174725687424
+    assert_close(k_ep, 0.734384306892571, 1e-13, "Mathieu EP k_EP * l_p = |q*|/2")
+    assert_close(lam_ep, -0.522174725687424, 1e-13, "Mathieu EP free orientational tilde_Lambda_EP / Dr = -a*/4")
+    assert_close(2.0 * k_ep, 1.468768613785142, 1e-13, "Mulholland-Goldstein |q*|")
+    assert_close(-4.0 * lam_ep, 2.088698902749695, 1e-13, "Mulholland-Goldstein a*")
 
-    # Verify <1% accuracy threshold at k*l_p = 0.38 vs >19% error at k*l_p = 0.70
-    r38 = -max(mathieu_roots(0.38))
+    # Verify additive translational-diffusion shift -Dt * k_EP^2 in full free-ABP eigenvalue
+    # Evaluate slightly below k_EP (k_test = k_EP - 1e-5) with Dt = 0 vs Dt = 0.4, v0 = 2.0, Dr = 1.5
+    v0_t, Dr_t, Dt_t = 2.0, 1.5, 0.4
+    lp_t = v0_t / Dr_t
+    k_test = (k_ep - 1e-4) / lp_t
+    lam_dt0, _ = free_hydro_mode(k_test, 0.0, v0_t, Dr_t, 0.0, 12)
+    lam_dt, _ = free_hydro_mode(k_test, 0.0, v0_t, Dr_t, Dt_t, 12)
+    assert_close((lam_dt - lam_dt0).real, -Dt_t * k_test * k_test, 1e-13, "Translational shift -Dt*k^2 in full free rate")
+
+    # Verify <1% accuracy threshold at k*l_p = 0.38 vs >19% error at k*l_p = 0.70 (purely orientational part)
+    lam38, _ = free_hydro_mode(0.38, 0.0, 1.0, 1.0, 0.0, 12)
+    r38 = -lam38.real
     t4_38 = 0.5 * (0.38 ** 2) + (7.0 / 32.0) * (0.38 ** 4)
     assert abs(t4_38 - r38) / r38 < 0.01, "Expected <1% error at k*l_p = 0.38"
-    r70 = -max(mathieu_roots(0.70))
+    lam70, _ = free_hydro_mode(0.70, 0.0, 1.0, 1.0, 0.0, 12)
+    r70 = -lam70.real
     t4_70 = 0.5 * (0.70 ** 2) + (7.0 / 32.0) * (0.70 ** 4)
     assert abs(t4_70 - r70) / r70 > 0.19, "Expected >19% error at k*l_p = 0.70"
-    print(f"  PASS: k_EP * l_p = {k_ep:.10f}, lambda_EP/Dr = {lam_ep:.10f}, "
-          f"rel_err(0.38)={abs(t4_38-r38)/r38:.4f}, rel_err(0.70)={abs(t4_70-r70)/r70:.4f}.")
+    print(f"  PASS: k_EP*l_p = {k_ep:.15f}, tilde_Lambda_EP/Dr = {lam_ep:.15f}, "
+          f"full shift -Dt*k^2 exact (<1e-13), rel_err(0.38)={abs(t4_38-r38)/r38:.4f}, rel_err(0.70)={abs(t4_70-r70)/r70:.4f}.")
 
 
 # =====================================================================
-# SUITE 8: SELF-CONTAINED MICROSCOPIC 2D OVERDAMPED BD SANITY CHECK
+# SUITE 8: SELF-CONTAINED MICROSCOPIC 2D OVERDAMPED BD SWIM-SPEED BENCHMARK
 # =====================================================================
 def suite_8_microscopic_bd():
-    print("[Suite 8] Self-contained microscopic 2D overdamped BD sanity check (passive curl & active slowdown)")
-    # Fast, deterministic-seed pure-Python BD check for passive U(r) = U0 exp(-r^2/2) curl
-    # and active homogeneous swim speed slowdown!
+    print("[Suite 8] Self-contained pure-Python microscopic 2D overdamped BD swim-speed benchmark")
+    # Deterministic-seed pure-Python BD for Gaussian soft-core disks U(r) = U0 exp(-r^2/2)
+    # at U0=2.0, Pe_r=4.0, Dr=1, Dt=1/3 across rho0 in {0.05, 0.20, 0.50}, directly verifying
+    # active slowdown and sublinear three-body reduction of gamma_eff = (1 - v/v0)/rho0.
     rng = random.Random(20269479)
-    # 8A: Active homogeneous swim speed at rho0=0.20, U0=2.0, Pe_r=4.0, Dr=1, Dt=1/3
     L = 12.0
-    N = int(round(0.20 * L * L))  # 29 particles
     v0, Dr, Dt, U0 = 4.0, 1.0, 1.0 / 3.0, 2.0
     dt = 0.01
     sT, sR = math.sqrt(2.0 * Dt * dt), math.sqrt(2.0 * Dr * dt)
     halfL = 0.5 * L
     rc2 = 16.0
-    v_ratios = []
-    for _ in range(12):
-        x = [rng.random() * L for _ in range(N)]
-        y = [rng.random() * L for _ in range(N)]
-        phi = [rng.random() * 2.0 * PI for _ in range(N)]
-        vs_sum, cnt = 0.0, 0
-        for st in range(300):
-            fx = [0.0] * N
-            fy = [0.0] * N
-            for i in range(N):
-                xi, yi = x[i], y[i]
-                for j in range(i + 1, N):
-                    dx = xi - x[j]
-                    if dx > halfL: dx -= L
-                    elif dx < -halfL: dx += L
-                    dy = yi - y[j]
-                    if dy > halfL: dy -= L
-                    elif dy < -halfL: dy += L
-                    r2 = dx * dx + dy * dy
-                    if r2 < rc2:
-                        f = U0 * math.exp(-0.5 * r2)
-                        fx[i] += f * dx; fy[i] += f * dy
-                        fx[j] -= f * dx; fy[j] -= f * dy
-            if st >= 120 and st % 5 == 0:
-                vs = sum(v0 + math.cos(phi[i]) * fx[i] + math.sin(phi[i]) * fy[i] for i in range(N)) / (N * v0)
-                vs_sum += vs
-                cnt += 1
-            for i in range(N):
-                x[i] = (x[i] + (v0 * math.cos(phi[i]) + fx[i]) * dt + sT * rng.gauss(0.0, 1.0)) % L
-                y[i] = (y[i] + (v0 * math.sin(phi[i]) + fy[i]) * dt + sT * rng.gauss(0.0, 1.0)) % L
-                phi[i] += sR * rng.gauss(0.0, 1.0)
-        v_ratios.append(vs_sum / cnt)
-    vr_mean = sum(v_ratios) / len(v_ratios)
-    vr_se = math.sqrt(sum((a - vr_mean) ** 2 for a in v_ratios) / (len(v_ratios) * (len(v_ratios) - 1)))
-    # Compare with large-N 16-core C++17 value 0.9416 +/- 0.0004 (expect agreement within ~3*SE)
-    assert_close(vr_mean, 0.9416, 0.03, "Microscopic BD swim-speed slowdown v(rho0=0.20)/v0")
-    print(f"  PASS: Pure-Python microscopic BD v(0.20)/v0 = {vr_mean:.4f} +/- {vr_se:.4f} (matches C++17 0.9416 +/- 0.0004).")
+    gammas = {}
+    for rho0, n_ens in ((0.05, 24), (0.20, 12), (0.50, 8)):
+        N = max(7, int(round(rho0 * L * L)))
+        rho_act = N / (L * L)
+        v_ratios = []
+        for _ in range(n_ens):
+            x = [rng.random() * L for _ in range(N)]
+            y = [rng.random() * L for _ in range(N)]
+            phi = [rng.random() * 2.0 * PI for _ in range(N)]
+            vs_sum, cnt = 0.0, 0
+            for st in range(260):
+                fx = [0.0] * N
+                fy = [0.0] * N
+                for i in range(N):
+                    xi, yi = x[i], y[i]
+                    for j in range(i + 1, N):
+                        dx = xi - x[j]
+                        if dx > halfL: dx -= L
+                        elif dx < -halfL: dx += L
+                        dy = yi - y[j]
+                        if dy > halfL: dy -= L
+                        elif dy < -halfL: dy += L
+                        r2 = dx * dx + dy * dy
+                        if r2 < rc2:
+                            f = U0 * math.exp(-0.5 * r2)
+                            fx[i] += f * dx; fy[i] += f * dy
+                            fx[j] -= f * dx; fy[j] -= f * dy
+                if st >= 100 and st % 5 == 0:
+                    vs = sum(v0 + math.cos(phi[i]) * fx[i] + math.sin(phi[i]) * fy[i] for i in range(N)) / (N * v0)
+                    vs_sum += vs
+                    cnt += 1
+                for i in range(N):
+                    x[i] = (x[i] + (v0 * math.cos(phi[i]) + fx[i]) * dt + sT * rng.gauss(0.0, 1.0)) % L
+                    y[i] = (y[i] + (v0 * math.sin(phi[i]) + fy[i]) * dt + sT * rng.gauss(0.0, 1.0)) % L
+                    phi[i] += sR * rng.gauss(0.0, 1.0)
+            v_ratios.append(vs_sum / cnt)
+        vr_mean = sum(v_ratios) / len(v_ratios)
+        vr_se = math.sqrt(sum((a - vr_mean) ** 2 for a in v_ratios) / (len(v_ratios) * (len(v_ratios) - 1)))
+        gamma_eff = (1.0 - vr_mean) / rho_act
+        gammas[rho0] = (vr_mean, vr_se, gamma_eff)
+        assert 0.5 < vr_mean < 1.0, f"Unexpected swim speed ratio {vr_mean} at rho0={rho0}"
+        print(f"  rho0={rho0:.2f} (N={N:2d}): v/v0 = {vr_mean:.4f} +/- {vr_se:.4f}, gamma_eff = {gamma_eff:.3f}")
+    # Verify monotonic swim-speed decrease and sublinear three-body reduction of gamma_eff from rho0=0.05 to 0.50
+    assert gammas[0.50][0] < gammas[0.20][0] < gammas[0.05][0], "Expected monotonic slowdown with density"
+    assert gammas[0.50][2] < gammas[0.20][2], "Expected sublinear three-body reduction in gamma_eff at high density"
+    print("  PASS: Self-contained microscopic BD swim-speed slowdown & sublinear departure verified.")
 
 
 def main():

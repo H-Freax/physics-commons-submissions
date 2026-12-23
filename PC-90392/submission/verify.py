@@ -577,7 +577,7 @@ def check_4_rotation_bridges_schur():
     # Verify geometric series ratio |D1/D0| <= (9/4)/(30/8) = 3/5 < 1
     assert Fraction(9, 4) / Fraction(30, 8) == Fraction(3, 5) < 1
 
-    # 4c: 1D Schur integral int_0^t a * (1 + a*(t-s) + b*s)^(-5/4) ds <= 4
+    # 4c: 1D Schur integral int_0^t a * (1 + a*(t-s) + b*s)^(-3/2) ds <= 2 (from 1-IBP + van der Corput (4.14c))
     max_schur = 0.0
     for a in (1.0, 3.0, 10.0):
         for b in (0.5, 2.0, 7.0):
@@ -587,9 +587,9 @@ def check_4_rotation_bridges_schur():
                 val = 0.0
                 for j in range(n_pts):
                     s = (j + 0.5) * ds
-                    val += a * (1.0 + a * (t - s) + b * s) ** (-1.25) * ds
+                    val += a * (1.0 + a * (t - s) + b * s) ** (-1.5) * ds
                 max_schur = max(max_schur, val)
-                assert val <= 4.0 + 1e-6, f"Schur bound violated: {val}"
+                assert val <= 2.0 + 1e-6, f"Schur 3/2 bound violated: {val}"
 
     # 4d: Echo |V_{w,2}| integral int_{-infty}^{infty} W / (1 + |u| + W)^(3/2) du <= 4 * sqrt(W)
     for W in (0.5, 4.0, 25.0, 100.0):
@@ -597,9 +597,88 @@ def check_4_rotation_bridges_schur():
         exact_val = 4.0 * W / math.sqrt(1.0 + W)
         assert exact_val <= 4.0 * math.sqrt(W)
 
+    # 4e (Round 2): Exact 1-IBP identity (4.14b) and van der Corput (1+V)^{-3/2} decay independent of w_2 shift
+    V_test = 40.0
+    alpha_w_test = 0.23
+    N_th = 512
+    dth = 2.0 * math.pi / N_th
+    max_ibp_err = 0.0
+    for w2_shift in (0.0, 0.37, 1.41, 2.73):
+        lhs_ibp = 0j
+        rhs_ibp = 0j
+        for j in range(N_th):
+            th = j * dth
+            # smooth odd H^2 function f(phi) = sin(phi) + 0.4*sin(2*phi)
+            phi = th + w2_shift
+            f_val = math.sin(phi) + 0.4 * math.sin(2.0 * phi)
+            fp_val = math.cos(phi) + 0.8 * math.cos(2.0 * phi)
+            h_val = math.cos(th) * f_val
+            hp_val = -math.sin(th) * f_val + math.cos(th) * fp_val
+            phase = cmath.exp(-1j * V_test * math.cos(th - alpha_w_test))
+            lhs_ibp += phase * math.sin(th - alpha_w_test) * h_val
+            rhs_ibp += (1j / V_test) * phase * hp_val
+        lhs_ibp /= N_th
+        rhs_ibp /= N_th
+        max_ibp_err = max(max_ibp_err, abs(lhs_ibp - rhs_ibp))
+        assert abs(lhs_ibp) * ((1.0 + V_test) ** 1.5) < 5.0
+    assert max_ibp_err < 1e-12, f"1-IBP identity error {max_ibp_err}"
+
+    # 4f (Round 2): Reproduce referee counterexamples at kappa=100, ell=-1, t=1 (s=4/5 and s=1/4),
+    # verify exact non-echo region s < kappa*t/(kappa + 20*|ell|), exact V_{w,1} >= (7/15)*kappa*tau,
+    # complete zero-gap pointwise partition Q_t^{(4)} U Q_t^{(5)}, and kappa^{1/2} cancellation on Sub-piece N2!
+    kap_ce, ell_ce, t_ce = 100, -1, 1.0
+    mu_ce = kap_ce + abs(ell_ce)  # 101
+    s_nonecho_max = kap_ce * t_ce / (kap_ce + 20.0 * abs(ell_ce))  # 100/120 = 5/6
+    assert abs(s_nonecho_max - 5.0 / 6.0) < 1e-15
+
+    # At s = 4/5: in non-echo region (4/5 < 5/6), yet old V_{w,1} >= (1/4)*kappa*t = 25 FAILS (exact 12.8)!
+    s_45 = 0.8
+    tau_45 = t_ce - s_45  # 0.2
+    assert kap_ce * tau_45 > 20.0 * abs(ell_ce) * s_45  # 20 > 16
+    V1_45 = (2.0 / 3.0) * (kap_ce * tau_45 - abs(ell_ce) * s_45)  # 12.8
+    assert V1_45 < 0.25 * kap_ce * t_ce  # reproduces failure of old bound 25!
+    assert V1_45 >= (7.0 / 15.0) * kap_ce * tau_45  # repaired bound (7/15)*20 = 9.333 <= 12.8!
+
+    # At s = 1/4: fell outside BOTH old Piece 3 (s < kappa*t/(20*mu) = 5/101) AND old Piece 4!
+    s_14 = 0.25
+    tau_14 = t_ce - s_14  # 0.75
+    old_p3_bound = (kap_ce / (20.0 * mu_ce)) * t_ce  # 5/101 ~ 0.0495
+    assert s_14 >= old_p3_bound and s_14 < 0.5 * t_ce and kap_ce * tau_14 > 20.0 * abs(ell_ce) * s_14
+    # Under repaired complementary partition Q_t^{(4)} U Q_t^{(5)}:
+    # s = 1/4 is in Q_t^{(4)} (where V_{w,1} >= (1/5)*kappa*t holds!), and s = 4/5 is in Q_t^{(5)}!
+    in_Q4 = lambda s, t, kap, ell: (s < 0.5 * t) and (abs(kap) * (t - s) > 20.0 * abs(ell) * s)
+    in_Q5 = lambda s, t, kap, ell: (s >= 0.5 * t) or (abs(kap) * (t - s) <= 20.0 * abs(ell) * s)
+    assert in_Q4(s_14, t_ce, kap_ce, ell_ce) and (not in_Q5(s_14, t_ce, kap_ce, ell_ce))
+    assert (not in_Q4(s_45, t_ce, kap_ce, ell_ce)) and in_Q5(s_45, t_ce, kap_ce, ell_ce)
+    V1_14 = (2.0 / 3.0) * (kap_ce * tau_14 - abs(ell_ce) * s_14)
+    assert V1_14 >= 0.2 * kap_ce * t_ce  # 49.833 >= 20!
+    # Verify exact partition (every s in [0, t] belongs to exactly one of Q4 or Q5)
+    for k_grid in (1, 10, 100):
+        for l_grid in (-1, -5, -50):
+            for step_g in range(101):
+                sg = step_g / 100.0
+                assert in_Q4(sg, 1.0, k_grid, l_grid) ^ in_Q5(sg, 1.0, k_grid, l_grid)
+
+    # Verify exact kappa^{1/2} cancellation in Sub-piece N2 G_2 integral across kappa/|ell| = 10^2, 10^4, 10^6:
+    for kap_big in (100.0, 1e4, 1e6):
+        ell_abs = 1.0
+        t_val = 1.0
+        tau_min = (20.0 * ell_abs / (kap_big + 20.0 * ell_abs)) * t_val
+        # Integral of (ell_abs / sqrt(kap_big)) * t_val^{3/2} * tau^{-3/2} over [tau_min, t_val/2]
+        int_val = (ell_abs / math.sqrt(kap_big)) * (t_val ** 1.5) * 2.0 * (tau_min ** (-0.5) - (0.5 * t_val) ** (-0.5))
+        assert int_val < 2.0 / math.sqrt(10.0) * math.sqrt(ell_abs) * t_val + 1e-12
+
+    # 4g (Round 2): Verify shifted inner region exclusion on B_in^c and P(B_in) <= 4*b_l^56
+    for b_l in (1e-2, 1e-3, 1e-4):
+        a0 = 240.0 * b_l * math.sqrt(math.log(2.0 + 1.0 / b_l))
+        assert 0.5 * a0 + a0 / 16.0 == (9.0 / 16.0) * a0 < a0  # shifted angle stays strictly inside |sin| < a0!
+        p_bin = 4.0 * math.exp(-((a0 / 16.0) ** 2) / (4.0 * b_l * b_l))
+        assert p_bin <= 4.0 * (b_l ** 56) + 1e-300
+
     print(
         f"[PASS] Check 4: Rotation identity (err={max_rot_err:.2e}), bridge integral=1/12, "
-        f"contraction gap={gauss_gain - quad_err:.5f}, max Schur={max_schur:.4f} <= 4"
+        f"contraction gap={gauss_gain - quad_err:.5f}, max Schur={max_schur:.4f} <= 2, "
+        f"1-IBP err={max_ibp_err:.2e}, Round-2 s=4/5 & s=1/4 counterexamples & B_in^c verified"
     )
 
 

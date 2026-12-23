@@ -1230,6 +1230,159 @@ def check_7_end_to_end_robust_extrapolation():
     }
 
 
+def check_8_round2_finite_precision_and_recovery():
+    """Check 8 (Round 2): Newton-Schulz defect, symmetrized Cayley + QR + sqrt perturbation,
+    dyadic tolerance eps' in [2*eps, 4*eps), and Section 4.3 conditional bound 1 - 32*delta/Pr(E)."""
+    rng = random.Random(4065)
+
+    # 8a. Exact Newton-Schulz defect identity: 1 - x(3 - x^2)/2 = (1 - x)^2 (x + 2) / 2 > 0
+    ns_defects = []
+    for num, den in [(1, 2), (3, 4), (9, 10), (99, 100)]:
+        x = Fraction(num, den)
+        for _ in range(4):
+            x_next = x * (3 - x * x) / 2
+            defect = 1 - x_next
+            exact_rhs = (1 - x) * (1 - x) * (x + 2) / 2
+            assert defect == exact_rhs and defect > 0, "Newton-Schulz exact defect identity failed"
+            x = x_next
+        ns_defects.append(float(1 - x))
+    # Also test matrix form X = x * W with W in U(4) (3 iterations keeps defect >> 1e-16 in float64)
+    W4 = sample_haar_unitary(4, rng)
+    x_mat = 0.85
+    X_ns = mat_scale(W4, x_mat)
+    for _ in range(3):
+        XtX = mat_mul(mat_dagger(X_ns), X_ns)
+        X_ns = mat_scale(mat_mul(X_ns, mat_add(mat_scale(mat_eye(4), 3.0), XtX, -1.0)), 0.5)
+        x_mat = 0.5 * x_mat * (3.0 - x_mat * x_mat)
+    unit_def = mat_op_norm(mat_add(mat_eye(4), mat_mul(mat_dagger(X_ns), X_ns), -1.0))
+    assert abs(unit_def - (1.0 - x_mat * x_mat)) < 1e-12 and unit_def > 1e-12, f"unit_def={unit_def}"
+
+    # 8b. Symmetrized approximate Cayley transform on non-unitary W_tilde = W + E
+    # Verify exact algebraic identity & Hermitian perturbation + Davis-Kahan eigenvector bound
+    m = 5
+    W = sample_haar_unitary(m, rng)
+    eigs_W, Q0 = unitary_eigendecomp(W)
+    thetas_W = [math.atan2(z.imag, z.real) for z in eigs_W]
+    # Shift W by a global phase if needed so eigenvalues stay away from -1
+    if min(abs(1.0 + z) for z in eigs_W) < 0.2:
+        W = mat_scale(W, cmath.exp(0.5j))
+        eigs_W, Q0 = unitary_eigendecomp(W)
+        thetas_W = [math.atan2(z.imag, z.real) for z in eigs_W]
+    lam_exact = [math.tan(th / 2.0) for th in thetas_W]
+    gap_lam = min(abs(lam_exact[i + 1] - lam_exact[i]) for i in range(m - 1))
+
+    def mat_inv(M):
+        sz = len(M)
+        I = mat_eye(sz)
+        cols = [solve_linear(M, [I[i][j] for i in range(sz)]) for j in range(sz)]
+        return [[cols[j][i] for j in range(sz)] for i in range(sz)]
+
+    IpW_inv = mat_inv(mat_add(mat_eye(m), W, 1.0))
+    A_exact = mat_scale(mat_mul(mat_add(mat_eye(m), W, -1.0), IpW_inv), 1j)
+    assert mat_frob(mat_add(A_exact, mat_dagger(A_exact), -1.0)) < 1e-12
+
+    # Non-unitary perturbation E (explicitly including radial defect x*W - W)
+    E_pert = [[complex(rng.gauss(0, 1e-6), rng.gauss(0, 1e-6)) for _ in range(m)] for _ in range(m)]
+    W_tilde = mat_add(W, E_pert, 1.0)
+    IpWt_inv = mat_inv(mat_add(mat_eye(m), W_tilde, 1.0))
+    C_cay = mat_scale(mat_mul(mat_add(mat_eye(m), W_tilde, -1.0), IpWt_inv), 1j)
+    # Check exact identity C_cay - A_exact = 2i (I+W_tilde)^{-1} (W - W_tilde) (I+W)^{-1}
+    diff_cay = mat_add(C_cay, A_exact, -1.0)
+    rhs_cay = mat_scale(mat_mul(mat_mul(IpWt_inv, mat_scale(E_pert, -1.0)), IpW_inv), 2j)
+    assert mat_frob(mat_add(diff_cay, rhs_cay, -1.0)) < 1e-14
+
+    A_sym = mat_scale(mat_add(C_cay, mat_dagger(C_cay), 1.0), 0.5)
+    assert mat_frob(mat_add(A_sym, mat_dagger(A_sym), -1.0)) == 0.0  # exact Hermitian!
+    err_C = mat_op_norm(diff_cay)
+    err_A = mat_op_norm(mat_add(A_sym, A_exact, -1.0))
+    assert err_A <= err_C + 1e-15
+    assert err_A <= 2.0 * mat_op_norm(IpWt_inv) * mat_op_norm(IpW_inv) * mat_op_norm(E_pert) + 1e-15
+    # Verify Weyl bound on eigenvalues of A_sym vs A_exact
+    eigs_Asym = sorted(z.real for z in hessenberg_qr_eigvals(A_sym))
+    weyl_err = max(abs(eigs_Asym[i] - lam_exact[i]) for i in range(m))
+    assert weyl_err <= err_A + 1e-11 and gap_lam > 0
+
+    # 8c. Verify Banach-contraction QR perturbation bound ||Q_hat - Q||_F <= 14 ||E||_F / sigma_min(B)
+    # on both square (m=5) and rectangular (6 x 4) full-column-rank matrices
+    for rows_b, cols_b in [(5, 5), (6, 4)]:
+        B = [[complex(rng.gauss(0, 1), rng.gauss(0, 1)) for _ in range(cols_b)] for _ in range(rows_b)]
+        QB, RB = qr_gram_schmidt(B)
+        # Estimate sigma_min(B) = 1 / ||R_B^{-1}||_op
+        RB_inv = mat_inv(RB)
+        sig_min = 1.0 / mat_op_norm(RB_inv)
+        E_B = [[complex(rng.gauss(0, 1e-6), rng.gauss(0, 1e-6)) for _ in range(cols_b)] for _ in range(rows_b)]
+        QB_p, _ = qr_gram_schmidt(mat_add(B, E_B, 1.0))
+        q_diff = mat_frob(mat_add(QB_p, QB, -1.0))
+        assert q_diff <= 14.0 * mat_frob(E_B) / sig_min + 1e-14
+
+    # 8d. Verify Hermitian square-root perturbation bound ||H1^{1/2} - H2^{1/2}||_F <= ||H1 - H2||_F / sqrt(2*lam0)
+    lam0 = 0.05
+    U_h = sample_haar_unitary(4, rng)
+    D_h = [[(lam0 + 0.2 * i) if i == j else 0j for j in range(4)] for i in range(4)]
+    H1 = mat_mul(mat_mul(U_h, D_h), mat_dagger(U_h))
+    E_h_raw = [[complex(rng.gauss(0, 1e-4), rng.gauss(0, 1e-4)) for _ in range(4)] for _ in range(4)]
+    E_h = mat_scale(mat_add(E_h_raw, mat_dagger(E_h_raw), 1.0), 0.5)
+    H2 = mat_add(H1, E_h, 1.0)
+    S1 = mat_sqrt_denman_beavers(H1)
+    S2 = mat_sqrt_denman_beavers(H2)
+    assert mat_frob(mat_add(S1, S2, -1.0)) <= mat_frob(E_h) / math.sqrt(2.0 * lam0) + 1e-12
+
+    # 8e. Dyadic interpolation tolerance eps' = 2^{-floor(log2(1/(2*eps)))} in [2*eps, 4*eps)
+    # Reproduce failure of old [5/4 eps, 2 eps] claim at non-dyadic eps = 3 * 2^{-10}
+    eps_samples = [Fraction(3, 1024), Fraction(1, 1000), Fraction(1, 512), Fraction(7, 10000)]
+    old_claim_violated = False
+    for eps_f in eps_samples:
+        # exact floor(log2(1 / (2 * eps_f)))
+        inv_2eps = Fraction(1, 2) / eps_f
+        k_exp = math.floor(math.log2(float(inv_2eps)))
+        while Fraction(1) * (2 ** k_exp) > inv_2eps:
+            k_exp -= 1
+        while Fraction(1) * (2 ** (k_exp + 1)) <= inv_2eps:
+            k_exp += 1
+        eps_prime = Fraction(1, 2 ** k_exp) if k_exp >= 0 else Fraction(2 ** (-k_exp), 1)
+        assert 2 * eps_f <= eps_prime < 4 * eps_f, f"eps' not in [2eps, 4eps): {eps_prime} vs {eps_f}"
+        if eps_prime > 2 * eps_f:
+            old_claim_violated = True
+    assert old_claim_violated
+
+    # 8f. Section 4.3 conditional good-outcome bound 1 - 32*delta/Pr(E) vs broken 1 - 96*delta
+    delta_128 = Fraction(1, 128)
+    old_bound_at_128 = 1 - 96 * delta_128
+    assert old_bound_at_128 == Fraction(1, 4), f"Expected 1/4, got {old_bound_at_128}"
+    # Repaired bound for alpha > phi (Pr[E] >= 32/33, delta = 1/128)
+    cond_super = 1 - 32 * delta_128 / Fraction(32, 33)
+    trial_super = cond_super * Fraction(3, 4)
+    assert cond_super == Fraction(95, 128) and trial_super == Fraction(285, 512) > Fraction(1, 2)
+    # Repaired bound for alpha = phi (Pr[E] >= 1/3, delta = 1/384)
+    delta_384 = Fraction(1, 384)
+    cond_crit = 1 - 32 * delta_384 / Fraction(1, 3)
+    trial_crit = cond_crit * Fraction(3, 4)
+    assert cond_crit == Fraction(3, 4) and trial_crit == Fraction(9, 16) > Fraction(1, 2)
+    # Theorem 1 trial success probability (delta = 1/128)
+    trial_thm1 = Fraction(23, 32) * Fraction(3, 4)
+    assert trial_thm1 == Fraction(69, 128) > Fraction(1, 2)
+
+    # 8g. Guard-bit coupling budget check: m^4 * b_work * 2^{9n + 28 - b_work} <= 2^{-b - 3n}
+    for n_chk in [5, 20, 100]:
+        m_chk = 2 * n_chk
+        b_chk = 42 * n_chk * math.ceil(math.log2(n_chk)) + 20 * n_chk
+        b_work = b_chk + 12 * n_chk + math.ceil(4 * math.log2(m_chk)) + math.ceil(2 * math.log2(2 * b_chk + 24 * n_chk + 64)) + 36
+        # Check log2(LHS) <= -b_chk - 3*n_chk
+        lhs_log2 = 4 * math.log2(m_chk) + math.log2(b_work) + 9 * n_chk + 28 - b_work
+        assert lhs_log2 <= -b_chk - 3 * n_chk, f"Guard-bit budget failed at n={n_chk}"
+
+    return {
+        "passed": True,
+        "ns_defect_after_4_steps_from_0.99": ns_defects[-1],
+        "symmetrized_cayley_err": err_A,
+        "weyl_err": weyl_err,
+        "old_1_minus_96delta_at_1_128": str(old_bound_at_128),
+        "repaired_trial_prob_supercrit": str(trial_super),
+        "repaired_trial_prob_crit_phi": str(trial_crit),
+        "thm1_trial_prob": str(trial_thm1),
+    }
+
+
 def main():
     t0 = time.time()
     checks = {}
@@ -1241,6 +1394,7 @@ def main():
         ("check_5_theorem1a_perturbation_bounds", check_5_theorem1a_perturbation_bounds),
         ("check_6_rectangular_log_concavity_and_negative_control", check_6_rectangular_log_concavity_and_negative_control),
         ("check_7_end_to_end_robust_extrapolation", check_7_end_to_end_robust_extrapolation),
+        ("check_8_round2_finite_precision_and_recovery", check_8_round2_finite_precision_and_recovery),
     ]
 
     all_pass = True

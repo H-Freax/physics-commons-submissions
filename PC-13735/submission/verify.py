@@ -535,11 +535,32 @@ def check_3_classical_figure_eight_quantization() -> dict:
         rhs = 2.0 * (S_LM @ np.diag(mu_arc) @ S_LM)
         assert np.max(np.abs(lhs - rhs)) < TOL
 
+    # Round-2 Point 1b (Theorem 5(a), Step 0): verify that for ANY classical (product-basis diagonal)
+    # reference state sigma_{BC}, the Petz recovery channel E^sigma_{B->BC} maps even a genuinely
+    # non-diagonal quantum input Z_B to a strictly product-basis diagonal output on C!
+    P_bc = np.array([[0.35, 0.15], [0.10, 0.40]], dtype=np.float64)
+    P_b = P_bc.sum(axis=1)
+    sig_BC = np.diag(P_bc.ravel()).astype(complex)
+    sig_B = np.diag(P_b).astype(complex)
+    sqrt_BC = np.diag(np.sqrt(P_bc.ravel())).astype(complex)
+    inv_sqrt_B = np.diag(1.0 / np.sqrt(P_b)).astype(complex)
+    # Non-diagonal quantum input Z_B with off-diagonal coherence 0.4 + 0.2j:
+    Z_B = np.array([[0.6, 0.4 + 0.2j], [0.4 - 0.2j, 0.4]], dtype=complex)
+    out_BC = sqrt_BC @ np.kron(inv_sqrt_B @ Z_B @ inv_sqrt_B, np.eye(2)) @ sqrt_BC
+    # Check off-diagonal blocks in C (index c != c') vanish identically!
+    out_BC_4 = out_BC.reshape(2, 2, 2, 2)  # (b, c, b', c')
+    off_diag_C = max(
+        float(np.max(np.abs(out_BC_4[:, 0, :, 1]))),
+        float(np.max(np.abs(out_BC_4[:, 1, :, 0]))),
+    )
+    assert off_diag_C < TOL
+
     return {
         "passed": True,
         "S3_N": n_s3,
         "nonflat_split_max_cmi_err": max_cmi_err,
         "nonflat_split_max_gamma_err": max_gamma_err,
+        "diagonal_petz_off_diag_C": off_diag_C,
     }
 
 
@@ -901,12 +922,34 @@ def check_6_continuous_deformation_obstructions() -> dict:
             assert abs(ratio_000 - ratio_011) > 1e-6
         pachner_ratios[str(w_val)] = {"ratio_000": ratio_000, "ratio_011": ratio_011}
 
+    # (iv) Round-2 Point 3: Global convex mixture counterexamples (Section 7.2)
+    # (a) Single-site differing product mixture on 4 sites (U=[0], V1=[1], V2=[2], E=[3]):
+    #     p * (|0><0|_0 x tau_rest) + (1-p) * (|1><1|_0 x tau_rest) satisfies M0 = P0 = M1 = 0!
+    tau_site = np.array([0.7, 0.3], dtype=np.float64)
+    P_single_diff = np.einsum("a,b,c,d->abcd", np.array([0.4, 0.6]), tau_site, tau_site, tau_site)
+    m0_single = classical_cmi(P_single_diff, [0], [], [3])
+    p0_single = classical_cmi(P_single_diff, [0], [1, 2], [3])
+    m1_single = classical_cmi(P_single_diff, [0], [1], [3])
+    assert abs(m0_single) < TOL and abs(p0_single) < TOL and abs(m1_single) < TOL
+
+    # (b) Mixture of distinct full-support iid product states: 0.5 * alpha^{\otimes 4} + 0.5 * beta^{\otimes 4}
+    #     violates ALL THREE of M0, P0, and M1 across any finite collar!
+    alpha = np.array([0.8, 0.2], dtype=np.float64)
+    beta = np.array([0.2, 0.8], dtype=np.float64)
+    P_iid_mix = 0.5 * np.einsum("a,b,c,d->abcd", alpha, alpha, alpha, alpha) + 0.5 * np.einsum("a,b,c,d->abcd", beta, beta, beta, beta)
+    m0_iid = classical_cmi(P_iid_mix, [0], [], [3])
+    p0_iid = classical_cmi(P_iid_mix, [0], [1, 2], [3])
+    m1_iid = classical_cmi(P_iid_mix, [0], [1], [3])
+    assert m0_iid > 1e-2 and p0_iid > 1e-3 and m1_iid > 1e-2
+
     return {
         "passed": True,
         "biased_plaquette_P0_at_half": p0_half,
         "biased_plaquette_P0_nonzero": biased_p0_vals,
         "finite_Tm_M0_lower_bounds": finite_Tm_M0_lb,
         "hypergroup_3_1_ratios": pachner_ratios,
+        "global_mix_single_site_M0_P0_M1": [m0_single, p0_single, m1_single],
+        "global_mix_iid_M0_P0_M1": [m0_iid, p0_iid, m1_iid],
     }
 
 

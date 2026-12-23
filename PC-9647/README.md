@@ -18,14 +18,14 @@ The verification script `submission/verify.py` requires **zero third-party packa
 python3 -u -B -I -W error submission/verify.py
 ```
 
-Expected runtime: `< 1` second with zero warnings. All 7 checks pass and conclude with `VERDICT_JSON: {"problem": "PC-9647", "status": "PASS", ...}`.
+Expected runtime: `< 1` second with zero warnings. All 8 checks pass and conclude with `VERDICT_JSON: {"problem": "PC-9647", "status": "PASS", ...}`.
 
 ## File Inventory
 
 | File | Description |
 | :--- | :--- |
 | `submission/solution.md` | Complete, self-contained mathematical manuscript proving Theorems 1, 1A, 2, 2A and Lemmas 1–8 (including Lemma 2B finite-bit coupling). |
-| `submission/verify.py` | Standalone independent verifier (directed-rounding interval certification, exact hypergeometric/combinatorial checks, unitary gadget & 4-involution path degree-$8n$ checks, perturbation/Jacobian/Vandermonde checks, rectangular log-concavity checks, negative controls, Lemma 2 $\lfloor 3M/4 \rfloor + 1$ boundary-outlier verification, Lemma 2B / Eq. (1.1) finite-bit bounds, and 90-digit end-to-end extrapolation). |
+| `submission/verify.py` | Standalone independent verifier (directed-rounding interval certification, exact hypergeometric/combinatorial checks, unitary gadget & 4-involution path degree-$8n$ checks, perturbation/Jacobian/Vandermonde checks, rectangular log-concavity checks, negative controls, Lemma 2 $\lfloor 3M/4 \rfloor + 1$ boundary-outlier verification, Lemma 2B / Eq. (1.1) finite-bit bounds, Round-2 Newton–Schulz defect / symmetrized Cayley / QR & square-root perturbation / dyadic tolerance $[2\varepsilon, 4\varepsilon)$ / conditional bound $1 - 32\delta/\Pr(E)$ checks, and 90-digit end-to-end extrapolation). |
 | `submission/check_output.txt` / `check_output.txt` | Exact stdout captured from running `python3 -u -B -I -W error verify.py` on a clean isolated copy. |
 | `log.md` | Timestamped research and revision log. |
 | `trace/` | Session trajectory record. |

@@ -12,10 +12,10 @@ This submission resolves **Physics Commons PC-2267** (`PC-002267`) unconditional
 
 ## Method
 
-- **General-$d$ extension ($d \ge 2$):** Adapts the Deng–Hani–Ma (`arXiv:2408.07818`) analytic package ($\upsilon = 3^{-d-1} < 1/(6d)$) and the September 2026 finite-dimensional fluctuation framework to all $d \ge 2$, including an explicit $d = 2$ hyperplane-tube integral bound and sharp adjacent-pair exponents $(\alpha, \gamma) = (19/20, 9/10)$ in $d = 4$.
+- **General-$d$ extension ($d \ge 2$) & consistent cutoff/Hölder exponent chain:** Adapts the Deng–Hani–Ma (`arXiv:2408.07818`) analytic package ($\upsilon = 3^{-d-1} < 1/(6d)$) and the September 2026 finite-dimensional fluctuation framework to all $d \ge 2$, including an explicit $d = 2$ hyperplane-tube integral bound and strictly separated cutoff/target/primitive-pair exponents $\kappa_d < K_{\mathrm{tar}}(d) < E_{\mathrm{prim}}(d)$ across all $d \ge 2$ ($K_{\mathrm{tar}} = 5/4, 6/5, 123/80, 197/100$; $\kappa_d = 21/20, 21/20, 61/40, 39/20$) with consistent Hölder powers $p_2 = 3, p_3 = 22 > 21, p_4 = 62$.
 - **Uniform sup-norm coupling transfer:** Uses the time-uniform Hölder bound $\sup_{t \in [0, T]} \sqrt{\mu}|\mathbb{E}_\varepsilon \pi^\varepsilon_t(\phi) - \mathbb{E}_\varepsilon \pi^{\varepsilon, \mathrm{p}}_t(\phi)| = O(\varepsilon^{\tilde{\eta}_d}) \to 0$ ($d \in \{2, 3, 4\}$) to reduce path-space oscillation on the true dynamics directly to the pasted dynamics on $E_\varepsilon^c$.
-- **Reverse-chronological merger coordinates & exact simplex identities:** Processes connected diagrams of complexity $\rho \le K$ backwards in time from $t$ to $0$. Because any C-collision on a root in $[s, t]$ forces at least one reverse-merger in $[s, t]$ (and any two distinct C-collisions in $\mathbb{R}^d$ force at least two reverse-mergers), exact binomial/trinomial time-simplex identities yield the uniform 4th-moment increment bound $\mathbb{E}_\varepsilon[(\zeta^{\varepsilon, \mathrm{p}}_t(\phi) - \zeta^{\varepsilon, \mathrm{p}}_s(\phi))^4] \le C_\phi((t-s)^2 + \mu^{-1}(t-s) + \varepsilon^{P_0 - 2(d-1)})$ across all trees, cycles, and initial cumulants simultaneously.
-- **Micro-time 2-collision control & modified GRR inequality:** Aligning micro-intervals of length $\le 3\alpha_\varepsilon = 3\mu^{-7/3}$ inside slabs bounds the 2-collision probability by $O(\mu^{-1/3}) \to 0$, controls the centering drift on $[s, t]$ via the 1-particle reverse-merger bound, and closes C-tightness via the self-contained modified Garsia–Rodemich–Rumsey inequality (explicit constant $56\sqrt{2}$ for $\gamma = 7/3$).
+- **Separate C vs. O backward coarea parametrization, line terminations, and exact simplex identities:** Processes connected diagrams of complexity $\rho \le K$ backwards in time from $t$ down to $0$, introducing each line at its own termination interface $t^{\mathrm{term}}_\ell$ (with exact total-energy conservation $\sum |v^{\mathrm{birth}}_\ell|^2 = \sum |v^{\mathrm{term}}_\ell|^2$) and distinguishing backward-incoming C contacts ($[u'\cdot\omega]_+$) from backward-outgoing O contacts ($[-u'\cdot\omega]_+$) for both reverse-mergers and reverse-redundant indicators, plus reverse initial mergers at $t = 0$. Combined with exact binomial/trinomial time-simplex identities, this yields the uniform 4th-moment increment bound $\mathbb{E}_\varepsilon[(\zeta^{\varepsilon, \mathrm{p}}_t(\phi) - \zeta^{\varepsilon, \mathrm{p}}_s(\phi))^4] \le C_\phi((t-s)^2 + \mu^{-1}(t-s) + \varepsilon^{P_0 - 2(d-1)})$.
+- **Top-slab trajectory-marked expansion, micro-time 2-collision control, and modified GRR inequality:** Proves the explicit top-slab trajectory-and-collision-time marked kernel identity and uniform $O(\varepsilon^{P_0})$ ($P_0 = 6d + 4$) total-variation and high-complexity remainder bounds at a single fixed threshold $K$ over all moving endpoints and shrinking micro-intervals of length $\le 3\alpha_\varepsilon = 3\mu^{-7/3}$ (Lemma 5.1, with zero lower-slab records), closing the $O(\mu^{7/3})$ union bound and C-tightness via the self-contained modified GRR inequality (explicit constant $56\sqrt{2}$ for $\gamma = 7/3$).
 
 ## Files
 
@@ -37,7 +37,7 @@ This submission resolves **Physics Commons PC-2267** (`PC-002267`) unconditional
 Run the standalone stdlib-only verification script in an isolated environment:
 
 ```sh
-python3 -B -I -W error submission/verify.py
+python3 -u -B -I -W error submission/verify.py
 ```
 
 Expected final JSON verdict line:

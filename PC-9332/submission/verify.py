@@ -392,6 +392,12 @@ def check_theorem2_simplex_density_bound():
         return p
 
     # 2a. Exact equality on cross-polytopes K_{2,...,2} for k = 1, 2, 3, 4
+    # AND k = 0 two-isolated-vertices counterexample: ordinary beta_0 / |X_0| = 2/2 = 1 > 1/2,
+    # while reduced tilde_beta_0 / |X_0| = 1/2 == (1 - 1/2)^1!
+    b0_iso, x0_iso = betti_and_xk_fast(2, [], 0, exact_q=True)
+    assert b0_iso == 2 and x0_iso == 2 and Fraction(b0_iso, x0_iso) == 1 > Fraction(1, 2)
+    assert Fraction(b0_iso - 1, x0_iso) == Fraction(1, 2) == Fraction(1, 2) ** 1
+
     for k in (1, 2, 3, 4):
         N = 2 * (k + 1)
         edges = turan_edges(N, k + 1)
@@ -855,12 +861,14 @@ def check_theorem4_obstructions_and_negative_controls():
         p_acc = 0.5 * (1.0 + math.cos(theta_no))
         assert p_acc <= 0.25 + 1e-12
 
-    # 5b. Obstruction 4B: Quantitative failure of Liu-Vidick Protocol 3 under two-sided gap promise
-    # Specialize to w = 0 (BQP verifier with acceptance prob p_x in 2^{-h} Z, d = w + 3 = 3).
-    # Choose p_x = 1 - 2^{-h} (YES instance for h >= 3 since 1 - 2^{-h} >= 1 - 1/(2d) = 5/6).
+    # 5b. Obstruction 4B: Quantitative failure of direct history construction for Liu-Vidick Protocol 3
+    # Explicit G_2 BQP family {V_n}: h = 2n Hadamards (n gates of H (x) H), w = 0, d = 3, p_n = 1 - 2^{-2n}.
+    # Check both exact |K(m*+1)|^2 decay (for h = 4, 6, 8, 10, 12) and direct orthogonal-sector history
+    # Hamiltonian orthogonality |eta_{m'+1}> _|_ ker(H_out) on a 2-label toy direct sum!
     d = 3
     prev_val = None
-    for h in (3, 4, 5, 6, 8, 10):
+    for n_fam in (2, 3, 4, 5, 6):
+        h = 2 * n_fam
         px = Fraction(2 ** h - 1, 2 ** h)
         assert px >= Fraction(1) - Fraction(1, 2 * d)
         # Exact integer m* = 2^{hd} (1 + p_x)^d
@@ -888,6 +896,17 @@ def check_theorem4_obstructions_and_negative_controls():
             assert K_adj_sq < prev_val
         prev_val = K_adj_sq
 
+    # Verify orthogonal direct-sum decomposition H_out = H_out^{(m*)} (+) H_out^{(m*+1)} on a 2-step clock:
+    # Sector m* has rejection prob 0 (dim ker = 1); sector m*+1 has rejection prob r > 0 (dim ker = 0),
+    # so history state |eta_{m*+1}> is strictly orthogonal to ker(H_out) and bounds lambda_min^+(H_out) <= r/2!
+    r_toy = 1e-4
+    # 2-step clock (L=2): H_in = 0.5*[[1,-1],[-1,1]], H_rej(r) = [[0,0],[0,r]]
+    H_mstar = [[0.5, -0.5], [-0.5, 0.5]]
+    H_madj = [[0.5, -0.5], [-0.5, 0.5 + r_toy]]
+    ev_mstar = jacobi_eigenvalues(H_mstar)
+    ev_madj = jacobi_eigenvalues(H_madj)
+    assert abs(ev_mstar[0]) < 1e-13 and ev_madj[0] > 0.0 and ev_madj[0] <= 0.5 * r_toy + 1e-13
+
     # 5c. Negative controls: non-flag k-skeleton of Delta_{N-1} VIOLATES both Theorem 1 and Theorem 2
     # For the k-skeleton of the (N-1)-simplex: |X_k| = C(N, k+1), |X_{k+1}| = 0,
     # beta_k = C(N-1, k+1), so beta_k / |X_k| = beta_k / C(N, k+1) = 1 - (k+1)/N.
@@ -902,7 +921,7 @@ def check_theorem4_obstructions_and_negative_controls():
 
     print(
         f"  PASS: Oracle separation verified, Liu-Vidick adjacent-label eigenvalue decay verified "
-        f"(at h=10: |K(m*+1)|^2 = {float(prev_val):.3e} <= 2^{{-66}}), and non-flag negative control "
+        f"(at h=12: |K(m*+1)|^2 = {float(prev_val):.3e} <= 2^{{-78}}), and non-flag negative control "
         f"(ratio={ratio_nc:.3f} > Thm1={thm1_bound:.3f}, Thm2={thm2_bound:.3f}) confirmed."
     )
 

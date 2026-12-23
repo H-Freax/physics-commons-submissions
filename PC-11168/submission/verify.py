@@ -188,11 +188,45 @@ def verify_theorem_1():
         if deficit_q > 1e-7:
             max_ratio = max(max_ratio, deficit_s / deficit_q)
 
-    # 1c. Verify Corollary 1.2: 5-local dual-basis projector I - |0^5><0^5| Pauli 1-norm = 31/16
-    # Pauli expansion of |0^5><0^5| = (1/32) sum_{S subset [5]} Z(S)
-    # So I - |0^5><0^5| = (31/32) I - (1/32) sum_{S != empty} Z(S) -> ||.||_{P,1} = 31/32 + 31*(1/32) = 31/16
+    # 1c. Verify Corollary 1.2:
+    # (i) 5-local dual-basis projector I - |0^5><0^5| Pauli 1-norm = 31/16
     proj5_norm1 = 31.0 / 32.0 + 31.0 * (1.0 / 32.0)
     assert abs(proj5_norm1 - 31.0 / 16.0) < 1e-15
+
+    # (ii) Reproduce Round-2 referee counterexample to unbounded rho*gamma exp(Omega(rho)) claim:
+    # M = (I + A^{otimes m} otimes I^{otimes(n-m)})/2, A = (3X + 4Z)/5, m = floor(log2 n), gamma = 1/n, k = n.
+    # Exact Pauli 1-norm L = (1 + (7/5)^m)/2; exact ||M^{otimes k}||_{P,1} = exp(k * ln(1 + rho * gamma)) = L^n;
+    # ratio ln(||M^{otimes k}||_{P,1}) / rho = ln(L)/(L - 1) -> 0 as n -> infinity!
+    A_op = (3.0 * X2 + 4.0 * Z2) / 5.0
+    assert np.allclose(A_op @ A_op, I2, atol=1e-14)  # A^2 = I => 0 <= M <= I
+    # Verify exact Pauli 1-norm L = (1 + (7/5)^m)/2 explicitly on m=2 qubits
+    M_m2 = 0.5 * (np.eye(4, dtype=complex) + np.kron(A_op, A_op))
+    L_m2_exact = float(np.sum(np.abs(pauli_coeffs(M_m2, ops2))))
+    assert abs(L_m2_exact - 0.5 * (1.0 + (7.0 / 5.0) ** 2)) < 1e-14
+    ce_ratios = []
+    for n_ce in (16, 256, 4096, 65536, 1048576):
+        m_ce = int(math.floor(math.log2(n_ce)))
+        gamma_ce = 1.0 / n_ce
+        k_ce = n_ce
+        L_ce = 0.5 * (1.0 + (7.0 / 5.0) ** m_ce)
+        rho_ce = (L_ce - 1.0) / gamma_ce
+        log_amp_exact = k_ce * math.log(1.0 + rho_ce * gamma_ce)
+        ratio_log_to_rho = log_amp_exact / rho_ce
+        assert abs(ratio_log_to_rho - math.log(L_ce) / (L_ce - 1.0)) < 1e-13
+        ce_ratios.append(round(ratio_log_to_rho, 6))
+    assert ce_ratios[0] > ce_ratios[-1] and ce_ratios[-1] < 0.02
+
+    # (iii) Verify exact subcritical threshold rho < sqrt(2) - 1 - sqrt(2)*eps/gamma in Corollary 1.2
+    eps_t, gam_t = 0.01, 0.1
+    rho_crit = math.sqrt(2.0) - 1.0 - math.sqrt(2.0) * (eps_t / gam_t)
+    # At rho just below rho_crit, stabilizer lower bound strictly exceeds 1 - gam_t
+    rho_sub = rho_crit - 1e-4
+    stab_lb = (2.0 + math.sqrt(2.0)) * (1.0 - eps_t) - (1.0 + math.sqrt(2.0)) * (1.0 + rho_sub * gam_t)
+    assert stab_lb > 1.0 - gam_t
+    # At rho = sqrt(2) - 1 - 1e-4 (ignoring -sqrt(2)*eps/gamma), Theorem 1 lower bound falls BELOW 1 - gam_t!
+    rho_bad = math.sqrt(2.0) - 1.0 - 1e-4
+    stab_lb_bad = (2.0 + math.sqrt(2.0)) * (1.0 - eps_t) - (1.0 + math.sqrt(2.0)) * (1.0 + rho_bad * gam_t)
+    assert stab_lb_bad < 1.0 - gam_t
 
     # 1d. Verify Corollary 1.3: Frustration-free linear XZ Hamiltonian vs Gaussian elimination (with negative control)
     # Positive instance (n=3 qubits): Z_0 Z_1 = +1 (s_Z=[1,1,0], b=0), X_0 X_1 = +1 (s_X=[1,1,0], b=0), Z_2 = +1
@@ -214,8 +248,12 @@ def verify_theorem_1():
     assert abs(lmin_no - expected_no) < 1e-12, f"Negative control mismatch: {lmin_no} vs {expected_no}"
 
     print(f"  PASS: 1003 Hamiltonians verified; max (1-l_stab)/(1-l_max) = {max_ratio:.6f} <= 2+sqrt(2) = {bound_const:.6f}")
-    print(f"  PASS: Corollary 1.2 ||I - |0^5><0^5|||_P1 = {proj5_norm1:.4f}; Corollary 1.3 FF={lmin_yes:.2e} vs frustrated={lmin_no:.6f}")
-    return {"max_empirical_ratio": round(max_ratio, 6), "theorem_1_constant": round(bound_const, 6)}
+    print(f"  PASS: Corollary 1.2 ||I - |0^5><0^5|||_P1 = {proj5_norm1:.4f}; unbounded rho*gamma ln(L)/(L-1) -> {ce_ratios[-1]}; Corollary 1.3 FF={lmin_yes:.2e} vs frustrated={lmin_no:.6f}")
+    return {
+        "max_empirical_ratio": round(max_ratio, 6),
+        "theorem_1_constant": round(bound_const, 6),
+        "cor1_2_unbounded_ce_lnL_over_Lm1": ce_ratios,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -349,8 +387,29 @@ def verify_theorem_2():
 
     assert lp_summary["M=24"]["min_norm_E0_0"] > 6.0 * lp_summary["M=16"]["min_norm_E0_0"]
     assert abs(lp_summary["M=24"]["exp_ratio_vs_0.75"] - 0.75) < 0.02
+
+    # 2c. Verify Eq. (6) kappa -> 0+ limit retains 1 - (|E0| + gamma)^2 and check Ada-Fawzi-Kulkarni block reduction:
+    e0_lim, gam_lim, del_lim = 0.5, 0.1, 1.0
+    assert gam_lim < (1.0 - abs(e0_lim)) / 4.0
+    yk_small = (1.0 - 1e-6) / (2.0 * (1.0 + 1e-6)) * ((1.0 - (abs(e0_lim) + (1.0 + 1e-6) * gam_lim) ** 2) * del_lim / gam_lim)
+    yk_exact_lim = (1.0 - (abs(e0_lim) + gam_lim) ** 2) * del_lim / (2.0 * gam_lim)
+    assert abs(yk_small - yk_exact_lim) < 1e-4
+    # Near-boundary interior point E0 = 1 - 5*gamma (inside Theorem 2 hypothesis gamma < (1-|E0|)/4) gives y0 = O(Delta)
+    gam_nb = 0.02
+    e0_nb = 1.0 - 5.0 * gam_nb
+    assert gam_nb < (1.0 - abs(e0_nb)) / 4.0 + 1e-12
+    y0_nb = (1.0 - e0_nb ** 2) * 1.0 / (16.0 * gam_nb)
+    assert y0_nb < 1.0  # O(1) near boundary, whereas FF endpoint E0 = 1 - gamma is treated separately
+    # Ada-Fawzi-Kulkarni (1704.03176v1 Thm 3.4) block-repetition check: b = ceil(gamma*M)+1 => step 2b/M > 2*gamma
+    M_afk, gam_afk, e0_afk = 10000, 0.01, 0.2
+    b_afk = math.ceil(gam_afk * M_afk) + 1
+    assert 2.0 * b_afk / M_afk > 2.0 * gam_afk
+    m_blocks_afk = int((1.0 - abs(e0_afk)) * M_afk // b_afk)
+    assert m_blocks_afk == 79  # Theta((1 - |E0|)/gamma)
+
     print(f"  PASS: Sub-unit counterexample f(x)=x^5/3: old LB={old_eq5_ce:.5f} > L=1/3, repaired LB={new_eq5_ce:.5f} <= L=1/3")
-    print("  PASS: Repaired piecewise Lemma 2.1, Theorem 2 exponential blowup, exact (1-E0^2) scaling, and FF negative control verified")
+    print(f"  PASS: Eq. (6) kappa->0+ retains 1-(|E0|+gamma)^2 ({yk_exact_lim:.4f}); AFK block reduction m={m_blocks_afk} blocks")
+    print("  PASS: Repaired piecewise Lemma 2.1, Theorem 2 exponential blowup, exact (1-E0^2) scaling, and separate FF endpoint verified")
     return lp_summary
 
 
@@ -723,8 +782,11 @@ def verify_theorem_6():
         for b in range(4):
             assert np.allclose(tau_X(a) @ tau_Z(b), ((-1) ** tr4[mul4[a][b]]) * (tau_Z(b) @ tau_X(a)))
 
-    # Code G = (1, w, w^2)^T = (1, 2, 3)^T
+    # Code G = (1, w, w^2)^T = (1, 2, 3)^T; verify identical check space to Ketkar et al. (quant-ph/0508070v2, Thm 40 & Cor 21)
+    # quadratic-residue generator (w, w^2, 1) = w * (1, w, w^2)
     g = [1, 2, 3]
+    g_ketkar = [mul4[2][x] for x in g]
+    assert g_ketkar == [2, 3, 1], "Ketkar et al. QR generator (w, w^2, 1) != w*(1, w, w^2)"
     g_dot_g = 0
     for x in g:
         g_dot_g = add4[g_dot_g][mul4[x][x]]

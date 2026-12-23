@@ -8,8 +8,12 @@ the thermally perturbed planar Ising magnetization field
 in H^{-3} at beta = beta_c + lambda * a (lambda != 0) across all four boundary
 conditions (full-plane, periodic/torus, fixed plus, free).
 
-Run with: python3 -B -I -W error verify.py
+Run with: python3 -u -B -I -W error verify.py
 """
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import json
 import math
@@ -345,6 +349,45 @@ def check_torus_kw_pfaffian_and_kaufman():
     kw_err = abs(kw_4pt - exact_4pt)
     assert kw_err < 1e-13, f"Torus KW 4pt mismatch: {kw_err}"
 
+    # Round-2 Point 1: Verify Lemma 6.2(2) for FOUR DISTINCT FERMIONIC CORNERS whose 4 primal
+    # endpoints AND 4 dual endpoints are ALL distinct and disjoint from U = {(0,0), (0,2)},
+    # across all 4 spin structures at beta* > beta_c!
+    U_base = [(0, 0), (0, 2)]
+    pf_distinct_errs = {}
+    for (p, q) in pqs:
+        denom_U = exp_pq(U_base, set(), set(), p, q)
+        assert denom_U > 0.0
+        # Full 4-fermion correlator: spin sites = U_base + all 4 pts, dual disorders = all 4 pts
+        full_val = exp_pq(U_base + pts, fh_all, fv_all, p, q) / denom_U
+        M_d = np.zeros((4, 4), dtype=np.float64)
+        for i in range(4):
+            for j in range(i + 1, 4):
+                fh_ij, fv_ij = dual_flips(pts[i], pts[j])
+                M_d[i, j] = exp_pq(U_base + [pts[i], pts[j]], fh_ij, fv_ij, p, q) / denom_U
+                M_d[j, i] = -M_d[i, j]
+        # Exact standard Pfaffian Pf(M) = M01*M23 - M02*M13 + M03*M12 across all 4 spin structures:
+        pf_d = M_d[0, 1] * M_d[2, 3] - M_d[0, 2] * M_d[1, 3] + M_d[0, 3] * M_d[1, 2]
+        err_d = abs(pf_d - full_val)
+        assert err_d < 1e-13, f"Distinct-corner torus Pfaffian mismatch for {(p, q)}: {err_d}"
+        # Also verify explicit split-corner cancellation at z_m^+ and z_m^- (m=0,1,2) for r=2:
+        # With consistent signs s01=+1, s02=+1, s12=+1, s03=-1, s13=+1, s23=+1,
+        # check antisymmetric duplicated-row Pfaffian vanishes identically for each m in {0,1,2}:
+        A_signed = np.array([
+            [0.0, M_d[0, 1], M_d[0, 2]],
+            [-M_d[0, 1], 0.0, M_d[1, 2]],
+            [-M_d[0, 2], -M_d[1, 2], 0.0],
+        ])
+        for m_idx in range(3):
+            # Sum_{l != m} (-1)^l A[l, m] * Pf(A_{\{l\}}) == 0 identically (cancelling both z_m^+ and z_m^-)
+            rem_sum = 0.0
+            for l_idx in range(3):
+                if l_idx == m_idx:
+                    continue
+                others = [k for k in range(3) if k != l_idx]
+                rem_sum += ((-1) ** l_idx) * A_signed[l_idx, m_idx] * A_signed[others[0], others[1]]
+            assert abs(rem_sum) < 1e-14
+        pf_distinct_errs[f"{p}{q}"] = err_d
+
     # Verify Kaufman (1949) exact torus partition function ratio convergence at beta* = beta_c + |lam|/n:
     # Z_{p,q}(M, beta*)^2 / Z_{1,1}(M, beta*)^2 = prod_{r,s=0}^{M-1} [cosh^2(2b*) - sinh(2b*)(cos(theta_r) + cos(theta_s))]
     # with M = 2n, theta_r = (2r + p) pi / M, theta_s = (2s + q) pi / M.
@@ -425,6 +468,7 @@ def check_torus_kw_pfaffian_and_kaufman():
     return {
         "torus_kw_4pt_err": kw_err,
         "torus_pfaffian_errs": pf_errors,
+        "torus_pfaffian_4distinct_corners_errs": pf_distinct_errs,
         "kaufman_4x4_exact_match": True,
         "kaufman_1d_tanh_max_err": max_1d_err,
         "kaufman_D_128": kauf_seq[128]["D_n"],
@@ -654,6 +698,62 @@ def check_exact_transfer_matrix_scaling_and_negative_controls():
     }
 
 
+def check_round2_barrier_and_jordan_joining():
+    """Verify Round-2 Points 2 and 3:
+    1) Theorem 3.1 Step 1 exterior-ball barrier Delta v + 4|m||grad v| < 0 and corner integral O(r^{beta_0}) -> 0.
+    2) Theorem 3.3 Step 2: reproduce the referee's disconnected-events counterexample vs.
+       deterministic Jordan-curve joining of E1 (arm to d/2), E2 (circuit in [d/4, d/2]),
+       and E3 (crossing from [-d/8, d/8] x {1-d} to top boundary)."""
+    # 1) Exterior-ball barrier check:
+    max_barrier_lhs = -1e9
+    for m_abs in (0.5, 2.0, 5.0):
+        rho = 0.25
+        lam_b = 1.0 / rho + 4.0 * m_abs + 1.0
+        Rs = np.linspace(rho + 1e-6, 2.0 * rho, 200)
+        # Delta v + 4|m||grad v| = M * lam_b * (-lam_b + 1/R + 4|m|) * exp(-lam_b*(R - rho))
+        lhs = lam_b * (-lam_b + 1.0 / Rs + 4.0 * m_abs) * np.exp(-lam_b * (Rs - rho))
+        max_barrier_lhs = max(max_barrier_lhs, float(np.max(lhs)))
+    assert max_barrier_lhs < 0.0
+    # Corner integral bound for beta_0 = 0.25: int_0^{pi/2} (2/pi * r * min(th, pi/2-th))^{beta_0-1} r dth = C * r^{beta_0}
+    beta0 = 0.25
+    th = np.geomspace(1e-24, 0.25 * math.pi, 20000)
+    y_vals = (2.0 / math.pi * th) ** (beta0 - 1.0)
+    num_int = 2.0 * float(0.5 * np.sum((y_vals[:-1] + y_vals[1:]) * np.diff(th)))
+    exact_int = (2.0 / beta0) * ((2.0 / math.pi) ** (beta0 - 1.0)) * ((0.25 * math.pi) ** beta0)
+    assert abs(num_int / exact_int - 1.0) < 1e-3
+
+    # 2) Discrete-grid verification of Theorem 3.3 Step 2 events:
+    # Work in integer coordinates scaled so d = 32, u1 = (0, 0), top boundary y = 32 (shifted by (0, 1-d)):
+    d = 32
+    # Counterexample (old events): arm (0,0)->(-4,0) [d/8=4], circuit at l_inf radius 8 [d/4=8],
+    # vertical crossing (10,0)->(10,32) [5d/16=10]: verify ALL THREE are pairwise disjoint!
+    arm_old = {(x, 0) for x in range(-4, 1)}
+    circ_old = ({(x, y) for x in range(-8, 9) for y in (-8, 8)} |
+                {(x, y) for x in (-8, 8) for y in range(-8, 9)})
+    cross_old = {(10, y) for y in range(0, d + 1)}
+    assert len(arm_old & circ_old) == 0 and len(circ_old & cross_old) == 0 and len(arm_old & cross_old) == 0
+
+    # Repaired events:
+    # E1: arm from (0,0) to partial B_{d/2} (l_inf radius 16)
+    # E2: square circuit at any radius r_c in [d/4, d/2] = [8, 16]
+    # E3: vertical crossing from any x_0 in [-d/8, d/8] = [-4, 4] at y=0 to y=32
+    # Check every radius r_c in [8, 16] and every starting x_0 in [-4, 4] joins u1 to y=32!
+    arm_new = {(x, 0) for x in range(-16, 1)}
+    for r_c in range(8, 17):
+        circ = ({(x, y) for x in range(-r_c, r_c + 1) for y in (-r_c, r_c)} |
+                {(x, y) for x in (-r_c, r_c) for y in range(-r_c, r_c + 1)})
+        assert len(arm_new & circ) >= 1
+        for x0 in range(-4, 5):
+            cross = {(x0, y) for y in range(0, d + 1)}
+            assert len(cross & circ) >= 1
+    return {
+        "max_barrier_lhs": max_barrier_lhs,
+        "corner_integral_exact": exact_int,
+        "old_events_disconnected_counterexample": True,
+        "repaired_E1_E2_E3_all_join": True,
+    }
+
+
 def main():
     t0 = time.perf_counter()
     report = {
@@ -664,6 +764,7 @@ def main():
         "check_4_torus_kw_pfaffian_kaufman": check_torus_kw_pfaffian_and_kaufman(),
         "check_5_newman_ghs": check_newman_and_ghs_inequalities(),
         "check_6_scaling_and_negative_controls": check_exact_transfer_matrix_scaling_and_negative_controls(),
+        "check_7_round2_barrier_and_jordan": check_round2_barrier_and_jordan_joining(),
     }
     elapsed = time.perf_counter() - t0
     report["elapsed_seconds"] = round(elapsed, 3)

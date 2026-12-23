@@ -626,8 +626,26 @@ def suite_7_moser_commutator_and_genus_zero_model():
     comm = sp.simplify(L * H.inv() * Lb * H - H.inv() * Lb * H * L)
     Delta = a * d - b * bb
     assert sp.simplify(comm[0, 1] - 4 * lam * lamb * d * b / Delta) == 0
-    print("  Verified Moser ODE + exact 1/(2k+1) norm, [Phi_mod, S] = -E12 dw - phi_sf,")
-    print("  corrected Section 2.1 genus-zero connection residues, commuting gauge G_j, T_comm, & Hitchin commutator.\n")
+
+    # Round-2 checks for Theorem 2 Step 1:
+    # (1) Branch-point discontinuity counterexample: pushing f_j ~ conj(zeta) down before cutoff gives
+    #     entry f_j / zeta = conj(zeta)/zeta which equals +1 along real axis and -1 along imaginary axis!
+    lim_real = (1.0 + 0.0j).conjugate() / (1.0 + 0.0j)
+    lim_imag = (0.0 + 1.0j).conjugate() / (0.0 + 1.0j)
+    assert abs(lim_real - 1.0) < 1e-15 and abs(lim_imag - (-1.0)) < 1e-15 and abs(lim_real - lim_imag) == 2.0
+    # (2) Exact horizontal local-minus-exterior commutator with amplitude ah and inner-correction sign:
+    #     [Phi_mod, ah*S] == ah*(-E12) - ah*phi_sf == v_loc - v_ext
+    #     Inner correction: v_loc - eta_in*[Phi_mod, ah*S] == (1 - eta_in)*ah*(-E12) + eta_in*ah*phi_sf!
+    eta_in = sp.Symbol("eta_in")
+    v_loc_h = ah * (-E12)
+    v_ext_h = ah * phi_sf
+    comm_ah = sp.simplify(Phi_mod * (ah * S) - (ah * S) * Phi_mod)
+    assert sp.simplify(comm_ah - (v_loc_h - v_ext_h)) == sp.zeros(2, 2)
+    inner_corr = sp.simplify(v_loc_h - eta_in * comm_ah)
+    assert sp.simplify(inner_corr - ((1 - eta_in) * ah * (-E12) + eta_in * ah * phi_sf)) == sp.zeros(2, 2)
+    assert sp.simplify(inner_corr.subs(eta_in, 1) - ah * phi_sf) == sp.zeros(2, 2)
+    print("  Verified Moser ODE + exact 1/(2k+1) norm, [Phi_mod, ah*S] = v_loc - v_ext & inner-correction sign,")
+    print("  branch-point f_j/zeta discontinuity counterexample, genus-zero residues, G_j, T_comm, & Hitchin commutator.\n")
 
 
 def suite_8_coercivity_and_volume_lower_bound():
@@ -690,7 +708,27 @@ def suite_8_coercivity_and_volume_lower_bound():
     assert sp.simplify(g_za - theta_e_s * sp.diff(taub_f, ab_s) / Imtau_s) == 0
     assert sp.simplify(g_zz - 1 / Imtau_s) == 0
     assert sp.simplify(G_sf_mat.det() - 1) == 0
-    print("  Verified exact Donaldson-Simpson coercivity, Freed I-holomorphic Kahler potential (det G_sf == 1), and volume-form lower bound.\n")
+
+    # Round-2 check for Theorem 3 Step B:
+    # (1) Negative control: h_0 * exp(b*H_j) is NON-Hermitian when h_0 has off-diagonal entries!
+    h0_num = np.array([[2.0, 0.4 + 0.3j], [0.4 - 0.3j, 1.5]], dtype=np.complex128)
+    assert np.allclose(h0_num, h0_num.conj().T) and np.all(np.linalg.eigvalsh(h0_num) > 0)
+    b_shift = 0.35
+    exp_2bH = np.diag([math.exp(2 * b_shift), math.exp(-2 * b_shift)])
+    h_bad = h0_num @ exp_2bH
+    assert np.linalg.norm(h_bad - h_bad.conj().T) > 0.5, "h_0*exp(2bH) must fail Hermiticity!"
+    # (2) Corrected positive adapted Hermitian congruence family h_ref = G^dag h_0 G (det G == 1):
+    G_eps = np.diag([math.exp(b_shift), math.exp(-b_shift)])
+    h_ref = G_eps.conj().T @ h0_num @ G_eps
+    assert np.allclose(h_ref, h_ref.conj().T, atol=1e-15)
+    assert np.all(np.linalg.eigvalsh(h_ref) > 0)
+    assert abs(np.linalg.det(h_ref) - np.linalg.det(h0_num)) < 1e-14
+    # Preserves normalized off-diagonal ratio |h_12|/sqrt(h_11*h_22) identically:
+    r_orig = abs(h0_num[0, 1]) / math.sqrt(h0_num[0, 0].real * h0_num[1, 1].real)
+    r_ref = abs(h_ref[0, 1]) / math.sqrt(h_ref[0, 0].real * h_ref[1, 1].real)
+    assert abs(r_orig - r_ref) < 1e-15
+    print("  Verified Donaldson-Simpson coercivity, Freed Kahler potential (det G_sf==1), volume lower bound,")
+    print("  and Theorem 3 Step B positive Hermitian congruence family h_ref = G^dag h_0 G (vs non-Hermitian h_0 exp(bH)).\n")
 
 
 def suite_9_numerical_moduli_and_semiflat_asymptotics():

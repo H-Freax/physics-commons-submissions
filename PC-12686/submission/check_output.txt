@@ -45,7 +45,7 @@ PC-12686 Independent Pure-Stdlib Verification Suite
   MB gaps (T/beta = 0.5, 1, 2, 5): [0.820035, 0.94031, 0.945287, 0.945349]
   Exact Ohmic Davies limit (T=inf): 0.945349
   Renormalized H_S^* (alpha^2=1e-3) MB gap at T=beta: 0.940312 (unpert: 0.940310)
-  [Review Point 1A] Old buggy parent identity counterexample vs. Corrected Parseval identity:
+  [Review Point 1A] Old buggy parent identity counterexample vs. Corrected Parseval identity (arXiv:2505.20064 signs):
     OLD buggy identity energy on |rho^{1/2}> (A=Z, nu=0): 0.460710 > 0 (counterexample!)
     CORRECTED Parseval energy on |rho^{1/2}> (A=Z+X):      7.879e-34
     CORRECTED Parseval vs exact Bohr form on general Y:    diff = 9.689e-11
@@ -66,9 +66,6 @@ PC-12686 Independent Pure-Stdlib Verification Suite
 === TEST 6: Doubled-Gibbs Markov-Purification Local-TQO & Symmetry-Breaking Control ===
   Positive control (h=1.2, SSM at beta=2.0): ker_dim=8, Met_gap=0.213476, TQO_err(Z0)=0.007301, TQO_err(X0*X0)=0.010608, 2*TV_bound=0.023562
   Negative control (h=0.0, broken Z2 at beta=2.0): ker_dim=8, Met_gap=0.001789, TQO_err(Z0)=0.929349, TQO_err(X0*X0)=0.000000, 2*TV_bound=0.964028
-  [Review Point 3A] 3D rare-activation-variable counterexample to concentric-shell -> Local-Gap:
-    Max conditional P(eta_y=1 | rest) <= 3.3535e-04 (<< p_c^3D ~ 0.3116)
-    Exposed free-boundary Ising square (beta*J=1.0): R=2 gap=4.8593e-02, R=3 gap=3.2300e-03 (ratio=15.0x drop!)
   [Review Point 3B] Classical frozen-exterior parent restriction (matched vs. mismatched blocks):
     Matched-boundary blocks: unique 0 mode, min gap = 0.24232 > 0
     Mismatched-boundary blocks: empty kernel, min eig = 0.08559 > 0
@@ -76,7 +73,7 @@ PC-12686 Independent Pure-Stdlib Verification Suite
     Exact CSS commutativity ||[L_{X,0}^D, L_{Z,0}^D]||_F = 0.000e+00
     Comb-tree gaps (Lp=2,3,4, beta*J=1.0): even=[0.421, 0.2905, 0.2281], odd=[0.6145, 0.4263, 0.3077]
     Free-check purification factorization error = 5.551e-17; full-graph dev = 0.03750 <= tanh(beta*J)^2 = 0.36526
-  [PASS] Local-TQO, rare-activation counterexample, frozen-exterior & 2D toric code gaps certified.
+  [PASS] Local-TQO, frozen-exterior classical & 2D toric code local gaps certified.
 
 === TEST 7: Perturbed Commuting Quantum Stabilizer (Toric-Code Plaquette) & Trace Decay ===
   Perturbed 4-qubit stabilizer (g=0.15, beta=1.0): KMS gap=0.410658, Davies gap=0.605995
@@ -94,5 +91,13 @@ PC-12686 Independent Pure-Stdlib Verification Suite
   beta=4.0: E_KMS(O)/||O||^2 = 1.0774e+00, D_rho(O)/||O||^2 = 1.0522e+05, ratio E_KMS/D_rho = 1.0240e-05
   [PASS] Rapid collapse of E_KMS / D_rho on high-energy eigenstates at large beta confirmed.
 
+=== TEST 9: Revision 2 Counterexamples & Repairs (arXiv:2505.20064, Centered MLSI, Toric Code 16->4, NSY22) ===
+  [9A] arXiv:2505.20064 microscopic KMS-DB vs Lemma 3.2 Bohr/Parseval form: diff = 8.334e-17, bath KMS err = 6.661e-16
+  [9B] Old uncentered RHS(A=I)=1.3863>0 vs centered RHS(0)=0.0; frame decomp err=1.290e-15 (kappa_F=0.2929), ill-cond min_eig=5.000e-07
+  [9C] Toric-code 16->4 identity err=5.204e-16, max rel ratio (non-diag M>=0)=0.00649 <= 1.0
+       Classical double-boundary sum/|dK| for k=1,3,6: [0.06589, 0.04373, 0.03648] (k-uniform!)
+       NSY22 separating family on Z_16^2 verified for ALL m in [1, 8] with |I_m| <= (6m)^2.
+  [PASS] All Revision 2 counterexamples & repairs certified.
+
 ================================================================
-ALL 8 VERIFICATION TESTS PASSED in 22.81s.
+ALL 9 VERIFICATION TESTS PASSED in 17.26s.

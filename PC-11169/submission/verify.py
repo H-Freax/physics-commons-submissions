@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Independent computational verification for Physics Commons PC-11169 (Revision 1):
+Independent computational verification for Physics Commons PC-11169 (Revision 2):
 "Sparse quantum PCP for efficiently accessible Hamiltonian matrices".
 
 Verifies all theorems, lemmas, explicit constants, constructive pipelines,
@@ -394,6 +394,57 @@ def check_theorem_3_sparse_stoquastic_pcp() -> dict:
     H_old_allrej = 0.5 * (np.eye(16) - A4_ce) + 0.5 * np.eye(16)
     assert float(np.max(np.linalg.eigvalsh(H_old_allrej))) >= 9.0 / 8.0 - 1e-12
 
+    # Round-2 Point 1: Reproduce AAV16 Lemma 2 input-energy vs output-energy counterexample!
+    # 7 qubits (dim 128): q0 has Q1 = |0><0|, Q2 = |+><+|; q1..q6 have 6 separate ancilla-zero checks |0><0|_j.
+    # Input state psi = |+> \otimes (|0^6> + |1^6>)/sqrt(2), d_nc = 1 (only Pi_1 and Pi_2 fail to commute).
+    dim7 = 128
+    ket0 = np.array([1.0, 0.0])
+    ketp = np.array([1.0, 1.0]) / math.sqrt(2.0)
+    ket0_6 = np.zeros(64)
+    ket0_6[0] = 1.0
+    ket1_6 = np.zeros(64)
+    ket1_6[63] = 1.0
+    psi_r2 = np.kron(ketp, (ket0_6 + ket1_6) / math.sqrt(2.0))
+    Q1_r2 = np.kron(P_0, np.eye(64))
+    Q2_r2 = np.kron(P_plus, np.eye(64))
+    Q3_r2 = np.kron(I2, np.outer(ket0_6, ket0_6))
+    # H_sum = (I - Q1) + (I - Q2) + sum_{j=1}^6 (I - |0><0|_j)
+    H_sum_r2 = (np.eye(dim7) - Q1_r2) + (np.eye(dim7) - Q2_r2)
+    for j in range(6):
+        anc_fail = kron_all([I2] + [P_1 if i == j else I2 for i in range(6)]).real
+        H_sum_r2 += anc_fail
+    Lam_psi = Q1_r2 @ Q2_r2 @ Q3_r2 @ psi_r2
+    lam_norm_sq = float(np.dot(Lam_psi, Lam_psi))
+    in_energy = float(psi_r2 @ H_sum_r2 @ psi_r2)
+    false_input_bnd = 1.0 / (1.0 + in_energy)
+    phi_out = Lam_psi / math.sqrt(lam_norm_sq)
+    out_energy = float(phi_out @ H_sum_r2 @ phi_out)
+    true_aav_bnd = 1.0 / (1.0 + out_energy)
+    assert abs(lam_norm_sq - 0.25) < 1e-14
+    assert abs(in_energy - 3.5) < 1e-14 and abs(false_input_bnd - 2.0 / 9.0) < 1e-14
+    assert lam_norm_sq > false_input_bnd  # false input-energy bound violated (1/4 > 2/9)!
+    assert abs(out_energy - 0.5) < 1e-14 and abs(true_aav_bnd - 2.0 / 3.0) < 1e-14
+    assert lam_norm_sq <= true_aav_bnd + 1e-14  # true AAV16 Lemma 2 output-energy bound holds!
+    assert float(Lam_psi @ H_sum_r2 @ Lam_psi) <= 1.0 * (1.0 - lam_norm_sq) + 1e-14
+
+    # Round-2 Point 2: Reproduce both Theorem 3(3) counterexamples for full block-edge graph ground space!
+    # (a) Q = diag(1, 1, 0, 0) has two valid singleton components {0}, {1} -> permits superposition (e0+e1)/sqrt(2)
+    Q_diag2 = np.diag([1.0, 1.0, 0.0, 0.0])
+    v_sup = np.array([1.0, 1.0, 0.0, 0.0]) / math.sqrt(2.0)
+    assert float(v_sup @ (np.eye(4) - Q_diag2) @ v_sup) < 1e-15
+    # (b) Q1 projects onto span{(e0+e1)/sqrt(2), e2}, Q2 = diag(1, 0, 1, 0):
+    #     V_ok = {0, 2} has induced singleton {0}, yet full block-edge {0, 1} leaves V_ok, killing amplitude at 0!
+    u01 = np.array([1.0, 1.0, 0.0, 0.0]) / math.sqrt(2.0)
+    e2 = np.array([0.0, 0.0, 1.0, 0.0])
+    Q1_blk = np.outer(u01, u01) + np.outer(e2, e2)
+    Q2_blk = np.diag([1.0, 0.0, 1.0, 0.0])
+    assert abs(l1_row_norm(Q1_blk) - 1.0) < 1e-14 and abs(l1_row_norm(Q2_blk) - 1.0) < 1e-14
+    H_blk = 0.5 * (np.eye(4) - Q1_blk) + 0.5 * (np.eye(4) - Q2_blk)
+    evals_blk, evecs_blk = np.linalg.eigh(H_blk)
+    zero_vecs = evecs_blk[:, evals_blk < 1e-12]
+    assert zero_vecs.shape[1] == 1  # only span{e2} survives!
+    assert abs(zero_vecs[0, 0]) < 1e-14 and abs(zero_vecs[1, 0]) < 1e-14 and abs(abs(zero_vecs[2, 0]) - 1.0) < 1e-14
+
     # Sparsify Q1_amp (each of its 4 connected blocks has size 16) using a 4-regular expander on Z_16
     # Specifically, use a symmetric Cayley/MGG expander on Z_4^2 (size 16) with PSD A2!
     A4 = mgg_normalized_adj(4)
@@ -470,6 +521,10 @@ def check_theorem_3_sparse_stoquastic_pcp() -> dict:
         "ma_expander_yes": lam_ma_yes,
         "ma_expander_no": lam_ma_no,
         "ma_friedrichs_bound": friedrichs_bound,
+        "r2_aav16_lam_sq": lam_norm_sq,
+        "r2_aav16_false_in_bnd": false_input_bnd,
+        "r2_aav16_true_out_bnd": true_aav_bnd,
+        "r2_thm3_3_ker_dim": int(zero_vecs.shape[1]),
     }
 
 
@@ -953,7 +1008,7 @@ def main():
     print("=== PC-11169 VERIFICATION SUMMARY ===")
     print(f"Suite 1 (Thm 1 classification & negative controls): PASS (max_l1_err={report['theorem_1']['max_l1_err']:.2e}, ||Q_prop,H||_1={report['theorem_1']['l1_Q_prop_H']:.6f})")
     print(f"Suite 2 (Thm 2 overlapping MGG & AGHP sparsification): PASS (min_gap={report['theorem_2']['min_overlapping_mgg_gap']:.5f} >= {report['theorem_2']['theoretical_gap_bound']:.5f}, err={report['theorem_2']['tensor_sandwich_spectral_err']:.5f})")
-    print(f"Suite 3 (Thm 3 sparse stoquastic PCP & MA expander): PASS (YES={report['theorem_3']['lam_sparse_yes']:.2e}, NO={report['theorem_3']['lam_sparse_no']:.5f}, MA_s={report['theorem_3']['ma_expander_sparsity']})")
+    print(f"Suite 3 (Thm 3 sparse stoquastic PCP, MA expander, R2 AAV16 & Thm 3(3)): PASS (YES={report['theorem_3']['lam_sparse_yes']:.2e}, NO={report['theorem_3']['lam_sparse_no']:.5f}, MA_s={report['theorem_3']['ma_expander_sparsity']}, AAV16={report['theorem_3']['r2_aav16_lam_sq']:.3f}>{report['theorem_3']['r2_aav16_false_in_bnd']:.4f}<={report['theorem_3']['r2_aav16_true_out_bnd']:.4f}, ker_dim={report['theorem_3']['r2_thm3_3_ker_dim']})")
     print(f"Suite 4 (Thm 4A unbiased entrywise barrier): PASS (MC MSE={report['theorem_4a']['mc_emp_mse']:.4f} >= CS_LB={report['theorem_4a']['mc_cs_lower_bound']:.4f})")
     print(f"Suite 5 (Thm 4B unconditional exp(Omega(sqrt(L))) barrier & LPs): PASS (L=49 Q_prop,H opt={report['theorem_4b']['lp_Q_prop_H'][-1][1]:.3f} >= lb={report['theorem_4b']['lp_Q_prop_H'][-1][2]:.3f}; I4-pp opt={report['theorem_4b']['lp_I4_minus_pp'][-1][1]:.3f} >= lb={report['theorem_4b']['lp_I4_minus_pp'][-1][2]:.3f})")
     print(f"Suite 6 (Thm 4C Chebyshev-L1 upper bound & sampler): PASS (L=2 sampler err={report['theorem_4c']['sampler_L2_K600_err']:.5f})")

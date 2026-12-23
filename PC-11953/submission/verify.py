@@ -721,7 +721,31 @@ def verify_theorem_2():
         ((1, 1), -3, "split"),
         ((1, 1), -12, "smooth-genus-2"),
     }
-    print(f"  PASS: {total_untwisted} untwisted -> {total_twisted} Aut(G)-twisted SK structures verified.")
+    # Verify Round-2 points:
+    # (a) Reducible Z_2 x Z_2 admits primitive polarizations (1, d) for arbitrary positive integers d >= 1:
+    g_z2_1 = block2(-I2, Z2, Z2, I2)
+    g_z2_2 = block2(I2, Z2, Z2, -I2)
+    eps2 = Matrix([[0, 1], [-1, 0]])
+    for d_test in (1, 2, 3, 5, 7, 11):
+        Jd = block2(eps2, Z2, Z2, d_test * eps2)
+        assert g_z2_1.T * Jd * g_z2_1 == Jd and g_z2_2.T * Jd * g_z2_2 == Jd
+        assert snf_polarization(Jd) == (1, d_test)
+    # (b) Unpolarized complex-torus splitting of Bolza & 2D_6 Jacobians (arXiv:2405.19395, Sec. 3):
+    # Period matrix (I_2 | alpha * [[2,1],[1,2]]) is transformed by unimodular NON-symplectic
+    # R_1 = [[0,1],[1,-2]], R_2 = [[1,2],[0,-1]] in GL(2,Z), R = diag(R_1, R_2) in GL(4,Z) \ Sp(4,Z),
+    # into R_1 * (I_2 | Z) * R^{-1} = (I_2 | diag(alpha, 3*alpha))!
+    al = symbols("al")
+    R1_sp = Matrix([[0, 1], [1, -2]])
+    R2_sp = Matrix([[1, 2], [0, -1]])
+    R_sp = block2(R1_sp, Z2, Z2, R2_sp)
+    assert abs(int(R_sp.det())) == 1
+    assert R_sp.T * J4 * R_sp != J4  # strictly non-symplectic!
+    Z_mat = al * Matrix([[2, 1], [1, 2]])
+    Pi_orig = Matrix.hstack(eye(2), Z_mat)
+    Pi_diag = simplify(R1_sp * Pi_orig * R_sp.inv())
+    assert Pi_diag == Matrix.hstack(eye(2), Matrix([[al, 0], [0, 3 * al]]))
+    print(f"  PASS: {total_untwisted} untwisted -> {total_twisted} Aut(G)-twisted SK structures verified "
+          f"(plus Z_2xZ_2 arbitrary (1,d) and Bolza/2D_6 unpolarized torus splitting).")
     return results
 
 

@@ -473,6 +473,44 @@ def verify_pillar_3(c1_iv, c1_num):
         asym = mp.log(L) + mp.euler - 1 + (mp.log(L) + mp.euler) / L
         check(abs(ex - asym) < mp.mpf("2") / L, f"L={L_int:3d}: 1-psi(1-c)/(c*L) asymptotic err={float(ex-asym):+.3e}")
 
+    # 3C-bis. Verify the CORRECTED exact excess-difference identity in Theorem 3.1(3)
+    #         (denominator Theta, NOT (1-c)^2 * Theta) to 30+ digits, and reproduce the
+    #         discrepancy of the old erroneous denominator at c = 0.2!
+    def phi_cdf_p3(z):
+        return mp.mpf("0.5") * mp.erfc(-z / mp.sqrt(2))
+
+    def Theta_mp(h, A):
+        return phi_cdf_p3((h + A) / mp.sqrt(2 * A))
+
+    for c_str, A_str in [("0.2", "0.5"), ("0.05", "0.25"), ("0.001", "0.1")]:
+        c_m = mp.mpf(c_str)
+        A_m = mp.mpf(A_str)
+        x_m = 1 - c_m
+        c2_m = 2 * c_m - c_m * c_m
+        def E_direct_integrand(h):
+            th = Theta_mp(h, A_m)
+            W = c2_m + x_m * x_m * th
+            return mp.exp(h) * (th * mp.log(th) - (W / (x_m * x_m)) * mp.log(W))
+        def E_corrected_integrand(h):
+            th = Theta_mp(h, A_m)
+            q = 1 - th
+            W = c2_m + x_m * x_m * th
+            return mp.exp(h) * (-(c2_m / (x_m * x_m)) * mp.log(W) - th * mp.log(1 + c2_m * q / th))
+        pts_h = [-20, -6, -2, 0, 2, 8]
+        val_dir = mp.quad(E_direct_integrand, pts_h)
+        val_cor = mp.quad(E_corrected_integrand, pts_h)
+        check(abs(val_dir - val_cor) < mp.mpf("1e-28"),
+              f"Thm 3.1(3) corrected exact excess identity (c={c_str}, A={A_str}): err={mp.nstr(abs(val_dir - val_cor), 4)}")
+        if c_str == "0.2":
+            def E_old_wrong_integrand(h):
+                th = Theta_mp(h, A_m)
+                q = 1 - th
+                W = c2_m + x_m * x_m * th
+                return mp.exp(h) * (-(c2_m / (x_m * x_m)) * mp.log(W) - th * mp.log(1 + c2_m * q / (x_m * x_m * th)))
+            val_old = mp.quad(E_old_wrong_integrand, pts_h)
+            check(abs(val_dir - val_old) > mp.mpf("0.01"),
+                  f"Reproduced Thm 3.1(3) old (1-c)^2*Theta denominator error at c=0.2: |diff|={mp.nstr(abs(val_dir - val_old), 5)} > 0.01")
+
     # 3D. Validated interval enclosures (propagated from validated c1_iv) for y_K^*, kappa_def, C_{1/3}, L_coeff, gamma_d^diss
     def g_iv(y):
         return iv.mpf("4") * (iv.mpf("1") - (iv.mpf("1") + y) * iv.exp(-y)) - y**2
@@ -568,7 +606,13 @@ def verify_pillar_3(c1_iv, c1_num):
     check(dS_scaled(40.0) > 0.0 and dS_scaled(220.0) < 0.0,
           f"Truncated frozen-A_1 check at log d=20 (Kauzmann): barrier>0 at L=40 ({dS_scaled(40.0):+.3f}), trough<0 at L=220 ({dS_scaled(220.0):+.3f})")
 
-    # Formal frozen-A_1 barrier zero-crossing scaling up to log d = 10^6 (Prop 3.3)
+    # Confirm Prop 3.3 unbounded growth of B(L) as L -> inf at fixed d and positive frozen A_1 > 0
+    # (justifying restriction to the specified early local window W(d) = [0.5 L_coeff (log d)^(2/3), 2 L_coeff (log d)^(2/3)]):
+    B_huge_L = -(logd_ce - math.log(A_34)) + (math.log(1e25) + np.euler_gamma - 1.0) + 2.0 * phi_34 * F_exact_any_L(1e25, A_34)
+    check(B_huge_L > 10.0,
+          f"Confirmed Prop 3.3 unbounded growth at fixed d (log d=40, L=1e25): B(L)={B_huge_L:+.2f} -> +inf (local window W(d) required)")
+
+    # Formal local frozen-A_1 barrier zero-crossing scaling on W(d) up to log d = 10^6 (Prop 3.3)
     C_13_f = float(2 * (3 * mp.log(2) / (c1_num**2)) ** (mp.mpf(1) / 3))
     L_coeff_f = float((3 * c1_num * mp.log(2) / 8) ** (mp.mpf(2) / 3))
     gamma_d_f = float(0.5 * (1 - mp.euler + mp.log(c1_num**2 / 16) - (mp.mpf(2) / 3) * mp.log(3 * c1_num * mp.log(2) / 8)))

@@ -16,15 +16,16 @@ at inverse temperature $\beta_a = \beta_c + \lambda a$ ($a = 1/n$, $\beta_c = \f
 ## Contents
 
 - `submission/solution.md`: Complete proof (universal probabilistic reduction via tightness + Newman random-current Gaussian domination + GHS exponential moments, followed by multi-point spin correlation convergence for fixed $+$, free, full-plane, and periodic boundary conditions for both $\lambda > 0$ and $\lambda < 0$).
-- `submission/verify.py`: Standalone Python/NumPy verification script testing all algebraic, spectral, correlation-inequality, Kaufman partition-function, and finite-lattice scaling collapse components, plus negative controls.
-- `submission/check_output.txt` and `check_output.txt`: Verbatim JSON output of `verify.py` executed in a clean isolated directory under `python3 -B -I -W error`.
+- `submission/verify.py`: Standalone Python/NumPy verification script testing all algebraic, spectral, correlation-inequality, Kaufman partition-function, 4-distinct-corner torus Pfaffian, barrier/Jordan-joining, and finite-lattice scaling collapse components, plus negative controls.
+- `submission/check_output.txt` and `check_output.txt`: Verbatim JSON output of `verify.py` executed in a clean isolated directory under `python3 -u -B -I -W error`.
 - `log.md`: Timestamped UTC research, verification, and revision log.
 - `trace/trajectory.jsonl`: Redacted session trajectory record (full chronological summary in `log.md`).
+- `UPDATED_ISSUE_TITLE.txt`, `UPDATED_ISSUE_BODY.md`, `REVISION_COMMENT.md`: Prepared Round-2 issue update and point-by-point referee response.
 
 ## Reproduction
 
 ```sh
-python3 -B -I -W error submission/verify.py
+python3 -u -B -I -W error submission/verify.py
 ```
 
 Expected runtime: `< 5 s`, ending with `"verdict": "PASS"`.

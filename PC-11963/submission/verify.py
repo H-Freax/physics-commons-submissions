@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Exact finite-lattice verification for Physics Commons PC-11963 (Revision 1):
+Exact finite-lattice verification for Physics Commons PC-11963 (Revision 2):
 Local phase equivalence for intrinsically mixed topological order (IMTO).
 
 Runs cleanly under `python3 -u -B -I -W error verify.py`.
@@ -643,10 +643,108 @@ def run_test_2(z4):
     # then 2*lam1*lam2*rho = (W1 W2 + W2 W1) rho = 0 => rho = 0!
     assert norm(z4["Wx_e2"] @ z4["Wy_m"] + z4["Wy_m"] @ z4["Wx_e2"]) < TOL
 
+    # Round-2 Point 3: Verify Proposition 3a(2) full joint punctured-torus CPTP encoding
+    # Lambda^{(D)}_{C -> R_q R_c C} (spectral order-2 projection Z_tilde, exact logical SWAP
+    # with ancilla/purifier discard for mixed targets, and sector-changing W_x^e, W_y^e)!
+    # Build spectral projections Z_tilde_1, Z_tilde_2 of order-4 Wy_m, Wx_m onto order-2 involutions:
+    def order4_to_order2(U4: np.ndarray) -> np.ndarray:
+        I_d = np.eye(U4.shape[0], dtype=np.complex128)
+        U2 = U4 @ U4
+        U3 = U2 @ U4
+        P_p1 = 0.25 * (I_d + U4 + U2 + U3)
+        P_pi = 0.25 * (I_d - 1j * U4 - U2 + 1j * U3)
+        P_m1 = 0.25 * (I_d - U4 + U2 - U3)
+        P_mi = 0.25 * (I_d + 1j * U4 - U2 - 1j * U3)
+        return P_p1 + P_pi - P_m1 - P_mi
+
+    Zt1 = order4_to_order2(z4["Wy_m"])
+    Zt2 = order4_to_order2(z4["Wx_m"])
+    X1, X2_op = z4["Wx_e2"], z4["Wy_e2"]
+    I_s = np.eye(d_S, dtype=np.complex128)
+    # Verify exact Pauli algebra on the ENTIRE 256-dim Hilbert space!
+    for op in [Zt1, Zt2, X1, X2_op]:
+        assert norm(op - op.conj().T) < TOL
+        assert norm(op @ op - I_s) < TOL
+    assert norm(X1 @ Zt1 + Zt1 @ X1) < TOL and norm(X2_op @ Zt2 + Zt2 @ X2_op) < TOL
+    assert norm(X1 @ Zt2 - Zt2 @ X1) < TOL and norm(X2_op @ Zt1 - Zt1 @ X2_op) < TOL
+    assert norm(Zt1 @ Zt2 - Zt2 @ Zt1) < TOL and norm(X1 @ X2_op - X2_op @ X1) < TOL
+
+    # Build exact 2-qubit logical SWAP_{A_log, C} on C^4 x C^256 (dim 1024):
+    # SWAP = (1/4) sum_{a1,b1,a2,b2 in Z2} (X_A1^a1 Z_A1^b1 X_A2^a2 Z_A2^b2)^dag \otimes (X1^a1 Zt1^b1 X2^a2 Zt2^b2)
+    pauli_1q = [(I2, I_s), (X2, X1), (Z2, Zt1), (X2 @ Z2, X1 @ Zt1)]
+    pauli_2q = [(I2, I_s), (X2, X2_op), (Z2, Zt2), (X2 @ Z2, X2_op @ Zt2)]
+    SWAP_AC = np.zeros((4 * d_S, 4 * d_S), dtype=np.complex128)
+    for opA1, opC1 in pauli_1q:
+        for opA2, opC2 in pauli_2q:
+            opA = np.kron(opA1, opA2)
+            opC = opC1 @ opC2
+            SWAP_AC += 0.25 * np.kron(opA.conj().T, opC)
+    assert norm(SWAP_AC @ SWAP_AC.conj().T - np.eye(4 * d_S)) < TOL
+
+    # Prepare an arbitrary MIXED reference-correlated 4-sector hybrid target state from a SINGLE
+    # fixed-point reference state rho_0 = cl_states[0] (sector (0,0), logical |00>):
+    # R_c has 4 classical values w=(cx,cy) with nonuniform probs; R_q has dim 2 (1 qubit),
+    # each sector w has a DIFFERENT mixed logical state tau_{R_q, log}^{(w)} (rank 2, genuinely mixed!).
+    sector_probs = {(0, 0): 0.40, (0, 1): 0.25, (1, 0): 0.20, (1, 1): 0.15}
+    sector_shifts = {
+        (0, 0): I_s,
+        (0, 1): z4["Wy_e"],
+        (1, 0): z4["Wx_e"],
+        (1, 1): z4["Wx_e"] @ z4["Wy_e"],
+    }
+    # Logical basis indices in order (0,0),(0,1),(1,0),(1,1):
+    # In each sector w, choose a distinct mixed state tau_w on R_q (dim 2) x A_log (dim 4)
+    # via 2 pure branches with weights (0.7, 0.3) (purified on E_pur of dim 2 and discarded!):
+    max_hybrid_err = 0.0
+    for idx_w, w in enumerate([(0, 0), (0, 1), (1, 0), (1, 1)]):
+        cx, cy = w
+        # Two orthonormal pure vectors on R_q (2) x A_log (4)
+        v1 = np.zeros((2, 4), dtype=np.complex128)
+        v2 = np.zeros((2, 4), dtype=np.complex128)
+        v1[0, idx_w] = 1.0 / math.sqrt(2.0)
+        v1[1, (idx_w + 1) % 4] = (1j ** idx_w) / math.sqrt(2.0)
+        v2[0, (idx_w + 2) % 4] = 1.0 / math.sqrt(2.0)
+        v2[1, (idx_w + 3) % 4] = ((-1) ** idx_w) / math.sqrt(2.0)
+        # Encoded via ancilla-swap-discard + sector shift on rho_0:
+        # Since tau_w = 0.7 |v1><v1| + 0.3 |v2><v2| (mixed!), tracing out E_pur equals convex sum of branches:
+        rho_enc_w = np.zeros((2 * d_S, 2 * d_S), dtype=np.complex128)
+        S_w = sector_shifts[w]
+        for wt, vec in [(0.7, v1), (0.3, v2)]:
+            # Apply SWAP_{A_log, C} to (|vec><vec|_{Rq, A_log} \otimes rho_0) and trace out A_log:
+            # Equivalently, for each R_q pair (r, r'), block_{r, r'} = Tr_{A_log}[SWAP (|vec[r]><vec[r']| \otimes rho_0) SWAP^dag]
+            for r1 in range(2):
+                for r2 in range(2):
+                    mat_A = np.outer(vec[r1], vec[r2].conj())
+                    joint = SWAP_AC @ np.kron(mat_A, rho_0) @ SWAP_AC.conj().T
+                    # Partial trace over A_log (dim 4) keeping C (dim d_S):
+                    blk = np.trace(joint.reshape(4, d_S, 4, d_S), axis1=0, axis2=2)
+                    rho_enc_w[r1 * d_S:(r1 + 1) * d_S, r2 * d_S:(r2 + 1) * d_S] += wt * (S_w @ blk @ S_w.conj().T)
+        # Exact target block for sector w built directly from kets[(cx, cy, qx, qy)] under m^2 decoherence:
+        rho_tgt_w = np.zeros((2 * d_S, 2 * d_S), dtype=np.complex128)
+        q_list = [(0, 0), (0, 1), (1, 0), (1, 1)]
+        for wt, vec in [(0.7, v1), (0.3, v2)]:
+            psi_tgt = np.zeros((2, d_S), dtype=np.complex128)
+            for r in range(2):
+                for qi, (qx, qy) in enumerate(q_list):
+                    psi_tgt[r] += vec[r, qi] * kets[(cx, cy, qx, qy)]
+            for r1 in range(2):
+                for r2 in range(2):
+                    rho_tgt_w[r1 * d_S:(r1 + 1) * d_S, r2 * d_S:(r2 + 1) * d_S] += wt * dec(
+                        np.outer(psi_tgt[r1], psi_tgt[r2].conj())
+                    )
+        err_w = trace_distance(rho_enc_w, rho_tgt_w)
+        max_hybrid_err = max(max_hybrid_err, err_w)
+    assert max_hybrid_err < TOL, f"Joint punctured-torus CPTP encoding failed: {max_hybrid_err}"
+    # Contrast: any sector-preserving unitary V_{Rq C} commuting with Wy_m2, Wx_m2 leaves <Wy_m2> = +1,
+    # whereas the 4-sector hybrid target has <Wy_m2> = (0.40+0.25) - (0.20+0.15) = 0.30 != 1.0!
+    exp_wym2_target = (sector_probs[(0, 0)] + sector_probs[(0, 1)]) - (sector_probs[(1, 0)] + sector_probs[(1, 1)])
+    assert abs(exp_wym2_target - 0.30) < TOL
+
     print(f"  [PASS] Z4 m^2-decohered IMTO is genuinely mixed: S(R_q S)={s_joint:.3f} bits")
     print(f"  [PASS] Simultaneous coherent memory I(R_q > S) = {I_coh:.6f} bits (B_ss = -1)")
     print(f"  [PASS] Simultaneous classical memory I(R_c : S) = {I_cl:.6f} bits (chi_sw = -1)")
     print("  [PASS] Noncontractible anticommutation verified: {W_x^{e^2}, W_y^m} = 0 (cannot both act by scalars)")
+    print(f"  [PASS] Prop. 3a(2) joint CPTP encoding (ancilla-swap-discard + sector shifts, mixed 4-sector target): max_err={max_hybrid_err:.2e}")
 
 
 # =============================================================================
@@ -875,6 +973,105 @@ def run_test_3(m):
     print(f"  [PASS] Dressed Strong-Weak Anomaly on corrupted state (d_noise={d_corrupt:.3f}): "
           f"<W_tilde>={dressed_strong_ev:+.6f}, <W_tilde U_tilde>={dressed_anomaly_ev:+.6f}, "
           f"d_sectors={d_dressed_sectors:.6f}, d_weak_sym={d_weak_sym:.2e}")
+
+    # Round-2 Point 1a: Verify two-detour square geometry for Theorem 2(3)
+    # Square omega_bar = partial([-rho, rho]^2) centered at x=(0,0) with R=1.0, rho=3.0 > 2R,
+    # split into omega_1 (u1 <= 0) and omega_2 (u1 >= 0); detour gamma^(1) runs along +x1 to (rho+3R, 0)
+    # then along outer boundary of [-(rho+3R), rho+3R]^2 to y=(0, rho+3R).
+    R_geo = 1.0
+    rho_sq = 3.0 * R_geo
+    outer_sq = rho_sq + 3.0 * R_geo
+    # Discretize omega_1 and gamma^(1) finely to check exact Euclidean distance >= rho_sq > 2R
+    t_grid = np.linspace(-rho_sq, rho_sq, 401)
+    omega_1 = np.vstack([
+        np.column_stack([np.full_like(t_grid, -rho_sq), t_grid]),
+        np.column_stack([np.linspace(-rho_sq, 0.0, 201), np.full(201, rho_sq)]),
+        np.column_stack([np.linspace(-rho_sq, 0.0, 201), np.full(201, -rho_sq)]),
+    ])
+    gamma_1 = np.vstack([
+        np.column_stack([np.linspace(0.0, outer_sq, 301), np.zeros(301)]),
+        np.column_stack([np.full(301, outer_sq), np.linspace(0.0, outer_sq, 301)]),
+        np.column_stack([np.linspace(outer_sq, 0.0, 301), np.full(301, outer_sq)]),
+    ])
+    # Exact pairwise Euclidean min distance
+    dists_sq = np.sum((gamma_1[:, None, :] - omega_1[None, :, :]) ** 2, axis=2)
+    min_dist_detour = float(np.sqrt(np.min(dists_sq)))
+    assert min_dist_detour >= 3.0 * R_geo - 1e-9 and min_dist_detour > 2.0 * R_geo
+    print(f"  [PASS] Two-detour square geometry (R={R_geo:.1f}, rho={rho_sq:.1f}): "
+          f"min dist(gamma^(1), omega_1)={min_dist_detour:.4f} > 2R={2*R_geo:.1f}")
+
+    # Round-2 Point 1b: Reproduce thin-A local-swap counterexample to radial-only annulus conditions!
+    # Start with a 4-qubit annulus model (A=[0], B=[1, 2], C=[3]) where qubits (0, 1, 3) hold an
+    # equal mixture of even-parity loop states (|000>, |011>, |101>, |110>) (so I(A:C|B) = ln 2)
+    # and qubit 2 in B is a product ancilla |0>. A depth-1 reversible local SWAP between thin A=[0]
+    # and ancilla [2] in B turns A into product |0><0| and drives I(A:C|B) identically from ln 2 to 0!
+    dims_ann = [2, 2, 2, 2]
+    even_kets = []
+    for a_b in range(2):
+        for b1_b in range(2):
+            c_b = a_b ^ b1_b
+            idx = (a_b << 3) | (b1_b << 2) | (0 << 1) | c_b
+            v = np.zeros(16, dtype=np.complex128)
+            v[idx] = 1.0
+            even_kets.append(v)
+    rho_ann = 0.25 * sum(np.outer(v, v.conj()) for v in even_kets)
+    cmi_before_swap = cmi(rho_ann, dims_ann, [0], [1, 2], [3], base="e")
+    SWAP_2q = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], dtype=np.complex128)
+    U_swap_02 = embed_op(SWAP_2q, dims_ann, [0, 2])
+    rho_ann_swapped = U_swap_02 @ rho_ann @ U_swap_02.conj().T
+    cmi_after_swap = cmi(rho_ann_swapped, dims_ann, [0], [1, 2], [3], base="e")
+    assert abs(cmi_before_swap - math.log(2.0)) < TOL
+    assert abs(cmi_after_swap - 0.0) < TOL
+    print(f"  [PASS] Thin-A local-swap counterexample reproduced: I(A:C|B) drops {cmi_before_swap:.4f} -> {cmi_after_swap:.4f} (necessitating >2R corridor width)")
+
+    # Round-2 Point 2: Reproduce T=Z4, T0={0,2} non-Hermitian quotient counterexample & repair via full-T POVM + Fano!
+    U_z4 = np.diag([1.0, 1j, -1.0, -1j]).astype(np.complex128)
+    I_z4 = np.eye(4, dtype=np.complex128)
+    P_plus_bad = 0.5 * (I_z4 + U_z4)
+    non_herm_norm = float(norm(P_plus_bad - P_plus_bad.conj().T))
+    assert non_herm_norm > 1.0  # sqrt(2) ~= 1.4142: NOT Hermitian!
+
+    # Full-T character projectors Pi_k = (1/4) sum_{t=0}^3 (-i)^{k t} U_z4^t for k=0,1,2,3
+    Pi_chars = []
+    for k in range(4):
+        Pk = sum(((-1j) ** (k * t)) * np.linalg.matrix_power(U_z4, t) for t in range(4)) / 4.0
+        assert norm(Pk - Pk.conj().T) < TOL
+        assert norm(Pk @ Pk - Pk) < TOL
+        Pi_chars.append(Pk)
+    assert norm(sum(Pi_chars) - I_z4) < TOL
+    # T0 = {0, 2} => T0^perp = {chi_0, chi_2} (M = |T/T0| = 2); assign remaining {chi_1, chi_3} to w0 = 0
+    P_valid = [Pi_chars[0] + Pi_chars[1] + Pi_chars[3], Pi_chars[2]]
+    for Pw in P_valid:
+        assert norm(Pw - Pw.conj().T) < TOL
+        assert np.min(eigh(0.5 * (Pw + Pw.conj().T))[0]) >= -TOL
+    assert norm(P_valid[0] + P_valid[1] - I_z4) < TOL
+
+    # Pull back through a concrete noisy channel C_tilde (depolarizing p=0.08, self-adjoint unital)
+    # and check valid POVM E_w = C_tilde^dag(P_w) + exact Fano bound on sectors rho_0 = |0><0|, rho_1 = |2><2|!
+    p_dep = 0.08
+    def c_tilde_dag(op_mat: np.ndarray) -> np.ndarray:
+        return (1.0 - p_dep) * op_mat + p_dep * (np.trace(op_mat) / 4.0) * I_z4
+    E_povm = [c_tilde_dag(Pw) for Pw in P_valid]
+    for Ew in E_povm:
+        assert norm(Ew - Ew.conj().T) < TOL
+        assert np.min(eigh(0.5 * (Ew + Ew.conj().T))[0]) >= -TOL
+    assert norm(E_povm[0] + E_povm[1] - I_z4) < TOL
+    # Sectors w=0 (eigval +1 -> |0><0|) and w=1 (eigval -1 -> |2><2|), corrupted by same noise Delta = p_dep:
+    sig_w0 = np.diag([1.0, 0.0, 0.0, 0.0]).astype(np.complex128)
+    sig_w1 = np.diag([0.0, 0.0, 1.0, 0.0]).astype(np.complex128)
+    p_succ_0 = float(np.trace(E_povm[0] @ sig_w0).real)
+    p_succ_1 = float(np.trace(E_povm[1] @ sig_w1).real)
+    p_err_z4 = 1.0 - 0.5 * (p_succ_0 + p_succ_1)
+    # Check bound p_err <= (|T|-1)/|T| * Delta = (3/4)*p_dep = 0.06 (here exact p_err = 0.04 <= 0.06!)
+    delta_z4 = p_dep
+    assert p_err_z4 <= 0.75 * delta_z4 + TOL
+    # Verify Fano inequality: Holevo I(X : S) = ln 2 >= ln 2 - h2(p_err) - p_err*ln(2-1)
+    h2_err = -p_err_z4 * math.log(p_err_z4) - (1.0 - p_err_z4) * math.log(1.0 - p_err_z4)
+    I_holevo_z4 = vn_entropy(0.5 * (sig_w0 + sig_w1), "e") - 0.5 * (vn_entropy(sig_w0, "e") + vn_entropy(sig_w1, "e"))
+    fano_rhs = math.log(2.0) - h2_err - p_err_z4 * math.log(1.0)
+    assert I_holevo_z4 >= fano_rhs - TOL
+    print(f"  [PASS] Z4/T0={{0,2}} POVM repair: ||P_+ - P_+^dag||_F={non_herm_norm:.4f} (broken) -> full-T POVM valid, "
+          f"p_err={p_err_z4:.4f} <= (3/4)Delta={0.75*delta_z4:.4f}, I_Holevo={I_holevo_z4:.4f} >= Fano={fano_rhs:.4f}")
 
 
 # =============================================================================

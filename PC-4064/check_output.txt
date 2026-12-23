@@ -34,6 +34,10 @@ PC-4064 VERIFICATION SUITE: Translation Invariance of 1D & 2D Riesz Equilibria
   8a. Odd-N two-interval log energy lb > pi*N^2/2 (N=3,5,7); single-interval unit-cell int = 1.500000000037 (exact 1.5, E_cells[H_N] = -3N/4)  [PASS]
   8b. Old cutoffs at 10*L_k: count=0 (gap confirmed); repaired dyadic PoU (p_max=8) max|sum-1| = 0.00e+00, at 10*L_k = 1.000000000000  [PASS]
   8c. 1D circle self-energy diverges (5.48 -> 111.19); exact integer N_T & ||mu_T||_inf=1 verified; field err decay exp = -1.250 (theory -1.250)  [PASS]
+[CHECK 9] Revision 2 referee counterexamples & repairs (d=2,s=1 radial g_1*r_0, Moser flow, sharp cutoff L^1 bound, scaling)
+  9a. d=2,s=1 counterexample: ell^-2(g_1*r_0)=0.079877 vs (A/2)|x|^-3=0.079577 (rel=0.376%, ratio vs grad_phi.psi=2.1e+04); Moser Jac err=9.64e-09, exact square err=1.78e-15  [PASS]
+  9b. Sharp cutoff L^1 translation: T-exp=-1.466 (theory -1.500), r-exp=0.966 (theory 1.000); a=1.5 -> 2a-s-2=-0.50 < 0, geom_sum=3.414  [PASS]
+  9c. Scaling reconciliation: c_N = N^{1-s/d} preserves unit bulk density (rho=1.000) for all (d,s); raw N collapses droplet for s>0 (coincides at s=0)  [PASS]
 ==============================================================================
-ALL 8 VERIFICATION CHECKS PASSED SUCCESSFULLY.
+ALL 9 VERIFICATION CHECKS PASSED SUCCESSFULLY.
 ==============================================================================

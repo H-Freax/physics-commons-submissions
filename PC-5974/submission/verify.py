@@ -448,32 +448,87 @@ def check_theorem_2():
         })
     details["vanishing_ideal_checks"] = ideal_checks
 
-    # Certified SoS integrality gaps for p <= 1021 at n = floor((p-1)/10)
+    # 2b. Exact Round-2 referee counterexample at p=101, n=10:
+    # Split dual word h supported on rows 1..11 into A (size 6) and B (size 5).
+    # With F_y = h_y^{-1} {+-1, ..., +-25}, E_prod[1[sum_A h_y c_y=0] - 1[sum_B h_y c_y=0]] = -266853/390625000.
+    p_ex, n_ex = 101, 10
+    ys_ex = list(range(1, p_ex))
+    supp_ex = list(range(n_ex + 1))  # rows 1..11 (0-indexed 0..10)
+    h_ex = [0] * (p_ex - 1)
+    for i in supp_ex:
+        prod = 1
+        for k in supp_ex:
+            if k != i:
+                prod = (prod * (ys_ex[i] - ys_ex[k])) % p_ex
+        h_ex[i] = gf_inv(prod, p_ex)
+    # Verify h_ex is in C^perp (orthogonal to all monomials y^j, j=0..9)
+    for j in range(n_ex):
+        assert sum(h_ex[i] * pow(ys_ex[i], j, p_ex) for i in supp_ex) % p_ex == 0
+    # Exact integer DP for sum of k i.i.d. uniform draws from {+-1, ..., +-25} mod 101
+    S_vals = list(range(1, 26)) + [p_ex - v for v in range(1, 26)]
+    assert len(S_vals) == 50
+    dp = [0] * p_ex
+    dp[0] = 1
+    probs_zero = {}
+    for step in range(1, 7):
+        nxt = [0] * p_ex
+        for r_cur, cnt in enumerate(dp):
+            if cnt:
+                for v in S_vals:
+                    nxt[(r_cur + v) % p_ex] += cnt
+        dp = nxt
+        probs_zero[step] = Fraction(dp[0], 50 ** step)
+    diff_AB = probs_zero[6] - probs_zero[5]
+    assert diff_AB == Fraction(-266853, 390625000), f"Expected -266853/390625000, got {diff_AB}"
+    details["degree_6_code_ideal_counterexample_p101"] = {
+        "p": p_ex, "n": n_ex, "size_A": 6, "size_B": 5,
+        "exact_product_expectation": str(diff_AB),
+    }
+
+    # Certified finite-size SoS integrality gaps for p <= 1021 at n = floor((p-1)/10)
+    # using explicit tail epsilon = 0.01 (so alpha_eps > alpha_FM gives P(OPT >= alpha_eps) <= 0.01 < 1),
+    # plus negative control verifying the first-moment condition fails at p = 1031.
     gaps = []
+    eps_tail = 0.01
     for p in (101, 211, 401, 521, 1009):
         m = p - 1
         n = m // 10
         rho = ((p - 1) / 2.0) / p
         rhs = (n * math.log(p)) / m
+        rhs_eps = (n * math.log(p) + math.log(1.0 / eps_tail)) / m
         max_kl = math.log(1.0 / rho)
-        assert rhs < max_kl, f"p={p} should have first-moment OPT < 1"
-        # Bisection for alpha_FM in (rho, 1) with D_KL(alpha || rho) = rhs
-        lo, hi = rho, 1.0 - 1e-15
-        for _ in range(100):
-            mid = 0.5 * (lo + hi)
-            if kl_div(mid, rho) < rhs:
-                lo = mid
-            else:
-                hi = mid
-        # Outward-rounded upper bound on alpha_FM
-        alpha_ub = hi + 1e-12
-        assert alpha_ub < 1.0
+        assert rhs < rhs_eps < max_kl, f"p={p} should have finite-size tail gap < 1 at eps={eps_tail}"
+
+        def solve_kl(target):
+            lo, hi = rho, 1.0 - 1e-15
+            for _ in range(100):
+                mid = 0.5 * (lo + hi)
+                if kl_div(mid, rho) < target:
+                    lo = mid
+                else:
+                    hi = mid
+            return hi + 1e-12
+
+        alpha_fm = solve_kl(rhs)
+        alpha_eps = solve_kl(rhs_eps)
+        # Verify at exact KL root the first-moment bound equals 1, while at alpha_eps it is <= eps_tail
+        assert abs(math.exp(n * math.log(p) - m * kl_div(alpha_fm - 1e-12, rho)) - 1.0) < 1e-6
+        tail_prob = math.exp(n * math.log(p) - m * kl_div(alpha_eps, rho))
+        assert tail_prob <= eps_tail and alpha_eps < 1.0
         gaps.append({
             "p": p, "n": n, "sos_blind_degree": n // 2,
-            "alpha_FM_upper_bound": round(alpha_ub, 6),
-            "sos_integrality_gap_lower_bound": round(1.0 / alpha_ub, 6),
+            "alpha_FM": round(alpha_fm, 6),
+            "alpha_eps_001": round(alpha_eps, 6),
+            "tail_prob_ub": round(tail_prob, 6),
+            "sos_integrality_gap_lower_bound": round(1.0 / alpha_eps, 6),
         })
+    # Negative control: at p = 1051, R = 0.1 (n = 105, m = 1050), (n ln p)/m > ln(1/rho_p) so first-moment strict-gap fails
+    p_fail = 1051
+    m_fail, n_fail = p_fail - 1, (p_fail - 1) // 10
+    rho_fail = ((p_fail - 1) / 2.0) / p_fail
+    assert (n_fail * math.log(p_fail)) / m_fail > math.log(1.0 / rho_fail)
     details["sos_integrality_gaps"] = gaps
+    details["first_moment_fails_at_p1051"] = True
     return details
 
 
@@ -587,10 +642,24 @@ def check_theorem_3():
         ld_bounds.append({"p": p, "D": D, "score_upper_bound": round(ub, 6)})
     details["sublinear_degree_bounds"] = ld_bounds
 
-    # 3d. Negative control: when eta >= sqrt((1-R)/2), rounding balls of distinct codewords can overlap
+    # 3d. Negative control: boundary radius eta = sqrt(0.45) at R = 0.1 satisfies
+    # eta < sqrt((1 - R + 1/m)/2) strictly, yet gives gamma = O(1/m) so D/(gamma^2 m) = Theta(D*m)!
     eta_crit = math.sqrt(0.45)
     assert 2.0 * eta_crit >= math.sqrt(2.0 * 0.9) - 1e-12
-    details["neg_ctrl_rounding_radius"] = {"eta_critical": round(eta_crit, 8), "min_codeword_dist_norm": round(math.sqrt(1.8), 8)}
+    shrink_margin_checks = []
+    for m_sh in (100, 1000, 10000):
+        gamma_sh = math.sqrt(2.0 * (0.9 + 1.0 / m_sh)) - 2.0 * eta_crit
+        assert gamma_sh > 0.0
+        assert abs(m_sh * gamma_sh - 1.0 / math.sqrt(1.8)) < 0.01
+        # Even at D = 1, 2*D/(gamma^2 * m) grows linearly in m!
+        bound_term = 2.0 / (gamma_sh * gamma_sh * m_sh)
+        assert bound_term > 3.5 * m_sh
+        shrink_margin_checks.append({"m": m_sh, "m_times_gamma": round(m_sh * gamma_sh, 6), "D1_term": round(bound_term, 2)})
+    details["neg_ctrl_rounding_radius"] = {
+        "eta_critical": round(eta_crit, 8),
+        "min_codeword_dist_norm": round(math.sqrt(1.8), 8),
+        "shrinking_margin_at_sqrt_045": shrink_margin_checks,
+    }
     return details
 
 
@@ -656,7 +725,46 @@ def check_theorem_4():
     # At p = 1000003, polynomial-time k=5 search is within 0.006 of 0.55, and subexp search is within 0.021 of 0.55
     assert bf_checks[-2]["score_ub_99.995pct"] < 0.557
     assert bf_checks[-1]["score_ub_99.995pct"] < 0.575
+    # 4d. Round-2 negative controls for Theorem 4:
+    # (i) At k = 0 on uniform balanced lists, P(Bin(m - n, r/p) >= (m - n)/2) -> 1/2 (not o(1)),
+    #     showing why retaining t -> infinity (t = o(p)) in Theorem 4(3) is necessary.
+    k0_probs = {}
+    for p_k0 in (101, 401, 1009):
+        m_k0 = p_k0 - 1
+        n_k0 = m_k0 // 10
+        N_k0 = m_k0 - n_k0
+        rho_k0 = (p_k0 - 1) / (2.0 * p_k0)
+        # Exact binomial tail via log-space stable summation
+        prob_ge_half = 0.0
+        for hits in range((N_k0 + 1) // 2, N_k0 + 1):
+            log_p = (math.lgamma(N_k0 + 1) - math.lgamma(hits + 1) - math.lgamma(N_k0 - hits + 1)
+                     + hits * math.log(rho_k0) + (N_k0 - hits) * math.log(1.0 - rho_k0))
+            prob_ge_half += math.exp(log_p)
+        assert 0.45 < prob_ge_half < 0.55, f"Unexpected k=0 tail prob at p={p_k0}: {prob_ge_half}"
+        k0_probs[p_k0] = round(prob_ge_half, 6)
+
+    # (ii) At alpha = 0.6 and |U| = m/5 - 1 (no fixed positive gap: alpha - (1+tau)/2 = 1/(2m)),
+    #      (1-tau)*m*D_KL(gamma || 1/2) = Theta(1/m) -> 0, and a common codeword satisfying U
+    #      needs only (|Ubar|+1)/2 hits on Ubar (prob = 1/2 under nu_sign -> collision prob >= 1/4)!
+    gap0_checks = []
+    for m_g0 in (100, 1000, 10000):
+        u_g0 = m_g0 // 5 - 1
+        tau_g0 = u_g0 / m_g0
+        alpha_g0 = 0.6
+        assert alpha_g0 > 0.5 * (1.0 + tau_g0)
+        gamma_g0 = (alpha_g0 - tau_g0) / (1.0 - tau_g0)
+        exp_arg = 0.5 * (1.0 - tau_g0) * m_g0 * kl_div(gamma_g0, 0.5)
+        assert exp_arg < 1.0 / m_g0  # tends to 0 as O(1/m)!
+        # Under nu_sign, |Ubar| = 4m/5 + 1 is odd, so P(Bin(|Ubar|, 1/2) >= (|Ubar|+1)/2) = 1/2 identically!
+        ubar_sz = m_g0 - u_g0
+        need_hits = int(round(alpha_g0 * m_g0)) - u_g0
+        assert ubar_sz % 2 == 1 and need_hits == (ubar_sz + 1) // 2
+        gap0_checks.append({"m": m_g0, "exp_arg": round(exp_arg, 8), "common_cw_collision_lb": 0.25})
     details["bounded_freedom_prange"] = bf_checks
+    details["round2_controls_theorem4"] = {
+        "k0_binomial_exceed_half_probs": k0_probs,
+        "alpha06_no_fixed_gap_counterexample": gap0_checks,
+    }
     return details
 
 

@@ -207,36 +207,80 @@ $$
 
 We define the weighted norm $\|h\|_\nu := \|\nu_d^{1/2} h\|_{L^2(\mathbb{R}^d)}$.
 
-### 2.2 $d$-Dimensional Carleman Representation and Grad Kernel Estimates
+### 2.2 Exact $d$-Dimensional Gain Kernels and Weighted Grad Estimates
 
-Decompose $K = K_2 - K_1$, where $K_1 h(v) = \int_{\mathbb{R}^d} k_1(v, v') h(v')\,\mathrm{d}v'$ is the loss-exchange operator with kernel
+From (1.2), $\mathcal{Q}(M, M^{1/2} h) = \mathcal{Q}(M^{1/2} h, M)$, so using the Maxwellian energy-conservation identity $M(v) M(v_1) = M(v') M(v_1')$ we obtain the exact decomposition
 $$
-k_1(v, v') = c_d |v - v'| M(v)^{1/2} M(v')^{1/2},
-\tag{2.3}
+L h = -\nu_d h + K h, \qquad K := K_{2,a} + K_{2,b} - K_1,
+\tag{2.3a}
 $$
-and $K_2$ is the gain operator
+where $K_1 h(v) = \int_{\mathbb{R}^d} k_1(v, v_1) h(v_1)\,\mathrm{d}v_1$ is the loss-exchange operator with kernel
 $$
-K_2 h(v) = 2 \int_{\mathbb{R}^d} \int_{\mathbb{S}^{d-1}} ((v - v_1)\cdot\omega)_+ M(v_1)^{1/2} M(v_1')^{1/2} h(v')\,\mathrm{d}\omega\,\mathrm{d}v_1.
+k_1(v, v_1) = c_d |v - v_1| M(v)^{1/2} M(v_1)^{1/2},
+\tag{2.3b}
 $$
-To obtain the integral kernel $k_2(v, v')$ of $K_2$ in dimension $d \ge 2$, fix $v \in \mathbb{R}^d$ and decompose $v_1 - v = r \omega + z$ with $r = (v_1 - v)\cdot \omega < 0$ (so $((v - v_1)\cdot\omega)_+ = |r| > 0$) and $z \in \omega^\perp \cong \mathbb{R}^{d-1}$. Then $v' = v + r\omega$ and $v_1' = v + z$ satisfy $(v' - v) \perp (v_1' - v)$. Setting $w = v' - v = r\omega$, spherical coordinates in $\mathbb{R}^d$ give $\mathrm{d}v' = |r|^{d-1}\,\mathrm{d}|r|\,\mathrm{d}\omega$, whence the $d$-dimensional Carleman Jacobian is
+and the two gain operators correspond respectively to evaluating $h$ at the post-collisional velocities $v' = v - ((v - v_1)\cdot\omega)\omega$ and $v_1' = v_1 + ((v - v_1)\cdot\omega)\omega$:
 $$
-((v - v_1)\cdot\omega)_+\,\mathrm{d}v_1\,\mathrm{d}\omega = |r|\,\mathrm{d}|r|\,\mathrm{d}\omega\,\mathrm{d}\mathcal{H}^{d-1}(z) = \frac{1}{|v - v'|^{d-2}}\,\mathrm{d}v'\,\mathrm{d}\mathcal{H}^{d-1}(z).
-\tag{2.4}
+(K_{2,a} h)(v) := \int_{\mathbb{R}^d} \int_{\mathbb{S}^{d-1}} ((v - v_1)\cdot\omega)_+ M(v_1)^{1/2} M(v_1')^{1/2} h(v')\,\mathrm{d}\omega\,\mathrm{d}v_1,
+\tag{2.4a}
 $$
-Writing $v = v_\parallel + v_\perp$ with $v_\parallel = \frac{v \cdot w}{|w|^2} w$ and $v_\perp \in w^\perp$, we have $v_1' = v_\parallel + (v_\perp + z)$ and $v_1 = (v_\parallel + w) + (v_\perp + z)$, so
 $$
-|v_1'|^2 + |v_1|^2 = |v_\parallel|^2 + |v_\parallel + w|^2 + 2|v_\perp + z|^2 = \frac{1}{2}|v' - v|^2 + \frac{(|v'|^2 - |v|^2)^2}{2|v' - v|^2} + 2|v_\perp + z|^2.
-\tag{2.5}
+(K_{2,b} h)(v) := \int_{\mathbb{R}^d} \int_{\mathbb{S}^{d-1}} ((v - v_1)\cdot\omega)_+ M(v_1)^{1/2} M(v')^{1/2} h(v_1')\,\mathrm{d}\omega\,\mathrm{d}v_1.
+\tag{2.4b}
 $$
-Integrating $\exp(-\frac{1}{2}|v_\perp + z|^2)$ over $z \in w^\perp \cong \mathbb{R}^{d-1}$ yields $(2\pi)^{(d-1)/2}$, giving the exact $d$-dimensional Grad kernel
-$$
-k_2(v, v') = \frac{2}{(2\pi)^{1/2}} \frac{1}{|v - v'|^{d-2}} \exp\!\left( -\frac{1}{8}|v - v'|^2 - \frac{(|v|^2 - |v'|^2)^2}{8|v - v'|^2} \right).
-\tag{2.6}
-$$
+In dimension $d = 3$ the two kernels $k_{2,a}$ and $k_{2,b}$ happen to coincide, whereas in every dimension $d \ge 4$ they are **distinct** integral operators (doubling $k_{2,a}$ would violate energy conservation, as verified explicitly below). We derive both kernels from (1.2).
 
-**Lemma 2.2 (Weighted Grad kernel and $L^p$ regularizing in $d \ge 3$).** *Fix $d \ge 3$ and any $0 \le \gamma < 1/4$. Let $k(v, v') := k_2(v, v') - k_1(v, v')$, and for any $R > 0$ define the truncated weight $w_{R,\gamma}(v) := \exp(\gamma \min(|v|^2, R^2))$. Then there exist constants $C_\gamma, c_\gamma > 0$ independent of $R$ such that*
+Fix $v \in \mathbb{R}^d$ and parameterize $v_1 - v = -\rho \omega + z$ with $\rho := (v - v_1)\cdot\omega > 0$ (on the support of $((v - v_1)\cdot\omega)_+$) and $z \in \omega^\perp \cong \mathbb{R}^{d-1}$, so that $v' = v - \rho\omega$, $v_1' = v + z$, $(v' - v) \perp (v_1' - v)$, and $v_1 = v' + v_1' - v$.
+
+1. **First gain kernel $k_{2,a}(v, v')$:** Set $w := v' - v = -\rho\omega$ ($|w| = \rho$). In spherical coordinates on $\mathbb{R}^d$, $\mathrm{d}v' = \rho^{d-1}\,\mathrm{d}\rho\,\mathrm{d}\omega$, so the Carleman Jacobian is
+   $$
+   ((v - v_1)\cdot\omega)_+\,\mathrm{d}v_1\,\mathrm{d}\omega = \rho\,\mathrm{d}\rho\,\mathrm{d}\omega\,\mathrm{d}\mathcal{H}^{d-1}(z) = \frac{1}{|v' - v|^{d-2}}\,\mathrm{d}v'\,\mathrm{d}\mathcal{H}^{d-1}(z),
+   \tag{2.5a}
+   $$
+   where $z$ ranges over the hyperplane $w^\perp = (v' - v)^\perp$. Decomposing $v = v_\parallel + v_\perp$ with $v_\parallel = \frac{v\cdot w}{|w|^2} w$ and $v_\perp \in w^\perp$ gives $v_1' = v_\parallel + (v_\perp + z)$ and $v_1 = (v_\parallel + w) + (v_\perp + z)$, whence
+   $$
+   |v_1'|^2 + |v_1|^2 = |v_\parallel|^2 + |v_\parallel + w|^2 + 2|v_\perp + z|^2 = \frac{1}{2}|v' - v|^2 + \frac{(|v'|^2 - |v|^2)^2}{2|v' - v|^2} + 2|v_\perp + z|^2.
+   \tag{2.5b}
+   $$
+   Since $M(v_1)^{1/2} M(v_1')^{1/2} = (2\pi)^{-d/2} \exp(-\frac{1}{4}(|v_1|^2 + |v_1'|^2))$ and $\int_{w^\perp} e^{-\frac{1}{2}|v_\perp + z|^2}\,\mathrm{d}\mathcal{H}^{d-1}(z) = (2\pi)^{(d-1)/2}$, we obtain
+   $$
+   k_{2,a}(v, v') = \frac{1}{\sqrt{2\pi}} \frac{1}{|v - v'|^{d-2}} \exp\!\left( -\frac{1}{8}|v - v'|^2 - \frac{(|v|^2 - |v'|^2)^2}{8|v - v'|^2} \right).
+   \tag{2.6a}
+   $$
+
+2. **Second gain kernel $k_{2,b}(v, u)$ (where $u = v_1' = v + z$):** Write $z = s \hat{z}$ with $s = |z| > 0$ and $\hat{z} \in \mathbb{S}^{d-1} \cap \omega^\perp \cong \mathbb{S}^{d-2}$. By $O(d)$-invariance on the Stiefel manifold $V_2(\mathbb{R}^d) = \{(\hat{z}, \omega) \in \mathbb{S}^{d-1}\times\mathbb{S}^{d-1} : \hat{z}\cdot\omega = 0\}$, $\mathrm{d}\sigma_{d-2}(\hat{z})\,\mathrm{d}\sigma_{d-1}(\omega) = \mathrm{d}\sigma_{d-2}(\omega)\,\mathrm{d}\sigma_{d-1}(\hat{z})$, so
+   $$
+   \mathrm{d}\mathcal{H}^{d-1}(z)\,\mathrm{d}\omega = s^{d-2}\,\mathrm{d}s\,\mathrm{d}\sigma_{d-2}(\hat{z})\,\mathrm{d}\sigma_{d-1}(\omega) = \frac{1}{|z|}\,\mathrm{d}z\,\mathrm{d}\sigma_{d-2}(\omega),
+   $$
+   where $\omega$ now ranges over $\mathbb{S}^{d-1} \cap z^\perp \cong \mathbb{S}^{d-2}$. Next parameterize $w' := v' - v = -\rho\omega \in z^\perp \cong \mathbb{R}^{d-1}$ in spherical coordinates on $z^\perp$: $\mathrm{d}\mathcal{H}^{d-1}(w') = \rho^{d-2}\,\mathrm{d}\rho\,\mathrm{d}\sigma_{d-2}(\omega)$, hence $\rho\,\mathrm{d}\rho\,\mathrm{d}\sigma_{d-2}(\omega) = |w'|^{-(d-3)}\,\mathrm{d}\mathcal{H}^{d-1}(w')$. Setting $u := v_1' = v + z$ (so $z = u - v$ and $v_1 = u + w'$) yields the exact second Carleman Jacobian
+   $$
+   ((v - v_1)\cdot\omega)_+\,\mathrm{d}v_1\,\mathrm{d}\omega = \frac{1}{|u - v|} \frac{1}{|w'|^{d-3}}\,\mathrm{d}u\,\mathrm{d}\mathcal{H}^{d-1}(w'), \qquad w' \in (u - v)^\perp.
+   \tag{2.5c}
+   $$
+   Decomposing $v = \tilde{v}_\parallel + \tilde{v}_\perp$ with $\tilde{v}_\parallel = \frac{v\cdot z}{|z|^2} z$ and $\tilde{v}_\perp \in z^\perp = (u - v)^\perp$, we have $v' = \tilde{v}_\parallel + (\tilde{v}_\perp + w')$ and $v_1 = (\tilde{v}_\parallel + z) + (\tilde{v}_\perp + w')$, so
+   $$
+   |v'|^2 + |v_1|^2 = \frac{1}{2}|u - v|^2 + \frac{(|u|^2 - |v|^2)^2}{2|u - v|^2} + 2|\tilde{v}_\perp + w'|^2.
+   \tag{2.5d}
+   $$
+   Integrating $M(v_1)^{1/2} M(v')^{1/2} = (2\pi)^{-d/2}\exp(-\frac{1}{4}(|v'|^2 + |v_1|^2))$ over $w' \in (u - v)^\perp$ produces the exact second gain kernel
+   $$
+   k_{2,b}(v, u) = \frac{1}{(2\pi)^{d/2}} \frac{1}{|u - v|} \exp\!\left( -\frac{1}{8}|u - v|^2 - \frac{(|u|^2 - |v|^2)^2}{8|u - v|^2} \right) \int_{(u - v)^\perp} \frac{1}{|w'|^{d-3}} e^{-\frac{1}{2}|\tilde{v}_\perp + w'|^2}\,\mathrm{d}\mathcal{H}^{d-1}(w').
+   \tag{2.6b}
+   $$
+   Note that because $u - v \perp (u - v)^\perp$, the orthogonal projections of $v$ and $u$ onto $(u - v)^\perp$ are identical ($\tilde{u}_\perp = \tilde{v}_\perp$), so $k_{2,b}(v, u) = k_{2,b}(u, v)$ is **strictly symmetric** in $(v, u)$. At $d = 3$, $|w'|^{d-3} = 1$, the transverse Gaussian integral equals $2\pi$, and (2.6b) collapses to (2.6a); for $d \ge 4$, $k_{2,a}$ has singularity $|v - v'|^{-(d-2)}$ while $k_{2,b}$ has the milder singularity $|v - v'|^{-1}$.
+
+3. **Exact energy-conservation check at $v = 0$:** Take $h(v) := |v|^2 M(v)^{1/2} \in \mathrm{Ker}\,L$. At $v = 0$, $h(0) = 0$ (so $-\nu_d(0) h(0) = 0$) and $\tilde{v}_\perp = 0$. Evaluating each kernel directly at $v = 0$:
+   - $(K_1 h)(0) = (2\pi)^{-d/4} c_d \mathbb{E}_M[|u|^3] = (2\pi)^{-d/4} |\mathbb{S}^{d-1}| \frac{d + 1}{\sqrt{2\pi}}$,
+   - $(K_{2,a} h)(0) = (2\pi)^{-d/4} (2\pi)^{-1/2} |\mathbb{S}^{d-1}| \int_0^\infty r^3 e^{-r^2/2}\,\mathrm{d}r = (2\pi)^{-d/4} |\mathbb{S}^{d-1}| \frac{2}{\sqrt{2\pi}} = \frac{2}{d + 1}(K_1 h)(0)$,
+   - Since $\int_{\mathbb{R}^{d-1}} |w'|^{-(d-3)} e^{-\frac{1}{2}|w'|^2}\,\mathrm{d}w' = |\mathbb{S}^{d-2}| \int_0^\infty \rho e^{-\rho^2/2}\,\mathrm{d}\rho = |\mathbb{S}^{d-2}|$,
+     $$
+     (K_{2,b} h)(0) = (2\pi)^{-d/4} (2\pi)^{-d/2} |\mathbb{S}^{d-2}| |\mathbb{S}^{d-1}| \int_0^\infty r^d e^{-r^2/2}\,\mathrm{d}r = (2\pi)^{-d/4} |\mathbb{S}^{d-1}| \frac{d - 1}{\sqrt{2\pi}} = \frac{d - 1}{d + 1}(K_1 h)(0).
+     $$
+   Hence $L h(0) = (K_{2,a} + K_{2,b} - K_1) h(0) = \big(\frac{2}{d+1} + \frac{d-1}{d+1} - 1\big) K_1 h(0) = 0$ identically for every $d \ge 2$ (whereas erroneously using $2 K_{2,a}$ would give $(2 K_{2,a} - K_1) h(0) = -\frac{d - 3}{d + 1} K_1 h(0) \ne 0$ for all $d \ge 4$).
+
+**Lemma 2.2 (Weighted Grad kernel and $L^p$ regularizing for $k = k_{2,a} + k_{2,b} - k_1$ in $d \ge 3$).** *Fix $d \ge 3$ and any $0 \le \gamma < 1/4$. Let $k(v, v') := k_{2,a}(v, v') + k_{2,b}(v, v') - k_1(v, v')$, and for any $R > 0$ define the truncated weight $w_{R,\gamma}(v) := \exp(\gamma \min(|v|^2, R^2))$. Then there exist constants $C_\gamma, c_\gamma > 0$ independent of $R$ such that*
 $$
-\frac{w_{R,\gamma}(v)}{w_{R,\gamma}(v')} |k(v, v')| \le C_\gamma \left[ \frac{1}{|v - v'|^{d-2}} \exp\!\left(-c_\gamma |v - v'|^2 - c_\gamma \frac{(|v|^2 - |v'|^2)^2}{|v - v'|^2}\right) + |v - v'| e^{-c_\gamma(|v|^2 + |v'|^2)} \right],
+\frac{w_{R,\gamma}(v)}{w_{R,\gamma}(v')} |k(v, v')| \le C_\gamma \left[ \left(\frac{1}{|v - v'|^{d-2}} + \frac{1}{|v - v'|}\right) \exp\!\left(-c_\gamma |v - v'|^2 - c_\gamma \frac{(|v|^2 - |v'|^2)^2}{|v - v'|^2}\right) + |v - v'| e^{-c_\gamma(|v|^2 + |v'|^2)} \right],
 \tag{2.7}
 $$
 *and uniformly in $v \in \mathbb{R}^d$ and $R > 0$,*
@@ -246,24 +290,24 @@ $$
 $$
 *Moreover, for $\ell \ge 0$, the polynomially weighted kernel $k_\ell(v, v') := \langle v \rangle^\ell \langle v' \rangle^{-\ell} k(v, v')$ also satisfies $\int_{\mathbb{R}^d} |k_\ell(v, v')|\,\mathrm{d}v' \le C_\ell (1 + |v|)^{-1}$.*
 
-*Proof.* Since $s \mapsto \min(s, R^2)$ is nondecreasing and $1$-Lipschitz, $\min(|v|^2, R^2) - \min(|v'|^2, R^2) \le (|v|^2 - |v'|^2)_+$.
-- If $|v| \le |v'|$, the ratio $w_{R,\gamma}(v)/w_{R,\gamma}(v') \le 1$, so (2.7) holds directly from (2.3) and (2.6).
-- If $|v| > |v'|$, energy conservation $|v|^2 - |v'|^2 = |v_1'|^2 - |v_1|^2$ gives in the gain term:
+*Proof.* Since $s \mapsto \min(s, R^2)$ is nondecreasing and $1$-Lipschitz, $\min(|v|^2, R^2) - \min(|v'|^2, R^2) \le (|v|^2 - |v'|^2)_+$. Set $a_\gamma := \frac{1}{4} - \gamma > 0$ and $c_\gamma := \frac{1}{2} a_\gamma > 0$.
+- **First gain $k_{2,a}$:** If $|v| > |v'|$, energy conservation $|v|^2 - |v'|^2 = |v_1'|^2 - |v_1|^2$ gives $M(v_1)^{1/2} M(v_1')^{1/2} e^{\gamma(|v|^2 - |v'|^2)} = (2\pi)^{-d/2} e^{-(\frac{1}{4}-\gamma)|v_1'|^2 - (\frac{1}{4}+\gamma)|v_1|^2} \le (2\pi)^{-d/2} e^{-a_\gamma(|v_1'|^2 + |v_1|^2)}$ (and trivially when $|v| \le |v'|$ with $w_{R,\gamma}(v)/w_{R,\gamma}(v') \le 1$ and $a_\gamma \le 1/4$). Substituting (2.5b) and integrating $e^{-2 a_\gamma |v_\perp + z|^2}$ over $z \in (v'-v)^\perp \cong \mathbb{R}^{d-1}$ yields $(\frac{\pi}{2 a_\gamma})^{(d-1)/2}$, giving the $|v - v'|^{-(d-2)}$ term in (2.7).
+- **Second gain $k_{2,b}$:** Writing $u = v_1'$ in (2.4b), energy conservation reads $|v|^2 - |u|^2 = |v'|^2 - |v_1|^2$, so for $|v| > |u|$, $M(v_1)^{1/2} M(v')^{1/2} e^{\gamma(|v|^2 - |u|^2)} = (2\pi)^{-d/2} e^{-(\frac{1}{4}-\gamma)|v'|^2 - (\frac{1}{4}+\gamma)|v_1|^2} \le (2\pi)^{-d/2} e^{-a_\gamma(|v'|^2 + |v_1|^2)}$ (and again trivially when $|v| \le |u|$). Substituting (2.5d) into (2.5c), the transverse integral over $w' \in (u - v)^\perp \cong \mathbb{R}^{d-1}$ is bounded uniformly in $\tilde{v}_\perp \in \mathbb{R}^{d-1}$ by the Hardy–Littlewood symmetric decreasing rearrangement inequality (since both $|w'|^{-(d-3)}$ and $e^{-2 a_\gamma |w'|^2}$ are radial and nonincreasing on $\mathbb{R}^{d-1}$, and $d - 3 < d - 1$):
   $$
-  M(v_1)^{1/2} M(v_1')^{1/2} e^{\gamma(|v|^2 - |v'|^2)} = (2\pi)^{-d/2} \exp\!\left( -\Big(\frac{1}{4} - \gamma\Big)|v_1'|^2 - \Big(\frac{1}{4} + \gamma\Big)|v_1|^2 \right) \le (2\pi)^{-d/2} e^{-(\frac{1}{4} - \gamma)(|v_1'|^2 + |v_1|^2)},
+  \int_{\mathbb{R}^{d-1}} \frac{1}{|w'|^{d-3}} e^{-2 a_\gamma |\tilde{v}_\perp + w'|^2}\,\mathrm{d}w'
+  \le \int_{\mathbb{R}^{d-1}} \frac{1}{|w'|^{d-3}} e^{-2 a_\gamma |w'|^2}\,\mathrm{d}w'
+  = |\mathbb{S}^{d-2}| \int_0^\infty \rho e^{-2 a_\gamma \rho^2}\,\mathrm{d}\rho
+  = \frac{|\mathbb{S}^{d-2}|}{4 a_\gamma} < \infty.
   $$
-  and in the loss-exchange term:
-  $$
-  M(v)^{1/2} M(v')^{1/2} e^{\gamma(|v|^2 - |v'|^2)} = (2\pi)^{-d/2} \exp\!\left(-\Big(\frac{1}{4} - \gamma\Big)|v|^2 - \Big(\frac{1}{4} + \gamma\Big)|v'|^2\right).
-  $$
-  Since $\frac{1}{4} - \gamma > 0$, substituting (2.5) and integrating over $z \in w^\perp$ yields (2.7) with $c_\gamma = \frac{1}{2}(\frac{1}{4} - \gamma)$.
+  This yields the $|v - v'|^{-1}$ term in (2.7).
+- **Loss-exchange $k_1$:** For $|v| > |v'|$, $M(v)^{1/2} M(v')^{1/2} e^{\gamma(|v|^2 - |v'|^2)} = (2\pi)^{-d/2} e^{-(\frac{1}{4}-\gamma)|v|^2 - (\frac{1}{4}+\gamma)|v'|^2} \le (2\pi)^{-d/2} e^{-a_\gamma(|v|^2 + |v'|^2)}$, yielding the last term in (2.7).
 
-For (2.8), the loss-exchange integral is bounded by $C e^{-\frac{c_\gamma}{2}|v|^2} \le C' (1+|v|)^{-1}$. For the gain term, change variables to $w = v' - v = r \theta$ ($r > 0$, $\theta \in \mathbb{S}^{d-1}$). Then $|v'|^2 - |v|^2 = 2 |v| r \cos\varphi + r^2$ where $\varphi$ is the angle between $v$ and $\theta$, and the spherical density of $t = \cos\varphi \in [-1, 1]$ is $|\mathbb{S}^{d-2}| (1 - t^2)^{(d-3)/2}\,\mathrm{d}t$. Because $d \ge 3$, $(1 - t^2)^{(d-3)/2} \le 1$ on $[-1, 1]$, so
+For (2.8), the loss-exchange integral is $\le C e^{-\frac{c_\gamma}{2}|v|^2} \le C'(1+|v|)^{-1}$. For both gain terms ($p \in \{d - 2, 1\}$), changing variables to $w = v' - v = r\theta$ ($r > 0$, $\theta \in \mathbb{S}^{d-1}$) with $t = \cos\varphi = \frac{v\cdot\theta}{|v|} \in [-1, 1]$ gives (since $d \ge 3 \implies (1 - t^2)^{(d-3)/2} \le 1$ and $d - 1 - p \in \{1, d - 2\} \ge 1$)
 $$
-\int_{\mathbb{R}^d} \frac{e^{-c_\gamma |w|^2 - c_\gamma \frac{(|v'|^2 - |v|^2)^2}{|w|^2}}}{|w|^{d-2}}\,\mathrm{d}w
-= |\mathbb{S}^{d-2}| \int_0^\infty r e^{-c_\gamma r^2} \left( \int_{-1}^1 e^{-c_\gamma(2|v|t + r)^2} (1 - t^2)^{(d-3)/2}\,\mathrm{d}t \right) \mathrm{d}r.
+\int_{\mathbb{R}^d} \frac{e^{-c_\gamma |w|^2 - c_\gamma \frac{(|v'|^2 - |v|^2)^2}{|w|^2}}}{|w|^p}\,\mathrm{d}w
+= |\mathbb{S}^{d-2}| \int_0^\infty r^{d - 1 - p} e^{-c_\gamma r^2} \left( \int_{-1}^1 e^{-c_\gamma(2|v|t + r)^2} (1 - t^2)^{(d-3)/2}\,\mathrm{d}t \right) \mathrm{d}r.
 $$
-The inner integral is bounded simultaneously by $2$ and by $\int_{-\infty}^\infty e^{-c_\gamma(2|v|t + r)^2}\,\mathrm{d}t = \frac{\sqrt{\pi / c_\gamma}}{2|v|}$, giving $\le C_\gamma' (1 + |v|)^{-1}$. For the polynomial weight $\langle v \rangle^\ell \langle v' \rangle^{-\ell}$, note that $\langle v \rangle^\ell \langle v' \rangle^{-\ell} \le C_\ell (1 + |v - v'|^\ell)$, which is absorbed by shrinking $c_\gamma$ to $c_\gamma/2$. $\square$
+The inner integral is bounded simultaneously by $2$ and by $\int_{-\infty}^\infty e^{-c_\gamma(2|v|t + r)^2}\,\mathrm{d}t = \frac{\sqrt{\pi / c_\gamma}}{2|v|}$, while $\int_0^\infty r^{d - 1 - p} e^{-c_\gamma r^2}\,\mathrm{d}r < \infty$ for both $p = d - 2$ and $p = 1$, proving (2.8). For the polynomial weight $\langle v \rangle^\ell \langle v' \rangle^{-\ell} \le C_\ell (1 + |v - v'|^\ell)$, absorb $(1 + |v - v'|^\ell)$ by halving $c_\gamma$. $\square$
 
 ### 2.3 Compactness, Spectral Gap, Bilinear Bounds, and $L^{-1}$ Exponential Decay
 
@@ -289,7 +333,7 @@ The inner integral is bounded simultaneously by $2$ and by $\int_{-\infty}^\inft
    \tag{2.11}
    $$
 
-*Proof.* (1) By (2.7) with $\gamma = 0$, $|k(v, v')| \le C |v - v'|^{-(d-2)} e^{-c |v-v'|^2} + C |v - v'| e^{-c(|v|^2 + |v'|^2)}$. Cutting off $|v|, |v'| \le N$ and $|v - v'| \ge \eta$ gives a Hilbert–Schmidt kernel $k_{N,\eta}$, while the remainder $k - k_{N,\eta}$ has row and column $L^1$ norms bounded by $C(N^{-1} + e^{-c N^2/2} + \eta^2) \to 0$ as $N \to \infty, \eta \to 0$ (since $\int_{|w|<\eta} |w|^{-(d-2)}\,\mathrm{d}w = \frac{|\mathbb{S}^{d-1}|}{2}\eta^2$). By Schur's test, $K$ is a norm limit of Hilbert–Schmidt operators, hence compact on $L^2(\mathbb{R}^d)$. By Weyl's essential spectrum theorem and $\nu_d(v) \ge \nu_{d,-} > 0$, $\sigma_{\mathrm{ess}}(-L) \subset [\nu_{d,-}, \infty)$. Since $\langle -L g, g \rangle = \frac{1}{4}\iiint ((v-v_1)\cdot\omega)_+ M(v)M(v_1) (g' M'^{-1/2} + g_1' M_1'^{-1/2} - g M^{-1/2} - g_1 M_1^{-1/2})^2\,\mathrm{d}\omega\,\mathrm{d}v_1\,\mathrm{d}v \ge 0$ vanishes iff $g \in \mathrm{Ker}\, L$, $-L$ has a strictly positive spectral gap $\lambda_d > 0$ on $(\mathrm{Ker}\, L)^\perp$. Combining $\langle -L g, g \rangle \ge \lambda_d \|(I-P)g\|_{L^2}^2$ with $\langle -L g, g \rangle = \|g\|_\nu^2 - \langle K g, g \rangle \ge \|g\|_\nu^2 - \|K\|_{L^2 \to L^2} \|g\|_{L^2}^2$ on $g = (I-P)g$ gives (2.9) with $c_d^{\mathrm{gap}} = \frac{\lambda_d}{\lambda_d + \|K\| + 1} > 0$. Orthonormality of $\{\psi_0, \dots, \psi_{d+1}\}$ follows from $\mathbb{E}_M[|v|^2] = d$, $\mathbb{E}_M[|v|^4] = d(d+2)$, giving $\frac{1}{2d}\mathbb{E}_M[(|v|^2 - d)^2] = \frac{d(d+2)-d^2}{2d} = 1$.
+*Proof.* (1) By (2.7) with $\gamma = 0$, $|k(v, v')| \le C (|v - v'|^{-(d-2)} + |v - v'|^{-1}) e^{-c |v-v'|^2} + C |v - v'| e^{-c(|v|^2 + |v'|^2)}$. Cutting off with the symmetric indicator $\chi_{N,\eta}(v,v') := \mathbf{1}_{\min(|v|,|v'|) \le N}\mathbf{1}_{\max(|v|,|v'|) \le 2N}\mathbf{1}_{|v - v'| \ge \eta}$ gives a Hilbert–Schmidt kernel $k_{N,\eta} = \chi_{N,\eta} k$, while the symmetric remainder $k - k_{N,\eta}$ has row and column $L^1$ norms bounded by $C(N^{-1} + e^{-c N^2/2} + \eta^2) \to 0$ as $N \to \infty, \eta \to 0$ (since $\int_{|w|<\eta} |w|^{-(d-2)}\,\mathrm{d}w = \frac{|\mathbb{S}^{d-1}|}{2}\eta^2$ and $\int_{|w|<\eta} |w|^{-1}\,\mathrm{d}w = \frac{|\mathbb{S}^{d-1}|}{d-1}\eta^{d-1} \le C_d \eta^2$ for $\eta \le 1$, $d \ge 4$). By Schur's test, $K$ is a norm limit of Hilbert–Schmidt operators, hence compact on $L^2(\mathbb{R}^d)$. By Weyl's essential spectrum theorem and $\nu_d(v) \ge \nu_{d,-} > 0$, $\sigma_{\mathrm{ess}}(-L) \subset [\nu_{d,-}, \infty)$. Since $\langle -L g, g \rangle = \frac{1}{4}\iiint ((v-v_1)\cdot\omega)_+ M(v)M(v_1) (g' M'^{-1/2} + g_1' M_1'^{-1/2} - g M^{-1/2} - g_1 M_1^{-1/2})^2\,\mathrm{d}\omega\,\mathrm{d}v_1\,\mathrm{d}v \ge 0$ vanishes iff $g \in \mathrm{Ker}\, L$, $-L$ has a strictly positive spectral gap $\lambda_d > 0$ on $(\mathrm{Ker}\, L)^\perp$. Combining $\langle -L g, g \rangle \ge \lambda_d \|(I-P)g\|_{L^2}^2$ with $\langle -L g, g \rangle = \|g\|_\nu^2 - \langle K g, g \rangle \ge \|g\|_\nu^2 - \|K\|_{L^2 \to L^2} \|g\|_{L^2}^2$ on $g = (I-P)g$ gives (2.9) with $c_d^{\mathrm{gap}} = \frac{\lambda_d}{\lambda_d + \|K\| + 1} > 0$. Orthonormality of $\{\psi_0, \dots, \psi_{d+1}\}$ follows from $\mathbb{E}_M[|v|^2] = d$, $\mathbb{E}_M[|v|^4] = d(d+2)$, giving $\frac{1}{2d}\mathbb{E}_M[(|v|^2 - d)^2] = \frac{d(d+2)-d^2}{2d} = 1$.
 
 (2) For the gain part $\Gamma_+(f,g)$, symmetry in $(f,g)$ reduces to bounding $\iiint ((v-v_1)\cdot\omega)_+ M(v_1)^{1/2} |f(v')| |g(v_1')| |h(v)|\,\mathrm{d}\omega\,\mathrm{d}v_1\,\mathrm{d}v$. By Cauchy–Schwarz with weight $((v-v_1)\cdot\omega)_+ M(v_1)^{1/2}$, the $h$-factor is $\le C \|h\|_\nu$, while the $(f,g)$-factor after the pre-post involution $(v,v_1) \leftrightarrow (v',v_1')$ (using $M(v_1')^{1/2} \le 1$ and $((v-v_1)\cdot\omega)_+ \le |v| + |v_1|$) is bounded by
 $$
@@ -316,7 +360,7 @@ $$
 f(v) = \nu_d(v)^{-1} (K f)(v) - \nu_d(v)^{-1} h(v).
 \tag{2.14}
 $$
-First we bootstrap $f$ from $L^2(\mathbb{R}^d)$ to $L^\infty(\mathbb{R}^d)$. By (2.7) at $\gamma = 0$, $|k(v, v')| \le C \Phi(v - v') + C |v - v'| e^{-c(|v|^2 + |v'|^2)}$ where $\Phi(w) := |w|^{-(d-2)} e^{-c |w|^2} \in L^r(\mathbb{R}^d)$ for every $1 \le r < \frac{d}{d-2}$. By Young's convolution inequality, $K : L^p(\mathbb{R}^d) \to L^q(\mathbb{R}^d)$ whenever $0 \le \frac{1}{p} - \frac{1}{q} < \frac{2}{d}$ (and maps $L^p \to L^\infty$ when $p > d/2$). Choosing $m_d := \lfloor d/4 \rfloor + 1$ satisfies $2 m_d > d/2$, so iterating (2.14) $m_d$ times (note $\nu_d^{-1} \le \nu_{d,-}^{-1}$) yields $\|f\|_{L^\infty(\mathbb{R}^d)} \le C_d (\|f\|_{L^2_v} + \|h\|_{L^\infty_v}) \le C_d' \|e^{\gamma |v|^2} h\|_{L^\infty_v}$.
+First we bootstrap $f$ from $L^2(\mathbb{R}^d)$ to $L^\infty(\mathbb{R}^d)$. By (2.7) at $\gamma = 0$, $|k(v, v')| \le C \Phi(v - v') + C |v - v'| e^{-c(|v|^2 + |v'|^2)}$ where $\Phi(w) := (|w|^{-(d-2)} + |w|^{-1}) e^{-c |w|^2} \in L^r(\mathbb{R}^d)$ for every $1 \le r < \frac{d}{d-2}$ (since $d \ge 4 \implies \frac{d}{d-2} \le 2 < d$, so $|w|^{-1} e^{-c|w|^2} \in L^r(\mathbb{R}^d)$ for all $1 \le r < d$). By Young's convolution inequality, $K : L^p(\mathbb{R}^d) \to L^q(\mathbb{R}^d)$ whenever $0 \le \frac{1}{p} - \frac{1}{q} < \frac{2}{d}$ (and maps $L^p \to L^\infty$ when $p > d/2$). Choosing $m_d := \lfloor d/4 \rfloor + 1$ satisfies $2 m_d > d/2$, so iterating (2.14) $m_d$ times (note $\nu_d^{-1} \le \nu_{d,-}^{-1}$) yields $\|f\|_{L^\infty(\mathbb{R}^d)} \le C_d (\|f\|_{L^2_v} + \|h\|_{L^\infty_v}) \le C_d' \|e^{\gamma |v|^2} h\|_{L^\infty_v}$.
 
 Next, multiply (2.14) by the bounded truncated weight $w_{R,\gamma}(v) = \exp(\gamma \min(|v|^2, R^2))$ and apply Lemma 2.2 (2.8):
 $$
@@ -325,6 +369,40 @@ $$
 Pick $V_0 > 0$ (independent of $R$) such that $\frac{C_\gamma'}{\nu_{d,-}(1 + V_0)^2} \le \frac{1}{2}$. For $|v| > V_0$, the first term is $\le \frac{1}{2} \|w_{R,\gamma} f\|_\infty$; for $|v| \le V_0$, $w_{R,\gamma}(v) |f(v)| \le e^{\gamma V_0^2} \|f\|_\infty$. Taking the supremum over $v \in \mathbb{R}^d$ and absorbing $\frac{1}{2}\|w_{R,\gamma} f\|_\infty$ gives $\|w_{R,\gamma} f\|_\infty \le 2 e^{\gamma V_0^2} \|f\|_\infty + \frac{2}{\nu_{d,-}} \|e^{\gamma|v|^2} h\|_\infty$ uniformly in $R > 0$. Letting $R \to \infty$ proves (2.12).
 
 (2) Substituting $v_1 = u + \sqrt{T}\,\xi_1$ into $\mathcal{Q}(\mathcal{M}, \mathcal{M}^{1/2} f(\xi))$ gives $\mathrm{d}v_1 = T^{d/2}\,\mathrm{d}\xi_1$, $\mathcal{M}(v_1) = \rho T^{-d/2} M(\xi_1)$ (exact cancellation of $T^{\pm d/2}$), and $((v-v_1)\cdot\omega)_+ = T^{1/2}((\xi-\xi_1)\cdot\omega)_+$, proving $\mathcal{L}_{\mathcal{M}}(\mathcal{M}^{1/2} f(\xi)) = \rho T^{1/2} \mathcal{M}^{1/2}(L f)(\xi)$. Taking $\gamma = \frac{1}{4} - \frac{\eta}{2} \in (0, \frac{1}{4})$ in (2.12) gives $e^{\gamma |\xi|^2} \mathcal{M}^{-1/2} = \rho^{-1/2}(2\pi T)^{d/4} \rho^{1-\eta}(2\pi T)^{-d(1-\eta)/2} \mathcal{M}^{-(1-\eta)}$ up to constant factors of $(\rho, T)$ that cancel identically between the left- and right-hand sides, yielding (2.13). $\square$
+
+### 2.4 Weighted $(t,x)$-Parameter-Derivative Estimates for $P_{\mathcal{M}}$ and $\mathcal{L}_{\mathcal{M}}^{-1}$ in $d \ge 4$
+
+To differentiate the local-Maxwellian Hilbert hierarchy (Section 4.1) rigorously with respect to $(t, x)$ at **fixed velocity $v$** (without introducing any $\nabla_v$-derivatives of $L^{-1}$), we establish weighted bilinear and parameter-derivative bounds for $\mathcal{Q}$, $P_{\mathcal{M}}$, and $\mathcal{L}_{\mathcal{M}}^{-1}$.
+
+**Proposition 2.5 (Weighted bilinear bound and parameter differentiation of $\mathcal{L}_{\mathcal{M}}^{-1}$ and $P_{\mathcal{M}}$ in $d \ge 4$).** *Let $(\rho, u, T) \in C^\infty([0, T_*] \times \mathbb{T}^d)$ satisfy $0 < \rho_{\min} \le \rho \le \rho_{\max}$ and $0 < T_{\min} \le T \le T_{\max}$, and write $\partial^\beta := \partial_t^r \partial_x^\alpha$ ($\beta = (r, \alpha)$, $|\beta| = r + |\alpha|$) for derivatives at fixed $v \in \mathbb{R}^d$.*
+1. *(Weighted bilinear bound) For any $0 < \eta < \eta' < 1/2$ and any measurable $G_1, G_2$,*
+   $$
+   \big\| \mathcal{M}^{-(1-\eta')} \mathcal{Q}(G_1, G_2) \big\|_{L^\infty_v} \le C_{d,\eta,\eta'}(\rho, T)\, \big\| \mathcal{M}^{-(1-\eta)} G_1 \big\|_{L^\infty_v} \big\| \mathcal{M}^{-(1-\eta)} G_2 \big\|_{L^\infty_v}.
+   \tag{2.15}
+   $$
+2. *(Parameter derivatives of $\mathcal{L}_{\mathcal{M}}^{-1}$) Suppose $H(t, x, v) \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}(t,x)})^\perp$ (i.e. $\int_{\mathbb{R}^d} \{1, v, |v|^2\} H(t, x, v)\,\mathrm{d}v = 0$) satisfies $\sup_{[0,T_*]} \sum_{|\beta| \le k} \|\mathcal{M}^{-(1-\eta_0)} \partial^\beta H\|_{L^\infty_{x,v}} < \infty$ for some $k \ge 0$ and $\eta_0 \in (0, 1/2)$. Then $F := \mathcal{L}_{\mathcal{M}}^{-1} H$ satisfies $\partial^\beta F \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}})^\perp$ for every $|\beta| \le k$, obeys the exact Leibniz identity*
+   $$
+   \partial^\beta (\mathcal{L}_{\mathcal{M}}^{-1} H) = \mathcal{L}_{\mathcal{M}}^{-1}\!\left( \partial^\beta H - \sum_{0 < \gamma \le \beta} \binom{\beta}{\gamma} \big[\mathcal{Q}(\partial^\gamma \mathcal{M}, \partial^{\beta - \gamma} F) + \mathcal{Q}(\partial^{\beta - \gamma} F, \partial^\gamma \mathcal{M})\big] \right),
+   \tag{2.16}
+   $$
+   *and for every $\eta \in (\eta_0, 1/2)$ satisfies*
+   $$
+   \sup_{t \in [0, T_*]} \sum_{|\beta| \le k} \big\| \mathcal{M}^{-(1-\eta)} \partial^\beta (\mathcal{L}_{\mathcal{M}}^{-1} H)(t) \big\|_{L^\infty_{x,v}} \le C_{d,k,\eta_0,\eta} \sup_{t \in [0, T_*]} \sum_{|\beta| \le k} \big\| \mathcal{M}^{-(1-\eta_0)} \partial^\beta H(t) \big\|_{L^\infty_{x,v}}.
+   \tag{2.17}
+   $$
+3. *(Parameter derivatives of $P_{\mathcal{M}}$) For any smooth $H$ satisfying $\sup_{[0,T_*]} \sum_{|\beta| \le k} \|\mathcal{M}^{-(1-\eta_0)} \partial^\beta H\|_{L^\infty_{x,v}} < \infty$ ($\eta_0 \in (0, 1/2)$), the local-Maxwellian projection $P_{\mathcal{M}} H$ satisfies (2.17) for every $\eta \in (0, 1/2)$.*
+
+*Proof.* (1) Set $C_i := \|\mathcal{M}^{-(1-\eta)} G_i\|_{L^\infty_v}$. By local-Maxwellian energy conservation $\mathcal{M}(v')\mathcal{M}(v_1') = \mathcal{M}(v)\mathcal{M}(v_1)$, both gain and loss integrands in (1.2) satisfy $|G_1(v') G_2(v_1')|, |G_1(v) G_2(v_1)| \le C_1 C_2 \mathcal{M}(v)^{1-\eta} \mathcal{M}(v_1)^{1-\eta}$. Integrating $((v - v_1)\cdot\omega)_+ \mathcal{M}(v_1)^{1-\eta}$ over $(\omega, v_1)$ gives $|\mathcal{Q}(G_1, G_2)(v)| \le 2 C_1 C_2 \mathcal{M}(v)^{1-\eta} \cdot c_d \int_{\mathbb{R}^d} |v - v_1| \mathcal{M}(v_1)^{1-\eta}\,\mathrm{d}v_1 \le C(d, \rho, T, \eta) C_1 C_2 \langle v - u \rangle \mathcal{M}(v)^{1-\eta}$. Since $\sup_v \langle v - u \rangle \mathcal{M}(v)^{\eta' - \eta} \le C(\rho, T, \eta' - \eta)$ for $\eta' > \eta$, (2.15) follows.
+
+(2) A crucial structural fact is that although $\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}(t,x)}$ varies with $(t, x)$, its orthogonal complement $(\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}(t,x)})^\perp = \{ G : \int_{\mathbb{R}^d} \{1, v, |v|^2\} G(v)\,\mathrm{d}v = 0 \}$ is **independent of $(t, x)$**. Let $y \in \{t, x_1, \dots, x_d\}$ and consider difference quotients $\Delta_h^y F := h^{-1}(F(y + h e_y) - F(y))$ at fixed $v$. Since $F(y) \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}(y)})^\perp$, we have $\Delta_h^y F \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}(y)})^\perp$ identically, and subtracting $\mathcal{L}_{\mathcal{M}(y)} F(y) = H(y)$ from $\mathcal{L}_{\mathcal{M}(y+he_y)} F(y+he_y) = H(y+he_y)$ gives (because $\mathcal{Q}$ is constant-coefficient in $v$):
+$$
+\mathcal{L}_{\mathcal{M}(y)}(\Delta_h^y F) = \Delta_h^y H - \mathcal{Q}\big(\Delta_h^y \mathcal{M}, F(y + h e_y)\big) - \mathcal{Q}\big(F(y + h e_y), \Delta_h^y \mathcal{M}\big) \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}(y)})^\perp.
+$$
+Every derivative $\partial^\gamma \mathcal{M}$ is a polynomial of degree $\le 2|\gamma|$ in $\xi = (v - u)/\sqrt{T}$ (with smooth $(t, x)$-coefficients) multiplied by $\mathcal{M}$, so $\|\mathcal{M}^{-(1 - \varepsilon_0)} \partial^\gamma \mathcal{M}\|_{L^\infty_{t,x,v}} \le C_{|\gamma|, \varepsilon_0}$ for every $\varepsilon_0 \in (0, 1/2)$ (and likewise for $\Delta_h^y \mathcal{M}$ uniformly in small $h$). Applying Proposition 2.4 (2) (which uses the exact sum of both gain kernels $k_{2,a} + k_{2,b}$) together with (2.15) proves $\Delta_h^y F$ converges in $L^\infty_v(\mathcal{M}^{-(1-\eta_1)})$ as $h \to 0$ to $\partial_y F = \mathcal{L}_{\mathcal{M}}^{-1}(\partial_y H - \mathcal{Q}(\partial_y \mathcal{M}, F) - \mathcal{Q}(F, \partial_y \mathcal{M})) \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}})^\perp$.
+
+We now prove (2.16)–(2.17) by induction on $r = |\beta| \in \{0, 1, \dots, k\}$ using the strictly increasing weight ladder $\eta_r := \eta_0 + \frac{r}{k + 1}(\eta - \eta_0) \in [\eta_0, \eta)$ for $0 \le r \le k$. The base $r = 0$ is Proposition 2.4 (2). Assuming (2.16)–(2.17) hold with weight $\eta_q$ for all orders $q \le r - 1$, differentiating $\mathcal{L}_{\mathcal{M}} F = H$ to order $\beta$ ($|\beta| = r$) yields (2.16) since $\partial^\beta H$ and all $\mathcal{Q}(\cdot, \cdot)$ terms lie in $(\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}})^\perp$. For each $0 < \gamma \le \beta$, $|\beta - \gamma| \le r - 1$, so both $\partial^\gamma \mathcal{M}$ and $\partial^{\beta - \gamma} F$ are controlled in $L^\infty_v(\mathcal{M}^{-(1-\eta_{r-1})})$. Applying (2.15) with $(\eta_{r-1}, \eta_r)$ followed by Proposition 2.4 (2) with weight $\eta_r < \eta$ closes the induction and proves (2.17).
+
+(3) Write $P_{\mathcal{M}} H(t,x,v) = \mathcal{M}\big[\frac{m_0[H]}{\rho} + \frac{m_1[H]\cdot(v-u)}{\rho T} + \frac{m_2[H]}{2\rho d T^2}(|v-u|^2 - dT)\big]$, where $m_0[H] = \int H\,\mathrm{d}v$, $m_1[H] = \int (v-u) H\,\mathrm{d}v$, $m_2[H] = \int (|v-u|^2 - dT) H\,\mathrm{d}v$. Because $\int (1 + |v|^2)\mathcal{M}^{1-\eta_0}\,\mathrm{d}v < \infty$, dominated convergence shows $\partial^\gamma m_a[H]$ is a finite smooth combination of $\int \{1, v, |v|^2\}\partial^{\gamma'} H\,\mathrm{d}v$ ($|\gamma'| \le |\gamma|$), bounded uniformly on $[0, T_*] \times \mathbb{T}^d$. Differentiating the explicit polynomials in $(v - u)$ times $\mathcal{M}$ via Leibniz's rule immediately yields (2.17) for every $\eta \in (0, 1/2)$. $\square$
 
 ---
 
@@ -335,9 +413,9 @@ $$
 \delta \partial_\tau n_\delta + v \cdot \nabla_x n_\delta = \frac{1}{\delta} \mathcal{Q}(n_\delta, n_\delta).
 \tag{3.1}
 $$
-Writing $n_\delta(\tau, x, v) = M(v) + M(v)^{1/2} g_\delta(\tau, x, v)$, (3.1) becomes
+Writing $n_\delta(\tau, x, v) = M(v) + M(v)^{1/2} g_\delta(\tau, x, v)$ and dividing (3.1) by $\delta M(v)^{1/2}$, the exact Boltzmann equation becomes
 $$
-\partial_\tau g_\delta + \frac{1}{\delta} v \cdot \nabla_x g_\delta - \frac{1}{\delta^2} L g_\delta = \frac{1}{\delta} \Gamma(g_\delta, g_\delta).
+\partial_\tau g_\delta + \frac{1}{\delta} v \cdot \nabla_x g_\delta - \frac{1}{\delta^2} L g_\delta = \frac{1}{\delta^2} \Gamma(g_\delta, g_\delta).
 \tag{3.2}
 $$
 
@@ -423,77 +501,96 @@ R_\delta(0, x, v) = -g_2(0, x, v) - \delta g_3(0, x, v) + \delta^2 \big(M(v)^{1/
 $$
 which satisfies $\|R_\delta(0)\|_{H^s_x L^2_v} + \|\langle v \rangle^\ell R_\delta(0)\|_{L^\infty_{x,v}} \le C_0$ uniformly in $\delta \in (0, \delta_0]$ for every $s, \ell \ge 0$.
 
-### 3.3 Exact Remainder Equation, $H^s_x L^2_v$ Contraction, and $L^\infty_{x,v}$ Closure
+### 3.3 Exact Remainder Equation, Weighted $H^s_x L^2_v$ Contraction, and $L^\infty_{x,v}$ Closure
 
-Substituting (3.3) into (3.2) and dividing by $\delta^2$ yields the exact remainder equation
+Write $\widetilde{g}_\delta := g_1 + \delta g_2 + \delta^2 g_3$, so that $g_\delta = \delta \widetilde{g}_\delta + \delta^2 R_\delta$. Substituting this expansion into the exact equation (3.2) and dividing by $\delta^2$ (using $L g_1 = 0$, $L g_2 = v\cdot\nabla_x g_1 - \Gamma(g_1, g_1)$, and $L g_3 = \partial_\tau g_1 + v\cdot\nabla_x g_2 - 2\Gamma(g_1, g_2)$) yields the exact remainder equation
 $$
-\partial_\tau R_\delta + \frac{1}{\delta} v \cdot \nabla_x R_\delta - \frac{1}{\delta^2} L R_\delta = 2 \Gamma(\widetilde{g}_\delta, R_\delta) + \delta \Gamma(R_\delta, R_\delta) + \mathcal{R}_3,
+\partial_\tau R_\delta + \frac{1}{\delta} v \cdot \nabla_x R_\delta - \frac{1}{\delta^2} L R_\delta = \frac{2}{\delta} \Gamma(\widetilde{g}_\delta, R_\delta) + \Gamma(R_\delta, R_\delta) + \mathcal{R}_3,
 \tag{3.11}
 $$
-where $\widetilde{g}_\delta := g_1 + \delta g_2 + \delta^2 g_3$ and
+where the exact source term is
 $$
-\mathcal{R}_3 := -(\partial_\tau g_2 + v \cdot \nabla_x g_3) - \delta\big(\partial_\tau g_3 - \Gamma(g_2, g_2) - 2\Gamma(g_1, g_3)\big) + 2\delta^2 \Gamma(g_2, g_3) + \delta^3 \Gamma(g_3, g_3).
+\mathcal{R}_3 := -(\partial_\tau g_2 + v \cdot \nabla_x g_3) + \Gamma(g_2, g_2) + 2\Gamma(g_1, g_3) + \delta\big(-\partial_\tau g_3 + 2\Gamma(g_2, g_3)\big) + \delta^2 \Gamma(g_3, g_3).
 $$
-By (3.9) and (2.11), for every $s, \ell \ge 0$, $\|\mathcal{R}_3\|_{L^\infty([0,\tau_*]; H^s_x L^2_v)} + \|\langle v \rangle^\ell \mathcal{R}_3\|_{L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)} \le C_{s,\ell}(\tau_*)$ uniformly in $\delta \in (0, 1]$.
+By (3.9) and Lemma 2.3 (2)–(3) (noting also that $e^{\gamma|v|^2} g_j$ is uniformly bounded for any $\gamma < 1/4$, so $\langle v \rangle^\ell \Gamma(g_i, g_j)$ is bounded by $C(1 + |v|)$ by (2.11)), for every $s, \ell \ge 0$, $\|\mathcal{R}_3\|_{L^\infty([0,\tau_*]; H^s_x L^2_v)} + \|\langle v \rangle^{\ell - 1} \mathcal{R}_3\|_{L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)} \le C_{s,\ell}(\tau_*)$ uniformly in $\delta \in (0, 1]$.
 
 **Theorem 3.1 (Boltzmann-to-NSF in $d \ge 4$).** *Fix $s := \lfloor d/2 \rfloor + 1 > d/2$ and $\ell := d + 1$. There exist $\delta_0 > 0$ and $C(\tau_*) > 0$ such that for all $0 < \delta \le \delta_0$, (3.11) with initial data (3.10) admits a unique mild solution $R_\delta \in C([0, \tau_*]; H^s_x L^2_v)$ satisfying*
 $$
 \sup_{\tau \in [0, \tau_*]} \Big( \|R_\delta(\tau)\|_{H^s_x L^2_v} + \|\langle v \rangle^\ell R_\delta(\tau)\|_{L^\infty_{x,v}} \Big) \le C(\tau_*).
 \tag{3.12}
 $$
-*Consequently, $n_\delta(\tau, x, v) = M + M^{1/2}(\delta g_1 + \delta^2 g_2 + \delta^3 g_3 + \delta^2 R_\delta)$ is a nonnegative, mass-conserving mild solution of (1.1) on $[0, \tau_*/\delta]$ with $\alpha = \delta^{-1}$ satisfying*
+*Consequently, $n_\delta(\tau, x, v) = M + M^{1/2}(\delta g_1 + \delta^2 g_2 + \delta^3 g_3 + \delta^2 R_\delta)$ is a nonnegative, mass-conserving mild solution of the actual hard-sphere Boltzmann equation (1.1) on $[0, \tau_*/\delta]$ with $\alpha = \delta^{-1}$ satisfying*
 $$
 \sup_{\tau \in [0, \tau_*]} \Big\| e^{|v|^2/4} \langle v \rangle^\ell \big(n_\delta(\tau) - M - \delta M^{1/2} g_1(\tau)\big) \Big\|_{L^\infty_{x,v}} \le C'(\tau_*)\, \delta^2,
 \tag{3.13}
 $$
 *and hypothesis (1.4) holds with $\beta = 1/10$ and an explicit constant $A_{\mathrm{NSF}}$ independent of $\delta \in (0, \delta_0]$.*
 
-*Proof.* **Step 1 ($H^s_x L^2_v$ existence, uniqueness, and uniform bound by global contraction).**
-At fixed $\delta > 0$, $-\frac{1}{\delta} v \cdot \nabla_x + \frac{1}{\delta^2} L$ is $m$-dissipative on $H^s_x L^2_v$ (since $L$ is bounded-perturbation of $-\nu_d$ and commutes with $\partial_x^\alpha$), generating a contraction $C_0$-semigroup $S_\delta(\tau)$. Define the Banach space norm on $[0, \tau_*]$:
+*Proof.* **Step 1 (Exponentially weighted $H^s_x L^2_v$ existence, uniqueness, and uniform bound by global contraction).**
+At fixed $\delta > 0$, $-\frac{1}{\delta} v \cdot \nabla_x + \frac{1}{\delta^2} L$ is $m$-dissipative on $H^s_x L^2_v$ (since $L = -\nu_d + K$ is a bounded perturbation of $-\nu_d$ and commutes with $\partial_x^\alpha$), generating a contraction $C_0$-semigroup $S_\delta(\tau)$. For a fixed time-weight parameter $\Lambda > 0$ (chosen independent of $\delta$ below), equip the space of mild curves on $[0, \tau_*]$ with the complete Banach norm
 $$
-\|R\|_{\mathcal{Y}_\delta}^2 := \sup_{\tau \in [0, \tau_*]} \|R(\tau)\|_{H^s_x L^2_v}^2 + \frac{c_d^{\mathrm{gap}}}{\delta^2} \int_0^{\tau_*} \|(I - P) R(\tau)\|_{H^s_x L^2_\nu}^2\,\mathrm{d}\tau.
+\|R\|_{\mathcal{Y}_{\delta,\Lambda}}^2 := \sup_{\tau \in [0, \tau_*]} e^{-2\Lambda\tau}\|R(\tau)\|_{H^s_x L^2_v}^2 + \Lambda \int_0^{\tau_*} e^{-2\Lambda\tau}\|R(\tau)\|_{H^s_x L^2_v}^2\,\mathrm{d}\tau + \frac{c_d^{\mathrm{gap}}}{\delta^2} \int_0^{\tau_*} e^{-2\Lambda\tau} \|(I - P) R(\tau)\|_{H^s_x L^2_\nu}^2\,\mathrm{d}\tau.
 $$
-Define the iteration map $\mathcal{T}(R) := \widehat{R}$ solving $\partial_\tau \widehat{R} + \frac{1}{\delta} v\cdot\nabla_x \widehat{R} - \frac{1}{\delta^2} L \widehat{R} = 2\Gamma(\widetilde{g}_\delta, R) + \delta \Gamma(R, R) + \mathcal{R}_3$ with $\widehat{R}(0) = R_\delta(0)$. Because $M(v)$ is independent of $x$, $\partial_x^\alpha$ ($|\alpha| \le s$) commutes identically with $v \cdot \nabla_x$ and $L$. Taking the $L^2(\mathbb{T}^d \times \mathbb{R}^d)$ inner product with $\partial_x^\alpha \widehat{R}$, summing over $|\alpha| \le s$, and using Lemma 2.3 (1)–(2) together with the Sobolev algebra embedding $H^s(\mathbb{T}^d) \hookrightarrow L^\infty(\mathbb{T}^d)$ ($s > d/2$) and $\|R\|_{H^s_x L^2_\nu} \le C \|R\|_{H^s_x L^2_v} + \|(I-P)R\|_{H^s_x L^2_\nu}$:
+Define the iteration map $\mathcal{T}(R) := \widehat{R}$ as the mild solution of
+$$
+\partial_\tau \widehat{R} + \frac{1}{\delta} v\cdot\nabla_x \widehat{R} - \frac{1}{\delta^2} L \widehat{R} = \frac{2}{\delta}\Gamma(\widetilde{g}_\delta, R) + \Gamma(R, R) + \mathcal{R}_3, \qquad \widehat{R}(0) = R_\delta(0).
+$$
+Because $M(v)$ is independent of $x$, $\partial_x^\alpha$ ($|\alpha| \le s$) commutes identically with $v \cdot \nabla_x$ and $L$. Multiplying by $e^{-2\Lambda\tau} \partial_x^\alpha \widehat{R}$, integrating over $\mathbb{T}^d \times \mathbb{R}^d$, summing over $|\alpha| \le s$, and applying Lemma 2.3 (1)–(2) together with the Sobolev algebra embedding $H^s(\mathbb{T}^d) \hookrightarrow L^\infty(\mathbb{T}^d)$ ($s > d/2$) and $\|R\|_{H^s_x L^2_\nu}^2 \le C_1 \|R\|_{H^s_x L^2_v}^2 + 2\|(I-P)R\|_{H^s_x L^2_\nu}^2$:
 - Since $\Gamma(\cdot,\cdot) \in (\mathrm{Ker}\, L)^\perp$, all $\Gamma$-terms pair exclusively with $(I - P)\partial_x^\alpha \widehat{R}$:
-  $$
-  \big|\langle \partial_x^\alpha \Gamma(\widetilde{g}_\delta, R), (I-P)\partial_x^\alpha \widehat{R} \rangle\big| \le C \|R\|_{H^s_x L^2_\nu} \|(I-P)\widehat{R}\|_{H^s_x L^2_\nu} \le \frac{c_d^{\mathrm{gap}}}{8\delta^2}\|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}^2 + C_1 \delta^2 \|R\|_{H^s_x L^2_\nu}^2,
-  $$
-  $$
-  \delta \big|\langle \partial_x^\alpha \Gamma(R, R), (I-P)\partial_x^\alpha \widehat{R} \rangle\big| \le C \delta \|R\|_{H^s_x L^2_v} \|R\|_{H^s_x L^2_\nu} \|(I-P)\widehat{R}\|_{H^s_x L^2_\nu} \le \frac{c_d^{\mathrm{gap}}}{8\delta^2}\|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}^2 + C_1 \delta^4 \|R\|_{H^s_x L^2_v}^2 \|R\|_{H^s_x L^2_\nu}^2.
-  $$
-- For $\mathcal{R}_3$: $|\langle \partial_x^\alpha \mathcal{R}_3, \partial_x^\alpha \widehat{R} \rangle| \le \|\mathcal{R}_3\|_{H^s_x L^2_v} \|\widehat{R}\|_{H^s_x L^2_v}$.
+  - For the $\frac{2}{\delta}\Gamma(\widetilde{g}_\delta, R)$ term (with constant $C_0$ depending only on $d, s$, and the uniform norms (3.9)):
+    $$
+    \frac{2}{\delta}\sum_{|\alpha|\le s}\big|\langle \partial_x^\alpha \Gamma(\widetilde{g}_\delta, R), (I-P)\partial_x^\alpha \widehat{R} \rangle\big|
+    \le \frac{C_0}{\delta} \|R\|_{H^s_x L^2_\nu} \|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}
+    \le \frac{c_d^{\mathrm{gap}}}{8\delta^2}\|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}^2 + C_2 \|R\|_{H^s_x L^2_v}^2 + C_3 \|(I-P)R\|_{H^s_x L^2_\nu}^2,
+    $$
+    where $C_2 := \frac{2 C_0^2 C_1}{c_d^{\mathrm{gap}}}$ and $C_3 := \frac{4 C_0^2}{c_d^{\mathrm{gap}}}$ are **independent of $\delta$**.
+  - For the quadratic term $\Gamma(R, R)$:
+    $$
+    \sum_{|\alpha|\le s}\big|\langle \partial_x^\alpha \Gamma(R, R), (I-P)\partial_x^\alpha \widehat{R} \rangle\big|
+    \le C_4 \|R\|_{H^s_x L^2_v} \|R\|_{H^s_x L^2_\nu} \|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}
+    \le \frac{c_d^{\mathrm{gap}}}{8\delta^2}\|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}^2 + \frac{2 C_4^2 \delta^2}{c_d^{\mathrm{gap}}} \|R\|_{H^s_x L^2_v}^2 \|R\|_{H^s_x L^2_\nu}^2.
+    $$
+- For $\mathcal{R}_3$: $\sum_{|\alpha|\le s}|\langle \partial_x^\alpha \mathcal{R}_3, \partial_x^\alpha \widehat{R} \rangle| \le \frac{\Lambda}{4} \|\widehat{R}\|_{H^s_x L^2_v}^2 + \frac{1}{\Lambda}\|\mathcal{R}_3\|_{H^s_x L^2_v}^2$.
 
-Integrating over $[0, \tau]$ and applying Grönwall on $[0, \tau_*]$ yields
+Multiplying by $e^{-2\Lambda\tau}$, integrating from $0$ to $t \in [0, \tau_*]$, absorbing $\frac{\Lambda}{4}\|\widehat{R}\|_{H^s_x L^2_v}^2$ and $\frac{c_d^{\mathrm{gap}}}{4\delta^2}\|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}^2$ into the LHS, and using $\|R(\tau)\|_{H^s_x L^2_v}^2 \le e^{2\Lambda\tau_*}\|R\|_{\mathcal{Y}_{\delta,\Lambda}}^2$ inside the quadratic integral gives, for every $t \in [0, \tau_*]$,
 $$
-\|\widehat{R}\|_{\mathcal{Y}_\delta}^2 \le C_* \Big( \|R_\delta(0)\|_{H^s_x L^2_v}^2 + \|\mathcal{R}_3\|_{L^1_\tau H^s_x L^2_v}^2 + \delta^2 (\tau_* + \delta^2) (1 + \delta^2 \|R\|_{\mathcal{Y}_\delta}^2) \|R\|_{\mathcal{Y}_\delta}^2 \Big).
+\begin{aligned}
+\frac{1}{2} e^{-2\Lambda t}\|\widehat{R}(t)\|_{H^s_x L^2_v}^2 &+ \frac{3\Lambda}{4}\int_0^t e^{-2\Lambda\tau}\|\widehat{R}\|_{H^s_x L^2_v}^2\,\mathrm{d}\tau + \frac{3 c_d^{\mathrm{gap}}}{4\delta^2}\int_0^t e^{-2\Lambda\tau}\|(I-P)\widehat{R}\|_{H^s_x L^2_\nu}^2\,\mathrm{d}\tau \\
+&\le \frac{1}{2}\|R_\delta(0)\|_{H^s_x L^2_v}^2 + \frac{1}{\Lambda}\int_0^{\tau_*} e^{-2\Lambda\tau}\|\mathcal{R}_3\|_{H^s_x L^2_v}^2\,\mathrm{d}\tau \\
+&\quad + \left(\frac{C_2}{\Lambda} + \frac{C_3 \delta^2}{c_d^{\mathrm{gap}}}\right)\|R\|_{\mathcal{Y}_{\delta,\Lambda}}^2 + C_5 \delta^2 e^{2\Lambda\tau_*}\left(\frac{C_1}{\Lambda} + \frac{2\delta^2}{c_d^{\mathrm{gap}}}\right)\|R\|_{\mathcal{Y}_{\delta,\Lambda}}^4,
+\end{aligned}
 $$
-Thus for $M_0 := 2 \sqrt{C_*} (\|R_\delta(0)\|_{H^s_x L^2_v} + \|\mathcal{R}_3\|_{L^1_\tau H^s_x L^2_v}) + 1$ and $\delta \le \delta_0$ sufficiently small, $\mathcal{T}$ maps the closed ball $\{R : \|R\|_{\mathcal{Y}_\delta} \le M_0\}$ into itself. By the identical estimate on differences $\widehat{R}_1 - \widehat{R}_2 = \mathcal{T}(R_1) - \mathcal{T}(R_2)$ (which has zero initial data and zero $\mathcal{R}_3$),
+where $C_5 := \frac{2 C_4^2}{c_d^{\mathrm{gap}}}$. Taking the supremum over $t \in [0, \tau_*]$ for the first term and evaluating at $t = \tau_*$ for the two nonnegative integrals yields
 $$
-\|\mathcal{T}(R_1) - \mathcal{T}(R_2)\|_{\mathcal{Y}_\delta}^2 \le C_*' \delta^2 (\tau_* + \delta^2)(1 + \delta^2 M_0^2) \|R_1 - R_2\|_{\mathcal{Y}_\delta}^2 \le \frac{1}{4} \|R_1 - R_2\|_{\mathcal{Y}_\delta}^2,
+\|\widehat{R}\|_{\mathcal{Y}_{\delta,\Lambda}}^2 \le 4\left[\frac{1}{2}\|R_\delta(0)\|_{H^s_x L^2_v}^2 + \frac{1}{\Lambda}\|\mathcal{R}_3\|_{L^2_\tau H^s_x L^2_v}^2 + \left(\frac{C_2}{\Lambda} + \frac{C_3 \delta^2}{c_d^{\mathrm{gap}}}\right)\|R\|_{\mathcal{Y}_{\delta,\Lambda}}^2 + C_5 \delta^2 e^{2\Lambda\tau_*}\!\left(\frac{C_1}{\Lambda} + \frac{2\delta^2}{c_d^{\mathrm{gap}}}\right)\|R\|_{\mathcal{Y}_{\delta,\Lambda}}^4\right].
 $$
-so $\mathcal{T}$ is a strict contraction on $[0, \tau_*]$ and admits a unique fixed point $R_\delta$ with $\|R_\delta\|_{\mathcal{Y}_\delta} \le M_0$.
+Fix $\Lambda := 32 C_2 + 1$ (independent of $\delta$!), so $4 C_2 / \Lambda \le 1/8$, and set $M_0^2 := 8\big(\|R_\delta(0)\|_{H^s_x L^2_v}^2 + \frac{2}{\Lambda}\|\mathcal{R}_3\|_{L^2_\tau H^s_x L^2_v}^2 + 1\big)$. For all $\delta \le \delta_0$ small enough that $4 C_3 \delta^2 / c_d^{\mathrm{gap}} \le 1/8$ and $16 C_5 \delta^2 e^{2\Lambda\tau_*}(\frac{C_1}{\Lambda} + \frac{2\delta^2}{c_d^{\mathrm{gap}}}) M_0^2 \le 1/8$, $\mathcal{T}$ maps the closed ball $\{R : \|R\|_{\mathcal{Y}_{\delta,\Lambda}} \le M_0\}$ into itself. By the exact same estimate on differences $\widehat{D} = \mathcal{T}(R_1) - \mathcal{T}(R_2)$ (which solves $\partial_\tau\widehat{D} + \frac{1}{\delta}v\cdot\nabla_x\widehat{D} - \frac{1}{\delta^2}L\widehat{D} = \frac{2}{\delta}\Gamma(\widetilde{g}_\delta, D) + \Gamma(R_1 + R_2, D)$ with $\widehat{D}(0) = 0$),
+$$
+\|\mathcal{T}(R_1) - \mathcal{T}(R_2)\|_{\mathcal{Y}_{\delta,\Lambda}}^2 \le 4\left(\frac{C_2}{\Lambda} + \frac{C_3 \delta^2}{c_d^{\mathrm{gap}}} + 4 C_5 \delta^2 e^{2\Lambda\tau_*}\!\left(\frac{C_1}{\Lambda} + \frac{2\delta^2}{c_d^{\mathrm{gap}}}\right) M_0^2\right)\|R_1 - R_2\|_{\mathcal{Y}_{\delta,\Lambda}}^2 \le \frac{3}{8}\|R_1 - R_2\|_{\mathcal{Y}_{\delta,\Lambda}}^2,
+$$
+so $\mathcal{T}$ is a strict contraction on $[0, \tau_*]$ and admits a unique fixed point $R_\delta$ with $\|R_\delta\|_{\mathcal{Y}_{\delta,\Lambda}} \le M_0$, hence $\sup_{\tau \in [0,\tau_*]} \|R_\delta(\tau)\|_{H^s_x L^2_v} \le e^{\Lambda\tau_*} M_0$ uniformly in $\delta \in (0, \delta_0]$.
 
 **Step 2 (A priori $L^\infty$ finiteness and zero-$\delta$-loss $L^\infty_x L^2_v \to L^\infty_{x,v}(\langle v \rangle^\ell)$ bootstrap).**
-Fix $\ell := d + 1$ and define the closed subset $\mathcal{B}_\delta := \{ R \in \mathcal{Y}_\delta : \|R\|_{\mathcal{Y}_\delta} \le M_0,\ \sup_{\tau \in [0,\tau_*]} \|\langle v \rangle^\ell R(\tau)\|_{L^\infty_{x,v}} \le M_1 \}$, where $M_1 := 4(\|h_\delta(0)\|_\infty + C''(N,\eta) M_0 + 1)$ will be specified below; clearly $R^{(0)} \equiv 0 \in \mathcal{B}_\delta$. Given any $R \in \mathcal{B}_\delta$, let $\widehat{R} := \mathcal{T}(R)$ be its linear iterate from Step 1, and set $h := \langle v \rangle^\ell R$ and $\widehat{h} := \langle v \rangle^\ell \widehat{R}$. By Step 1 and Sobolev embedding $H^s(\mathbb{T}^d) \hookrightarrow L^\infty(\mathbb{T}^d)$, $\widehat{R}$ is already known in $L^\infty([0,\tau_*]; L^\infty_x L^2_v)$ with $\sup_{\tau \in [0,\tau_*]} \|\widehat{R}(\tau)\|_{L^\infty_x L^2_v} \le C_S M_0$.
+Fix $\ell := d + 1$ and define the closed subset $\mathcal{B}_\delta := \{ R \in \mathcal{Y}_{\delta,\Lambda} : \|R\|_{\mathcal{Y}_{\delta,\Lambda}} \le M_0,\ \sup_{\tau \in [0,\tau_*]} \|\langle v \rangle^\ell R(\tau)\|_{L^\infty_{x,v}} \le M_1 \}$, where $M_1 := 4(\|h_\delta(0)\|_\infty + C''(N,\eta) e^{\Lambda\tau_*} M_0 + 1)$ is specified below; clearly $R^{(0)} \equiv 0 \in \mathcal{B}_\delta$. Given any $R \in \mathcal{B}_\delta$, let $\widehat{R} := \mathcal{T}(R)$ be its linear iterate from Step 1, and set $h := \langle v \rangle^\ell R$ and $\widehat{h} := \langle v \rangle^\ell \widehat{R}$. By Step 1 and Sobolev embedding $H^s(\mathbb{T}^d) \hookrightarrow L^\infty(\mathbb{T}^d)$, $\widehat{R}$ is already known in $L^\infty([0,\tau_*]; L^\infty_x L^2_v)$ with $\sup_{\tau \in [0,\tau_*]} \|\widehat{R}(\tau)\|_{L^\infty_x L^2_v} \le C_S e^{\Lambda\tau_*} M_0$.
 
-Split the kernel $k_\ell(v, v') = k_\ell^{(c)}(v, v') + k_\ell^{(r)}(v, v')$, where $k_\ell^{(c)}(v, v') := \mathbf{1}_{|v| \le N} \mathbf{1}_{|v'| \le 2N} \mathbf{1}_{|v - v'| \ge \eta}\, k_\ell(v, v')$. By Lemma 2.2,
+Split the kernel $k = k^{(c)} + k^{(r)}$ using the **symmetric** cutoff $\chi_{N,\eta}(v, v') := \mathbf{1}_{\min(|v|,|v'|) \le N}\mathbf{1}_{\max(|v|,|v'|) \le 2N}\mathbf{1}_{|v - v'| \ge \eta}$, and set $k_\ell^{(c)}(v, v') := \langle v \rangle^\ell \langle v' \rangle^{-\ell} k^{(c)}(v, v')$ and $k_\ell^{(r)} := k_\ell - k_\ell^{(c)}$. By Lemma 2.2 (for the exact sum $k = k_{2,a} + k_{2,b} - k_1$),
 $$
-\sup_{v \in \mathbb{R}^d} \int_{\mathbb{R}^d} |k_\ell^{(r)}(v, v')|\,\mathrm{d}v' \le C_\ell \left( \frac{1}{N} + e^{-c N^2/2} + \eta^2 \right) \le \frac{\nu_{d,-}}{4}
+\sup_{v \in \mathbb{R}^d} \int_{\mathbb{R}^d} |k_\ell^{(r)}(v, v')|\,\mathrm{d}v' \le C_\ell \left( \frac{1}{N} + e^{-c N^2/2} + \eta^2 \right) \le \frac{\nu_{d,-}}{4},
 $$
-for $N$ sufficiently large and $\eta$ sufficiently small (independent of $\delta$). On $|v'| \le 2N$, $|k_\ell^{(c)}(v, v')| \le C(N, \eta)$, so by Cauchy–Schwarz in $v'$ alone (no spatial change of variables is needed because we already control $\|\widehat{R}\|_{L^\infty_\tau L^\infty_x L^2_v}$!), $K_\ell^{(c)} \widehat{h} = K_\ell^{(c)}(\langle v \rangle^\ell \widehat{R})$ is a **known** bounded function in $L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)$ with
+and because $k^{(r)}$ is strictly symmetric in $(v, v')$, Schur's test also gives $\|K^{(r)}\|_{L^2_v \to L^2_v} \le \frac{\nu_{d,-}}{4}$ for $N$ sufficiently large and $\eta$ sufficiently small (independent of $\delta$). On the support of $\chi_{N,\eta}$, $|v|, |v'| \le 2N$ and $|v - v'| \ge \eta$, so $|k_\ell^{(c)}(v, v')| \le C(N, \eta)$, and Cauchy–Schwarz in $v'$ alone yields
 $$
-\big\| K_\ell^{(c)} \widehat{h} \big\|_{L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)} \le C'(N, \eta) \|\widehat{R}\|_{L^\infty_\tau L^\infty_x L^2_v} \le C'(N, \eta) C_S M_0.
+\big\| K_\ell^{(c)} \widehat{h} \big\|_{L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)} \le C'(N, \eta) \|\widehat{R}\|_{L^\infty_\tau L^\infty_x L^2_v} \le C'(N, \eta) C_S e^{\Lambda\tau_*} M_0.
 $$
-Define the characteristic Duhamel operator $(\mathcal{S}_\delta F)(\tau, x, v) := \frac{1}{\delta^2}\int_0^\tau e^{-\frac{\nu_d(v)(\tau - s)}{\delta^2}} F(s, x - \frac{\tau - s}{\delta} v, v)\,\mathrm{d}s$. Since $\frac{1}{\delta^2}\int_0^\tau e^{-\nu_d(v)(\tau-s)/\delta^2}\,\mathrm{d}s \le \nu_d(v)^{-1} \le \nu_{d,-}^{-1}$, the operator $\mathcal{S}_\delta K_\ell^{(r)}$ maps $L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)$ to itself with norm $\|\mathcal{S}_\delta K_\ell^{(r)}\|_{L^\infty \to L^\infty} \le \frac{1}{4} < 1$. Moreover, by (2.11) (where $(1 + |v|)$ cancels $\nu_d(v)^{-1}$ and leaves a factor $\delta^2$) and $\|h\|_\infty \le M_1$, the known forcing
+Define the characteristic Duhamel operator $(\mathcal{S}_\delta F)(\tau, x, v) := \frac{1}{\delta^2}\int_0^\tau e^{-\frac{\nu_d(v)(\tau - s)}{\delta^2}} F(s, x - \frac{\tau - s}{\delta} v, v)\,\mathrm{d}s$. Since $\frac{1}{\delta^2}\int_0^\tau e^{-\nu_d(v)(\tau-s)/\delta^2}\,\mathrm{d}s \le \nu_d(v)^{-1} \le \nu_{d,-}^{-1}\langle v \rangle^{-1}$, we have $\|\mathcal{S}_\delta K_\ell^{(r)}\|_{L^\infty \to L^\infty} \le \frac{1}{4} < 1$. Moreover, by Lemma 2.3 (3) (2.11) (where $(1 + |v|)$ cancels $\nu_d(v)^{-1}$) and $\|h\|_\infty \le M_1$, the known forcing
 $$
-\widehat{F}_0(\tau, x, v) := e^{-\frac{\nu_d(v)\tau}{\delta^2}} h_\delta\!\left(0, x - \frac{\tau}{\delta} v, v\right) + \mathcal{S}_\delta\!\Big( K_\ell^{(c)} \widehat{h} + \delta^2 \langle v \rangle^\ell \big( 2\Gamma(\widetilde{g}_\delta, R) + \delta \Gamma(R, R) + \mathcal{R}_3 \big) \Big)(\tau, x, v)
+\widehat{F}_0(\tau, x, v) := e^{-\frac{\nu_d(v)\tau}{\delta^2}} h_\delta\!\left(0, x - \frac{\tau}{\delta} v, v\right) + \mathcal{S}_\delta\!\Big( K_\ell^{(c)} \widehat{h} + \delta^2 \langle v \rangle^\ell \big( \tfrac{2}{\delta}\Gamma(\widetilde{g}_\delta, R) + \Gamma(R, R) + \mathcal{R}_3 \big) \Big)(\tau, x, v)
 \tag{3.14}
 $$
-lies in $L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)$ with $\|\widehat{F}_0\|_\infty \le \|h_\delta(0)\|_\infty + C''(N,\eta) M_0 + C \delta^2 M_1 + C \delta^3 M_1^2 + C \delta^2$. Therefore the linear equation $(I - \mathcal{S}_\delta K_\ell^{(r)}) \widetilde{h} = \widehat{F}_0$ has a unique solution $\widetilde{h} = \sum_{n=0}^\infty (\mathcal{S}_\delta K_\ell^{(r)})^n \widehat{F}_0 \in L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)$ by Neumann series, establishing a priori $L^\infty$ finiteness with zero circularity. Because $\langle v \rangle^{-\ell} \widetilde{h} \in L^\infty_\tau L^2_{x,v}$ solves the exact same linear mild transport-collision equation as $\widehat{R}$ (with $K^{(c)}\widehat{R}$ and $R$-forcing treated as known $L^2$ sources, and $\|\mathcal{S}_\delta K^{(r)}\|_{L^2 \to L^2} \le \frac{1}{4} < 1$ by Schur's test), $L^2$-uniqueness yields $\widehat{h} = \widetilde{h}$ a.e. Hence
+lies in $L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)$ with $\|\widehat{F}_0\|_\infty \le \|h_\delta(0)\|_\infty + C''(N,\eta) e^{\Lambda\tau_*} M_0 + C \delta M_1 + C \delta^2 M_1^2 + C \delta^2$ (note that the factor $\delta^2$ inside $\mathcal{S}_\delta$ multiplies $\frac{2}{\delta}\Gamma(\widetilde{g}_\delta, R)$ to give $O(\delta M_1)$ and $\Gamma(R, R)$ to give $O(\delta^2 M_1^2)$!). Therefore $(I - \mathcal{S}_\delta K_\ell^{(r)}) \widetilde{h} = \widehat{F}_0$ has a unique solution $\widetilde{h} = \sum_{n=0}^\infty (\mathcal{S}_\delta K_\ell^{(r)})^n \widehat{F}_0 \in L^\infty([0,\tau_*]\times\mathbb{T}^d\times\mathbb{R}^d)$ by Neumann series, establishing a priori $L^\infty$ finiteness with zero circularity. Because $\langle v \rangle^{-\ell} \widetilde{h} \in L^\infty_\tau L^2_{x,v}$ (since $\ell = d + 1 > d/2$) solves the exact same linear mild transport-collision equation as $\widehat{R}$ (with $K^{(c)}\widehat{R}$ and $R$-forcing treated as known $L^2$ sources, and $\|\mathcal{S}_\delta K^{(r)}\|_{L^\infty_\tau L^2_{x,v} \to L^\infty_\tau L^2_{x,v}} \le \nu_{d,-}^{-1}\|K^{(r)}\|_{L^2_v \to L^2_v} \le \frac{1}{4} < 1$), $L^2$-uniqueness yields $\widehat{h} = \widetilde{h}$ a.e. Hence
 $$
-\sup_{\tau \in [0,\tau_*]} \|\widehat{h}(\tau)\|_{L^\infty_{x,v}} \le \frac{4}{3} \|\widehat{F}_0\|_\infty \le \frac{4}{3}\Big( \|h_\delta(0)\|_\infty + C''(N,\eta) M_0 + C \delta^2 M_1 + C \delta^3 M_1^2 + C \delta^2 \Big) \le M_1
+\sup_{\tau \in [0,\tau_*]} \|\widehat{h}(\tau)\|_{L^\infty_{x,v}} \le \frac{4}{3} \|\widehat{F}_0\|_\infty \le \frac{4}{3}\Big( \|h_\delta(0)\|_\infty + C''(N,\eta) e^{\Lambda\tau_*} M_0 + C \delta M_1 + C \delta^2 M_1^2 + C \delta^2 \Big) \le M_1
 $$
-for all $\delta \le \delta_0$, proving $\mathcal{T}(\mathcal{B}_\delta) \subseteq \mathcal{B}_\delta$. Passing to the Step 1 contraction limit $R^{(k)} \to R_\delta$ in $\mathcal{Y}_\delta$ (which preserves the uniform $L^\infty$ ball bound by weak-* lower semicontinuity) proves (3.12) and (3.13).
+for all $\delta \le \delta_0$, proving $\mathcal{T}(\mathcal{B}_\delta) \subseteq \mathcal{B}_\delta$. Passing to the Step 1 contraction limit $R^{(k)} \to R_\delta$ in $\mathcal{Y}_{\delta,\Lambda}$ (which preserves the uniform $L^\infty$ ball bound by weak-* lower semicontinuity) proves (3.12), and multiplying by $M^{1/2} = (2\pi)^{-d/4} e^{-|v|^2/4}$ proves the Gaussian bound (3.13).
 
 **Step 3 (Nonnegativity, mass conservation, additive mild equivalence, and Theorem 1.1 hypothesis check).**
 Since $n_0^\delta > 0$, $\sup_{t \in [0, \tau_*/\delta]} \|e^{|v|^2/4} \langle v \rangle^\ell n_\delta(t)\|_\infty \le C$, and $\ell = d + 1$, uniqueness of bounded mild solutions in $L^\infty([0, \tau_*/\delta]; L^\infty_{x,v}(\langle v \rangle^\ell e^{|v|^2/4}))$ holds by Grönwall in $L^1_{x,v}(\langle v \rangle)$. On any sufficiently short interval of length $\tau_{\mathrm{loc}} = c \delta$, the gain-loss Picard iteration $n^{(k+1)}(t) = e^{-\frac{1}{\delta}\int_0^t \nu[n^{(k)}]} n_0 + \frac{1}{\delta}\int_0^t e^{-\frac{1}{\delta}\int_s^t \nu[n^{(k)}]} \mathcal{Q}_+(n^{(k)}, n^{(k)})$ preserves $n^{(k)} \ge 0$ and contracts in $L^\infty_t L^1_{x,v}(\langle v \rangle)$, hence coincides with $n_\delta$ and implies $n_\delta \ge 0$ on $[0, \tau_*/\delta]$ by stepping forward finitely many times. Integrating (1.1) over $\mathbb{T}^d \times \mathbb{R}^d$ gives $\int n_\delta(t) = \int n_0^\delta = 1$. For $\beta = 1/10$, $2\beta = 1/5 < 1/4 < 3/8 < 1/2$, so $e^{2\beta |v|^2} n_\delta(t)$ and $e^{2\beta |v|^2} \nabla_x n_0^\delta$ are uniformly bounded by a constant $A_{\mathrm{NSF}}$ independent of $\delta \in (0, \delta_0]$. Consequently, both $\mathcal{Q}_+(n_\delta, n_\delta)$ and $\mathcal{Q}_-(n_\delta, n_\delta) = \nu[n_\delta] n_\delta$ lie in $L^\infty([0, \tau_*/\delta]; L^\infty_{x,v}(\langle v \rangle^{-1} e^{2\beta|v|^2}))$ and are uniformly integrable along every characteristic $s \mapsto (s, x - (t-s)v, v)$. By the fundamental theorem of calculus for absolutely continuous functions along characteristics, the exponential integrating-factor Duhamel form is identically equivalent to the additive mild formulation $n_\delta(t, x, v) = n_0^\delta(x - tv, v) + \delta^{-1}\int_0^t \mathcal{Q}(n_\delta, n_\delta)(s, x - (t-s)v, v)\,\mathrm{d}s$ for a.e. $(x, v)$, satisfying every hypothesis of Theorem 1.1 ([Hua26, Eq. (1.3)–(1.4)]). $\square$
@@ -539,21 +636,27 @@ $$
   makes every $S(t,x) A_k(t,x)$ symmetric (the off-diagonal entries are $(S A_k)_{0, 1+k} = (S A_k)_{1+k, 0} = T$ and $(S A_k)_{1+k, d+1} = (S A_k)_{d+1, 1+k} = \rho$). Hence (4.4) is a linear symmetric hyperbolic system on $[0, T_*] \times \mathbb{T}^d$ with smooth coefficients, so for any smooth zero-mean initial data (in particular $U_j(0, \cdot) \equiv 0$, which preserves $\int_{\mathbb{T}^d} \rho_j(t, x)\,\mathrm{d}x = 0$), it admits a unique smooth solution $U_j \in C^\infty([0, T_*] \times \mathbb{T}^d)$.
 - At $j = K$, we define $(I - P_{\mathcal{M}}) F_K := \mathcal{L}_{\mathcal{M}}^{-1}\big((\partial_t + v\cdot\nabla_x) F_{K-1} - \sum_{i=1}^{K-1}\mathcal{Q}(F_i, F_{K-i})\big)$ and set $P_{\mathcal{M}} F_K \equiv 0$.
 
-By induction and Proposition 2.4 (2) (differentiating $\mathcal{L}_{\mathcal{M}}^{-1}$ in $(t,x)$ via the rescaling $\xi = (v-u)/\sqrt{T}$ multiplies by polynomials in $\xi$, absorbed by shrinking $\eta$), for every $\eta \in (0, 1/2)$ and every $k \ge 0$,
+We now prove by induction on $j = 0, 1, \dots, K$ that for every $\eta \in (0, 1/2)$ and every derivative order $k \ge 0$,
 $$
-\sup_{t \in [0, T_*]} \sum_{|\alpha| + r \le k} \big\| \mathcal{M}^{-(1 - \eta)} \partial_t^r \partial_x^\alpha F_j(t) \big\|_{L^\infty_{x,v}} \le C_{k,\eta} < \infty \qquad (1 \le j \le K).
+\sup_{t \in [0, T_*]} \sum_{|\alpha| + r \le k} \big\| \mathcal{M}^{-(1 - \eta)} \partial_t^r \partial_x^\alpha F_j(t) \big\|_{L^\infty_{x,v}} \le C_{j,k,\eta} < \infty \qquad (0 \le j \le K).
 \tag{4.6}
 $$
+Indeed, for $j = 0$, $F_0 = \mathcal{M}$ satisfies (4.6) directly because every $(t,x)$-derivative of $\mathcal{M}$ at fixed $v$ is a polynomial in $(v - u)/\sqrt{T}$ times $\mathcal{M}$. Assuming (4.6) holds up to order $j - 1$ for every $\eta \in (0, 1/2)$ and every $k \ge 0$, consider $H_j := (\partial_t + v\cdot\nabla_x) F_{j-1} - \sum_{i=1}^{j-1}\mathcal{Q}(F_i, F_{j-i}) \in (\mathrm{Ker}\,\mathcal{L}_{\mathcal{M}})^\perp$. Given any target $\eta \in (0, 1/2)$ and $k \ge 0$, pick $\eta_0 := \eta/4 < \eta_1 := \eta/2 < \eta$:
+- Applying $\partial^\beta$ ($|\beta| \le k$) to $(\partial_t + v\cdot\nabla_x) F_{j-1}$ yields derivatives of $F_{j-1}$ of order $\le k + 1$ multiplied by at most one power of $v$, which is bounded in $L^\infty(\mathcal{M}^{-(1-\eta_1)})$ by the inductive hypothesis at weight $\eta_0$ (since $|v|\mathcal{M}^{\eta_1 - \eta_0} \le C$).
+- Applying $\partial^\beta$ to $\mathcal{Q}(F_i, F_{j-i})$ via the Leibniz rule $\sum_{\gamma \le \beta}\binom{\beta}{\gamma} \mathcal{Q}(\partial^\gamma F_i, \partial^{\beta-\gamma} F_{j-i})$ and Proposition 2.5 (1) (2.15) with $(\eta_0, \eta_1)$ bounds every term in $L^\infty(\mathcal{M}^{-(1-\eta_1)})$.
+- By Proposition 2.5 (2) (2.16)–(2.17) (built on the corrected two-gain-kernel bound of Proposition 2.4 (2)), $(I - P_{\mathcal{M}}) F_j = \mathcal{L}_{\mathcal{M}}^{-1} H_j$ satisfies (4.6) at weight $\eta$ for every $k \ge 0$.
+- For $1 \le j \le K - 1$, dominated convergence with (4.6) shows that the stress and heat-flux source terms on the RHS of (4.4) belong to $C^\infty([0, T_*] \times \mathbb{T}^d)$; hence the symmetric hyperbolic system (4.4) admits a unique smooth solution $U_j \in C^\infty([0, T_*] \times \mathbb{T}^d)$, and $P_{\mathcal{M}} F_j$ (given by (4.3), or equivalently Proposition 2.5 (3)) also obeys (4.6) for every $\eta \in (0, 1/2)$ and $k \ge 0$ (while $P_{\mathcal{M}} F_K \equiv 0$).
+
 Fix
 $$
 \eta := \min\!\left(\frac{1}{8},\; \frac{T_{\min}}{32 m T_{\max}}\right) > 0.
 $$
-The Hilbert residual
+By (4.6) (applied at weight $\eta/2$) and Proposition 2.5 (1) (2.15) (applied with $(\eta/2, 2\eta)$), the Hilbert residual
 $$
 R_K := -(\partial_t + v \cdot \nabla_x) F_K + \sum_{\substack{1 \le i, j \le K \\ i + j \ge K + 1}} \delta^{i + j - K - 1} \mathcal{Q}(F_i, F_j)
 \tag{4.7}
 $$
-therefore satisfies $\sup_{t \in [0, T_*]} \|\mathcal{M}^{-(1 - 2\eta)} R_K(t)\|_\infty \le C$, and since $T_{\mathrm{glob}} = 2 T_{\max}$ and $\eta \le 1/8$ satisfy $\frac{1 - 2\eta}{2 T_{\max}} \ge \frac{3}{8 T_{\max}} > \frac{1}{4 T_{\mathrm{glob}}} = \frac{1}{8 T_{\max}}$, we have
+satisfies $\sup_{t \in [0, T_*]} \|\mathcal{M}^{-(1 - 2\eta)} R_K(t)\|_\infty \le C$, and since $T_{\mathrm{glob}} = 2 T_{\max}$ and $\eta \le 1/8$ satisfy $\frac{1 - 2\eta}{2 T_{\max}} \ge \frac{3}{8 T_{\max}} > \frac{1}{4 T_{\mathrm{glob}}} = \frac{1}{8 T_{\max}}$, we have
 $$
 \sup_{t \in [0, T_*]} \Big( \big\| \mathcal{M}_*^{-1/2} R_K(t) \big\|_{L^2_{x,v}} + \big\| \langle v \rangle^\ell \mathcal{M}_*^{-1/2} R_K(t) \big\|_{L^\infty_{x,v}} \Big) \le C < \infty.
 \tag{4.8}
@@ -577,10 +680,10 @@ where $\mathcal{N}_\delta(F_R) := \sum_{j=1}^K \delta^{j-1} [\mathcal{Q}(F_j, F_
 
 Write $\mathcal{L}_{\mathcal{M}} F = -\nu_{\mathcal{M}}(t,x,v) F + \mathcal{K}_{\mathcal{M}} F$, where $\nu_{\mathcal{M}}(t,x,v) = \rho(t,x) T(t,x)^{1/2} \nu_d\big((v-u)/\sqrt{T}\big)$ satisfies $\nu_0 \langle v \rangle \le \nu_{\mathcal{M}}(t,x,v) \le \nu_1 \langle v \rangle$ uniformly on $[0, T_*] \times \mathbb{T}^d$. Define the $\mathcal{M}_*$-conjugated operator $K_* g := \mathcal{M}_*^{-1/2} \mathcal{K}_{\mathcal{M}}(\mathcal{M}_*^{1/2} g)$ with kernel $k_*(t, x; v, v')$.
 
-**Lemma 4.1 ($\mathcal{M}_*$-weighted kernel and bilinear bounds with NO restriction on $T_{\max}/T_{\min}$).** *With $T_{\mathrm{glob}} = 2 T_{\max} > T_{\max}$:*
-1. *There exist $C, c > 0$ depending only on $(d, \rho_{\min}, \rho_{\max}, T_{\min}, T_{\max}, \|u\|_\infty)$ such that uniformly on $[0, T_*] \times \mathbb{T}^d$,*
+**Lemma 4.1 ($\mathcal{M}_*$-weighted kernel and bilinear bounds with NO restriction on $T_{\max}/T_{\min}$, using both gain kernels).** *With $T_{\mathrm{glob}} = 2 T_{\max} > T_{\max}$:*
+1. *There exist $C, c > 0$ depending only on $(d, \rho_{\min}, \rho_{\max}, T_{\min}, T_{\max}, \|u\|_\infty)$ such that uniformly on $[0, T_*] \times \mathbb{T}^d$, the full $\mathcal{M}_*$-conjugated kernel $k_* = k_{*,2a} + k_{*,2b} - k_{*,1}$ satisfies*
    $$
-   |k_*(t, x; v, v')| \le C \left[ \frac{1}{|v - v'|^{d-2}} \exp\!\left(-c|v - v'|^2 - c \frac{(|v|^2 - |v'|^2)^2}{|v - v'|^2}\right) + |v - v'| e^{-c(|v|^2 + |v'|^2)} \right].
+   |k_*(t, x; v, v')| \le C \left[ \left(\frac{1}{|v - v'|^{d-2}} + \frac{1}{|v - v'|}\right) \exp\!\left(-c|v - v'|^2 - c \frac{(|v|^2 - |v'|^2)^2}{|v - v'|^2}\right) + |v - v'| e^{-c(|v|^2 + |v'|^2)} \right].
    \tag{4.11}
    $$
    *In particular, the upper bound is symmetric in $(v, v')$, so both row and column integrals satisfy*
@@ -607,17 +710,27 @@ Write $\mathcal{L}_{\mathcal{M}} F = -\nu_{\mathcal{M}}(t,x,v) F + \mathcal{K}_{
    \tag{4.15}
    $$
 
-*Proof.* (1) For the loss-exchange part, $k_{*,1}(v,v') = c_d |v - v'| \frac{\mathcal{M}(v)}{\mathcal{M}_*(v)^{1/2}} \mathcal{M}_*(v')^{1/2}$. The exponent of $\mathcal{M}(v)/\mathcal{M}_*(v)^{1/2}$ is $-\frac{|v-u|^2}{2T} + \frac{|v|^2}{4 T_{\mathrm{glob}}} \le -\big(\frac{1}{2 T_{\max}} - \frac{1}{8 T_{\max}}\big)|v|^2 + C|v| = -\frac{3}{8 T_{\max}}|v|^2 + C|v| \le -\frac{1}{4 T_{\max}}|v|^2 + C'$. For the gain part, energy conservation $|v|^2 - |v'|^2 = |v_1'|^2 - |v_1|^2$ gives
-$$
-\frac{\mathcal{M}(v_1') \mathcal{M}_*(v')^{1/2}}{\mathcal{M}_*(v)^{1/2}} \le C \exp\!\left( -\frac{|v_1' - u|^2}{2T} + \frac{|v_1'|^2 - |v_1|^2}{4 T_{\mathrm{glob}}} \right) \le C' \exp\!\left( -\frac{3}{8 T_{\max}}|v_1'|^2 - \frac{1}{8 T_{\max}}|v_1|^2 + C|v_1'| \right) \le C'' e^{-\frac{1}{10 T_{\max}}(|v_1'|^2 + |v_1|^2)}.
-$$
-Substituting the exact $d$-dimensional Carleman identity (2.4)–(2.5) and integrating over $z \in w^\perp$ yields (4.11). The row bound in (4.12) follows verbatim from Lemma 2.2. For the column bound over $|v| > R$: if $|v'| > R/2$, symmetry of (4.11) gives $\le C'/(1 + R/2)$; if $|v'| \le R/2$, then $|v - v'| > R/2$, so (4.11) decays as $e^{-c R^2/8}$.
+*Proof.* (1) From (1.2), $\mathcal{K}_{\mathcal{M}} = \mathcal{K}_{\mathcal{M},2a} + \mathcal{K}_{\mathcal{M},2b} - \mathcal{K}_{\mathcal{M},1}$.
+- *Loss-exchange $k_{*,1}$:* $k_{*,1}(v,v') = c_d |v - v'| \frac{\mathcal{M}(v)}{\mathcal{M}_*(v)^{1/2}} \mathcal{M}_*(v')^{1/2}$, where $-\frac{|v-u|^2}{2T} + \frac{|v|^2}{4 T_{\mathrm{glob}}} \le -\big(\frac{1}{2 T_{\max}} - \frac{1}{8 T_{\max}}\big)|v|^2 + C|v| \le -\frac{1}{4 T_{\max}}|v|^2 + C'$.
+- *First gain $k_{*,2a}$ ($g$ at $v'$):* By energy conservation $|v|^2 - |v'|^2 = |v_1'|^2 - |v_1|^2$,
+  $$
+  \frac{\mathcal{M}(v_1') \mathcal{M}_*(v')^{1/2}}{\mathcal{M}_*(v)^{1/2}} \le C \exp\!\left( -\frac{|v_1' - u|^2}{2T} + \frac{|v_1'|^2 - |v_1|^2}{4 T_{\mathrm{glob}}} \right) \le C' \exp\!\left( -\frac{3}{8 T_{\max}}|v_1'|^2 - \frac{1}{8 T_{\max}}|v_1|^2 + C|v_1'| \right) \le C'' e^{-\frac{1}{10 T_{\max}}(|v_1'|^2 + |v_1|^2)}.
+  $$
+  Substituting (2.5a)–(2.5b) and integrating over $z \in (v'-v)^\perp$ gives the $|v - v'|^{-(d-2)}$ term in (4.11).
+- *Second gain $k_{*,2b}$ ($g$ at $v_1'$):* By energy conservation $|v|^2 - |v_1'|^2 = |v'|^2 - |v_1|^2$,
+  $$
+  \frac{\mathcal{M}(v') \mathcal{M}_*(v_1')^{1/2}}{\mathcal{M}_*(v)^{1/2}} \le C \exp\!\left( -\frac{|v' - u|^2}{2T} + \frac{|v'|^2 - |v_1|^2}{4 T_{\mathrm{glob}}} \right) \le C'' e^{-\frac{1}{10 T_{\max}}(|v'|^2 + |v_1|^2)}.
+  $$
+  Substituting (2.5c)–(2.5d) and bounding the transverse integral $\int_{(v_1'-v)^\perp} |w'|^{-(d-3)} e^{-\frac{1}{5 T_{\max}}|\tilde{v}_\perp + w'|^2}\,\mathrm{d}\mathcal{H}^{d-1}(w') \le \frac{5 T_{\max}}{2}|\mathbb{S}^{d-2}|$ by symmetric decreasing rearrangement gives the $|v - v'|^{-1}$ term in (4.11).
 
-(2) For (4.13), $|F_j(v_1')| \le C \mathcal{M}(v_1')^{7/8}$ gives
+The row bound in (4.12) follows verbatim from Lemma 2.2 (with $p \in \{d - 2, 1\}$). For the column bound over $|v| > R$: if $|v'| > R/2$, symmetry of (4.11) gives $\le C'/(1 + R/2)$; if $|v'| \le R/2$, then $|v - v'| > R/2$, so (4.11) decays as $e^{-c R^2/8}$.
+
+(2) For (4.13), $|F_j(w)| \le C \mathcal{M}(w)^{7/8}$ implies for both gain terms ($w = v_1'$ with $g(v')$, and $w = v'$ with $g(v_1')$) that
 $$
-\frac{|F_j(v_1')| \mathcal{M}_*(v')^{1/2}}{\mathcal{M}_*(v)^{1/2}} \le C \exp\!\left( -\Big(\frac{7}{16 T_{\max}} - \frac{1}{8 T_{\max}}\Big)|v_1'|^2 - \frac{1}{8 T_{\max}}|v_1|^2 + C|v_1'| \right) \le C' e^{-\frac{1}{10 T_{\max}}(|v_1'|^2 + |v_1|^2)}.
+\frac{|F_j(v_1')|\mathcal{M}_*(v')^{1/2}}{\mathcal{M}_*(v)^{1/2}} \le C' e^{-\frac{1}{10 T_{\max}}(|v_1'|^2 + |v_1|^2)}, \qquad
+\frac{|F_j(v')|\mathcal{M}_*(v_1')^{1/2}}{\mathcal{M}_*(v)^{1/2}} \le C' e^{-\frac{1}{10 T_{\max}}(|v'|^2 + |v_1|^2)},
 $$
-Applying Cauchy–Schwarz in $(\omega, v_1)$ with weight $((v-v_1)\cdot\omega)_+ e^{-\frac{1}{10 T_{\max}}(|v_1|^2 + |v_1'|^2)}$, dividing by $\nu_{\mathcal{M}}(v) \ge \nu_0(1+|v|)$, and applying the pre-post involution $(v,v_1) \leftrightarrow (v',v_1')$ gives (4.13). For (4.14), energy conservation of the global Maxwellian $\mathcal{M}_*$ yields $\mathcal{M}_*(v)^{-1/2}\mathcal{M}_*(v')^{1/2}\mathcal{M}_*(v_1')^{1/2} = \mathcal{M}_*(v_1)^{1/2}$; applying Cauchy–Schwarz with weight $((v-v_1)\cdot\omega)_+ \mathcal{M}_*(v_1)^{1/2}$ and then the pre-post involution gives $\le C \|h_b\|_\infty^2 \iiint ((v-v_1)\cdot\omega)_+ \langle v_1 \rangle^{-2\ell} |g_a(v)|^2\,\mathrm{d}\omega\,\mathrm{d}v_1\,\mathrm{d}v \le C' \|h_b\|_\infty^2 \|g_a\|_\nu^2$ since $2\ell > d + 1$. Inequality (4.15) follows identically from (2.11) with $M$ replaced by $\mathcal{M}_*$. $\square$
+since $\frac{7}{16 T_{\max}} - \frac{1}{8 T_{\max}} = \frac{5}{16 T_{\max}} > \frac{1}{10 T_{\max}}$. Applying Cauchy–Schwarz in $(\omega, v_1)$ with the respective exponential weights (each integrating to $\le C(1+|v|) \le C'\nu_{\mathcal{M}}(v)$), dividing by $\nu_{\mathcal{M}}(v) \ge \nu_0$, and applying the pre-post involution $(v, v_1) \leftrightarrow (v', v_1')$ (plus relabeling $v \leftrightarrow v_1$ for the second gain term) yields (4.13); the loss terms follow directly from $|v - v_1| \le (1 + |v|)(1 + |v_1|)$. For (4.14), energy conservation of the global Maxwellian $\mathcal{M}_*$ gives $\mathcal{M}_*(v)^{-1/2}\mathcal{M}_*(v')^{1/2}\mathcal{M}_*(v_1')^{1/2} = \mathcal{M}_*(v_1)^{1/2}$; applying Cauchy–Schwarz with weight $((v-v_1)\cdot\omega)_+ \mathcal{M}_*(v_1)^{1/2}$ and then the pre-post involution (and $v \leftrightarrow v_1$ relabeling for the symmetric term) gives $\le C \|h_b\|_\infty^2 \iiint ((v-v_1)\cdot\omega)_+ \langle v_1 \rangle^{-2\ell} |g_a(v)|^2\,\mathrm{d}\omega\,\mathrm{d}v_1\,\mathrm{d}v \le C' \|h_b\|_\infty^2 \|g_a\|_\nu^2$ since $2\ell > d + 1$. Inequality (4.15) follows identically from (2.11) with $M$ replaced by $\mathcal{M}_*$. $\square$
 
 ### 4.3 Coupled $(g_1, g_2)$ Energy Estimate and Single-Iteration $L^2 \to L^\infty$ Closure
 
@@ -682,10 +795,28 @@ $$
 \tag{4.23}
 $$
 
-**Step 2 (Linear well-posedness, a priori $L^\infty$ finiteness, and single-iteration $L^2 \to L^\infty$ bootstrap).**
-Define the Picard iteration $(g_1^{(k)}, g_2^{(k)}) \mapsto (g_1^{(k+1)}, g_2^{(k+1)})$ on $[0, T_*]$ starting from $(g_1^{(0)}, g_2^{(0)}) = (0, 0)$, where $(g_1^{(k+1)}, g_2^{(k+1)})$ solves the linear coupled system obtained from (4.17) by keeping all linear terms $\mathcal{L}_{\mathrm{pert}}(F_R^{(k+1)}) := \sum_{j=1}^K \delta^{j-1}[\mathcal{Q}(F_j, F_R^{(k+1)}) + \mathcal{Q}(F_R^{(k+1)}, F_j)]$ on the left-hand side and freezing only the quadratic input $S^{(k)} := \delta^{m-1}\mathcal{M}_*^{-1/2}\mathcal{Q}(F_R^{(k)}, F_R^{(k)}) + \mathcal{M}_*^{-1/2} R_K$ on the right-hand side.
+**Step 2 (Rigorous time-dependent linear evolution with spatial transport, a priori $L^\infty$ finiteness, and single-iteration $L^2 \to L^\infty$ bootstrap).**
+Define the Picard iteration $(g_1^{(k)}, g_2^{(k)}) \mapsto (g_1^{(k+1)}, g_2^{(k+1)})$ on $[0, T_*]$ starting from $(g_1^{(0)}, g_2^{(0)}) = (0, 0)$, where $(g_1^{(k+1)}, g_2^{(k+1)})$ solves the non-autonomous linear coupled transport system obtained from (4.17) by keeping all linear terms $\mathcal{L}_{\mathrm{pert}}(F_R^{(k+1)}) := \sum_{j=1}^K \delta^{j-1}[\mathcal{Q}(F_j, F_R^{(k+1)}) + \mathcal{Q}(F_R^{(k+1)}, F_j)]$ on the left-hand side and freezing only the quadratic input $S^{(k)} := \delta^{m-1}\mathcal{M}_*^{-1/2}\mathcal{Q}(F_R^{(k)}, F_R^{(k)}) + \mathcal{M}_*^{-1/2} R_K$ on the right-hand side.
 
-- *(Linear well-posedness in $L^2 \times L^2$)* Equip $\mathcal{H}_\delta := L^2(\mathbb{T}^d \times \mathbb{R}^d) \times L^2(\mathbb{T}^d \times \mathbb{R}^d)$ with the weighted inner product $\langle (g_1, g_2), (\tilde{g}_1, \tilde{g}_2)\rangle_{\mathcal{H}_\delta} := \langle g_1, \tilde{g}_1\rangle_{L^2} + \delta^{-1}\langle g_2, \tilde{g}_2\rangle_{L^2}$. By the exact calculation (4.20)–(4.22) (with Lemma 4.1 (4.13) absorbing the $\nu_{\mathcal{M}}$-bounded linear perturbations $\mathcal{Q}(F_j, \cdot)$ into $\frac{\nu_0}{16\delta^2}\|g_2\|_\nu^2$ and $\frac{c_1}{2\delta}\|(I-P_{\mathcal{M}})g_1\|_\nu^2$ for $\delta \le \delta_0$), the linear spatial-velocity operator $\mathcal{A}_\delta(t)$ of (4.17) satisfies $\langle (\mathcal{A}_\delta(t) + \omega I) U, U\rangle_{\mathcal{H}_\delta} \ge \frac{c_1}{2\delta}\|(I-P_{\mathcal{M}}) g_1\|_\nu^2 + \frac{\nu_0}{16\delta^2}\|g_2\|_\nu^2$ for $\omega := C_*(R) + 1$. Thus $\mathcal{A}_\delta(t)$ is $\omega$-dissipative (equivalently, maximally accretive after shift by $\omega I$, with Lions–Lax–Milgram coercivity in $L^2([0,T_*]; L^2_\nu \times L^2_\nu)$); given any $S^{(k)} \in L^2([0,T_*]; L^2_{\nu^{-1}})$, the linear system admits a unique mild solution $(g_1^{(k+1)}, g_2^{(k+1)}) \in C([0,T_*]; L^2 \times L^2)$ satisfying the energy bound (4.23).
+- *(Rigorous non-autonomous linear evolution with spatial transport in $L^2 \times L^2$)* Rewrite the linear system for $U = (g_1, g_2)$ with source $S \in L^2([0, T_*]; L^2_{\nu^{-1}})$ in characteristic-damping form:
+  $$
+  \left(\partial_t + v\cdot\nabla_x + \frac{\nu_{\mathcal{M}}(t,x,v)}{\delta}\right) \begin{pmatrix} g_1 \\ g_2 \end{pmatrix} = \mathcal{B}_{\mathrm{bdd}}(t) \begin{pmatrix} g_1 \\ g_2 \end{pmatrix} + \begin{pmatrix} 0 \\ \mathcal{M}_*^{-1/2}\mathcal{L}_{\mathrm{pert}}(\mathcal{M}^{1/2} g_1 + \mathcal{M}_*^{1/2} g_2) + S \end{pmatrix},
+  $$
+  where $\mathcal{B}_{\mathrm{bdd}}(t)$ collects the $L^2_{x,v} \to L^2_{x,v}$-bounded operators $-\mathbf{1}_{|v|\le R} A$, $\frac{1}{\delta} K_{\mathcal{M}}$, $\frac{1}{\delta}\mathbf{1}_{|v|\le R}\mathcal{M}^{-1/2}\mathcal{K}_{\mathcal{M}}(\mathcal{M}_*^{1/2}\cdot)$, $-\mathbf{1}_{|v|>R} A \frac{\mathcal{M}^{1/2}}{\mathcal{M}_*^{1/2}}$, and $\frac{1}{\delta}\mathbf{1}_{|v|>R} K_*$, obeying $\|\mathcal{B}_{\mathrm{bdd}}(t)\|_{L^2 \to L^2} \le C_B(R) \delta^{-1}$ uniformly on $[0, T_*]$ (by Lemmas 2.2 and 4.1). Define the explicit free-transport damping propagator
+  $$
+  (\mathcal{U}(t, s) f)(x, v) := \exp\!\left(-\frac{1}{\delta}\int_s^t \nu_{\mathcal{M}}(\sigma, x - (t-\sigma)v, v)\,\mathrm{d}\sigma\right) f\big(x - (t - s)v, v\big).
+  $$
+  For any subinterval $[t_0, t_1] \subseteq [0, T_*]$ of length $\Delta t = t_1 - t_0$, equip $C([t_0, t_1]; L^2_{x,v}^2) \cap L^2([t_0, t_1]; (L^2_\nu)^2)$ with the Banach norm $\|U\|_{\mathcal{E}([t_0, t_1])}^2 := \sup_{t \in [t_0, t_1]} \|U(t)\|_{L^2}^2 + \frac{1}{\delta}\int_{t_0}^{t_1} \|U(s)\|_\nu^2\,\mathrm{d}s$. Along each characteristic $x(t) = x_0 + tv$ (measure-preserving on $\mathbb{T}^d$), differentiating $\frac{1}{2}|w(t, x_0 + tv, v)|^2$ for $w(t) := \int_{t_0}^t \mathcal{U}(t, s) f(s)\,\mathrm{d}s$ ($f \in L^2([t_0, t_1]; L^2_{\nu^{-1}})$) and integrating over $(x_0, v)$ via Fubini gives the exact characteristic energy bound
+  $$
+  \sup_{t \in [t_0, t_1]} \|w(t)\|_{L^2_{x,v}}^2 + \frac{1}{\delta}\int_{t_0}^{t_1} \|w(s)\|_{L^2_\nu}^2\,\mathrm{d}s \le \delta \int_{t_0}^{t_1} \|f(s)\|_{L^2_{\nu^{-1}}}^2\,\mathrm{d}s.
+  $$
+  Let $\Psi_{t_0}(U)(t) := \mathcal{U}(t, t_0) U(t_0) + \int_{t_0}^t \mathcal{U}(t, s) [\mathcal{B}_{\mathrm{bdd}}(s) U(s) + (0, \mathcal{M}_*^{-1/2}\mathcal{L}_{\mathrm{pert}}(\mathcal{M}^{1/2} g_1 + \mathcal{M}_*^{1/2} g_2) + S)(s)]\,\mathrm{d}s$. By Lemma 4.1 (4.13) (since $\mathcal{M}^{1/2}/\mathcal{M}_*^{1/2} \le C$), $\|\nu_{\mathcal{M}}^{-1/2}\mathcal{M}_*^{-1/2}\mathcal{L}_{\mathrm{pert}}(\mathcal{M}^{1/2} g_1 + \mathcal{M}_*^{1/2} g_2)\|_{L^2} \le C_L (\|g_1\|_\nu + \|g_2\|_\nu)$ with $C_L$ independent of $\delta$. Hence for any $U, \widetilde{U}$ sharing initial data at $t_0$ ($D = U - \widetilde{U}$),
+  $$
+  \|\Psi_{t_0}(U) - \Psi_{t_0}(\widetilde{U})\|_{\mathcal{E}([t_0, t_1])}^2
+  \le 2\delta \int_{t_0}^{t_1} \Big( \nu_0^{-1} C_B(R)^2 \delta^{-2} \|D(s)\|_{L^2}^2 + 2 C_L^2 \|D(s)\|_\nu^2 \Big)\,\mathrm{d}s
+  \le \Big( \frac{2 C_B(R)^2}{\nu_0 \delta} \Delta t + 4 C_L^2 \delta^2 \Big) \|D\|_{\mathcal{E}([t_0, t_1])}^2.
+  $$
+  Choosing $\delta \le \delta_0$ so $4 C_L^2 \delta^2 \le \frac{1}{8}$ and setting $\Delta t := \min(T_*, \frac{\nu_0 \delta}{16 C_B(R)^2})$, $\Psi_{t_0}$ is a strict contraction (factor $\le \frac{1}{2}$) on $\mathcal{E}([t_0, t_0+\Delta t])$. Stepping forward $\lceil T_* / \Delta t \rceil$ times from $t_0 = 0$ constructs the **unique** mild solution $(g_1^{(k+1)}, g_2^{(k+1)}) \in C([0, T_*]; L^2_{x,v}^2) \cap L^2([0, T_*]; (L^2_\nu)^2)$ of the linear spatial-transport system (4.17) on all of $[0, T_*]$. Furthermore, because both $g_i$ and the transport-collision RHS belong to $L^2([0, T_*]; L^2_\nu)$ and $L^2([0, T_*]; L^2_{\nu^{-1}})$ respectively, integrating the a.e. characteristic identity $\frac{\mathrm{d}}{\mathrm{d}t}\big(\frac{1}{2}|g_i(t, x_0 + tv, v)|^2\big)$ over $(x_0, v) \in \mathbb{T}^d \times \mathbb{R}^d$ by Fubini rigorously justifies the energy inequalities (4.20)–(4.23) without requiring any spatial derivatives of $(g_1, g_2)$.
 
 - *(A priori finiteness of $\|h_R^{(k+1)}\|_{L^\infty([0,T_*]\times\mathbb{T}^d\times\mathbb{R}^d)}$)* Suppose inductively that $\|h_R^{(k)}\|_{L^\infty([0,T_*]\times\mathbb{T}^d\times\mathbb{R}^d)} \le M_\infty \delta^{-d/2} < \infty$. Setting $F_R^{(k+1)} := \mathcal{M}^{1/2} g_1^{(k+1)} + \mathcal{M}_*^{1/2} g_2^{(k+1)}$ and $h := h_R^{(k+1)} = \langle v \rangle^\ell \mathcal{M}_*^{-1/2} F_R^{(k+1)}$, the sum $F_R^{(k+1)}$ satisfies $(\partial_t + v\cdot\nabla_x + \frac{\nu_{\mathcal{M}}}{\delta}) h = \frac{1}{\delta} K_{*,\ell} h + \mathcal{L}_{\mathrm{pert},\ell} h + \widetilde{G}^{(k)}$, where $\mathcal{L}_{\mathrm{pert},\ell} h := \langle v \rangle^\ell \mathcal{M}_*^{-1/2}\mathcal{L}_{\mathrm{pert}}(\mathcal{M}_*^{1/2}\langle v \rangle^{-\ell} h)$ and $\widetilde{G}^{(k)} := \langle v \rangle^\ell S^{(k)}$. Integrating along characteristics $X(s) = x - (t-s)v$ on any short subinterval $[t_0, t_0 + \Delta t] \subseteq [0, T_*]$ of length $\Delta t = c \delta$ ($c > 0$ small, independent of $\delta$) gives
   $$
@@ -728,11 +859,27 @@ $$
 Hence on the closed ball $\{(g_1, g_2) : \sup \|g_1\|_{L^2} + \delta^{-1/2}\sup\|g_2\|_{L^2} \le M_2,\ \delta^{d/2}\sup\|h_R\|_\infty \le M_\infty\}$ (with $M_2 = 2\sqrt{C_3}$, $M_\infty = 4 C_4 M_2 + 1$):
 - The $L^2$ nonlinear bootstrap condition holds: $\delta^{m-1} \|h_R^{(k)}\|_\infty \le M_\infty \delta^{m - 1 - d/2} \le M_\infty \delta^{1/2} \ll 1$, so (4.23) gives $\sup \|g_1^{(k+1)}\|_{L^2} + \delta^{-1/2}\sup\|g_2^{(k+1)}\|_{L^2} \le M_2$.
 - The $L^\infty$ quadratic term in (4.25) satisfies $C \delta^m \|h_R^{(k)}\|_\infty^2 \le C M_\infty^2 \delta^{m - d} = (C M_\infty \delta^{m - d/2}) M_\infty \delta^{-d/2} \ll M_\infty \delta^{-d/2}$, so (4.25) gives $\delta^{d/2}\sup \|h_R^{(k+1)}\|_\infty \le M_\infty$.
-- Weighting differences $D = (D_1, D_2) = (g_1^{(k+1)} - g_1^{(k)}, g_2^{(k+1)} - g_2^{(k)})$ by $e^{-\Lambda t}$ with $\Lambda = C_*(R) + 1$ in the norm
+- **Convergence of the nonlinear remainder iteration:** For $k \ge 1$, set $D^{(k)} = (D_1^{(k)}, D_2^{(k)}) := (g_1^{(k)} - g_1^{(k-1)}, g_2^{(k)} - g_2^{(k-1)})$, $F_D^{(k)} := \mathcal{M}^{1/2} D_1^{(k)} + \mathcal{M}_*^{1/2} D_2^{(k)}$, and $h_D^{(k)} := \langle v \rangle^\ell \mathcal{M}_*^{-1/2} F_D^{(k)}$. Then $D^{(k+1)}$ solves the linear system (4.17) with zero initial data ($D^{(k+1)}(0) = 0$) and quadratic difference source (using symmetry of $\mathcal{Q}$)
   $$
-  \|D\|_{\mathcal{X}_\delta}^2 := \sup_{t \in [0,T_*]} e^{-2\Lambda t}\!\left(\|D_1\|_{L^2}^2 + \frac{1}{\delta}\|D_2\|_{L^2}^2\right) + \int_0^{T_*} e^{-2\Lambda t}\!\left(\frac{c_1}{2\delta}\|(I-P_{\mathcal{M}})D_1\|_\nu^2 + \frac{\nu_0}{16\delta^2}\|D_2\|_\nu^2\right)\mathrm{d}t,
+  \Delta S^{(k)} := \delta^{m-1}\mathcal{M}_*^{-1/2}\mathcal{Q}\big(F_R^{(k)} + F_R^{(k-1)},\, F_D^{(k)}\big).
   $$
-  the exact same calculation gives $\|D^{(k+1)}\|_{\mathcal{X}_\delta} \le C M_\infty \delta^{m - 1 - d/2} \|D^{(k)}\|_{\mathcal{X}_\delta} \le \frac{1}{4}\|D^{(k)}\|_{\mathcal{X}_\delta}$ and $\delta^{d/2}\|e^{-\Lambda t} h_D^{(k+1)}\|_\infty \le C \delta^{1/2}(\|D^{(k)}\|_{\mathcal{X}_\delta} + \delta^{d/2}\|e^{-\Lambda t} h_D^{(k)}\|_\infty)$, proving existence, uniqueness, and (4.18)–(4.19).
+  Weighting by $e^{-\Lambda t}$ with $\Lambda := C_*(R) + 1$ in the complete norm
+  $$
+  \|D\|_{\mathcal{X}_\delta}^2 := \sup_{t \in [0,T_*]} e^{-2\Lambda t}\!\left(\|D_1(t)\|_{L^2}^2 + \frac{1}{\delta}\|D_2(t)\|_{L^2}^2\right) + \int_0^{T_*} e^{-2\Lambda t}\!\left(\frac{c_1}{2\delta}\|(I-P_{\mathcal{M}})D_1\|_\nu^2 + \frac{\nu_0}{16\delta^2}\|D_2\|_\nu^2\right)\mathrm{d}t,
+  $$
+  the exact weighted characteristic energy inequality (4.22) applied to $D^{(k+1)}$ with Lemma 4.1 (4.14) (using $\|h_R^{(k)} + h_R^{(k-1)}\|_\infty \le 2 M_\infty \delta^{-d/2}$ and $\|\mathcal{M}_*^{-1/2} F_D^{(k)}\|_\nu \le C(\|D_1^{(k)}\|_{L^2} + \|(I-P_{\mathcal{M}})D_1^{(k)}\|_\nu + \|D_2^{(k)}\|_\nu)$) gives
+  $$
+  \|D^{(k+1)}\|_{\mathcal{X}_\delta}^2 \le C' M_\infty^2 \delta^{2(m - 1 - d/2)} \int_0^{T_*} e^{-2\Lambda t}\big(\|D_1^{(k)}\|_{L^2}^2 + \|(I-P_{\mathcal{M}})D_1^{(k)}\|_\nu^2 + \|D_2^{(k)}\|_\nu^2\big)\,\mathrm{d}t \le C_5^2 M_\infty^2 (T_* + 1) \delta^{2(m - 1 - d/2)} \|D^{(k)}\|_{\mathcal{X}_\delta}^2,
+  $$
+  hence $\|D^{(k+1)}\|_{\mathcal{X}_\delta} \le C_5' M_\infty \delta^{1/2} \|D^{(k)}\|_{\mathcal{X}_\delta}$ (since $m - 1 - d/2 \ge 1/2$). Simultaneously, applying the single-iteration Vidav/Guo $L^2 \to L^\infty$ estimate (4.25) to $h_D^{(k+1)}$ (which has $h_D^{(k+1)}(0) = 0$ and $\langle v \rangle^\ell |\Delta S^{(k)}| \le 2 C M_\infty \delta^{m - 1 - d/2}(1+|v|)\|h_D^{(k)}\|_\infty$ by Lemma 4.1 (4.15)) and multiplying by $\delta^{d/2}$ yields
+  $$
+  \delta^{d/2} \sup_{t \in [0, T_*]} \|h_D^{(k+1)}(t)\|_\infty \le \big(C_6 M_\infty \delta^{m - d/2}\big) \cdot \delta^{d/2}\sup_{t \in [0, T_*]} \|h_D^{(k)}(t)\|_\infty + C_4 e^{\Lambda T_*} \|D^{(k+1)}\|_{\mathcal{X}_\delta}.
+  $$
+  In the coupled Banach norm $\||D|\| := \|D\|_{\mathcal{X}_\delta} + \eta_* \delta^{d/2}\sup_{t \in [0, T_*]} \|h_D(t)\|_\infty$ with $\eta_* := (8 C_4 e^{\Lambda T_*})^{-1}$ (independent of $\delta$), combining the two inequalities gives
+  $$
+  \||D^{(k+1)}|\| \le \frac{9}{8}\|D^{(k+1)}\|_{\mathcal{X}_\delta} + \big(C_6 M_\infty \delta^{3/2}\big)\eta_*\delta^{d/2}\sup_{t\in[0,T_*]}\|h_D^{(k)}(t)\|_\infty \le \left(\frac{9}{8} C_5' M_\infty \delta^{1/2} + C_6 M_\infty \delta^{3/2}\right) \||D^{(k)}|\| \le \frac{1}{4} \||D^{(k)}|\|
+  $$
+  for all $\delta \le \delta_0$. Thus $\{(g_1^{(k)}, g_2^{(k)})\}$ is a Cauchy sequence converging strongly in $\mathcal{X}_\delta$ and uniformly in $L^\infty([0, T_*]\times\mathbb{T}^d\times\mathbb{R}^d; \langle v \rangle^\ell \mathcal{M}_*^{-1/2})$ to the unique mild solution $(g_1, g_2)$ of (4.17) obeying (4.18)–(4.19).
 
 Nonnegativity $n_\delta(t) \ge 0$ and mass conservation $\int n_\delta(t) = 1$ follow by the identical short-time gain-loss Picard uniqueness argument from Step 3 of Theorem 3.1. For $\beta_{\mathrm{Eul}} = (24 T_{\max})^{-1} = (12 T_{\mathrm{glob}})^{-1}$, we have $2\beta_{\mathrm{Eul}} = \frac{1}{6 T_{\mathrm{glob}}} < \frac{1}{4 T_{\mathrm{glob}}} < \frac{3}{8 T_{\mathrm{glob}}} < \frac{7}{16 T_{\max}}$, so $e^{2\beta_{\mathrm{Eul}}|v|^2} n_\delta(t)$ and $e^{2\beta_{\mathrm{Eul}}|v|^2} \nabla_x n_0^\delta$ are bounded uniformly in $\delta \in (0, \delta_0]$ by a constant $A_{\mathrm{Eul}}$. Consequently, both $\mathcal{Q}_+(n_\delta, n_\delta)$ and $\mathcal{Q}_-(n_\delta, n_\delta) = \nu[n_\delta] n_\delta$ lie in $L^\infty([0, T_*]; L^\infty_{x,v}(\langle v \rangle^{-1} e^{2\beta_{\mathrm{Eul}}|v|^2}))$ and are uniformly integrable along every characteristic, so the exponential integrating-factor Duhamel form is identically equivalent to the additive mild form $n_\delta(t, x, v) = n_0^\delta(x - tv, v) + \delta^{-1}\int_0^t \mathcal{Q}(n_\delta, n_\delta)(s, x - (t-s)v, v)\,\mathrm{d}s$ for a.e. $(x, v)$ required by Theorem 1.1 ([Hua26, Eq. (1.3)–(1.4)]). $\square$
 
@@ -862,13 +1009,14 @@ Apply Theorem 4.2 to obtain the nonnegative mass-1 mild solution $n_\delta$ on $
 
 ## 6. Independent Verification and References
 
-An independent zero-dependency Python 3 verifier (`verify.py`) executed in an isolated environment (`python3 -B -I -W error`) confirms all six algebraic and quantitative pillars across $d \in \{4, 5, 6, 7, 8, 10\}$:
+An independent zero-dependency Python 3 verifier (`verify.py`) executed in an isolated environment (`python3 -u -B -I -W error`) confirms all seven algebraic, analytical, and quantitative pillars across $d \in \{4, 5, 6, 7, 8, 10\}$:
 1. $d$-dimensional sphere/ball identities, angular factor $c_d = |\mathbb{B}^{d-1}|$, and two-sided linear collision frequency bounds for $\nu_d(v)$ verified against 2D quadrature.
-2. Exact rational (`fractions.Fraction`) verification of $\mathrm{Ker}\, L$ orthonormality, Burnett orthogonality $A_{ij}, B_i \perp \mathrm{Ker}\, L$, Boussinesq pressure cancellation, viscosity normalization $(d-1)(d+2)$, thermal diffusivity factor $\frac{2}{d+2}$, and Euler local-Maxwellian moments.
-3. Grad–Carleman kernel singularity $d-2$, Riesz-Young iteration count $m_d = \lfloor d/4 \rfloor + 1$, $L^{-1}$ exponential weight $0 \le \gamma < 1/4$, and Caflisch-splitting exponential margins up to temperature ratio $T_{\max}/T_{\min} = 100$.
-4. Exact symmetry and positive-definiteness of the $(d+2) \times (d+2)$ linearized compressible Euler Friedrichs symmetrizer $S A_k = (S A_k)^T$ for every coordinate direction $k = 1, \dots, d$.
-5. Sobolev/remainder scaling closure ($s = \lfloor d/2 \rfloor + 1 > d/2$, $m = K = \lfloor d/2 \rfloor + 2$, $m - 1 - d/2 \ge 1/2$, $m - d/2 \ge 3/2$).
-6. Explicit joint-scaling inequalities (1.8) and (1.12) against Hua's Theorem 1.1 conditions (1.3) and empirical variance/tail exponents ($\theta_d/2$, $\theta_d/4$, $\theta_d/3$, $2\theta_d/3 > 0$).
+2. Exact two-gain-kernel decomposition $K = K_{2,a} + K_{2,b} - K_1$ derived from (1.2), reproducing the doubled-gain counterexample $(2 K_{2,a} - K_1) h(0) = -\frac{d-3}{d+1} K_1 h(0) \ne 0$ for $d \ge 4$, confirming exact energy conservation $(K_{2,a} + K_{2,b} - K_1) h(0) = 0$ analytically and $L h(e_1) = 0$ by quadrature in $d = 4, 5$, and verifying the rearrangement bound $I_d(v_\perp; a_\gamma) \le I_d(0; a_\gamma)$.
+3. Exact rational (`fractions.Fraction`) verification of $\mathrm{Ker}\, L$ orthonormality, Burnett orthogonality $A_{ij}, B_i \perp \mathrm{Ker}\, L$, Boussinesq pressure cancellation, viscosity normalization $(d-1)(d+2)$, thermal diffusivity factor $\frac{2}{d+2}$, and Euler local-Maxwellian moments.
+4. Grad–Carleman kernel singularities ($d-2$ and $1$), Riesz-Young iteration count $m_d = \lfloor d/4 \rfloor + 1$, $L^{-1}$ exponential weight $0 \le \gamma < 1/4$, and Caflisch-splitting exponential margins up to temperature ratio $T_{\max}/T_{\min} = 100$.
+5. Exact symmetry and positive-definiteness of the $(d+2) \times (d+2)$ linearized compressible Euler Friedrichs symmetrizer $S A_k = (S A_k)^T$ for every coordinate direction $k = 1, \dots, d$.
+6. Exact $\delta^{-2}$ nonlinear scaling in (3.2), recomputed remainder equation (3.11) with $\frac{2}{\delta}\Gamma(\widetilde{g}_\delta, R) + \Gamma(R, R) + \mathcal{R}_3$, Proposition 2.5 weight-ladder closure, and coupled contraction exponents for Theorems 3.1 and 4.2.
+7. Explicit joint-scaling inequalities (1.8) and (1.12) against Hua's Theorem 1.1 conditions (1.3) and empirical variance/tail exponents ($\theta_d/2$, $\theta_d/4$, $\theta_d/3$, $2\theta_d/3 > 0$).
 
 ### Primary Sources Cited
 - **[Hua26]** Z. Hua, *A Periodic Long-Time Boltzmann–Grad Limit in Every Fixed Dimension $d \ge 4$*, arXiv:2609.29566 (2026), Theorem 1.1 and Section 4. https://arxiv.org/abs/2609.29566

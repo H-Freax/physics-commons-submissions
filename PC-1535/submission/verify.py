@@ -308,6 +308,30 @@ def check_bootstrap_constants_and_induction() -> dict:
     C0_univ = 0.5 * ((9.0 / (163840.0 * (math.pi ** 4))) ** (1.0 / 3.0))
     assert C0_univ > 0.0041
 
+    # 6. Reproduce Round-2 cumulative inverse-sprinkling product check after (2.6):
+    # At handoff index k (where log log(4R) ~ 2^{k-3} * log(a_2)),
+    # log(Pi_k^{1/3}) = (1/3)*((k-1)*log B(lam) + 4*log(k!) - log 245760) = (4/3)*k*log k + O(k).
+    # Confirm this grows strictly faster than log(log log R) ~ (k-3)*log 2 + log log a_2,
+    # while remaining o(eta * log log R) for any fixed eta > 0!
+    log_a2_rep = 100.0  # log(a_2) for a_2 ~ e^{100}
+    lam_rep = 1.0
+    B_rep = 245760.0 * (math.pi ** 4) / (9.0 * lam_rep ** 2)
+    ratios_vs_logloglogR = []
+    ratios_vs_eta_loglogR = []
+    eta_test = 0.01
+    for k_idx in [10, 20, 40, 80]:
+        log_Pi_third = ((k_idx - 1) * math.log(B_rep) + 4.0 * math.lgamma(k_idx + 1) - math.log(245760.0)) / 3.0
+        # log(log(4R)) ~ log(0.3) + 2^{k-3} * log(a_2), so log(log(log(4R))) ~ (k-3)*log 2 + log(log a_2)
+        log_log_R_handoff = (2.0 ** (k_idx - 3)) * log_a2_rep
+        log_log_log_R_handoff = (k_idx - 3) * math.log(2.0) + math.log(log_a2_rep)
+        ratios_vs_logloglogR.append(round(log_Pi_third / log_log_log_R_handoff, 4))
+        ratios_vs_eta_loglogR.append(log_Pi_third / (eta_test * log_log_R_handoff))
+    # Confirm (1/3)*log(Pi_k) / log(log log R) grows unboundedly (exceeding 1 and increasing),
+    # ruling out a plain (log log R)^{-1} bound on Pi_k^{-1/3}:
+    assert ratios_vs_logloglogR[-1] > ratios_vs_logloglogR[0] > 1.0
+    # Confirm (1/3)*log(Pi_k) / (eta * log log R) -> 0 rapidly, confirming (log R)^{-eta} holds for every eta > 0:
+    assert ratios_vs_eta_loglogR[-1] < 1e-18
+
     return {
         "passed": True,
         "max_step_ratio": max_step_ratio,
@@ -315,6 +339,8 @@ def check_bootstrap_constants_and_induction() -> dict:
         "old_anchor_log_divergence_at_handoff": round(log_old_ratio, 2),
         "squaring_anchor_a_next_over_bound": round(a_next_sq / bound_a_next, 4),
         "C0_univ": round(C0_univ, 6),
+        "log_Pi_third_over_logloglogR": ratios_vs_logloglogR,
+        "log_Pi_third_over_0p01_loglogR_k80": ratios_vs_eta_loglogR[-1],
         "tested_cases": tested_cases,
     }
 

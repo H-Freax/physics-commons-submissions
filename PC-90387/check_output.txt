@@ -6,30 +6,31 @@ PC-90387 CERTIFIED VERIFICATION SUITE (128-bit Arb + Hardware FE_UPWARD C++17)
   2^(4/3)*B      = [4.239933001 +/- 3.15e-10] < 4.25285584 (TIP_B_UPPER)
   C_osc          = [1.2922638 +/- 7.25e-8] < 1.300786   (C_OSC_UPPER)
   Hex constants  = 7/7 verified against 128-bit Arb
-[Stage 2] Certified LOWER BOUND PASSED in 0.39s:
+[Stage 2] Certified LOWER BOUND PASSED in 0.44s:
   c = 7849364/10000000, explicit b = 1e-8 > 0, Gamma = [0.0386242 +/- 4.29e-8] > 0
   T = [0.7508113792362 +/- 1.27e-14]  ==>  T_* > 0.7508113792
   tip integrand min = [0.121374 +/- 4.73e-7] > 0; broad normalized Q range = [[-0.99999125 +/- 3.51e-9], [4.6498272e-7 +/- 4.33e-15]] subset (-1, 1)
-[Stage 3] Certified THREEFOLD-SYMMETRIC UPPER BOUND PASSED in 20.53s (568 Arb points, 16 shards):
+[Stage 3] Certified THREEFOLD-SYMMETRIC UPPER BOUND PASSED in 27.51s (568 Arb points, 16 shards):
   Control c=4/5: T = [0.7661606750 +/- 4.53e-12], Delta = [0.00161 +/- 4.11e-6] > 0 (certified infeasible)
   Lipschitz L_Delta <= 6.036436210118 on c in [0.784942, 0.788200]
   Bridge T(0.7882)  = [0.75412813624 +/- 3.43e-12] > 0.7540 (strictly overlaps universal proof)
   T(0.784942)       = [0.75081706646 +/- 1.77e-13]  ==>  T_*^sym <= 0.7508170666
-[Stage 4] C++17 FE_UPWARD compiled & cross-checked in 13.89s:
-  1511/1511 elementary interval, sincos_lin_ser5, root-fallback, K2D first-moment & grid-refinement checks 100% contained in 128-bit Arb
+[Stage 4] C++17 FE_UPWARD compiled & cross-checked in 17.69s:
+  1633/1633 elementary interval, sincos_lin_ser5, root-fallback, Filon I0..I3 (both branches), K2D, NaN-guard & grid-refinement checks 100% contained in 128-bit Arb
   Tip cell [9/32, 5/16] at d=7/32 W_m1: old_hi=5.216571e-07 < Arb=5.219231e-07 in [5.219080e-07, 5.219377e-07]; GRID_REFINE=OK
-[Stage 5] Certified UNIVERSAL TINY-TIP SLAB d_0 in (0, 0.004000] PASSED in 9.28s:
+  Broad cell [1/4, 17/64] at d=0.221, m=80 Filon I3: old_hi=0.000110167374670187 < Arb=0.000110178766544805 in [0.000110178526496054, 0.000110179001421205]; NAN_GUARD=OK
+[Stage 5] Certified UNIVERSAL TINY-TIP SLAB d_0 in (0, 0.004000] PASSED in 9.54s:
   leaves = 13270 (ORD=554, DOM=88, T_PRUNE=3066, PASS=9562), splits=12902, TREE_OK=TRUE
-  [main3d] 10000 PHI_PASS certified (17.6s)
-  [main3d] 20000 PHI_PASS certified (31.2s)
-  [main3d] 30000 PHI_PASS certified (47.8s)
-  [main3d] 40000 PHI_PASS certified (74.4s)
-  [main3d] 50000 PHI_PASS certified (108.4s)
-  [main3d] 60000 PHI_PASS certified (128.3s)
-[Stage 6] Certified UNIVERSAL MAIN 3D [0.004000, 0.800000]^3 PASSED in 129.97s:
-  leaves = 72290 (ORD=5338, DOM=32, T_PRUNE=4625, PHI_PASS=62295), splits=72289, TREE_OK=TRUE
+  [main3d] 10000 PHI_PASS certified (23.0s)
+  [main3d] 20000 PHI_PASS certified (40.8s)
+  [main3d] 30000 PHI_PASS certified (63.2s)
+  [main3d] 40000 PHI_PASS certified (95.4s)
+  [main3d] 50000 PHI_PASS certified (136.5s)
+  [main3d] 60000 PHI_PASS certified (166.6s)
+[Stage 6] Certified UNIVERSAL MAIN 3D [0.004000, 0.800000]^3 PASSED in 168.71s:
+  leaves = 72313 (ORD=5348, DOM=32, T_PRUNE=4625, PHI_PASS=62308), splits=72312, TREE_OK=TRUE
 ==============================================================================
-ALL 6 VERIFICATION STAGES PASSED in 174.07s!
+ALL 6 VERIFICATION STAGES PASSED in 223.91s!
   Certified Universal Enclosure:   0.7508113792 < T_*     <= 0.7540        (width = 0.00318862 <= 0.005)
   Certified 3-Fold Enclosure:      0.7508113792 < T_*^sym <= 0.7508170666  (width = 0.00000569)
 ==============================================================================

@@ -1,8 +1,8 @@
 [PASS] Check 1: Exact rational flux & Leibniz identities verified (625 tuples + 2 negative controls)
-[PASS] Check 2: Remainder quotient energy identity Eq. (3.5) verified (2D res=5.51e-09, alias-free orders 1-3 res=3.93e-19; neg controls: no-p=4.10e-05, F_lin-wt=5.24e-06)
+[PASS] Check 2: Remainder quotient energy identity Eq. (3.5) verified (2D res=5.51e-09, alias-free orders 1-3 res=8.81e-19; neg controls: no-p=4.10e-05, F_lin-wt=5.24e-06)
 [PASS] Check 3: Exact Q(sqrt 2) commutator (2.5) and Jacobi Lie algebra (2.26) verified (L=16 + neg controls)
-[PASS] Check 4: Rotation identity (err=4.44e-16), bridge integral=1/12, contraction gap=0.00075, max Schur=1.5353 <= 4
+[PASS] Check 4: Rotation identity (err=4.44e-16), bridge integral=1/12, contraction gap=0.00075, max Schur=1.0235 <= 2, 1-IBP err=2.73e-17, Round-2 s=4/5 & s=1/4 counterexamples & B_in^c verified
 [PASS] Check 5: All bootstrap exponents verified in exact rational arithmetic (1/8+eps < 1/6 < 1/4; 3 negative controls incl. (2.25) boundary passed)
 [PASS] Check 6: Half-line chain RK4 verified (energy err=1.39e-17; weighted L^2_z/H^0.65: eta=0.02->1.9392, eta=0.005->1.9151; zero-lag (1+tau)^a growth=[4.09, 6.34, 11.63] vs tau^a decay=[2.776, 2.588, 2.414])
-[PASS] Check 7: 1D+theta nonlinear PDE smoke test verified (mean err=1.4e-16, min F=0.2862, max PF=0.3630 < 0.5, X6(T)/X6(0)=0.6397, quadratic scaling tilde(2d)/tilde(d)=3.825)
+[PASS] Check 7: 1D+theta nonlinear PDE smoke test verified (mean err=5.6e-17, min F=0.2862, max PF=0.3630 < 0.5, X6(T)/X6(0)=0.6397, quadratic scaling tilde(2d)/tilde(d)=3.825)
 ALL 7 VERIFICATION CHECKS PASSED.

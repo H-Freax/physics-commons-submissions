@@ -436,11 +436,13 @@ def half_width_bucket_merge(left_list, right_list, box_dims, bucket_budget, grou
         right_buckets.setdefault(key, []).append((coord, payload))
 
     merged = []
-    for key, l_items in left_buckets.items():
+    # Deterministic lexicographic order of bucket labels and original input indices (Proposition 4.4)
+    for key in sorted(left_buckets.keys()):
+        l_items = left_buckets[key]
         r_items = right_buckets.get(key)
         if not r_items:
             continue
-        # Disjoint one-to-one pairing inside bucket
+        # Disjoint one-to-one pairing inside bucket by original indices
         m_pairs = min(len(l_items), len(r_items))
         for idx in range(m_pairs):
             lc, lp = l_items[idx]
@@ -554,6 +556,12 @@ def verify_test_1_jacobian_and_weil():
         max_interval_sq_sum = max(max_interval_sq_sum, abs(s_val))
     assert max_interval_sq_sum <= pv_bound_sq
 
+    # Verify Corollary 4.2 generating-set property: S_gen = {[P_a^+ - inf] : a in X_qr} generates ALL of J
+    # (and already the half-interval U_1 generates J since max |hat{mu}_1(chi)| < 1)
+    assert max_interval_sum / (2.0 * len(interval)) < 1.0
+    assert max_interval_sq_sum / (2.0 * len(interval_sq)) < 1.0
+    assert len({dlogs[a] for a in interval}) >= 2  # nontrivial elements in prime-order group M => generates all of J
+
     # Reproduce the F(0)=0 obstruction & Lemma 2.2 X -> X + c isomorphism transfer:
     # On F0(X) = X^5 + X^2 + X over F_101, div(X) = 2((0,0) - inf) gives a nontrivial
     # 2-torsion character chi_0([P_a^+- - inf]) = (a/p) which is identically +1 on X_QR^(2).
@@ -638,6 +646,24 @@ def verify_test_2_ktree_exact_uniformity_and_abelian():
                         assert len(out) == 1
                         z2_counts[out[0][0]] += 1
     assert z2_counts == {(0, 0): 4, (0, 1): 4}
+
+    # Verify exact conditional uniformity given G_ell (bucket, tail, right-filter, accept bits)
+    # on a 2-coordinate box (6, 3) with budget 4 -> b_0 = 1, W = 6, next_dims = [3, 3] (no tail):
+    # Exhaustively enumerate all 18 * 18 = 324 pairs (x, y) in Z_6 x Z_3:
+    # Right-filtered pairs have y_0 in [0, 3) (9 of 18); accepted pairs have x_0 - y_0 in [0, 3) (exact 1/2 -> 81 pairs);
+    # outputs MUST be exact uniform over all 9 elements of [0, 3) x [0, 3) (9 hits each)!
+    cond_counts = {(z0, z1): 0 for z0 in range(3) for z1 in range(3)}
+    for x0 in range(6):
+        for x1 in range(3):
+            for y0 in range(6):
+                for y1 in range(3):
+                    out, od = half_width_bucket_merge(
+                        [((x0, x1), "L")], [((y0, y1), "R")], (6, 3), 4, group_mods=(6, 3)
+                    )
+                    assert od == [3, 3]
+                    if out:
+                        cond_counts[out[0][0]] += 1
+    assert sum(cond_counts.values()) == 81 and all(v == 9 for v in cond_counts.values())
 
     # Multi-level K-tree on a NON-CYCLIC finite Abelian group Z_m1 x Z_m2
     rng = random.Random(2026)

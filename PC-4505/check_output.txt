@@ -83,21 +83,38 @@
     },
     "test_5_schatten_holder_and_kp_convergence": {
       "bdl_delta_KP": 0.5,
-      "bdl_kp_lhs_over_alpha": 3.7681122447167044e-05,
+      "bdl_even_scalar_log_g_star": -56.7463,
+      "bdl_kp_lhs_over_alpha_at_half_g_star": 0.103093,
       "disjoint_factorization_err": 5.296271762229901e-18,
       "eta_bdl_scale8_rev1": 0.017885,
       "eta_hayden_27_16": 0.001531,
       "eta_hayden_3_2": 0.001187,
       "hayden_delta_KP": 1.0,
-      "hayden_kp_lhs_over_alpha": 3.0639513680759025e-07,
-      "hayden_rho_large": 3.334037038755829e-29,
+      "hayden_even_scalar_log_g_star": -107.1473,
+      "hayden_kp_lhs_over_alpha_at_half_g_star": 0.065574,
       "max_imag_correlator_abs": 0.145047,
       "max_time_reversal_conj_err": 1.4387244358677468e-17,
       "neg_ctrl_strong_coupling_rejected": true,
       "norm_HB1_tested": 110.71
+    },
+    "test_6_revision2_counterexamples_and_repairs": {
+      "6A_kms_correct_err": 8.674e-17,
+      "6A_kms_old_swapped_err": 0.328753,
+      "6A_poisson_strip_integral_err": 2.242e-12,
+      "6B_Xi_0_minus_1": 0.002257,
+      "6B_Xi_1_minus_1": 0.026818,
+      "6B_bath_A_max_odd_correlator": 0.0,
+      "6B_even_scalar_activity_bound": 0.213648,
+      "6C_alpha_tilde_correct_dyson_err": 3.014e-05,
+      "6C_alpha_tilde_wrong_comm_order_err": 0.003335,
+      "6C_old_tau_map_err": 0.004424,
+      "6C_step1_t2_exact_vs_pred_err": 7.355e-07,
+      "6C_step2_t1_uhlmann_err": 1.588e-05,
+      "6C_step2_t1_uhlmann_exact": 0.040372,
+      "6C_step2_t1_uhlmann_pred": 0.040388
     }
   },
-  "elapsed_seconds": 3.6788,
+  "elapsed_seconds": 2.6106,
   "problem": "PC-4505",
   "status": "ALL_TESTS_PASSED"
 }

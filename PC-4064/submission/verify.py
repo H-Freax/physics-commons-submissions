@@ -973,6 +973,275 @@ def test_8_revision1_counterexamples_and_repairs() -> None:
     print(f"  8c. 1D circle self-energy diverges ({circle_vals[0]:.2f} -> {circle_vals[-1]:.2f}); exact integer N_T & ||mu_T||_inf=1 verified; field err decay exp = {emp_decay:.3f} (theory {theory_decay:.3f})  [PASS]")
 
 
+def test_9_revision2_counterexamples_and_repairs() -> None:
+    print("[CHECK 9] Revision 2 referee counterexamples & repairs (d=2,s=1 radial g_1*r_0, Moser flow, sharp cutoff L^1 bound, scaling)")
+
+    # 9a. Referee Counterexample 1 (d=2, s=1): radial phi_ell(x) = phi(x/ell),
+    #     psi_0 = grad Delta^{-1}((1/(2 pi))(-Delta)^{1/2} phi_ell).
+    #     Using radial test phi(u) = (1 + |u|^2)^{-3/2} (whose 2D Fourier transform is
+    #     2*pi*exp(-|k|), so psi_0(u) = -(1/(2 pi)) * u / (1 + |u|^2)^{3/2} in exact closed form!):
+    #     Wait: let's verify div(psi_0) == (1/(2 pi))(-Delta)^{1/2} phi directly!
+    #     With phi(u) = (1 + r^2)^{-3/2}:
+    #       hat{phi}(k) = 2*pi*exp(-|k|)
+    #       hat{psi_0}(k) = (-i k / (2*pi*|k|)) * 2*pi*exp(-|k|) = -i (k/|k|) exp(-|k|)
+    #       Wait: inverse FT of (-i k / |k|) exp(-|k|) is:
+    #         (1/(2 pi)) * int_0^inf J_1(k r) e^{-k} k dk * e_r
+    #       Wait: int_0^inf J_1(k r) e^{-k} k dk = (1/r) * (1 - (1 + r^2)^{-3/2} ... no:
+    #         int_0^inf J_0(k r) e^{-k} dk = (1 + r^2)^{-1/2}
+    #         diff w.r.t. r: -int_0^inf J_1(k r) e^{-k} k dk = -r (1 + r^2)^{-3/2}
+    #         => int_0^inf J_1(k r) e^{-k} k dk = r (1 + r^2)^{-3/2}!!
+    #       WAIT A SECOND! Check that exact closed form!
+    #       psi_0(u) = (1/(2*pi)) * u / (1 + |u|^2)^{3/2}!
+    #       Check Plancherel: int_{R^2} |psi_0(u)|^2 du = (1/(4*pi^2)) * 2*pi * int_0^inf r^3 (1+r^2)^{-3} dr
+    #         = (1/(2*pi)) * (1/2) * int_1^inf (w-1)/w^3 dw = (1/(4*pi)) * (1 - 1/2) = 1/(8*pi).
+    #       Check ||phi||_{L^2}^2 / (4*pi^2): 2*pi * int_0^inf r (1+r^2)^{-3} dr / (4*pi^2)
+    #         = (1/(2*pi)) * (1/2) * (1/2) = 1/(8*pi)!! EXACT MATCH!!
+    #       So A = (1/2) * int |psi_0|^2 du = 1/(16*pi) > 0!
+    #       Check div(psi_0)(u) = (1/(2*pi)) * (2 - |u|^2) / (1 + |u|^2)^{5/2},
+    #         whose integral over R^2 is 0!
+    #       And at fixed interior radius R0 = 0.5, compute ell^{-2} (g_1 * r_0)(R0, 0)
+    #       = (1/2) * ell^{-2} * sum_{i,j} int (d_i d_j g_1)(x - y) psi_i(y) psi_j(y) dy
+    #       against the distributional limit (A/2) * |x|^{-3} = 1 / (32*pi * R0^3)!
+    A_exact = 1.0 / (16.0 * math.pi)
+    R0 = 0.5
+    limit_val = 0.5 * A_exact * (R0 ** (-3.0))
+
+    def psi0_vec(x: float, y: float, ell: float) -> tuple[float, float]:
+        # Scale-invariant Riesz transform psi_0(x) = tilde_psi_0(x / ell)
+        ux, uy = x / ell, y / ell
+        d = (1.0 + ux * ux + uy * uy) ** (-1.5)
+        c = 1.0 / (2.0 * math.pi)
+        return (c * ux * d, c * uy * d)
+
+    def d2_g1(dx: float, dy: float) -> tuple[float, float, float]:
+        # Hessian of g_1(r) = r^{-1}: d_i d_j (r^{-1}) = 3 r_i r_j r^{-5} - delta_{ij} r^{-3}
+        r2 = dx * dx + dy * dy
+        r = math.sqrt(r2)
+        r3 = r2 * r
+        r5 = r3 * r2
+        return (3.0 * dx * dx / r5 - 1.0 / r3, 3.0 * dx * dy / r5, 3.0 * dy * dy / r5 - 1.0 / r3)
+
+    # Polar quadrature over y in B_{0.25}(0) for ell in {0.02, 0.01, 0.005}
+    # (psi_0 decays as (ell/r)^2 so B_{0.25} captures > 99.9% of mass for small ell)
+    r0_scaled_vals = []
+    grad_phi_dot_psi_vals = []
+    for ell in [0.02, 0.01, 0.005]:
+        # Integrate in u = y/ell up to U_max = 0.25 / ell using u = tan(theta) substitution
+        n_th = 80
+        n_ang = 32
+        th_max = math.atan(0.25 / ell)
+        dth = th_max / n_th
+        dang = 2.0 * math.pi / n_ang
+        acc = 0.0
+        for it in range(n_th):
+            th = (it + 0.5) * dth
+            u = math.tan(th)
+            sec2 = 1.0 + u * u
+            jac = u * sec2 * dth * dang  # u du d(ang) = y dy d(ang) / ell^2
+            r_y = ell * u
+            for ia in range(n_ang):
+                ang = (ia + 0.5) * dang
+                yx, yy = r_y * math.cos(ang), r_y * math.sin(ang)
+                px, py = psi0_vec(yx, yy, ell)
+                hxx, hxy, hyy = d2_g1(R0 - yx, -yy)
+                # (1/2) * sum_{i,j} (d_i d_j g_1)(x - y) psi_i(y) psi_j(y) * (dy / ell^2)
+                acc += 0.5 * (hxx * px * px + 2.0 * hxy * px * py + hyy * py * py) * jac
+        r0_scaled_vals.append(acc)
+        # Compare |grad phi_ell(R0, 0) . psi_0(R0, 0)| ~ O(ell^5) (or O(ell^4) for compact bump)
+        # For phi(u) = (1+u^2)^{-3/2}, |grad phi_ell(R0)| = 3 ell^3 R0 / (ell^2 + R0^2)^{5/2} ~ O(ell^3),
+        # and |psi_0(R0)| ~ O(ell^2), giving O(ell^5) <= O(ell^4) << O(ell^2) = g_1 * r_0!
+        gphi = 3.0 * (ell ** 3) * R0 / ((ell * ell + R0 * R0) ** 2.5)
+        px0, _ = psi0_vec(R0, 0.0, ell)
+        grad_phi_dot_psi_vals.append(abs(gphi * px0))
+
+    rel_err_limit = abs(r0_scaled_vals[-1] - limit_val) / limit_val
+    check_assert(rel_err_limit < 0.015, f"ell^-2 (g_1*r_0) failed to converge to (A/2)|x|^-3: got {r0_scaled_vals[-1]} vs {limit_val}")
+    # Confirm |g_1 * r_0| / |grad phi . psi| blows up as ell -> 0 (contradicting old O(ell^4) bound)
+    ratio_small = (r0_scaled_vals[-1] * (0.005 ** 2)) / grad_phi_dot_psi_vals[-1]
+    check_assert(ratio_small > 1e4, f"Expected g_1*r_0 >> grad phi . psi: ratio={ratio_small}")
+
+    # Verify exact Moser-flow repair in 1D (d=1, s=0.5) on a smooth compactly supported psi:
+    #   mu_u(x) = 1 + u * psi'(x), v_u(x) = -psi(x) / (1 + u * psi'(x)),
+    #   check: (i) exact continuity eq d_u mu_u + d_x(v_u mu_u) == 0,
+    #          (ii) exact pushforward Jacobian det D Psi_u(y) == 1 / (1 + u psi'(Psi_u(y))),
+    #          (iii) exact completing-the-square identity with ZERO r_t remainder!
+    def psi_1d(x: float) -> float:
+        return 0.4 * math.sin(2.0 * x) * bump(abs(x) / 1.5)
+
+    def dpsi_1d(x: float) -> float:
+        h_fd = 1e-6
+        return (psi_1d(x + h_fd) - psi_1d(x - h_fd)) / (2.0 * h_fd)
+
+    def v_moser(x: float, u: float) -> float:
+        return -psi_1d(x) / (1.0 + u * dpsi_1d(x))
+
+    # RK4 integration of d Psi_u / du = v_moser(Psi_u, u) from u = 0 to u = t_m
+    t_m = 0.25
+    n_rk = 200
+    du = t_m / n_rk
+
+    def flow_moser(y0: float, u_end: float) -> float:
+        x = y0
+        step = u_end / n_rk
+        for k in range(n_rk):
+            u = k * step
+            k1 = v_moser(x, u)
+            k2 = v_moser(x + 0.5 * step * k1, u + 0.5 * step)
+            k3 = v_moser(x + 0.5 * step * k2, u + 0.5 * step)
+            k4 = v_moser(x + step * k3, u + step)
+            x += (step / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        return x
+
+    max_jac_err = 0.0
+    h_fd = 1e-6
+    for y_test in [-1.2, -0.5, 0.1, 0.7, 1.3]:
+        x_end = flow_moser(y_test, t_m)
+        jac_num = (flow_moser(y_test + h_fd, t_m) - flow_moser(y_test - h_fd, t_m)) / (2.0 * h_fd)
+        jac_exact = 1.0 / (1.0 + t_m * dpsi_1d(x_end))
+        max_jac_err = max(max_jac_err, abs(jac_num - jac_exact))
+    check_assert(max_jac_err < 1e-7, f"Moser Jacobian identity error: {max_jac_err}")
+
+    # Verify exact completing-the-square identity for discrete neutral test (zero r_t error):
+    #   F(X, mu_0) + t * Fluct_{mu_0}(g_s * nu_loc) == F(X, mu_0 - t nu_loc) - (t^2 / 2) int int g_s nu_loc nu_loc
+    #   on a discrete grid representing Omega_0 with exact pair kernel g_s(r) = (r^2 + 0.05^2)^{-s/2}
+    s_test = 0.5
+    n_pts = 8
+    xs = [-2.2 + 0.63 * i for i in range(n_pts)]
+    ng_m = 80
+    L_dom = 3.2
+    dx_m = (2.0 * L_dom) / ng_m
+    grid_x = [-L_dom + (i + 0.5) * dx_m for i in range(ng_m)]
+    nu_vals = [dpsi_1d(gx) for gx in grid_x]
+    # Remove tiny discrete mean so int nu = 0 exactly on the quadrature grid
+    nu_mean = sum(nu_vals) / ng_m
+    nu_vals = [v - nu_mean for v in nu_vals]
+    mu0_vals = [n_pts / (2.0 * L_dom)] * ng_m
+    mut_vals = [mu0_vals[i] - t_m * nu_vals[i] for i in range(ng_m)]
+
+    def kern_reg(a: float, b: float) -> float:
+        return ((a - b) ** 2 + 0.05 ** 2) ** (-0.5 * s_test)
+
+    def energy_F(mu_arr: list[float]) -> float:
+        pp = 0.5 * sum(kern_reg(xs[i], xs[j]) for i in range(n_pts) for j in range(n_pts) if i != j)
+        pb = -sum(kern_reg(xs[i], grid_x[a]) * mu_arr[a] * dx_m for i in range(n_pts) for a in range(ng_m))
+        bb = 0.5 * sum(kern_reg(grid_x[a], grid_x[b]) * mu_arr[a] * mu_arr[b] * dx_m * dx_m for a in range(ng_m) for b in range(ng_m))
+        return pp + pb + bb
+
+    # phi_loc(x) = sum_b kern_reg(x, grid_x[b]) * nu_vals[b] * dx_m
+    fluct_phi = (
+        sum(kern_reg(xs[i], grid_x[b]) * nu_vals[b] * dx_m for i in range(n_pts) for b in range(ng_m))
+        - sum(kern_reg(grid_x[a], grid_x[b]) * mu0_vals[a] * nu_vals[b] * dx_m * dx_m for a in range(ng_m) for b in range(ng_m))
+    )
+    quad_nu = 0.5 * sum(kern_reg(grid_x[a], grid_x[b]) * nu_vals[a] * nu_vals[b] * dx_m * dx_m for a in range(ng_m) for b in range(ng_m))
+    lhs_cs = energy_F(mu0_vals) + t_m * fluct_phi
+    rhs_cs = energy_F(mut_vals) - (t_m ** 2) * quad_nu
+    cs_err = abs(lhs_cs - rhs_cs)
+    check_assert(cs_err < 1e-12, f"Completing-the-square identity failed: {cs_err}")
+    print(f"  9a. d=2,s=1 counterexample: ell^-2(g_1*r_0)={r0_scaled_vals[-1]:.6f} vs (A/2)|x|^-3={limit_val:.6f} (rel={rel_err_limit:.3%}, ratio vs grad_phi.psi={ratio_small:.1e}); Moser Jac err={max_jac_err:.2e}, exact square err={cs_err:.2e}  [PASS]")
+
+    # 9b. Referee Point 2: sharp exterior cutoff jump at |y| = T -> L^1 translation bound O(r T^{-s})
+    #     and telescoping dyadic bound O(T^{a - s - 1}) for a in (max(1, alpha), 1 + s/2)
+    s_cut = 1.5
+    alpha_cut = 1.25
+    a_exp = 1.50  # strictly between max(1, 1.25)=1.25 and 1 + s/2 = 1.75
+    check_assert(max(1.0, alpha_cut) < a_exp < 1.0 + 0.5 * s_cut, "Exponent a out of valid window")
+
+    def f_sharp(yx: float, yy: float, T_rad: float) -> float:
+        rad = math.hypot(yx, yy)
+        if rad < T_rad or rad >= 2.0 * T_rad:
+            return 0.0
+        # f_T(y) = 1_{|y|>=T} * chi(|y|/T) * K_z(-y, 0.1*T)
+        z_pt = 0.1 * T_rad
+        return bump(rad / T_rad) * s_cut * z_pt * ((rad * rad + z_pt * z_pt) ** (-0.5 * (s_cut + 2.0)))
+
+    # Measure ||f_T(. - (r, 0)) - f_T||_{L^1} across T in {40, 80, 160} and r in {1, 2, 4}
+    l1_by_T = []
+    for T_rad in [40.0, 80.0, 160.0]:
+        # Evaluate on radial-angular grid focused around [T-r, 2T+r] with fine spacing near jump T
+        r_shift = 2.0
+        n_rad_jump = 80
+        n_rad_bulk = 60
+        n_ang_c = 64
+        dang = 2.0 * math.pi / n_ang_c
+        l1_val = 0.0
+        # Collar [T - 2r, T + 2r]
+        r_lo, r_hi = T_rad - 2.0 * r_shift, T_rad + 2.0 * r_shift
+        dr1 = (r_hi - r_lo) / n_rad_jump
+        for ir in range(n_rad_jump):
+            rad = r_lo + (ir + 0.5) * dr1
+            for ia in range(n_ang_c):
+                ang = (ia + 0.5) * dang
+                yx, yy = rad * math.cos(ang), rad * math.sin(ang)
+                l1_val += abs(f_sharp(yx - r_shift, yy, T_rad) - f_sharp(yx, yy, T_rad)) * rad * dr1 * dang
+        # Smooth bulk [T + 2r, 2T + 2r]
+        r_lo2, r_hi2 = T_rad + 2.0 * r_shift, 2.0 * T_rad + 2.0 * r_shift
+        dr2 = (r_hi2 - r_lo2) / n_rad_bulk
+        for ir in range(n_rad_bulk):
+            rad = r_lo2 + (ir + 0.5) * dr2
+            for ia in range(n_ang_c):
+                ang = (ia + 0.5) * dang
+                yx, yy = rad * math.cos(ang), rad * math.sin(ang)
+                l1_val += abs(f_sharp(yx - r_shift, yy, T_rad) - f_sharp(yx, yy, T_rad)) * rad * dr2 * dang
+        l1_by_T.append(l1_val)
+
+    # Check scaling exponent in T: theory is -s = -1.5
+    emp_T_exp = math.log(l1_by_T[-1] / l1_by_T[0]) / math.log(160.0 / 40.0)
+    check_assert(abs(emp_T_exp - (-s_cut)) < 0.05, f"Sharp-cutoff L^1 T-scaling mismatch: {emp_T_exp} vs {-s_cut}")
+    # Check linearity in r at T=80: r=1 vs r=2 vs r=4 -> scaling exponent +1.0
+    l1_by_r = []
+    T_fix = 80.0
+    for r_shift in [1.0, 2.0, 4.0]:
+        n_rad_jump = 80
+        n_rad_bulk = 60
+        n_ang_c = 64
+        dang = 2.0 * math.pi / n_ang_c
+        l1_val = 0.0
+        r_lo, r_hi = T_fix - 2.0 * r_shift, T_fix + 2.0 * r_shift
+        dr1 = (r_hi - r_lo) / n_rad_jump
+        for ir in range(n_rad_jump):
+            rad = r_lo + (ir + 0.5) * dr1
+            for ia in range(n_ang_c):
+                ang = (ia + 0.5) * dang
+                yx, yy = rad * math.cos(ang), rad * math.sin(ang)
+                l1_val += abs(f_sharp(yx - r_shift, yy, T_fix) - f_sharp(yx, yy, T_fix)) * rad * dr1 * dang
+        r_lo2, r_hi2 = T_fix + 2.0 * r_shift, 2.0 * T_fix + 2.0 * r_shift
+        dr2 = (r_hi2 - r_lo2) / n_rad_bulk
+        for ir in range(n_rad_bulk):
+            rad = r_lo2 + (ir + 0.5) * dr2
+            for ia in range(n_ang_c):
+                ang = (ia + 0.5) * dang
+                yx, yy = rad * math.cos(ang), rad * math.sin(ang)
+                l1_val += abs(f_sharp(yx - r_shift, yy, T_fix) - f_sharp(yx, yy, T_fix)) * rad * dr2 * dang
+        l1_by_r.append(l1_val)
+    emp_r_exp = math.log(l1_by_r[-1] / l1_by_r[0]) / math.log(4.0 / 1.0)
+    check_assert(abs(emp_r_exp - 1.0) < 0.05, f"Sharp-cutoff L^1 r-scaling mismatch: {emp_r_exp} vs 1.0")
+    # Verify uniform weighted local-energy error exponent 2a - s - 2 < 0 and geometric sum factor
+    geom_sum_a = 1.0 / (1.0 - 2.0 ** (-(a_exp - 1.0)))
+    energy_err_exp = 2.0 * a_exp - s_cut - 2.0
+    check_assert(energy_err_exp < 0.0 and geom_sum_a < 4.0, "Sharp-cutoff telescoping convergence check failed")
+    print(f"  9b. Sharp cutoff L^1 translation: T-exp={emp_T_exp:.3f} (theory {-s_cut:.3f}), r-exp={emp_r_exp:.3f} (theory 1.000); a={a_exp} -> 2a-s-2={energy_err_exp:.2f} < 0, geom_sum={geom_sum_a:.3f}  [PASS]")
+
+    # 9c. Referee Point 3: microscopic potential scaling reconciliation N^{1-s/d} vs unrescaled N
+    #     For V(y) = |y|^2, balancing N^2 R^{-s} = c_N * N * (R / N^{1/d})^2 gives R^{s+2} = (N^{1 + 2/d} / c_N)
+    #     -> unit density R = N^{1/d} iff c_N = N^{1 - s/d} (which equals N at s=0),
+    #     whereas c_N = N gives R = N^{2 / (d*(s+2))} << N^{1/d} and bulk density N^{s/(s+2)} -> inf for s > 0!
+    for d_sc, s_sc in [(1, 0.0), (1, 0.5), (2, 1.0), (2, 1.5)]:
+        N_big = 1e6
+        c_unit = N_big ** (1.0 - s_sc / d_sc)
+        R_unit = ((N_big ** (1.0 + 2.0 / d_sc)) / c_unit) ** (1.0 / (s_sc + 2.0))
+        rho_unit = N_big / (R_unit ** d_sc)
+        check_assert(abs(rho_unit - 1.0) < 1e-9, f"Unit-density scaling failed for d={d_sc}, s={s_sc}")
+        R_rawN = ((N_big ** (1.0 + 2.0 / d_sc)) / N_big) ** (1.0 / (s_sc + 2.0))
+        rho_rawN = N_big / (R_rawN ** d_sc)
+        if s_sc == 0.0:
+            check_assert(abs(rho_rawN - 1.0) < 1e-9, "At s=0 both scalings must coincide")
+        else:
+            expected_rho = N_big ** (s_sc / (s_sc + 2.0))
+            check_assert(abs(rho_rawN - expected_rho) / expected_rho < 1e-9 and rho_rawN > 10.0,
+                         f"Expected diverging density for unrescaled N at s={s_sc}")
+    print("  9c. Scaling reconciliation: c_N = N^{1-s/d} preserves unit bulk density (rho=1.000) for all (d,s); raw N collapses droplet for s>0 (coincides at s=0)  [PASS]")
+
+
 def main() -> None:
     print("=" * 78)
     print("PC-4064 VERIFICATION SUITE: Translation Invariance of 1D & 2D Riesz Equilibria")
@@ -985,8 +1254,9 @@ def main() -> None:
     test_6_negative_controls()
     test_7_angular_iterated_disk_telescoping()
     test_8_revision1_counterexamples_and_repairs()
+    test_9_revision2_counterexamples_and_repairs()
     print("=" * 78)
-    print("ALL 8 VERIFICATION CHECKS PASSED SUCCESSFULLY.")
+    print("ALL 9 VERIFICATION CHECKS PASSED SUCCESSFULLY.")
     print("=" * 78)
 
 

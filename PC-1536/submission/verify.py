@@ -571,10 +571,10 @@ def certify_pair_exact_iv(q, d, alpha_num, alpha_den, beta_num=9, beta_den=20):
     # Since label_cost < drop / 2, net_drop > drop / 2!
     net_drop_lb = (drop / IV(4)).lower_iv()
 
-    # Peierls condition: log(1/p_block) = 2^d * net_drop_lb > log(16*e*d) + 2
-    # Equivalently: d*log(2) + log(net_drop_lb) > log(log(16*e*d) + 2)
+    # Peierls condition: log(1/p_block) = 2^d * net_drop_lb > log(16*e*d / delta_blk) + 2
+    # (implies 8*p_block + 4*eta_0 < delta_blk for Proposition 7.2)
     e_iv = IV(1).exp()
-    peierls_req = ((IV(16 * d) * e_iv).log() + IV(2)).log().upper_iv()
+    peierls_req = ((IV(16 * d) * e_iv / delta_blk).log() + IV(2)).log().upper_iv()
     log_log_inv_p = (IV(d) * IV(2).log() + net_drop_lb.log()).lower_iv()
     if not log_log_inv_p.gt(peierls_req):
         return False, {"reason": "peierls_fail"}
@@ -809,7 +809,7 @@ def certify_pair_analytic_iv(q, d, alpha_num=1, alpha_den=4, beta_num=9, beta_de
         return False, {"reason": "label"}
     net_drop_lb = (drop / IV(4)).lower_iv()
     e_iv = IV(1).exp()
-    peierls_req = ((IV(16 * d) * e_iv).log() + IV(2)).log().upper_iv()
+    peierls_req = ((IV(16 * d) * e_iv / delta_blk).log() + IV(2)).log().upper_iv()
     if not (IV(d) * IV(2).log() + net_drop_lb.log()).gt(peierls_req):
         return False, {"reason": "peierls"}
     return True, {"q": q, "d": d, "total_ratio_upper": round(total_ratio.upper(), 6)}
@@ -960,7 +960,7 @@ def certify_smooth_tail_iv(q, d1, alpha_num, alpha_den, beta_num=9, beta_den=20)
         return False, {"reason": "label"}
     net_drop1 = (drop1 / IV(4)).lower_iv()
     e_iv = IV(1).exp()
-    peierls_req = ((IV(16 * d1) * e_iv).log() + IV(2)).log().upper_iv()
+    peierls_req = ((IV(16 * d1) * e_iv / delta_blk).log() + IV(2)).log().upper_iv()
     if not (IV(d1) * IV(2).log() + net_drop1.log()).gt(peierls_req):
         return False, {"reason": "peierls"}
     return True, {"q": q, "d1": d1, "R_cont_upper": round(R_cont.upper(), 6)}
@@ -1064,7 +1064,8 @@ def certify_all_d_from_d0_iv(q, d0, alpha_num, alpha_den, beta_num=9, beta_den=2
             if not (label_num.log() - IV(d) * IV(2).log()).lt((drop / IV(2)).log()):
                 continue
             net_drop_lb = (drop / IV(4)).lower_iv()
-            peierls_req = ((IV(16 * d) * e_iv).log() + IV(2)).log().upper_iv()
+            delta_blk_s2 = IV(100 * beta_num) / IV(801 * beta_den * k_max)
+            peierls_req = ((IV(16 * d) * e_iv / delta_blk_s2).log() + IV(2)).log().upper_iv()
             if not (IV(d) * IV(2).log() + net_drop_lb.log()).gt(peierls_req):
                 continue
             passed_d = True
@@ -1377,10 +1378,141 @@ def verify_layer4(certified_table):
     ok_2938, info_2938 = certify_pair_exact_iv(20, 2938, 1, 4)
     assert ok_2930 and (not ok_2938) and info_2938["total_ratio_upper"] > 1.0012
 
+    # Control 4G (Round 2): Proposition 3.2 parity-ordered pattern on q=3, T_8^146
+    # Coloring: even sites -> 1; odd sites -> 2 if sum_{j=0}^{72} x_j is even, else 3.
+    d_r2 = 146
+
+    def color_r2(x):
+        if sum(x) % 2 == 0:
+            return 1
+        return 2 if (sum(x[:73]) % 2 == 0) else 3
+
+    zero_pt = [0] * d_r2
+    e1_pt = [1] + [0] * (d_r2 - 1)
+    # Transverse neighborhoods M_0^{(1)} and M_{e1}^{(1)} along direction k=0
+    B_e0 = set()
+    A_e0 = set()
+    for j in range(1, d_r2):
+        for sgn in (1, -1):
+            u_nb = zero_pt[:]
+            u_nb[j] = (u_nb[j] + sgn) % 8
+            B_e0.add(color_r2(u_nb))
+            v_nb = e1_pt[:]
+            v_nb[j] = (v_nb[j] + sgn) % 8
+            A_e0.add(color_r2(v_nb))
+    assert B_e0 == {2, 3} and A_e0 == {1}
+    # Old unordered T_e = (B_e, A_e) = ({2,3}, {1}) gives f(0)=1 NOT in T_e(even) -> infinite KL!
+    T_e_old = (B_e0, A_e0)
+    assert color_r2(zero_pt) == 1 and (color_r2(zero_pt) not in T_e_old[0])
+    # Repaired parity-ordered P_e = (A_e, B_e) for even u=0 gives f(0)=1 in P_e(even)={1} (KL=0)
+    # and f(e1)=3 in P_e(odd)={2,3} (KL=log 2, finite!)
+    P_e0 = (A_e0, B_e0)
+    assert P_e0 == ({1}, {2, 3}) and (color_r2(zero_pt) in P_e0[0]) and (color_r2(e1_pt) in P_e0[1])
+    # Also check odd first endpoint e' = (e_1, 2 e_1): P_{e'} = (B_{e'}, A_{e'}) = ({1}, {2, 3})!
+    e2_pt = [2] + [0] * (d_r2 - 1)
+    B_e1 = set()
+    A_e1 = set()
+    for j in range(1, d_r2):
+        for sgn in (1, -1):
+            u_nb = e1_pt[:]
+            u_nb[j] = (u_nb[j] + sgn) % 8
+            B_e1.add(color_r2(u_nb))
+            v_nb = e2_pt[:]
+            v_nb[j] = (v_nb[j] + sgn) % 8
+            A_e1.add(color_r2(v_nb))
+    assert (B_e1, A_e1) == ({1}, {2, 3})
+
+    # Control 4H (Round 2): Proposition 7.1 wrapped-contour counterexample on 8x8 torus T_8^2
+    # Bad rows y2 in {2, 6} separate (0,0) from (0,4) and BOTH avoid horizontal anchoring row y2 = 0!
+    bad_rows = {(x, y) for x in range(8) for y in (2, 6)}
+    assert all(y != 0 for (_, y) in bad_rows)
+    # BFS on l1-graph of T_8^2 \ bad_rows starting from (0, 0)
+    seen = {(0, 0)}
+    queue = [(0, 0)]
+    while queue:
+        cx, cy = queue.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = (cx + dx) % 8, (cy + dy) % 8
+            if (nx, ny) not in bad_rows and (nx, ny) not in seen:
+                seen.add((nx, ny))
+                queue.append((nx, ny))
+    assert (0, 4) not in seen  # separated by the two wrapping bad rows!
+
+    # Control 4I (Round 2): Proposition 7.2 odd-q shifted-grid counterexample & grid-independent E_P repair
+    # q=3, d=4: f(x) = 1 if sum(x) even; else 3 if x_0 and x_1 are both even, else 2.
+    from fractions import Fraction
+    w_frac = (Fraction(1, 4), Fraction(1, 2), Fraction(1, 4))
+    beta_over_2 = Fraction(9, 40)  # beta_face / 2 = 0.225
+    delta_blk_q3 = Fraction(45, 801 * 2)  # 45 / 1602 = 5 / 178
+
+    def f_oddq(x):
+        if sum(x) % 2 == 0:
+            return 1
+        return 3 if (x[0] % 2 == 0 and x[1] % 2 == 0) else 2
+
+    def g_shifted(x):
+        return f_oddq((x[0] + 1, x[1], x[2], x[3]))
+
+    # Check all 8 faces of original block B_0 = {0,1,2}^4
+    min_f_face_c3 = Fraction(1, 1)
+    g_x1_face_c3_vals = []
+    for coord in range(4):
+        for val in (0, 2):
+            tot_odd_f = Fraction(0)
+            c3_odd_f = Fraction(0)
+            tot_even_g = Fraction(0)
+            c3_even_g = Fraction(0)
+            for pt in itertools.product((0, 1, 2), repeat=4):
+                if pt[coord] != val:
+                    continue
+                wt = w_frac[pt[0]] * w_frac[pt[1]] * w_frac[pt[2]] * w_frac[pt[3]]
+                if sum(pt) % 2 == 1:
+                    tot_odd_f += wt
+                    if f_oddq(pt) == 3:
+                        c3_odd_f += wt
+                else:
+                    tot_even_g += wt
+                    if g_shifted(pt) == 3:
+                        c3_even_g += wt
+            dens_f = c3_odd_f / tot_odd_f
+            dens_g = c3_even_g / tot_even_g
+            if dens_f < min_f_face_c3:
+                min_f_face_c3 = dens_f
+            if coord == 0:
+                g_x1_face_c3_vals.append(dens_g)
+    # Original f is P-good on B_0 (min color-3 face density = 1/4 >= 9/40),
+    # while shifted g has ZERO color-3 density on both x_1-even faces!
+    assert min_f_face_c3 == Fraction(1, 4) and min_f_face_c3 >= beta_over_2
+    assert g_x1_face_c3_vals == [Fraction(0), Fraction(0)]
+    # Check grid-independent vertex densities nu_Q on 2^4 periodic fundamental cell {0,1}^4:
+    dom_q3 = [
+        (frozenset({1}), frozenset({2, 3})),
+        (frozenset({2}), frozenset({1, 3})),
+        (frozenset({3}), frozenset({1, 2})),
+        (frozenset({2, 3}), frozenset({1})),
+        (frozenset({1, 3}), frozenset({2})),
+        (frozenset({1, 2}), frozenset({3})),
+    ]
+    for fn_label, fn_col, target_P in (
+        ("f", f_oddq, (frozenset({1}), frozenset({2, 3}))),
+        ("T_e1(f)", g_shifted, (frozenset({2, 3}), frozenset({1}))),
+    ):
+        nus = {}
+        for P_cand in dom_q3:
+            hits = sum(
+                1 for pt in itertools.product((0, 1), repeat=4)
+                if fn_col(pt) in (P_cand[0] if sum(pt) % 2 == 0 else P_cand[1])
+            )
+            nus[P_cand] = Fraction(hits, 16)
+        assert nus[target_P] == Fraction(1, 1) > 1 - Fraction(5, 4) * delta_blk_q3
+        max_other = max(v for k, v in nus.items() if k != target_P)
+        assert max_other == Fraction(7, 8) <= 1 - Fraction(3, 2) * delta_blk_q3
+
     print(f"  PASSED: Bond-RP fails exactly (<F*theta F> = -1/9 < 0), unit-cube root {unit_cube_root.lower():.4f} > 1/3,")
     print(f"          tightness verified at d_0(q)-1 for q in (3,4,5,6,8,10,13,20), (q=3,d=2) rejected ({info_low['reason']}),")
     print(f"          Lemma 5.3 complement counterexample reproduced ({bdry_U_ub_iv.upper():.9f} < {h_harp_ce.lower():.9f}),")
-    print(f"          q=20 non-monotonicity reproduced (d=2930 ok, d=2938 ratio={info_2938['total_ratio_upper']:.8f} > 1).")
+    print(f"          q=20 non-monotonicity reproduced (d=2930 ok, d=2938 ratio={info_2938['total_ratio_upper']:.8f} > 1),")
+    print(f"          Round-2 controls PASSED: Prop 3.2 parity pattern (T_8^146), Prop 7.1 wrapped rows (T_8^2), Prop 7.2 odd-q shift + E_P.")
     return {
         "bond_rp_exact_value": "-1/9",
         "unit_cube_q4_root_lower": round(unit_cube_root.lower(), 6),
@@ -1391,6 +1523,9 @@ def verify_layer4(certified_table):
         "lemma53_h_harp_306": round(h_harp_ce.lower(), 12),
         "q20_d2930_ratio": info_2930["total_ratio_upper"],
         "q20_d2938_ratio": round(info_2938["total_ratio_upper"], 8),
+        "round2_prop32_parity_pattern_reproduced": True,
+        "round2_prop71_wrapped_rows_T8_2_reproduced": True,
+        "round2_prop72_oddq_shifted_grid_reproduced": True,
     }
 
 

@@ -33,9 +33,12 @@ import os
 for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_k, "1")
 
+from decimal import Decimal, localcontext, ROUND_FLOOR, ROUND_CEILING
 import json
 import math
 import time
+import mpmath as mp
+from mpmath import iv
 import numpy as np
 import scipy.optimize as opt
 import scipy.special as sp_special
@@ -365,6 +368,17 @@ def verify_symbolic_nonexistence_theorems() -> dict:
     assert sp.simplify(q_in_e2) == 0, f"Inoz O(2^-a) did not cancel: {q_in_e2}"
     assert sp.simplify(q_in_e3 - 2) == 0, f"lim (3^a gam_Inoz)^2 != 2: {q_in_e3}"
 
+    # Verify the EXACT subleading squared-remainder correction -6 * 3^(-a) * 4^(-a)
+    # in (1/4) sum (c1^2 + c2^2 + c3^2)[Delta H, Q_{e_11}] (Theorem 5(4), Eq. (37a)):
+    d3, d4, e4 = sp.symbols("d3 d4 e4", positive=True)
+    # Exact sum over w = 2, 3 (delta_1 = delta_2 = 0, delta_3 = e3 - e4, delta_4 = e4, delta_{>=5} = 0):
+    rem_w2 = sp.Rational(1, 2) * ((d3 - d4) ** 2 + d4 ** 2 + d3 ** 2)
+    rem_w3 = sp.Rational(1, 2) * (d4 ** 2 + d3 ** 2 + (d3 - d4) ** 2)
+    rem_tot = sp.expand((rem_w2 + rem_w3).subs({d3: e3 - e4, d4: e4}))
+    assert sp.simplify(rem_tot - (2 * e3 ** 2 - 6 * e3 * e4 + 6 * e4 ** 2)) == 0, (
+        f"Subleading -6*3^-a*4^-a mismatch: {rem_tot}"
+    )
+
     # Verify interior cancellation of box kernel g_N: c2 == 0 identically when all 4 g's == 1!
     c1_box = sp.simplify(c1.subs({g012: 1, g123: 1, g013: 1, g023: 1}))
     c2_box = sp.simplify(c2.subs({g012: 1, g123: 1, g013: 1, g023: 1}))
@@ -375,118 +389,275 @@ def verify_symbolic_nonexistence_theorems() -> dict:
 
 
 # ============================================================================
-# SECTION 3: Certified Continuous-Range Bounds (Point 1) & Box Counterexample (Point 2)
+# SECTION 3: Directed-Rounding Continuous-Range Bounds (Eqs. 31, 35) & Box Counterexample
 # ============================================================================
-def _eta_interval_lb(a: float, b: float, M: int, eps_fp: float = 1e-12) -> float:
+def _iv_to_dec_lo(x_iv) -> Decimal:
+    """Convert mpmath.iv interval lower bound strictly outward to Decimal (d <= x_iv.a)."""
+    s = mp.nstr(mp.mpf(x_iv.a), 28)
+    with localcontext() as ctx:
+        ctx.prec = 26
+        ctx.rounding = ROUND_FLOOR
+        d = Decimal(s)
+        while mp.mpf(str(d)) > x_iv.a:
+            d = d.next_minus()
+        return d
+
+
+def _iv_to_dec_hi(x_iv) -> Decimal:
+    """Convert mpmath.iv interval upper bound strictly outward to Decimal (d >= x_iv.b)."""
+    s = mp.nstr(mp.mpf(x_iv.b), 28)
+    with localcontext() as ctx:
+        ctx.prec = 26
+        ctx.rounding = ROUND_CEILING
+        d = Decimal(s)
+        while mp.mpf(str(d)) < x_iv.b:
+            d = d.next_plus()
+        return d
+
+
+def _eta_interval_lb_directed(a_dec: Decimal, b_dec: Decimal, M: int, z2_iv) -> Decimal:
     """
-    Rigorous lower bound on eta_E^Inoz(kappa) for ALL q = exp(-2*kappa) in [a, b]
-    over the full infinite double sum u, v >= 1, using exact monotonicity of f_q(r)
-    and gtilde_q(u,v) in q plus analytic geometric/algebraic tail upper bounds.
+    Rigorous directed-rounding lower bound on eta_E^Inoz(kappa) for ALL q in [a_dec, b_dec]
+    over the full infinite double sum u, v >= 1, using normalized W_hat_q(u,v) = W_q(u,v)/W_q(1,1),
+    exact Decimal ROUND_FLOOR / ROUND_CEILING arithmetic for all rational operations & sums,
+    and mpmath.iv outward-rounded interval arithmetic for transcendental algebraic tails.
     """
-    z2 = (math.pi ** 2) / 6.0
-    ka = -0.5 * math.log(a)
-    r_idx = np.arange(1, 2 * M + 2, dtype=np.float64)
-    u_idx = np.arange(1, M + 1, dtype=np.float64)[:, None]
-    v_idx = np.arange(1, M + 1, dtype=np.float64)[None, :]
-    ui = np.arange(1, M + 1)[:, None]
-    vi = np.arange(1, M + 1)[None, :]
+    one = Decimal(1)
+    two = Decimal(2)
+    with localcontext() as c_dn, localcontext() as c_up:
+        c_dn.prec = 22
+        c_dn.rounding = ROUND_FLOOR
+        c_up.prec = 22
+        c_up.rounding = ROUND_CEILING
 
-    fa = np.empty(2 * M + 2, dtype=np.float64)
-    fb = np.empty(2 * M + 2, dtype=np.float64)
-    fa[1:] = ((1.0 - a) ** 2) * (a ** (r_idx - 1.0)) / ((1.0 - a ** r_idx) ** 2) * (1.0 - eps_fp)
-    fb[1:] = ((1.0 - b) ** 2) * (b ** (r_idx - 1.0)) / ((1.0 - b ** r_idx) ** 2) * (1.0 + eps_fp)
-    fa[1], fb[1] = 1.0 - eps_fp, 1.0 + eps_fp
+        ap_dn = [one] * (2 * M + 2)
+        ap_up = [one] * (2 * M + 2)
+        bp_dn = [one] * (2 * M + 2)
+        bp_up = [one] * (2 * M + 2)
+        for r in range(1, 2 * M + 2):
+            ap_dn[r] = c_dn.multiply(ap_dn[r - 1], a_dec)
+            ap_up[r] = c_up.multiply(ap_up[r - 1], a_dec)
+            bp_dn[r] = c_dn.multiply(bp_dn[r - 1], b_dec)
+            bp_up[r] = c_up.multiply(bp_up[r - 1], b_dec)
 
-    ga = (
-        ((1.0 - a) ** 2) * (1.0 - a * a) * (a ** (u_idx + v_idx - 2.0))
-        / ((1.0 - a ** u_idx) * (1.0 - a ** v_idx) * (1.0 - a ** (u_idx + v_idx)))
-        * (1.0 - eps_fp)
-    )
-    gb = (
-        ((1.0 - b) ** 2) * (1.0 - b * b) * (b ** (u_idx + v_idx - 2.0))
-        / ((1.0 - b ** u_idx) * (1.0 - b ** v_idx) * (1.0 - b ** (u_idx + v_idx)))
-        * (1.0 + eps_fp)
-    )
-    ga[0, 0] = 1.0 - eps_fp
-    gb[0, 0] = 1.0 + eps_fp
+        oma_dn = c_dn.subtract(one, a_dec)
+        omb_up = c_up.subtract(one, b_dec)
+        oma2_dn = c_dn.multiply(oma_dn, oma_dn)
+        omb2_up = c_up.multiply(omb_up, omb_up)
 
-    W_lo = np.maximum(
-        0.0,
-        u_idx * fa[vi] * (fa[ui] - fb[ui + vi]) + v_idx * fa[ui] * (fa[vi] - fb[ui + vi]),
-    ) * (1.0 - eps_fp)
-    W_hi = (
-        u_idx * fb[vi] * (fb[ui] - fa[ui + vi]) + v_idx * fb[ui] * (fb[vi] - fa[ui + vi])
-    ) * (1.0 + eps_fp)
+        fa_dn = [Decimal(0)] * (2 * M + 2)
+        fb_up = [Decimal(0)] * (2 * M + 2)
+        fa_dn[1] = one
+        fb_up[1] = one
+        for r in range(2, 2 * M + 2):
+            da_up = c_up.subtract(one, ap_dn[r])
+            fa_dn[r] = c_dn.divide(c_dn.multiply(oma2_dn, ap_dn[r - 1]), c_up.multiply(da_up, da_up))
+            db_dn = c_dn.subtract(one, bp_up[r])
+            fb_up[r] = c_up.divide(c_up.multiply(omb2_up, bp_up[r - 1]), c_dn.multiply(db_dn, db_dn))
 
-    dot_lo = float(np.sum(W_lo * ga)) * (1.0 - eps_fp)
-    nw2_hi = float(np.sum(W_hi * W_hi)) * (1.0 + eps_fp)
-    ng2_hi = float(np.sum(gb * gb)) * (1.0 + eps_fp)
+        W11_dn = c_dn.multiply(two, c_dn.subtract(one, fb_up[2]))
+        W11_up = c_up.multiply(two, c_up.subtract(one, fa_dn[2]))
+        oma_fac_dn = c_dn.multiply(oma2_dn, c_dn.subtract(one, ap_up[2]))
+        omb_fac_up = c_up.multiply(omb2_up, c_up.subtract(one, bp_dn[2]))
 
-    xb = b * b
-    omx = 1.0 - xb
-    gtail_geo = 2.0 * (xb ** M) / (omx * omx)
-    gtail_alg = (4.0 * (math.cosh(ka) ** 2)) * (2.0 * z2 / (3.0 * (M ** 3)))
-    gtail = min(gtail_geo, gtail_alg) * (1.0 + eps_fp)
+        dot_lo = one
+        nw2_hi = one
+        ng2_hi = one
+        for u in range(1, M + 1):
+            du = Decimal(u)
+            fa_u = fa_dn[u]
+            fb_u = fb_up[u]
+            da_u_up = c_up.subtract(one, ap_dn[u])
+            db_u_dn = c_dn.subtract(one, bp_up[u])
+            for v in range(u, M + 1):
+                if u == 1 and v == 1:
+                    continue
+                mult = one if u == v else two
+                dv = Decimal(v)
+                uv = u + v
+                da_v_up = c_up.subtract(one, ap_dn[v])
+                da_uv_up = c_up.subtract(one, ap_dn[uv])
+                ga = c_dn.divide(
+                    c_dn.multiply(oma_fac_dn, ap_dn[uv - 2]),
+                    c_up.multiply(c_up.multiply(da_u_up, da_v_up), da_uv_up),
+                )
+                db_v_dn = c_dn.subtract(one, bp_up[v])
+                db_uv_dn = c_dn.subtract(one, bp_up[uv])
+                gb = c_up.divide(
+                    c_up.multiply(omb_fac_up, bp_up[uv - 2]),
+                    c_dn.multiply(c_dn.multiply(db_u_dn, db_v_dn), db_uv_dn),
+                )
+                t1_lo = c_dn.multiply(du, c_dn.multiply(fa_dn[v], c_dn.subtract(fa_u, fb_up[uv])))
+                t2_lo = c_dn.multiply(dv, c_dn.multiply(fa_u, c_dn.subtract(fa_dn[v], fb_up[uv])))
+                w_lo = c_dn.add(t1_lo, t2_lo)
+                w_lo = Decimal(0) if w_lo < 0 else c_dn.divide(w_lo, W11_up)
+                t1_hi = c_up.multiply(du, c_up.multiply(fb_up[v], c_up.subtract(fb_u, fa_dn[uv])))
+                t2_hi = c_up.multiply(dv, c_up.multiply(fb_u, c_up.subtract(fb_up[v], fa_dn[uv])))
+                w_hi = c_up.divide(c_up.add(t1_hi, t2_hi), W11_dn)
+                dot_lo = c_dn.add(dot_lo, c_dn.multiply(mult, c_dn.multiply(w_lo, ga)))
+                nw2_hi = c_up.add(nw2_hi, c_up.multiply(mult, c_up.multiply(w_hi, w_hi)))
+                ng2_hi = c_up.add(ng2_hi, c_up.multiply(mult, c_up.multiply(gb, gb)))
 
-    U0 = (xb ** M) / omx
-    U1 = (M * omx + 1.0) * (xb ** M) / (omx * omx)
-    U2 = (xb ** M) * (M * M / omx + 2.0 * M / (omx * omx) + (1.0 + xb) / (omx ** 3))
-    V0, V1, V2 = 1.0 / omx, 1.0 / (omx * omx), (1.0 + xb) / (omx ** 3)
-    wtail_geo = 2.0 * (U2 * V0 + 2.0 * U1 * V1 + U0 * V2)
-    sk_k = math.sinh(ka) / ka
-    wtail_alg = (sk_k ** 8) * (18.0 * z2 / (M ** 3) + (8.0 * ka * ka / 3.0) * (z2 / M + 0.5 / (M * M)))
-    wtail = min(wtail_geo, wtail_alg) * (1.0 + eps_fp)
+        xb_up = bp_up[2]
+        xb_dn = bp_dn[2]
+        omx_dn = c_dn.subtract(one, xb_up)
+        omx2_dn = c_dn.multiply(omx_dn, omx_dn)
+        omx3_dn = c_dn.multiply(omx2_dn, omx_dn)
+        xbM_up = bp_up[2 * M]
+        gtail_geo = c_up.divide(c_up.multiply(two, xbM_up), omx2_dn)
+        DM = Decimal(M)
+        DM2 = Decimal(M * M)
+        U0 = c_up.divide(xbM_up, omx_dn)
+        U1 = c_up.divide(c_up.multiply(c_up.add(c_up.multiply(DM, c_up.subtract(one, xb_dn)), one), xbM_up), omx2_dn)
+        U2 = c_up.multiply(
+            xbM_up,
+            c_up.add(
+                c_up.add(c_up.divide(DM2, omx_dn), c_up.divide(Decimal(2 * M), omx2_dn)),
+                c_up.divide(c_up.add(one, xb_up), omx3_dn),
+            ),
+        )
+        V0 = c_up.divide(one, omx_dn)
+        V1 = c_up.divide(one, omx2_dn)
+        V2 = c_up.divide(c_up.add(one, xb_up), omx3_dn)
+        wtail_geo = c_up.multiply(
+            two,
+            c_up.add(c_up.add(c_up.multiply(U2, V0), c_up.multiply(two, c_up.multiply(U1, V1))), c_up.multiply(U0, V2)),
+        )
+        if b_dec > Decimal("0.8"):
+            ka_iv = -iv.mpf("0.5") * iv.log(iv.mpf(str(a_dec)))
+            ek = iv.exp(ka_iv)
+            emk = iv.exp(-ka_iv)
+            ch = (ek + emk) / iv.mpf(2)
+            sh = (ek - emk) / iv.mpf(2)
+            gtail_alg_iv = (iv.mpf(4) * (ch ** 2)) * (iv.mpf(2) * z2_iv / (iv.mpf(3) * (iv.mpf(M) ** 3)))
+            sk_k = sh / ka_iv
+            wtail_alg_iv = (sk_k ** 8) * (
+                iv.mpf(18) * z2_iv / (iv.mpf(M) ** 3)
+                + (iv.mpf(8) * ka_iv * ka_iv / iv.mpf(3)) * (z2_iv / iv.mpf(M) + iv.mpf("0.5") / (iv.mpf(M) ** 2))
+            )
+            gtail = min(gtail_geo, _iv_to_dec_hi(gtail_alg_iv))
+            wtail_raw = min(wtail_geo, _iv_to_dec_hi(wtail_alg_iv))
+        else:
+            gtail = gtail_geo
+            wtail_raw = wtail_geo
+        wtail = c_up.divide(wtail_raw, c_dn.multiply(W11_dn, W11_dn))
+        den_hi = c_up.multiply(c_up.add(nw2_hi, wtail), c_up.add(ng2_hi, gtail))
+        return c_dn.divide(c_dn.multiply(dot_lo, dot_lo), den_hi)
 
-    return (dot_lo * dot_lo) / ((nw2_hi + wtail) * (ng2_hi + gtail)) * (1.0 - eps_fp)
+
+def _pow_r_neg_alpha_dec_bounds(r_max: int, a_dec: Decimal) -> tuple[list[Decimal], list[Decimal]]:
+    """
+    Rigorous directed-rounding enclosures [lo[r], hi[r]] for r^(-a_dec) (r = 1..r_max)
+    via mpmath.iv outward-rounded exp(-a * log(r)), converted outward to Decimal.
+    """
+    a_iv = iv.mpf(str(a_dec))
+    lo = [Decimal(0)] * (r_max + 1)
+    hi = [Decimal(0)] * (r_max + 1)
+    lo[1] = Decimal(1)
+    hi[1] = Decimal(1)
+    for r in range(2, r_max + 1):
+        val_iv = iv.exp(-a_iv * iv.log(iv.mpf(r)))
+        lo[r] = _iv_to_dec_lo(val_iv)
+        hi[r] = _iv_to_dec_hi(val_iv)
+    return lo, hi
+
+
+def _f_inoz_dec_bounds(r_max: int, q_dec: Decimal) -> tuple[list[Decimal], list[Decimal]]:
+    """Directed-rounding Decimal enclosures for f_q(r) = (1-q)^2 q^(r-1) / (1-q^r)^2."""
+    one = Decimal(1)
+    lo = [Decimal(0)] * (r_max + 1)
+    hi = [Decimal(0)] * (r_max + 1)
+    lo[1] = one
+    hi[1] = one
+    if q_dec == 0:
+        return lo, hi
+    if q_dec == one:
+        with localcontext() as c_dn, localcontext() as c_up:
+            c_dn.prec = 22
+            c_dn.rounding = ROUND_FLOOR
+            c_up.prec = 22
+            c_up.rounding = ROUND_CEILING
+            for r in range(2, r_max + 1):
+                r2 = Decimal(r * r)
+                lo[r] = c_dn.divide(one, r2)
+                hi[r] = c_up.divide(one, r2)
+        return lo, hi
+    with localcontext() as c_dn, localcontext() as c_up:
+        c_dn.prec = 22
+        c_dn.rounding = ROUND_FLOOR
+        c_up.prec = 22
+        c_up.rounding = ROUND_CEILING
+        omq_dn = c_dn.subtract(one, q_dec)
+        omq_up = c_up.subtract(one, q_dec)
+        omq2_dn = c_dn.multiply(omq_dn, omq_dn)
+        omq2_up = c_up.multiply(omq_up, omq_up)
+        qp_dn = q_dec
+        qp_up = q_dec
+        for r in range(2, r_max + 1):
+            qprev_dn, qprev_up = qp_dn, qp_up
+            qp_dn = c_dn.multiply(qp_dn, q_dec)
+            qp_up = c_up.multiply(qp_up, q_dec)
+            den_up = c_up.subtract(one, qp_dn)
+            den_dn = c_dn.subtract(one, qp_up)
+            lo[r] = c_dn.divide(c_dn.multiply(omq2_dn, qprev_dn), c_up.multiply(den_up, den_up))
+            hi[r] = c_up.divide(c_up.multiply(omq2_up, qprev_up), c_dn.multiply(den_dn, den_dn))
+    return lo, hi
 
 
 def verify_certified_continuous_bounds() -> dict:
-    # --- A. Certified uniform lower bound on eta_E^Inoz(kappa) over ALL kappa in [0, inf] ---
-    z2 = (math.pi ** 2) / 6.0
-    T222 = (math.pi ** 6) / 2835.0
+    iv.dps = 30
+    mp.mp.dps = 35
+    z2_iv = (iv.pi ** 2) / iv.mpf(6)
+    T222_iv = (iv.pi ** 6) / iv.mpf(2835)
 
-    # Endpoint 1: kappa in [0, 0.015] (q in [exp(-0.03), 1]) via |a'(t)| <= (2/3) min(1, t)
-    k1 = 0.015
-    du = (z2 / math.sqrt(3.0)) * k1
-    dv = (math.sqrt(3.0) + 4.0 / 3.0) * z2 * k1
-    th = math.asin(du / math.sqrt(T222)) + math.asin(dv / (3.0 * math.sqrt(T222)))
-    lb_small_k = math.cos(th) ** 2
+    # --- A. Directed-rounding uniform lower bound on eta_E^Inoz(kappa) over ALL kappa in [0, inf] ---
+    # Endpoint 1: kappa in [0, 0.015] (q in [exp(-0.03), 1]) using exact arcsin(x) <= x/sqrt(1-x^2) in mpmath.iv
+    k1_iv = iv.mpf("0.015")
+    du_iv = (z2_iv / iv.sqrt(iv.mpf(3))) * k1_iv
+    dv_iv = (iv.sqrt(iv.mpf(3)) + iv.mpf(4) / iv.mpf(3)) * z2_iv * k1_iv
+    x1_iv = du_iv / iv.sqrt(T222_iv)
+    x2_iv = dv_iv / (iv.mpf(3) * iv.sqrt(T222_iv))
+    th_ub_iv = x1_iv / iv.sqrt(iv.mpf(1) - x1_iv * x1_iv) + x2_iv / iv.sqrt(iv.mpf(1) - x2_iv * x2_iv)
+    lb_small_k_iv = iv.cos(iv.mpf([mp.mpf("0"), th_ub_iv.b])) ** 2
+    assert iv.exp(-iv.mpf("0.03")).b < mp.mpf("0.9705")
 
-    # Endpoint 2: q in [0, 0.02] (kappa >= 0.5*ln(50)) via geometric tail
-    q0 = 0.02
-    x = q0 * q0
-    r_g2 = x * (2.0 - x) / ((1.0 - x) ** 2)
-    S0, S1 = x / (1.0 - x), x / ((1.0 - x) ** 2)
-    S2, S3 = x * (1.0 + x) / ((1.0 - x) ** 3), x * (1.0 + 4.0 * x + x * x) / ((1.0 - x) ** 4)
-    r_w2 = (4.0 / 9.0) * (S3 + 5.0 * S2 + 8.0 * S1 + 4.0 * S0)
-    lb_small_q = 1.0 / ((1.0 + r_g2) * (1.0 + r_w2))
+    # Endpoint 2: q in [0, 0.02] in mpmath.iv
+    q0_iv = iv.mpf("0.02")
+    x_iv = q0_iv * q0_iv
+    omx_iv = iv.mpf(1) - x_iv
+    r_g2_iv = x_iv * (iv.mpf(2) - x_iv) / (omx_iv ** 2)
+    S0_iv, S1_iv = x_iv / omx_iv, x_iv / (omx_iv ** 2)
+    S2_iv = x_iv * (iv.mpf(1) + x_iv) / (omx_iv ** 3)
+    S3_iv = x_iv * (iv.mpf(1) + iv.mpf(4) * x_iv + x_iv * x_iv) / (omx_iv ** 4)
+    r_w2_iv = (iv.mpf(4) / iv.mpf(9)) * (S3_iv + iv.mpf(5) * S2_iv + iv.mpf(8) * S1_iv + iv.mpf(4) * S0_iv)
+    lb_small_q_iv = iv.mpf(1) / ((iv.mpf(1) + r_g2_iv) * (iv.mpf(1) + r_w2_iv))
 
-    # Interior: q in [0.02, 0.9705] (note exp(-0.03) = 0.9704455... < 0.9705)
-    # Use adaptive bisection targeting certified lower bound >= 0.99430!
-    target_lb = 0.99430
-    stack: list[tuple[float, float, int]] = [
-        (0.02, 0.20, 14),
-        (0.20, 0.40, 20),
-        (0.40, 0.70, 32),
-        (0.70, 0.88, 55),
-        (0.88, 0.9705, 130),
+    # Interior: q in [0.02, 0.9705] via 100% directed-rounding Decimal + mpmath.iv
+    target_lb = Decimal("0.99430")
+    stack: list[tuple[Decimal, Decimal, int]] = [
+        (Decimal("0.02"), Decimal("0.20"), 14),
+        (Decimal("0.20"), Decimal("0.40"), 18),
+        (Decimal("0.40"), Decimal("0.70"), 26),
+        (Decimal("0.70"), Decimal("0.88"), 42),
+        (Decimal("0.88"), Decimal("0.9705"), 105),
     ]
-    certified_eta_lb = min(lb_small_k, lb_small_q)
+    certified_eta_lb_dec = min(_iv_to_dec_lo(lb_small_k_iv), _iv_to_dec_lo(lb_small_q_iv))
     sub_count = 0
     while stack:
-        a, b, M = stack.pop()
+        a_d, b_d, M = stack.pop()
         sub_count += 1
-        lb = _eta_interval_lb(a, b, M)
-        if lb >= target_lb:
-            certified_eta_lb = min(certified_eta_lb, lb)
+        lb_d = _eta_interval_lb_directed(a_d, b_d, M, z2_iv)
+        if lb_d >= target_lb:
+            if lb_d < certified_eta_lb_dec:
+                certified_eta_lb_dec = lb_d
         else:
-            if b - a < 1e-6:
-                raise AssertionError(f"Adaptive certification failed to reach {target_lb} on [{a}, {b}]: lb={lb}")
-            mid = 0.5 * (a + b)
-            stack.append((mid, b, M))
-            stack.append((a, mid, M))
-
-    assert certified_eta_lb >= 0.99430, f"Certified eta_Inoz LB too low: {certified_eta_lb}"
+            if b_d - a_d < Decimal("1e-7"):
+                raise AssertionError(f"Directed-rounding certification failed on [{a_d}, {b_d}]: lb={lb_d}")
+            mid_d = (a_d + b_d) / Decimal(2)
+            stack.append((mid_d, b_d, M))
+            stack.append((a_d, mid_d, M))
+    certified_eta_lb = float(certified_eta_lb_dec)
+    assert certified_eta_lb_dec >= target_lb, f"Certified eta_Inoz LB too low: {certified_eta_lb_dec}"
 
     # Verify exact point witness from referee: kappa = log(7/2)/2 (q = 2/7)
     k_ref = 0.5 * math.log(3.5)
@@ -510,75 +681,136 @@ def verify_certified_continuous_bounds() -> dict:
     kap_eta_min = float(res_eta.x)
     assert certified_eta_lb <= eta_min_num <= eta_ref
 
-    # --- B. Certified bounds on coupling distance eps_1(alpha) over ALL alpha in (2, inf) ---
+    # --- B. Directed-rounding bounds on coupling distance eps_1(alpha) over ALL alpha in (2, inf) ---
     # 1. Endpoint (2, 2.08]: witness kappa = 0 => eps_1(alpha) <= zeta(2) - zeta(2.08)
-    ub_small_a = zeta(2.0) - zeta(2.08)
-    # 2. Endpoint [3.5, inf): witness kappa_match => |f_pl - f_in| summed over r>=3
-    q_35 = math.exp(-2.0 * math.acosh(2.0 ** (3.5 / 2.0 - 1.0)))
-    ub_large_a = (3.0 ** (-3.5)) + (3.0 ** (-2.5)) / 2.5 + (q_35 ** 2) / (1.0 - q_35)
+    #    Lower bound zeta(2.08) >= sum_{r=1}^{400} r^{-2.08} + int_{401}^inf x^{-2.08} dx in mpmath.iv!
+    a_ep1 = iv.mpf("2.08")
+    z208_lb_iv = sum(iv.exp(-a_ep1 * iv.log(iv.mpf(r))) for r in range(1, 401)) + iv.exp(
+        (iv.mpf(1) - a_ep1) * iv.log(iv.mpf(401))
+    ) / (a_ep1 - iv.mpf(1))
+    ub_small_a_dec = _iv_to_dec_hi(z2_iv - z208_lb_iv)
 
-    # 3. Interior [2.08, 3.50]: adaptive certification proving sup_{alpha > 2} eps_1(alpha) <= 0.0990
-    R_cert = 1600
-    r_vec = np.arange(1, R_cert + 1, dtype=np.float64)
-    target_eps_ub = 0.0990
-    a_stack: list[tuple[float, float]] = [
-        (2.08, 2.20),
-        (2.20, 2.24),
-        (2.24, 2.29),
-        (2.29, 2.35),
-        (2.35, 2.55),
-        (2.55, 3.00),
-        (3.00, 3.50),
+    # 2. Endpoint [3.5, inf): witness kappa_match => sum_{r>=3} (r^-3.5 + q_{3.5}^(r-1)) in mpmath.iv
+    #    q_{3.5} satisfies q/(1+q)^2 = 2^(-3.5) => q = (2^2.5 - 1) - sqrt((2^2.5 - 1)^2 - 1) -> exact algebraic!
+    #    Actually cosh(k) = 2^(0.75) => exp(k) = c + sqrt(c^2 - 1), q = exp(-2k) = (c - sqrt(c^2 - 1))^2!
+    c35_iv = iv.exp(iv.mpf("0.75") * iv.log(iv.mpf(2)))
+    q35_iv = (c35_iv - iv.sqrt(c35_iv * c35_iv - iv.mpf(1))) ** 2
+    ub_large_a_iv = (
+        iv.exp(-iv.mpf("3.5") * iv.log(iv.mpf(3)))
+        + iv.exp(-iv.mpf("2.5") * iv.log(iv.mpf(3))) / iv.mpf("2.5")
+        + (q35_iv * q35_iv) / (iv.mpf(1) - q35_iv)
+    )
+    ub_large_a_dec = _iv_to_dec_hi(ub_large_a_iv)
+
+    # 3. Interior [2.08, 3.50]: adaptive certification using 100% directed rounding (mpmath.iv + Decimal)
+    R_cert = 800
+    r_vec_f = np.arange(1, R_cert + 1, dtype=np.float64)
+    target_eps_ub = Decimal("0.0990")
+    a_stack: list[tuple[Decimal, Decimal]] = [
+        (Decimal("2.08"), Decimal("2.20")),
+        (Decimal("2.20"), Decimal("2.24")),
+        (Decimal("2.24"), Decimal("2.29")),
+        (Decimal("2.29"), Decimal("2.35")),
+        (Decimal("2.35"), Decimal("2.55")),
+        (Decimal("2.55"), Decimal("3.00")),
+        (Decimal("3.00"), Decimal("3.50")),
     ]
-    certified_eps_ub = max(ub_small_a, ub_large_a)
+    # Cache directed-rounding tables r^(-a) at interval endpoints so bisection reuses them!
+    pow_cache: dict[Decimal, tuple[list[Decimal], list[Decimal]]] = {}
+
+    def get_pow_bounds(a_d: Decimal) -> tuple[list[Decimal], list[Decimal]]:
+        if a_d not in pow_cache:
+            pow_cache[a_d] = _pow_r_neg_alpha_dec_bounds(R_cert, a_d)
+        return pow_cache[a_d]
+
+    certified_eps_ub_dec = max(ub_small_a_dec, ub_large_a_dec)
     a_sub_count = 0
     while a_stack:
         a_lo, a_hi = a_stack.pop()
         a_sub_count += 1
-        am = 0.5 * (a_lo + a_hi)
-        fa = r_vec ** (-a_lo)
-        fb = r_vec ** (-a_hi)
-        fm = r_vec ** (-am)
-        # Fast midpoint witness q using first 200 terms
-        r_short = r_vec[:200]
-        fm_short = fm[:200]
+        am = (a_lo + a_hi) / Decimal(2)
+        # Heuristic float64 search ONLY to pick a candidate witness q_w (converted to exact Decimal);
+        # the actual upper bound verification is 100% rigorous directed rounding!
+        fm_short = r_vec_f[:200] ** (-float(am))
         res_q = opt.minimize_scalar(
-            lambda q: float(np.sum(np.abs(fm_short - ((1.0 - q) ** 2) * (q ** (r_short - 1.0)) / ((1.0 - q ** r_short) ** 2)))),
+            lambda q: float(np.sum(np.abs(fm_short - ((1.0 - q) ** 2) * (q ** (r_vec_f[:200] - 1.0)) / ((1.0 - q ** r_vec_f[:200]) ** 2)))),
             bounds=(0.01, 0.92),
             method="bounded",
             options={"xatol": 1e-7},
         )
-        q_w = float(res_q.x)
-        fi = ((1.0 - q_w) ** 2) * (q_w ** (r_vec - 1.0)) / ((1.0 - q_w ** r_vec) ** 2)
-        s_main = float(np.sum(np.maximum(np.abs(fa - fi), np.abs(fb - fi)))) * (1.0 + 1e-12)
-        tail_pl = (R_cert ** (1.0 - a_lo)) / (a_lo - 1.0) * (1.0 + 1e-12)
-        tail_in = (q_w ** R_cert) / (1.0 - q_w) * (1.0 + 1e-12)
-        ub = s_main + tail_pl + tail_in
-        if ub <= target_eps_ub:
-            certified_eps_ub = max(certified_eps_ub, ub)
+        q_w_dec = Decimal(f"{float(res_q.x):.8f}")
+        fa_lo, fa_hi = get_pow_bounds(a_lo)
+        fb_lo, fb_hi = get_pow_bounds(a_hi)
+        fi_lo, fi_hi = _f_inoz_dec_bounds(R_cert, q_w_dec)
+        # For every r, r^(-a) in [fb_lo[r], fa_hi[r]] and f_qw(r) in [fi_lo[r], fi_hi[r]],
+        # so |r^(-a) - f_qw(r)| <= max(fa_hi[r] - fi_lo[r], fi_hi[r] - fb_lo[r]) (rounded UP)!
+        with localcontext() as c_up:
+            c_up.prec = 24
+            c_up.rounding = ROUND_CEILING
+            s_main = Decimal(0)
+            for r in range(2, R_cert + 1):
+                d1 = c_up.subtract(fa_hi[r], fi_lo[r])
+                d2 = c_up.subtract(fi_hi[r], fb_lo[r])
+                term = d1 if d1 >= d2 else d2
+                if term > 0:
+                    s_main = c_up.add(s_main, term)
+        a_lo_iv = iv.mpf(str(a_lo))
+        q_w_iv = iv.mpf(str(q_w_dec))
+        tail_pl_iv = iv.exp((iv.mpf(1) - a_lo_iv) * iv.log(iv.mpf(R_cert))) / (a_lo_iv - iv.mpf(1))
+        tail_in_iv = iv.exp(iv.mpf(R_cert) * iv.log(q_w_iv)) / (iv.mpf(1) - q_w_iv)
+        with localcontext() as c_up:
+            c_up.prec = 24
+            c_up.rounding = ROUND_CEILING
+            ub_dec = c_up.add(s_main, _iv_to_dec_hi(tail_pl_iv + tail_in_iv))
+        if ub_dec <= target_eps_ub:
+            if ub_dec > certified_eps_ub_dec:
+                certified_eps_ub_dec = ub_dec
         else:
-            if a_hi - a_lo < 1e-5:
-                raise AssertionError(f"Adaptive eps_1 UB failed on [{a_lo}, {a_hi}]: ub={ub}")
+            if a_hi - a_lo < Decimal("1e-5"):
+                raise AssertionError(f"Directed-rounding eps_1 UB failed on [{a_lo}, {a_hi}]: ub={ub_dec}")
             a_stack.append((am, a_hi))
             a_stack.append((a_lo, am))
 
-    assert certified_eps_ub <= 0.0990, f"Certified eps_1 UB exceeded 0.0990: {certified_eps_ub}"
+    certified_eps_ub = float(certified_eps_ub_dec)
+    assert certified_eps_ub_dec <= target_eps_ub, f"Certified eps_1 UB exceeded 0.0990: {certified_eps_ub_dec}"
 
-    # 4. Certified LOWER bound on minimized eps_1(9/4) over ALL q in [0, 1]
-    R_lb = 400
-    r_lb = np.arange(1, R_lb + 1, dtype=np.float64)
-    f_94 = r_lb ** (-2.25)
-    q_edges = np.linspace(0.0, 1.0, 2001)
-    eps_lb_94 = 1e9
-    for i in range(len(q_edges) - 1):
-        qa, qb = float(q_edges[i]), float(q_edges[i + 1])
-        fa_s = np.where(r_lb == 1, 1.0, 0.0 if qa == 0.0 else ((1.0 - qa) ** 2) * (qa ** (r_lb - 1.0)) / ((1.0 - qa ** r_lb) ** 2)) * (1.0 - 1e-12)
-        fb_s = np.where(r_lb == 1, 1.0, (r_lb ** (-2.0)) if qb == 1.0 else ((1.0 - qb) ** 2) * (qb ** (r_lb - 1.0)) / ((1.0 - qb ** r_lb) ** 2)) * (1.0 + 1e-12)
-        diff_lo = np.maximum(0.0, np.maximum(f_94 - fb_s, fa_s - f_94))
-        val = float(np.sum(diff_lo)) * (1.0 - 1e-12)
-        if val < eps_lb_94:
-            eps_lb_94 = val
-    assert eps_lb_94 >= 0.096988957687199, f"eps_1(9/4) certified LB below referee value: {eps_lb_94}"
+    # 4. Directed-rounding LOWER bound on minimized eps_1(9/4) over ALL q in [0, 1]
+    R_lb = 300
+    f94_lo, f94_hi = _pow_r_neg_alpha_dec_bounds(R_lb, Decimal("2.25"))
+    # Adaptive bisection on q in [0, 1] targeting > 0.0974 (fast & 100% directed-rounded!)
+    q_stack: list[tuple[Decimal, Decimal]] = [(Decimal(k) / Decimal(20), Decimal(k + 1) / Decimal(20)) for k in range(20)]
+    q_cache: dict[Decimal, tuple[list[Decimal], list[Decimal]]] = {}
+
+    def get_f_q(q_d: Decimal) -> tuple[list[Decimal], list[Decimal]]:
+        if q_d not in q_cache:
+            q_cache[q_d] = _f_inoz_dec_bounds(R_lb, q_d)
+        return q_cache[q_d]
+
+    eps_lb_94_dec = Decimal("1")
+    target_lb_94 = Decimal("0.09740")
+    while q_stack:
+        qa_d, qb_d = q_stack.pop()
+        fa_lo_q, _ = get_f_q(qa_d)
+        _, fb_hi_q = get_f_q(qb_d)
+        with localcontext() as c_dn:
+            c_dn.prec = 24
+            c_dn.rounding = ROUND_FLOOR
+            val_d = Decimal(0)
+            for r in range(2, R_lb + 1):
+                d1 = c_dn.subtract(f94_lo[r], fb_hi_q[r])
+                d2 = c_dn.subtract(fa_lo_q[r], f94_hi[r])
+                best = d1 if d1 >= d2 else d2
+                if best > 0:
+                    val_d = c_dn.add(val_d, best)
+        if val_d >= target_lb_94 or (qb_d - qa_d) <= Decimal("0.0005"):
+            if val_d < eps_lb_94_dec:
+                eps_lb_94_dec = val_d
+        else:
+            qm_d = (qa_d + qb_d) / Decimal(2)
+            q_stack.append((qm_d, qb_d))
+            q_stack.append((qa_d, qm_d))
+    eps_lb_94 = float(eps_lb_94_dec)
+    assert eps_lb_94_dec > Decimal("0.096988957687199"), f"eps_1(9/4) directed LB below referee value: {eps_lb_94_dec}"
 
     # 5. Exact point checks at alpha = 9/4:
     #    (i) q = 647/1024 (< 0.099), (ii) r=2 matching (> 0.13)

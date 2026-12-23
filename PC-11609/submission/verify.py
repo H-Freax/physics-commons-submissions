@@ -625,20 +625,46 @@ def verify_theorem_4():
 
 
 def verify_theorem_5():
-    """Verify Theorem 5: exponent optimization and strict dominance over 2411.14416."""
-    # Check balancing of z vs T^18 * delta^(7/2) * N^(5/2) * z^(-11)
+    """Verify Theorem 5, Corollary 5.1 (2612.10644), and 2411.14416 Lemma 1.4 regimes."""
+    # 1. Check balancing of z vs T^18 * delta^(7/2) * N^(5/2) * z^(-11)
     # Optimal z = (T^18 * delta^(7/2) * N^(5/2))^(1/12) = T^(3/2) * delta^(7/24) * N^(5/24)
     for T in [10, 50, 200]:
         for N in [10**6, 10**12]:
-            # Choose delta in super-constant KL regime: delta = N^(-3/4) * T^(-6) => delta * N = N^(1/4)/T^6 >> 1
             delta = (N ** (-0.75)) * (T ** (-6))
-            B = math.log(2.0) * delta * N
             z_opt = (T**18 * (delta**3.5) * (N**2.5)) ** (1.0 / 12.0)
             term2 = (T**18 * (delta**3.5) * (N**2.5)) / (z_opt**11)
             assert abs(z_opt - term2) / z_opt < 1e-12
             expected = (T**1.5) * (delta ** (7.0 / 24.0)) * (N ** (5.0 / 24.0))
             assert abs(z_opt - expected) / expected < 1e-12
-            # Verify super-constant KL regime gives small bound at large N
+
+    # 2. Verify Corollary 5.1 (arXiv:2612.10644 Corollaries 1.3-1.4 + dense-leaf cutoff):
+    # Balancing eps vs delta * T^6 * eps^(-3) * (delta*N + log(e/delta))^2 gives
+    # eps_opt = T^(3/2) * delta^(1/4) * (delta*N + log(e/delta))^(1/2), nontrivial up to delta << T^(-2) N^(-2/3)
+    for T in [10, 50]:
+        for N in [10**24, 10**36]:
+            # Test strictly inside (N^{-5/7}, N^{-2/3}): delta = N^{-0.70} * T^{-4}
+            delta = (N ** (-0.70)) * (T ** (-4))
+            log_term = delta * N + math.log(math.e / delta)
+            eps_opt = (T**1.5) * (delta**0.25) * math.sqrt(log_term)
+            term_k = delta * (T**6) * (eps_opt ** (-3.0)) * (log_term ** 2)
+            assert abs(eps_opt - term_k) / eps_opt < 1e-12
+            assert eps_opt >= delta and eps_opt < 1e-1
+            # Compare against Theorem 5 at same (T, N, delta): Theorem 5 is trivial (>1) while Cor 5.1 is < 0.1
+            thm5_val = (T**1.5) * (delta ** (7.0 / 24.0)) * (N ** (5.0 / 24.0))
+            assert eps_opt < thm5_val and thm5_val > 1.0
+
+    # 3. Verify arXiv:2411.14416 Lemma 1.4 nontrivial super-constant KL example:
+    # T = (1/4) sqrt(log2 N), delta = 2^{sqrt(log2 N)} / N, eps = N^{-1/3}
+    N_lmy = 2 ** 400  # log2 N = 400, sqrt(log2 N) = 20
+    log2_N = 400.0
+    T_lmy = 0.25 * math.sqrt(log2_N)  # 5.0
+    delta_lmy = (2.0 ** math.sqrt(log2_N)) / (2.0 ** log2_N)
+    eps_lmy = 2.0 ** (-log2_N / 3.0)
+    kl_lmy = delta_lmy * (2.0 ** log2_N)  # 2^20 >> 1 (super-constant KL)
+    term_a = math.sqrt(delta_lmy) * (2.0 ** T_lmy) / eps_lmy
+    term_b = ((delta_lmy * (2.0 ** log2_N)) ** (0.5 * T_lmy)) * eps_lmy
+    assert kl_lmy > 10**6 and term_a < 1e-10 and term_b < 1e-10
+
     N_big = 10**48
     T_big = 10
     delta_big = 100.0 / N_big
@@ -650,6 +676,8 @@ def verify_theorem_5():
         "status": "PASS",
         "markov_exponents": {"T": "3/2", "delta": "7/24", "N": "5/24"},
         "block_exponents": {"T": "18/11", "delta": "7/22", "N": "5/22"},
+        "cor5_1_2612_10644_frontier": "delta << T^{-2} N^{-2/3}",
+        "lmy_2411_14416_lem1_4_superconst_kl_check": True,
     }
 
 
@@ -844,16 +872,40 @@ def verify_theorem_6():
     assert old_part2_max_gap < 1.0 / 3.0
 
     # 6. Verify explicit non-asymptotic inequalities of Theorem 6 (Parts 1 and 2)
+    # First reproduce the Round-2 referee check at gamma = 0.01:
+    # old 1-query lower bound gamma/2 - gamma^3/4 - 2*eps_tr ~ 0.00205646 < gamma/4 = 0.0025,
+    # repaired via Lemma 6.3(2,3): (gamma - eta)*(1 - 2*eps_tr) - 2*eps_tr > 0.43 * gamma > gamma/4!
+    g_ce = 1e-2
+    delta_ce = 20.0 * (g_ce ** (4.0 / 3.0)) * (math.log(math.e / g_ce) ** (1.0 / 3.0))
+    m_ce = int(math.floor(delta_ce / (4.0 * (g_ce ** 4))))
+    eta_ce = math.sqrt(4.0 * math.log(2.0 / delta_ce) / m_ce)
+    eps_ce = math.exp(-0.5 * eta_ce * eta_ce * m_ce + 0.25 * (g_ce ** 4) * m_ce)
+    old_1q_lb_g001 = 0.5 * g_ce - 0.25 * (g_ce ** 3) - 2.0 * eps_ce
+    repaired_1q_lb_g001 = (g_ce - eta_ce) * (1.0 - 2.0 * eps_ce) - 2.0 * eps_ce
+    assert old_1q_lb_g001 < 0.25 * g_ce and abs(old_1q_lb_g001 - 0.00205646) < 5e-6
+    assert repaired_1q_lb_g001 > 0.43 * g_ce and repaired_1q_lb_g001 > 0.25 * g_ce
+
     max_density_ratio_min = 0.0
     min_grover_adv_part1 = 1.0
+    min_1q_ratio_part1 = 1.0
+    m_scaling_ratios = []
     for g_val in [1e-2, 5e-3, 1e-3, 1e-4, 1e-5, 1e-6]:
         # Part 1: Min-entropy parameters
         delta = 20.0 * (g_val ** (4.0 / 3.0)) * (math.log(math.e / g_val) ** (1.0 / 3.0))
         m_val = int(math.floor(delta / (4.0 * (g_val ** 4))))
+        # Verify m = Theta(delta^{-2} log(1/delta))
+        m_scaling_ratios.append(m_val / ((delta ** (-2.0)) * math.log(1.0 / delta)))
         eta_val = math.sqrt(4.0 * math.log(2.0 / delta) / m_val)
         eps_val = math.exp(-0.5 * eta_val * eta_val * m_val + 0.25 * (g_val ** 4) * m_val)
         assert eta_val < 0.27 * g_val
         assert eps_val < delta / 32.0
+        # Verify repaired 1-query lower bound via Lemma 6.3(2,3) across all gamma in (0, 1e-2]
+        e_s_lb = (g_val - eta_val) * (1.0 - 2.0 * eps_val) - 2.0 * eps_val
+        assert e_s_lb > 0.43 * g_val and e_s_lb > 0.25 * g_val
+        min_1q_ratio_part1 = min(min_1q_ratio_part1, e_s_lb / g_val)
+        # Also verify the sharper exact lower-tail domination E_D[S/m] >= (g-eta)*(1 - eps/(1-eps)) - exp(-g^2 m/2 + g^4 m/4)/(1-eps)
+        e_s_sharp = (g_val - eta_val) * (1.0 - eps_val / (1.0 - eps_val)) - math.exp(-0.5 * g_val * g_val * m_val + 0.25 * (g_val ** 4) * m_val) / (1.0 - eps_val)
+        assert e_s_sharp > 0.72 * g_val
         pref = math.log(1.0 / (1.0 - eps_val)) + 0.25 * (g_val ** 4) * m_val
         worst_branch = 0.0
         for step in range(400):
@@ -879,6 +931,7 @@ def verify_theorem_6():
         adv1 = 0.5 * ((1.0 - p_bad1) * math.cos(delta1) - p_bad1)
         assert adv1 > 0.44 and adv1 > 1.0 / 3.0
         min_grover_adv_part1 = min(min_grover_adv_part1, adv1)
+    assert min(m_scaling_ratios) > 100.0 and max(m_scaling_ratios) < 5000.0
 
     max_density_ratio_sh = 0.0
     min_grover_adv_part2 = 1.0
@@ -891,6 +944,8 @@ def verify_theorem_6():
         for m_check in [m_sh, 200.0 / (g_val * g_val)]:
             eta_sh = math.sqrt(4.0 * math.log(2.0 / delta_sh) / m_check)
             eps_sh = math.exp(-0.5 * eta_sh * eta_sh * m_check + 0.25 * (g_val ** 4) * m_check)
+            # Verify Part 2 1-query lower bound
+            assert 0.5 * g_val - 0.25 * (g_val ** 3) - 2.0 * eps_sh > 0.49 * g_val > 0.25 * g_val
             kl_per_bit = (
                 math.log(1.0 / (1.0 - eps_sh))
                 + 0.25 * (g_val ** 4) * m_check
@@ -923,6 +978,9 @@ def verify_theorem_6():
         "max_grover_circuit_error": max_grover_err,
         "max_trig_identity_error": max_trig_id_err,
         "max_hadamard_symmetry_error": max_sym_err,
+        "old_1q_lb_at_gamma_0.01": round(old_1q_lb_g001, 8),
+        "repaired_1q_lb_at_gamma_0.01": round(repaired_1q_lb_g001, 8),
+        "min_repaired_1q_ratio_E_S_over_gamma": round(min_1q_ratio_part1, 6),
         "old_part2_c5over4_max_gap": round(old_part2_max_gap, 6),
         "max_min_entropy_density_ratio": round(max_density_ratio_min, 6),
         "min_grover_adv_part1": round(min_grover_adv_part1, 6),

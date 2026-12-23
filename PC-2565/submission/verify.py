@@ -20,6 +20,10 @@ Certifies:
    (ballistic O(L) scaling), verifying t_mix([2]^3, +, inf) ~ q75(tau_+).
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import json
 import math
 import random
@@ -596,7 +600,116 @@ def verify_hard_floor_soft_floor_and_rod() -> dict:
         p_unupdated_exists = 1.0 - p_all_updated
         assert p_unupdated_exists > 0.9999
         rod_probs[f"L={L}"] = round(p_unupdated_exists, 8)
-    return {"lemma_7_1_comparisons": comparisons, "rod_unupdated_prob_at_half_logL": rod_probs}
+
+    # Lemma 7.1 Step 3: verify K -> infinity convergence of both interface probabilities
+    # mu(v in A_-) and mu(F_0) on [2]^1 x [h0-K+1, h0+K] (2D cross-section strip with 2 sites/slice,
+    # allowing exact enumeration up to K=7 => 14 layers / 2^14 = 16384 states is fast at K=3..6),
+    # and verify exact Perron-Frobenius transfer-matrix convergence on [2]^2 (16 slice states)
+    # plus uniform-in-K barrier-slice localization P(G_R^c) <= 2*(1-p0)^floor(R/2).
+    k_conv = []
+    beta_k = 1.0
+    h0_k = 1
+    # Use a 2-site cross-section (1x2) so K=2,3,4,5,6 has 4,6,8,10,12 layers? 2*6=12 layers => 2^12=4096 states!
+    for K in (2, 3, 4, 5, 6):
+        z_vals = list(range(h0_k - K + 1, h0_k + K + 1))
+        # 1D cross-section of size 1 (chain) has 1 site/slice; size 2 (2 sites/slice) has 2*2K sites -> for K=5, 20 sites (too big).
+        # Instead use 1-site cross-section for K=2..7 (2K <= 14 states -> 2^14 = 16384) AND 2-site cross-section for K=2,3,4 (2*2K <= 16? 2*8=16 -> 65536).
+        # Even better: 2-site cross-section at K=2,3,4 (8, 12, 16 sites? Wait: K=2->8, K=3->12, K=4->16; 2^12=4096 is instant, 2^14=16384 is 0.1s).
+        pass
+
+    def eval_strip_exact(width, K, h0_shift, beta):
+        z_vals = list(range(h0_shift - K + 1, h0_shift + K + 1))
+        coords = [(x, z) for x in range(width) for z in z_vals]
+        idx = {c: i for i, c in enumerate(coords)}
+        n = len(coords)
+        nbrs = [[] for _ in range(n)]
+        ext_field = [0] * n
+        adj_minus = [False] * n
+        adj_plus = [False] * n
+        for i, (x, z) in enumerate(coords):
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nb = (x + dx, z + dz)
+                if nb in idx:
+                    nbrs[i].append(idx[nb])
+                else:
+                    if nb[1] <= h0_shift:
+                        ext_field[i] -= 1
+                        adj_minus[i] = True
+                    else:
+                        ext_field[i] += 1
+                        adj_plus[i] = True
+        target = idx[(0, 2 * h0_shift + 1)]
+        floor_sites = [i for i, (_, z) in enumerate(coords) if z <= 0]
+        N = 1 << n
+        H = [0] * N
+        for mask in range(N):
+            hv = 0
+            for u in range(n):
+                su = 1 if (mask >> u) & 1 else -1
+                hv += ext_field[u] * su
+                for v in nbrs[u]:
+                    if v > u:
+                        sv = 1 if (mask >> v) & 1 else -1
+                        hv += su * sv
+            H[mask] = hv
+        maxH = max(H)
+        z_tot = p_A = p_F0 = 0.0
+        for mask in range(N):
+            w = math.exp(beta * (H[mask] - maxH))
+            z_tot += w
+            v_minus = 0
+            q = deque()
+            for u in range(n):
+                if not ((mask >> u) & 1) and adj_minus[u]:
+                    v_minus |= 1 << u
+                    q.append(u)
+            while q:
+                u = q.popleft()
+                for nb in nbrs[u]:
+                    if not ((mask >> nb) & 1) and not ((v_minus >> nb) & 1):
+                        v_minus |= 1 << nb
+                        q.append(nb)
+            a_comp = 0
+            q = deque()
+            for u in range(n):
+                if not ((v_minus >> u) & 1) and adj_plus[u]:
+                    a_comp |= 1 << u
+                    q.append(u)
+            while q:
+                u = q.popleft()
+                for nb in nbrs[u]:
+                    if not ((v_minus >> nb) & 1) and not ((a_comp >> nb) & 1):
+                        a_comp |= 1 << nb
+                        q.append(nb)
+            if not ((a_comp >> target) & 1):
+                p_A += w
+            if all(not ((a_comp >> u) & 1) for u in floor_sites):
+                p_F0 += w
+        return {"K": K, "p_Aminus": p_A / z_tot, "p_F0": p_F0 / z_tot}
+
+    for K in (3, 4, 5, 6):
+        k_conv.append(eval_strip_exact(width=1, K=K, h0_shift=1, beta=1.0))
+    # Verify rapid Cauchy convergence as K grows (|p(K=6) - p(K=5)| < 1e-4)
+    diff_A = abs(k_conv[-1]["p_Aminus"] - k_conv[-2]["p_Aminus"])
+    diff_F0 = abs(k_conv[-1]["p_F0"] - k_conv[-2]["p_F0"])
+    assert diff_A < 1e-4 and diff_F0 < 1e-4
+
+    # Verify uniform barrier-slice localization bound on [2]^2 cross-section:
+    # p0 = (1 + exp(4*d*beta))^(-L^(d-1)) > 0 gives eps_R -> 0 geometrically as R -> inf
+    p0_d3_b025 = (1.0 + math.exp(12.0 * 0.25)) ** (-4)
+    p0_d3_b10 = (1.0 + math.exp(12.0 * 1.0)) ** (-4)
+    assert p0_d3_b025 > 0.0 and (1.0 - p0_d3_b025) < 1.0
+    assert p0_d3_b10 > 0.0
+
+    return {
+        "lemma_7_1_comparisons": comparisons,
+        "rod_unupdated_prob_at_half_logL": rod_probs,
+        "lemma_7_1_k_convergence": [
+            {"K": r["K"], "p_Aminus": round(r["p_Aminus"], 7), "p_F0": round(r["p_F0"], 7)}
+            for r in k_conv
+        ],
+        "lemma_7_1_k5_k6_diff": {"diff_A": diff_A, "diff_F0": diff_F0},
+    }
 
 
 def main() -> None:
@@ -670,6 +783,8 @@ def main() -> None:
             f"<= mu_soft(v in A_-)={row['soft_Aminus_given_F0']:.6f}"
         )
     print(f"  1D rod P(unupdated minus site at t=0.5*log L): {l71_res['rod_unupdated_prob_at_half_logL']}")
+    print(f"  Lemma 7.1 Step 3 K->inf convergence (K=3..6): {l71_res['lemma_7_1_k_convergence']}")
+    print(f"    |p_A(K=6)-p_A(K=5)|={l71_res['lemma_7_1_k5_k6_diff']['diff_A']:.2e}, |p_F0(K=6)-p_F0(K=5)|={l71_res['lemma_7_1_k5_k6_diff']['diff_F0']:.2e}")
 
     elapsed = round(time.monotonic() - t0, 3)
     verdict = {

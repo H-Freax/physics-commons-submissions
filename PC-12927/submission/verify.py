@@ -46,10 +46,15 @@ Verifies:
        Renyi-2 connected correlator C^(2)((XX)_i, (ZZ)_j) = 1.
 """
 
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+
 import cmath
 import itertools
 import json
 import math
+import random
 import time
 from fractions import Fraction
 
@@ -927,15 +932,20 @@ def verify_loop_gas_2x2_exact():
 
 
 def _z2k_subgroup_log2_order(rows, mod, dim):
-    """Exact log2(|<rows>|) inside (Z/mod Z)^{dim} for mod = 2^k via 2-adic elimination."""
-    M = [r[:] for r in rows]
-    m = len(M)
+    """Exact log2(|<rows>|) inside (Z/mod Z)^{dim} for mod = 2^k via Howell normal form.
+
+    When a pivot has 2-adic valuation v > 0 (not a unit mod 2^k), multiplying the pivot row
+    by (mod >> v) annihilates column c while preserving its nonzero tail in columns > c;
+    appending that annihilated multiple back into the active row list is essential (e.g.,
+    the single row (2, 1) mod 4 generates 4 elements, log2 = 2, NOT 2 elements!).
+    """
+    M = [[x % mod for x in r] for r in rows]
     piv_row = 0
     log2_order = 0
     k_mod = mod.bit_length() - 1
     for c in range(dim):
         best, best_v = None, 99
-        for r in range(piv_row, m):
+        for r in range(piv_row, len(M)):
             val = M[r][c] % mod
             if val != 0:
                 v = (val & -val).bit_length() - 1
@@ -948,14 +958,33 @@ def _z2k_subgroup_log2_order(rows, mod, dim):
         inv_odd = pow(pv >> best_v, -1, mod)
         M[piv_row] = [(x * inv_odd) % mod for x in M[piv_row]]
         pv = M[piv_row][c]
-        for r in range(piv_row + 1, m):
+        for r in range(piv_row + 1, len(M)):
             val = M[r][c] % mod
             if val != 0:
                 q = val // pv
                 M[r] = [(M[r][j] - q * M[piv_row][j]) % mod for j in range(dim)]
+        if best_v > 0:
+            ann = [((mod >> best_v) * x) % mod for x in M[piv_row]]
+            if any(ann):
+                M.append(ann)
         log2_order += k_mod - best_v
         piv_row += 1
     return log2_order
+
+
+def _verify_howell_unit_tests():
+    """Reproduce referee counterexample (2, 1) mod 4 (order 4) + 40 brute-force checks."""
+    assert _z2k_subgroup_log2_order([[2, 1]], 4, 2) == 2, "Row (2, 1) mod 4 must have order 4 (log2=2)!"
+    rng = random.Random(12927)
+    for mod in (4, 8):
+        for _ in range(20):
+            dim = 3
+            rows = [[rng.randrange(mod) for _ in range(dim)] for _ in range(rng.randint(1, 3))]
+            S = {(0,) * dim}
+            for r in rows:
+                S = {tuple((a[i] + k * r[i]) % mod for i in range(dim)) for a in S for k in range(mod)}
+            got = _z2k_subgroup_log2_order(rows, mod, dim)
+            assert (1 << got) == len(S), f"Howell mismatch: 2^{got} != {len(S)} for {rows} mod {mod}"
 
 
 def verify_cross_extension_svec():
@@ -1148,6 +1177,35 @@ def verify_cross_extension_svec():
         l_CG = 6 * n_edges - l_G
         assert l_Sfull == l_Sloc + 2, f"Expected 2 surviving sVec anyons (log2=2) on L={L}"
         assert l_CG == l_Sfull, f"Centralizer excess in Z_8 model on L={L}: {l_CG - l_Sfull}"
+
+        # Also verify the microscopic commuting-projector parent Hamiltonian H_{M_2}:
+        # S_par = <C_e, A_v^{Z_8} B_{SW(v)}^{Z_8}, (B_p^{Z_8})^2> realizes U(1)_4 x U(1)_{-4} (GSD = 16 => log2 = 4)
+        # and contains every F_r^(8) and C_e!
+        S_par = list(C_ops)
+        for x in range(L):
+            for y in range(L):
+                ab_op = {}
+                def add8(d, e, dx, dz):
+                    px, pz = d.get(e, (0, 0))
+                    d[e] = ((px + dx) % 8, (pz + dz) % 8)
+                # A_(x,y)
+                add8(ab_op, hi(x, y), 1, 0); add8(ab_op, vi(x, y), 1, 0)
+                add8(ab_op, hi(x - 1, y), 7, 0); add8(ab_op, vi(x, y - 1), 7, 0)
+                # B_(x-1, y-1) = B_{SW(x,y)}
+                add8(ab_op, hi(x - 1, y - 1), 0, 1); add8(ab_op, vi(x, y - 1), 0, 1)
+                add8(ab_op, hi(x - 1, y), 0, 7); add8(ab_op, vi(x - 1, y - 1), 0, 7)
+                S_par.append(ab_op)
+                S_par.append({
+                    hi(x, y): (0, 2), vi(x + 1, y): (0, 2),
+                    hi(x, y + 1): (0, 6), vi(x, y): (0, 6),
+                })
+        for s1 in S_par:
+            for s2 in S_par:
+                assert comm_mod8(s1, s2) == 0, f"Non-commuting parent H_{{M_2}} stabilizers on L={L}"
+        l_Spar = _z2k_subgroup_log2_order([to_vec8(op) for op in S_par], 8, 2 * n_edges)
+        assert 3 * n_edges - l_Spar == 4, f"Expected GSD=16 (log2=4) for U(1)_4 x U(1)_{{-4}} on L={L}"
+        l_Spar_plus_Sloc = _z2k_subgroup_log2_order([to_vec8(op) for op in S_par + all_stabs], 8, 2 * n_edges)
+        assert l_Spar_plus_Sloc == l_Spar, f"S_loc not contained in parent S_par on L={L}"
 
     return {"max_phase_err": max_phase_err, "lattices_checked": [3, 4], "exact_centralizer_verified": True}
 
@@ -1395,6 +1453,8 @@ def verify_gauge_dephasing_lemma_2x2():
 
 def verify_module_3():
     print("=== MODULE 3: Exact Finite-Lattice Constant-Depth Channels (Theorem 2B & 2C) ===")
+    _verify_howell_unit_tests()
+    print("  [3.0] Howell normal form verified on (2,1) mod 4 (order=4) and 40 random Z_4/Z_8 subgroups.")
     r_loop = verify_loop_gas_2x2_exact()
     print(f"  [3A] 2x2 torus loop gas |0><0| <-> rho_loop^{{00}}: support={r_loop['support_size']}, max_err={r_loop['max_err']:.2e}")
     r_gd = verify_gauge_dephasing_lemma_2x2()

@@ -7,9 +7,11 @@
 [TEST 4] Explicit Poincare duality maps (Phi, Psi, K) on Q_(1) + bipartite X-witness cancellation
   PASS: Explicit Phi, Psi, K0, K1 verified on Q_(1) (all chain-map & homotopy identities exact, radius <= 2); bipartite X-witness exact under cancellation (neg-ctrl naive fails=True).
 [TEST 5] Review Point 2: exact Example 6.5 (ribs at 4,5), 6-face counterexample, repaired descent/lift, & stopping case
-  PASS: Example 6.5 6-face central cube counterexample reproduced (XOR at (5,5,0)/(6,6,1) fails); repaired coarse-corner XOR descent exact on all 3 H^0 gens; 400 stride-1 balls r=3.0 logical-free; repaired stopping rule handles m=4,r=206 at s=4<=4 (old s=5>4); max diam=2.00<4, universal collar C <= 815 (< 830 incl. duality).
+  PASS: Example 6.5 6-face central cube counterexample reproduced (XOR at (5,5,0)/(6,6,1) fails); repaired coarse-corner XOR descent exact on all 3 H^0 gens; 400 stride-1 balls r=3.0 logical-free; m=6,r=1464 old ratio=818.5574>815 reproduced, new ratio=997.6175<1000; universal collar C_co=1000, C_both=3004 (incl. +2 duality shift through dilation).
 [TEST 6] Exponents (kappa=4/5), Walsh-Fourier, KP cluster, & Review Point 3 full-generator KMS bounds
-  PASS: eta_box=0.017885 (15.1x Hayden); KP delta_KP=6.69e-03; 2x2 counterexample reproduced (LHS=1.9998 vs old 0.019999, excluded by Tr(rho L*(P))=-0.9999); 2x2 KMS-DB (4.00e-04<=3.21e-01), 8x8 Davies (1.78e-02<=1.33e+01), 8x8 CKG w/ Lamb shift ||B_LS||=5.228e-01 (2.79e-02<=2.07e+02) ALL PASS!
+  PASS: eta_box=0.017885 (15.1x Hayden); KP delta_KP=3.17e-02; 2x2 counterexample reproduced (LHS=1.9998 vs old 0.019999, excluded by Tr(rho L*(P))=-0.9999); 2x2 KMS-DB (4.00e-04<=3.21e-01), 8x8 Davies (1.78e-02<=1.33e+01), 8x8 CKG w/ Lamb shift ||B_LS||=5.228e-01 (2.79e-02<=2.07e+02) ALL PASS!
+[TEST 7] Round-2 counterexamples & repairs: red-rib [6,7]^2, pi_A/pi_C/rho_split, chi_T^perp, r=1 corner ball, 2x2 large polymers
+  PASS: [7A] red-rib [6,7]^2 8-edge failure reproduced & internal B(F) rank=163/163 + pi_A exact; [7B] Fig.25 pi_C (24 cols) & rho_split (12 cols) + chi_T^perp (40 edges) exact; [7C] r=1 corner ball meets 2 edges with non-incident gap=0.5>0; [7D] 2x2 large-polymer trace dev=6.706e-04 <= op-norm 3.730e-02 <= 3.730e-02.
 
 === VERIFIER JSON SUMMARY ===
 {
@@ -133,20 +135,23 @@
         "ratio": 90.87,
         "s": 4
       },
+      "m6_r1464_new_ratio": 997.6175,
+      "max_observed_C_co": 998.4,
       "max_stopping_defect_diam": 2.0,
       "neg_ctrl_old_m4_r206_s": 5,
       "neg_ctrl_r35_contains_logical": true,
       "neg_ctrl_r5_contains_logical": true,
+      "referee_m6_r1464_old_ratio_gt_815": 818.5574,
       "referee_translated_xor_550_661_fails": true,
       "repaired_coarse_corner_xor_exact": true,
       "step1_pullback_max_radius": 2.2143,
       "stride1_balls_checked": 400,
-      "universal_linear_collar_C_both_sectors": 819,
-      "universal_linear_collar_C_cocycles": 815
+      "universal_linear_collar_C_both_sectors": 3004,
+      "universal_linear_collar_C_cocycles": 1000
     },
     "test_6": {
-      "J_star_example": 1.2928721276162717e-188,
-      "delta_KP_example": 0.006694801152158055,
+      "J_star_example": 1.2928721276162715e-189,
+      "delta_KP_example": 0.03165228205511423,
       "eta_box": 0.017885,
       "eta_ratio_vs_hayden": 15.07,
       "kms_2x2_db_E": 0.0004,
@@ -163,9 +168,21 @@
       "referee_2x2_lhs": 1.9998,
       "referee_2x2_old_cs_bound": 0.019999,
       "referee_2x2_stationarity_err": -0.9999
+    },
+    "test_7": {
+      "7A_internal_BF_rank_equals_nF_minus_1": true,
+      "7A_piA_all_degree_cochain_exact": true,
+      "7A_referee_8edges_fail": true,
+      "7B_chi_T_perp_dual_edges_verified": 40,
+      "7B_fig25_split_blue_rho_split_exact": true,
+      "7B_fig25_split_red_piC_exact": true,
+      "7C_non_incident_corridor_gap": 0.5,
+      "7C_referee_r1_corner_hits_two_edges": true,
+      "7D_large_polymer_op_norm_bound": 0.03729843,
+      "7D_large_polymer_trace_dev": 0.00067057
     }
   },
-  "elapsed_seconds": 8.4727,
+  "elapsed_seconds": 2.3503,
   "problem": "PC-4504",
   "status": "ALL_TESTS_PASSED"
 }

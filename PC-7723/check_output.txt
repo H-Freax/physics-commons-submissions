@@ -1,7 +1,7 @@
 {
   "problem": "PC-7723",
   "status": "PASS",
-  "elapsed_seconds": 1.786,
+  "elapsed_seconds": 3.085,
   "test1_jacobian_and_weil": {
     "p": 101,
     "h": 2,
@@ -121,4 +121,4 @@
     "thm3b_split_const_B_bound_log10": -84.62
   }
 }
-{"problem": "PC-7723", "verdict": "PASS", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 1.786}
+{"problem": "PC-7723", "verdict": "PASS", "checks_passed": 6, "checks_total": 6, "elapsed_seconds": 3.085}

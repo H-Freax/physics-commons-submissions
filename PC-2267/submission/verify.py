@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """
-Standalone stdlib-only verification suite for PC-2267:
+Standalone stdlib-only verification suite for PC-2267 (Revision 1):
 Functional Central Limit Theorem (Skorokhod J1 / C-tightness) for Long-Time
 Nonequilibrium Hard-Sphere Fluctuations in d in {2, 3, 4} (and pasted d >= 2).
 
 Run in an isolated environment with:
-    python3 -B -I -W error verify.py
+    python3 -u -B -I -W error verify.py
 """
 
 from __future__ import annotations
+
+import os
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
 
 import json
 import math
@@ -240,6 +244,51 @@ def check_reverse_mergers_and_elastic_involution() -> Dict[str, object]:
 
     assert max_err < 1e-12, f"Elastic involution error {max_err}"
 
+    # 1b. Round-1 Point 1 check: Separate C vs O backward coarea flux signs in geometric-normal convention
+    # [OAI26 eqs. (3.6)-(3.7)]: omega = (X_1 - X_2)/eps, u = v_1 - v_2, b = [-u . omega]_+.
+    # Test explicit referee counterexample: O contact with u . omega = -1.
+    u_dot_om = -1.0
+    fwd_incoming_flux = max(0.0, -u_dot_om)
+    assert abs(fwd_incoming_flux - 1.0) < 1e-15
+    # For scattering C contact: u' . omega = -u . omega = +1 > 0 -> backward-incoming flux [u' . omega]_+ = 1
+    c_uprime_dot_om = -u_dot_om
+    c_bwd_incoming_flux = max(0.0, c_uprime_dot_om)
+    assert abs(c_bwd_incoming_flux - 1.0) < 1e-15
+    # For nonscattering O contact: u' = u -> u' . omega = -1 < 0:
+    # reversed incoming flux [u' . omega]_+ = 0 (referee counterexample!),
+    # while backward-outgoing flux [-u' . omega]_+ = 1 = forward incoming flux!
+    o_uprime_dot_om = u_dot_om
+    o_reversed_incoming_flux = max(0.0, o_uprime_dot_om)
+    o_bwd_outgoing_flux = max(0.0, -o_uprime_dot_om)
+    assert abs(o_reversed_incoming_flux - 0.0) < 1e-15
+    assert abs(o_bwd_outgoing_flux - 1.0) < 1e-15
+
+    # Verify exact telescoping total-energy identity sum |v^{birth}|^2 = sum |v^{term}|^2
+    # WITH line terminations at interior slab interfaces (multi-slab random test):
+    for d in (2, 3, 4):
+        n_lines = 10
+        birth_v = [[rng.gauss(0.0, 1.0) for _ in range(d)] for _ in range(n_lines)]
+        cur_v = [list(v) for v in birth_v]
+        t_birth = [rng.choice([0, 1, 2]) for _ in range(n_lines)]
+        t_term = [rng.randint(tb + 1, 3) for tb in t_birth]
+        # Perform random C and O contacts between lines simultaneously active in each slab
+        for slab in (0, 1, 2):
+            active = [idx for idx in range(n_lines) if t_birth[idx] <= slab < t_term[idx]]
+            if len(active) >= 2:
+                for _ in range(5):
+                    i, j = rng.sample(active, 2)
+                    if rng.random() < 0.6:  # C contact
+                        om = [rng.gauss(0.0, 1.0) for _ in range(d)]
+                        nm = math.sqrt(sum(c * c for c in om))
+                        om = [c / nm for c in om]
+                        dp = sum((cur_v[i][k] - cur_v[j][k]) * om[k] for k in range(d))
+                        for k in range(d):
+                            cur_v[i][k] -= dp * om[k]
+                            cur_v[j][k] += dp * om[k]
+        e_birth = sum(sum(c * c for c in v) for v in birth_v)
+        e_term = sum(sum(c * c for c in v) for v in cur_v)
+        assert abs(e_birth - e_term) < 1e-12, f"Telescoping energy failed with interior terminations in d={d}"
+
     # 2. Exact scaling identity in R^d:
     # mu^{m-h} * eps^{(d-1)a_rev} * eps^{d*p_rev} = eps^{-(d-1)(m-h) + (d-1)a_rev + d*p_rev}
     # With a_rev + p_rev = m - c, exponent = -(d-1)(c - h) + p_rev = (d-1)(h - c) + p_rev.
@@ -348,20 +397,32 @@ def check_dimension_exponents_and_tube_integrals() -> Dict[str, object]:
     exp_center_micro = Fraction(1, 2) - beta_micro
     assert exp_center_micro == Fraction(-11, 6) < 0
 
-    # Dimension-specific parameters for d = 2, 3, 4
+    # Dimension-specific parameters for d = 2, 3, 4 (strictly matching Proposition 2.5!)
+    # Format: d -> (alpha, gamma_v, K_tar, kappa_d, p_holder)
     configs = {
-        2: (Fraction(9, 10), Fraction(4, 5)),
-        3: (Fraction(9, 10), Fraction(4, 5)),
-        4: (Fraction(19, 20), Fraction(9, 10)),
+        2: (Fraction(9, 10), Fraction(4, 5), Fraction(5, 4), Fraction(21, 20), 3),
+        3: (Fraction(9, 10), Fraction(4, 5), Fraction(6, 5), Fraction(21, 20), 22),
+        4: (Fraction(19, 20), Fraction(9, 10), Fraction(123, 80), Fraction(61, 40), 62),
     }
-    for d, (alpha, gamma_v) in configs.items():
+    # Explicitly reproduce Round-1 Point 3 referee counterexamples:
+    # (a) Old d=4 K_tar = 63/40 > prim_exp = 31/20 = 62/40;
+    assert Fraction(31, 20) < Fraction(63, 40)
+    # (b) d=3 at kappa_3 = 21/20 with p = 8 gives -13/160 < 0, requiring p > 21 (p_min = 22)!
+    assert -1 + Fraction(21, 20) * (1 - Fraction(1, 8)) == Fraction(-13, 160)
+    assert -1 + Fraction(21, 20) * (1 - Fraction(1, 21)) == 0
+    assert -1 + Fraction(21, 20) * (1 - Fraction(1, 22)) == Fraction(1, 440) > 0
+
+    for d, (alpha, gamma_v, k_tar, kappa_cutoff, p_holder) in configs.items():
         upsilon = Fraction(1, 3 ** (d + 1))
         assert upsilon < Fraction(1, 6 * d), f"upsilon >= 1/(6d) for d={d}"
         centering_threshold = Fraction(d - 1, 2)
         prim_exp = alpha + d * gamma_v - (d - 1)
-        assert prim_exp > centering_threshold, f"prim_exp={prim_exp} <= {centering_threshold} for d={d}"
+        # Strict chain: (d-1)/2 < kappa_d < K_tar(d) < E_prim(d)
+        assert centering_threshold < kappa_cutoff < k_tar < prim_exp, (
+            f"Broken chain in d={d}: {centering_threshold}, {kappa_cutoff}, {k_tar}, {prim_exp}"
+        )
 
-        # Lemma 7.7(ii) gains: (1 - alpha)/2, alpha - gamma_v, alpha
+        # Lemma 2.4(2) gains: (1 - alpha)/2, alpha - gamma_v, alpha
         gain_tube = (1 - alpha) / 2
         gain_time = alpha - gamma_v
         gain_nonprim = alpha
@@ -369,22 +430,30 @@ def check_dimension_exponents_and_tube_integrals() -> Dict[str, object]:
         delta_d = min(upsilon, gain_tube, gain_time, gain_nonprim) / 2
         assert delta_d > 0
 
-        # Choose cutoff exponent eta_d = (prim_exp - centering_threshold) / 2
-        eta_d = (prim_exp - centering_threshold) / 2
-        kappa_cutoff = centering_threshold + eta_d
-        # Holder transfer: -(d-1)/2 + kappa_cutoff * (1 - 1/p) > 0
-        # Need p > kappa_cutoff / eta_d
-        p_min = int(kappa_cutoff / eta_d) + 1
-        holder_exp = -centering_threshold + kappa_cutoff * (1 - Fraction(1, p_min))
-        assert holder_exp > 0
+        # Margins:
+        log_loss_margin = k_tar - kappa_cutoff
+        prim_margin = prim_exp - k_tar
+        eta_d = kappa_cutoff - centering_threshold
+        assert log_loss_margin > 0 and prim_margin > 0 and eta_d > 0
 
-        # Remainder accuracy P0 for GRR and micro-time:
-        # Need mu^2 * eps^{P0} * alpha_eps^{1 - gamma_grr} -> 0
-        # i.e. P0 > (d-1) * (2 + beta_micro * (gamma_grr - 1)) = (d-1) * (2 + 28/9) = (d-1)*46/9
-        # and for micro-time Case II disc: M_eps * mu^2 * eps^{P0} -> 0: P0 > (d-1)*(7/3 + 2) = (d-1)*13/3
+        # Holder transfer with stated kappa_d: -(d-1)/2 + kappa_d * (1 - 1/p) > 0 <=> p > kappa_d / eta_d
+        p_crit = kappa_cutoff / eta_d
+        p_min = int(p_crit) + 1
+        assert p_holder >= p_min
+        holder_exp = -centering_threshold + kappa_cutoff * (1 - Fraction(1, p_holder))
+        assert holder_exp > 0
+        if p_holder == p_min:
+            # Verify p_min - 1 is NOT strictly positive
+            assert -centering_threshold + kappa_cutoff * (1 - Fraction(1, p_min - 1)) <= 0
+
+        # Remainder accuracy P0 for GRR and micro-time (Lemma 5.1 + Proposition 5.2):
+        # Need mu^2 * eps^{P0} * alpha_eps^{1 - gamma_grr} -> 0: P0 > (d-1)*46/9
+        # and micro-time O(mu^{7/3}) union bound M_eps * mu^2 * eps^{P0} -> 0: P0 > (d-1)*13/3
         p0_needed = max((d - 1) * (2 + beta_micro * (gamma_grr - 1)), (d - 1) * (beta_micro + 2))
         p0_choice = 6 * d + 4
         assert p0_choice > p0_needed
+        union_bound_margin = Fraction(p0_choice, 1) - Fraction(13 * (d - 1), 3)
+        assert union_bound_margin == Fraction(5 * d + 25, 3) > 0
 
         # Initial centering shift exponent: sqrt(mu)*eps = eps^{(3-d)/2}
         init_shift_exp = Fraction(3 - d, 2)
@@ -394,25 +463,40 @@ def check_dimension_exponents_and_tube_integrals() -> Dict[str, object]:
             "alpha": str(alpha),
             "gamma_v": str(gamma_v),
             "primitive_pair_exp": str(prim_exp),
+            "K_tar": str(k_tar),
+            "kappa_d": str(kappa_cutoff),
             "centering_threshold": str(centering_threshold),
-            "cutoff_margin_eta": str(eta_d),
+            "prim_minus_Ktar": str(prim_margin),
+            "Ktar_minus_kappa": str(log_loss_margin),
             "delta_gain": str(delta_d),
             "holder_p_min": p_min,
+            "holder_p_used": p_holder,
             "holder_net_exp": str(holder_exp),
             "remainder_P0": p0_choice,
+            "micro_union_margin": str(union_bound_margin),
             "init_shift_eps_exp": str(init_shift_exp),
         }
 
-    # Exact verification of the d >= 5 single-primitive-pair barrier:
-    # For any 0 < gamma_v < alpha < 1: alpha + d*gamma_v - (d-1) < 1 + d - (d-1) = 2 <= (d-1)/2 for all d >= 5.
+    # Exact verification of d >= 5 consistent cutoff chain & single-primitive-pair barrier:
+    # kappa_d = 39/20 = 195/100 < K_tar(d) = 197/100 < E_prim(d) = 2 - (2d+1)/(100d) < 2 <= (d-1)/2.
+    d_ge_5_checks = {}
     for d in (5, 6, 7, 10):
         assert Fraction(d - 1, 2) >= 2
-        # Even at alpha = 1 - 1/(100d), gamma_v = 1 - 2/(100d):
         a_hi = 1 - Fraction(1, 100 * d)
         g_hi = 1 - Fraction(2, 100 * d)
         prim_hi = a_hi + d * g_hi - (d - 1)
-        assert prim_hi < 2 <= Fraction(d - 1, 2)
-        assert prim_hi > Fraction(19, 10)  # Still O(eps^{2 - small}) -> 0 for uncentered/pasted coupling!
+        k_tar_hi = Fraction(197, 100)
+        kappa_hi = Fraction(39, 20)
+        assert kappa_hi < k_tar_hi < prim_hi < 2 <= Fraction(d - 1, 2)
+        assert k_tar_hi - kappa_hi == Fraction(1, 50) > 0
+        assert prim_hi - k_tar_hi == Fraction(d - 1, 100 * d) >= Fraction(1, 125) > 0
+        d_ge_5_checks[d] = {
+            "kappa_d": str(kappa_hi),
+            "K_tar": str(k_tar_hi),
+            "E_prim": str(prim_hi),
+            "prim_minus_Ktar": str(prim_hi - k_tar_hi),
+            "Ktar_minus_kappa": str(k_tar_hi - kappa_hi),
+        }
 
     # Numerical check of d=2 hyperplane-tube integral:
     # int_0^pi min(R, h / |cos(theta)|) dtheta <= C * h * (1 + log(R/h))
@@ -439,8 +523,10 @@ def check_dimension_exponents_and_tube_integrals() -> Dict[str, object]:
             "exp_center_micro_mu": str(exp_center_micro),
         },
         "dimensions_2_3_4": results_by_d,
+        "dimensions_ge_5": d_ge_5_checks,
         "d2_hyperplane_tube_constant_upper": round(max_c_2d, 6),
         "d_ge_5_barrier_verified": True,
+        "round1_counterexamples_reproduced": True,
         "passed": True,
     }
 

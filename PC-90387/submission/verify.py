@@ -547,6 +547,11 @@ def stage4_compile_and_crosscheck(tmpdir: str) -> str:
     saw_counterex_w = False
     saw_counterex_c = False
     saw_grid_refine = False
+    saw_filon_small = False
+    saw_filon_large = False
+    saw_counterex_filon_i3 = False
+    saw_nan_guard = False
+    counterex_filon_msg = ""
     for ln in lines:
         parts = ln.split()
         tag = parts[0]
@@ -646,6 +651,62 @@ def stage4_compile_and_crosscheck(tmpdir: str) -> str:
             require(parts[1] == "OK", f"Grid refinement check failed: {ln}")
             saw_grid_refine = True
             n_checked += 1
+        elif tag == "FILON_KERN":
+            m_k = int(parts[1])
+            h_lo_d, h_hi_d = float(parts[2]), float(parts[3])
+            vals = [float(x) for x in parts[4:]]
+            require(len(vals) == 8, "FILON_KERN expects 8 floats")
+            if m_k * h_hi_d < 0.4:
+                saw_filon_small = True
+            else:
+                saw_filon_large = True
+            for kk in range(5):
+                hv = R(h_lo_d) + (R(h_hi_d) - R(h_lo_d)) * R(kk) / R(4)
+                xv = R(m_k) * hv
+                sx, cx = xv.sin(), xv.cos()
+                I0_ref = 2 * sx / R(m_k)
+                I1_ref = 2 * (sx - xv * cx) / (R(m_k) ** 2)
+                I2_ref = 2 * ((xv ** 2 - 2) * sx + 2 * xv * cx) / (R(m_k) ** 3)
+                I3_ref = 2 * ((3 * xv ** 2 - 6) * sx + (6 * xv - xv ** 3) * cx) / (R(m_k) ** 4)
+                refs = [I0_ref, I1_ref, I2_ref, I3_ref]
+                for idx in range(4):
+                    lo_k, hi_k = vals[2 * idx], vals[2 * idx + 1]
+                    require(R(lo_k) <= refs[idx] and refs[idx] <= R(hi_k),
+                            f"FILON_KERN I{idx} containment failed at m={m_k}, h={hv}: [{lo_k},{hi_k}] vs {refs[idx]}")
+                    n_checked += 1
+        elif tag == "COUNTEREX_FILON_I3":
+            old_lo, old_hi, new_lo, new_hi = [float(x) for x in parts[1:]]
+            # Exact 128-bit Arb local sine integral on broad facet cell s in [1/4, 17/64],
+            # d0 = d2 = d4 = 0.221, m = 80 (exact value: 0.000110178766544804555...)
+            d_ref = R("0.221")
+            a1_ref = 2 * R.pi() / 3 - 2 * d_ref
+            s0_r, s1_r = R(1) / 4, R(17) / 64
+            sm_r = (s0_r + s1_r) / 2
+            h_r = a1_ref * (s1_r - s0_r) / 2
+            tm_r = d_ref + a1_ref * sm_r
+            def _int_broad_im(u, analytic=False):
+                t = acb(tm_r) + u
+                p = 2 * (acb((3 * d_ref).cos()) - (3 * t).cos())
+                return (p ** (acb(1) / 3)) * (80 * u).sin()
+            im_exact = acb.integral(_int_broad_im, acb(-h_r), acb(h_r)).real
+            require(abs(im_exact - R("0.000110178766544805")) < R("1e-17"),
+                    f"Arb exact broad-facet local sine integral unexpected: {im_exact}")
+            # Reproduce referee counterexample: old negated I3 upper bound strictly undershoots exact integral
+            require(R(old_hi) < im_exact and abs(R(old_hi) - R("0.000110167374670188")) < R("1e-15"),
+                    f"Expected old buggy I3 upper bound ~0.000110167374670188 < {im_exact}, got {old_hi}")
+            # Verify repaired I3 strictly encloses the exact 128-bit Arb integral
+            require(R(new_lo) <= im_exact and im_exact <= R(new_hi),
+                    f"Repaired Filon I3 [{new_lo}, {new_hi}] does not enclose Arb {im_exact}")
+            saw_counterex_filon_i3 = True
+            counterex_filon_msg = (
+                f"old_hi={old_hi:.18f} < Arb={float(im_exact.mid()):.18f} "
+                f"in [{new_lo:.18f}, {new_hi:.18f}]"
+            )
+            n_checked += 1
+        elif tag == "NAN_GUARD":
+            require(parts[1] == "OK", f"NAN_GUARD self-test failed: {ln}")
+            saw_nan_guard = True
+            n_checked += 1
         elif tag == "PT_3FOLD":
             tlo, thi, e0lo, e0hi, e1lo, e1hi = [float(x) for x in parts[1:]]
             # Cross-check C++17 eval_point_iv at d0=d2=d4=0.221 against exact 128-bit Arb!
@@ -662,11 +723,13 @@ def stage4_compile_and_crosscheck(tmpdir: str) -> str:
             plo, phi, gblo, gbhi = [float(x) for x in parts[1:]]
             require(plo > 0.0 and gblo > 0.025, f"PT_PHI peak unexpected: [{plo},{phi}], Gb=[{gblo},{gbhi}]")
 
-    require(saw_counterex_w and saw_counterex_c and saw_grid_refine,
-            "Missing mandatory K2D counterexample / grid-refinement selftest checks")
+    require(saw_counterex_w and saw_counterex_c and saw_grid_refine
+            and saw_filon_small and saw_filon_large and saw_counterex_filon_i3 and saw_nan_guard,
+            "Missing mandatory K2D / Filon-I3 / NaN-guard / grid-refinement selftest checks")
     print(f"[Stage 4] C++17 FE_UPWARD compiled & cross-checked in {time.time()-t0:.2f}s:")
-    print(f"  {n_checked}/{n_checked} elementary interval, sincos_lin_ser5, root-fallback, K2D first-moment & grid-refinement checks 100% contained in 128-bit Arb")
+    print(f"  {n_checked}/{n_checked} elementary interval, sincos_lin_ser5, root-fallback, Filon I0..I3 (both branches), K2D, NaN-guard & grid-refinement checks 100% contained in 128-bit Arb")
     print(f"  Tip cell [9/32, 5/16] at d=7/32 W_m1: {counterex_w_msg}; GRID_REFINE=OK")
+    print(f"  Broad cell [1/4, 17/64] at d=0.221, m=80 Filon I3: {counterex_filon_msg}; NAN_GUARD=OK")
     return bin_path
 
 
@@ -806,11 +869,38 @@ struct iv {
         if (m > hi) m = hi;
         return m;
     }
-    double rad_around(double m) const { return std::max(hi - m, mlo + m); }
+    double rad_around(double m) const {
+        if (!is_finite() || !std::isfinite(m)) return std::numeric_limits<double>::quiet_NaN();
+        return std::max(hi - m, mlo + m);
+    }
     double rad() const { double m = mid(); return rad_around(m); }
-    double abs_hi() const { return std::max(mlo, hi); }
+    double abs_hi() const {
+        if (!is_finite()) return std::numeric_limits<double>::quiet_NaN();
+        return std::max(mlo, hi);
+    }
     bool is_finite() const { return std::isfinite(mlo) && std::isfinite(hi); }
 };
+
+// Strict NaN/Inf-rejecting 6-vertex minimum lower bound: returns true iff ALL 6 entries are finite.
+inline bool strict_min_6(const double vals[6], double& out_min, int& out_idx) {
+    if (!std::isfinite(vals[0])) return false;
+    double mn = vals[0];
+    int idx = 0;
+    for (int m = 1; m < 6; ++m) {
+        if (!std::isfinite(vals[m])) return false;
+        if (vals[m] < mn) { mn = vals[m]; idx = m; }
+    }
+    out_min = mn;
+    out_idx = idx;
+    return true;
+}
+
+// Strict NaN/Inf-propagating upper bound update: any non-finite input yields +inf.
+inline double strict_max_ub(double cur, double cand) {
+    const double inf = std::numeric_limits<double>::infinity();
+    if (!std::isfinite(cur) || !std::isfinite(cand)) return inf;
+    return (cand > cur) ? cand : cur;
+}
 
 static const iv PI_HALF_IV = iv::from_bounds(0x1.921fb54442d18p+0, 0x1.921fb54442d19p+0);
 static const iv PI_IV      = iv::from_bounds(0x1.921fb54442d18p+1, 0x1.921fb54442d19p+1);
@@ -1458,7 +1548,7 @@ inline void filon_kernels_sc(int m, const iv& h, const iv& h2, const iv& h3, con
         I0 = 2.0 * sx * im;
         I1 = 2.0 * (sx - x * cx) * im2;
         I2 = 2.0 * ((x2 - iv(2.0))*sx + 2.0*x*cx) * im3;
-        I3 = 2.0 * ((iv(6.0) - 3.0*x2)*sx + (x2*x - 6.0*x)*cx) * im4;
+        I3 = 2.0 * ((3.0*x2 - iv(6.0))*sx + (6.0*x - x2*x)*cx) * im4;
     }
 }
 
@@ -2659,20 +2749,26 @@ BoxGradResult eval_hybrid_v2_box(
     double diam_hi = 0.0;
     for (int a=0; a<6; ++a)
         for (int b=a+1; b<6; ++b)
-            diam_hi = std::max(diam_hi, sqrt_nonneg(sq_iv(Vx_j[a].v-Vx_j[b].v) + sq_iv(Vy_j[a].v-Vy_j[b].v)).hi);
-    double u_osc_hi = (iv(C_OSC_UPPER) * 2.0 * iv(diam_hi)).hi;
+            diam_hi = strict_max_ub(diam_hi, sqrt_nonneg(sq_iv(Vx_j[a].v-Vx_j[b].v) + sq_iv(Vy_j[a].v-Vy_j[b].v)).hi);
+    double u_osc_hi = std::isfinite(diam_hi) ? (iv(C_OSC_UPPER) * 2.0 * iv(diam_hi)).hi : std::numeric_limits<double>::infinity();
     iv sum_FA(0.0);
     for (int m=1; m<=M; ++m) sum_FA = sum_FA + (F_re[m]*A_re[m] + F_im[m]*A_im[m]) / (double)m;
     double tail_FA = (sqrt_nonneg(iv(EF)*iv(EA)) / (PI_IV * (double)(M + 1))).hi;
     iv U0_0th = -sum_FA / PI_IV + iv::raw(tail_FA, tail_FA);
     double u_0th_hi = -1e9;
+    bool all_u0_fin = true;
     for (int m=0; m<6; ++m) {
         double um = (U0_0th - U_diff_x_j.v*Vx_j[m].v - U_diff_y_j.v*Vy_j[m].v).hi;
+        if (!std::isfinite(um)) { all_u0_fin = false; break; }
         if (um > u_0th_hi) u_0th_hi = um;
     }
-    double u_hi = std::min(u_osc_hi, std::isfinite(u_0th_hi) ? u_0th_hi : u_osc_hi);
+    double u_hi = (all_u0_fin && std::isfinite(u_0th_hi))
+                  ? (std::isfinite(u_osc_hi) ? std::min(u_osc_hi, u_0th_hi) : u_0th_hi)
+                  : u_osc_hi;
     double dinv_lo = D_inv_j.v.lo();
-    out.Gunw_hi = (dinv_lo > 0.0) ? (iv(u_hi) / iv(dinv_lo)).hi : 1e9;
+    out.Gunw_hi = (std::isfinite(u_hi) && std::isfinite(dinv_lo) && dinv_lo > 0.0)
+                  ? (iv(u_hi) / iv(dinv_lo)).hi
+                  : std::numeric_limits<double>::infinity();
     out.ok = true;
     return out;
 }
@@ -3040,13 +3136,16 @@ SlabRes eval_slab_box(const iv& d0b, const iv& d2b, const iv& d4b,
     double diam_hi = 0.0;
     for (int a=0; a<6; ++a)
         for (int b=a+1; b<6; ++b)
-            diam_hi = std::max(diam_hi, sqrt_nonneg(sq_iv(out.Vx[a]-out.Vx[b]) + sq_iv(out.Vy[a]-out.Vy[b])).hi);
+            diam_hi = strict_max_ub(diam_hi, sqrt_nonneg(sq_iv(out.Vx[a]-out.Vx[b]) + sq_iv(out.Vy[a]-out.Vy[b])).hi);
     // D_inv >= (1/(3*ell0_hi)) - (1/3)*(1/ell1_lo + 1/ell3_lo + 1/ell5_lo)
     double ell0_hi = ell[0].hi;
-    if (ell0_hi <= 0.0) return out;
+    if (!std::isfinite(ell0_hi) || ell0_hi <= 0.0) return out;
     iv d_inv_lb = iv(1.0)/(3.0*iv(ell0_hi)) - (inv_iv(ell[1]) + inv_iv(ell[3]) + inv_iv(ell[5])) / 3.0;
-    if (d_inv_lb.lo() <= 0.0) { out.Gunw_hi = 1e9; }
-    else { out.Gunw_hi = ((iv(C_OSC_UPPER) * 2.0 * iv(diam_hi)) / iv(d_inv_lb.lo())).hi; }
+    if (!std::isfinite(diam_hi) || !d_inv_lb.is_finite() || d_inv_lb.lo() <= 0.0) {
+        out.Gunw_hi = std::numeric_limits<double>::infinity();
+    } else {
+        out.Gunw_hi = ((iv(C_OSC_UPPER) * 2.0 * iv(diam_hi)) / iv(d_inv_lb.lo())).hi;
+    }
     out.ok = true;
     return out;
 }
@@ -3787,11 +3886,13 @@ SlabGradRes eval_slab_grad_box(
     double diam_hi = 0.0;
     for (int a=0; a<6; ++a)
         for (int b=a+1; b<6; ++b)
-            diam_hi = std::max(diam_hi, sqrt_nonneg(sq_iv(Vx_j[a].v-Vx_j[b].v) + sq_iv(Vy_j[a].v-Vy_j[b].v)).hi);
+            diam_hi = strict_max_ub(diam_hi, sqrt_nonneg(sq_iv(Vx_j[a].v-Vx_j[b].v) + sq_iv(Vy_j[a].v-Vy_j[b].v)).hi);
     double ell0_hi = ell_j[0].v.hi;
-    if (ell0_hi <= 0.0) return out;
+    if (!std::isfinite(ell0_hi) || ell0_hi <= 0.0) return out;
     iv d_inv_lb = iv(1.0)/(3.0*iv(ell0_hi)) - (inv_iv(ell_j[1].v) + inv_iv(ell_j[3].v) + inv_iv(ell_j[5].v)) / 3.0;
-    out.Gunw_hi = (d_inv_lb.lo() <= 0.0) ? 1e9 : ((iv(C_OSC_UPPER)*2.0*iv(diam_hi)) / iv(d_inv_lb.lo())).hi;
+    out.Gunw_hi = (!std::isfinite(diam_hi) || !d_inv_lb.is_finite() || d_inv_lb.lo() <= 0.0)
+                  ? std::numeric_limits<double>::infinity()
+                  : ((iv(C_OSC_UPPER)*2.0*iv(diam_hi)) / iv(d_inv_lb.lo())).hi;
     out.ok = true;
     return out;
 }
@@ -3920,6 +4021,71 @@ static int run_selftest() {
         (void)refine_grid_with_coarse(g_slab, GRID_K2D_VLO, 6);
         printf("GRID_REFINE OK\n");
     }
+    // 1b. Verify BOTH phase branches (ax < 0.4 and ax >= 0.4) of filon_kernels_sc against 128-bit Arb
+    {
+        struct FCase { int m; double hlo, hhi; };
+        const FCase fcases[] = {
+            {1, 0.05, 0.05}, {5, 0.05, 0.051}, {19, 0.019, 0.020},
+            {20, 0.020, 0.021}, {80, 0.0129, 0.0130}, {80, 0.05, 0.051}
+        };
+        for (const auto& fc : fcases) {
+            iv h = iv::from_bounds(fc.hlo, fc.hhi);
+            iv h2 = sq_iv(h), h3 = h2 * h, h4 = sq_iv(h2);
+            iv sx, cx; sincos_iv((double)fc.m * h, sx, cx);
+            iv I0, I1, I2, I3;
+            filon_kernels_sc(fc.m, h, h2, h3, h4, h.hi, sx, cx, I0, I1, I2, I3);
+            printf("FILON_KERN %d %.17g %.17g %.17g %.17g %.17g %.17g %.17g %.17g %.17g %.17g\n",
+                   fc.m, h.lo(), h.hi, I0.lo(), I0.hi, I1.lo(), I1.hi, I2.lo(), I2.hi, I3.lo(), I3.hi);
+        }
+    }
+    // 1c. Reproduce referee broad-facet Filon I3 counterexample: d0=d2=d4=0.221, s in [1/4, 17/64], m=80
+    {
+        double d_ref = 0.221;
+        Jet th[6], te[7], alps[6];
+        if (jet_prevertices_checked(iv(d_ref), iv(d_ref), iv(d_ref), th, te, alps) != 0) std::abort();
+        iv alps_v[6]; for (int j = 0; j < 6; ++j) alps_v[j] = alps[j].v;
+        double s0 = 0.25, s1 = 17.0 / 64.0;
+        iv sm_iv = 0.5*(iv(s0) + iv(s1)), dsh_iv = 0.5*(iv(s1) - iv(s0));
+        iv sb = iv::from_bounds(s0, s1);
+        iv h = alps_v[1] * dsh_iv, h2 = sq_iv(h), h3 = h2 * h, h4 = sq_iv(h2);
+        double hup = h.hi, c4_fac = TWO_FIFTHS_UP * hup*hup*hup*hup*hup;
+        Ser5 wm = w_only_ser5(1, sm_iv, alps_v), wb = w_only_ser5(1, sb, alps_v);
+        double ew_c = c4_fac * wb.c[4].abs_hi();
+        int m_ref = 80;
+        iv sh1, ch1; sincos_iv(h, sh1, ch1);
+        iv shm(0.0), chm(1.0);
+        for (int m = 1; m <= m_ref; ++m) {
+            iv nch = chm*ch1 - shm*sh1, nsh = shm*ch1 + chm*sh1;
+            chm = nch; shm = nsh;
+        }
+        iv I0, I1, I2, I3;
+        filon_kernels_sc(m_ref, h, h2, h3, h4, hup, shm, chm, I0, I1, I2, I3);
+        iv iw_old = wm.c[1]*I1 + wm.c[3]*(-I3) + iv::raw(ew_c, ew_c);
+        iv iw_new = wm.c[1]*I1 + wm.c[3]*I3 + iv::raw(ew_c, ew_c);
+        printf("COUNTEREX_FILON_I3 %.17g %.17g %.17g %.17g\n",
+               iw_old.lo(), iw_old.hi, iw_new.lo(), iw_new.hi);
+    }
+    // 1d. Unit-test strict_min_6 and strict_max_ub NaN/Inf rejection across all 6 vertex slots
+    {
+        double okv[6] = {1.5, 0.25, 3.0, 2.0, 0.5, 4.0};
+        double mn = 0.0; int idx = -1;
+        if (!strict_min_6(okv, mn, idx) || mn != 0.25 || idx != 1) std::abort();
+        const double bads[3] = {
+            std::numeric_limits<double>::quiet_NaN(),
+            std::numeric_limits<double>::infinity(),
+            -std::numeric_limits<double>::infinity()
+        };
+        for (int b = 0; b < 3; ++b) {
+            for (int pos = 0; pos < 6; ++pos) {
+                double tv[6] = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
+                tv[pos] = bads[b];
+                if (strict_min_6(tv, mn, idx)) std::abort();
+            }
+        }
+        if (std::isfinite(strict_max_ub(1.0, std::numeric_limits<double>::quiet_NaN()))) std::abort();
+        if (std::isfinite(strict_max_ub(std::numeric_limits<double>::quiet_NaN(), 1.0))) std::abort();
+        printf("NAN_GUARD OK\n");
+    }
     // 2. Evaluate 3-fold symmetric point d0=d2=d4=0.221 (c = cos(3*0.221)) for Arb cross-check!
     GRID_PT_HI = make_grid(1.22, 4e-6, 0.022);
     iv eq[3] = {iv(1.0)/3.0, iv(1.0)/3.0, iv(1.0)/3.0};
@@ -3993,10 +4159,17 @@ static int run_slab(long long T_num, long long d0_num) {
                 bool active_q[3] = {false, B.mode == 0, B.mode <= 1};
                 if (B.mode == 2) {
                     SlabRes bx = eval_slab_box(d0b, d2b, d4b, eq, 12, GRID_GR_LO);
-                    if (bx.ok) {
-                        double mgb = 1e9; for (int m=0; m<6; ++m) mgb = std::min(mgb, bx.Gb[m].lo());
-                        double margin = mgb - bx.Gunw_hi;
-                        if (std::isfinite(margin) && margin > 0.0) { pass++; min_margin = std::min(min_margin, margin); continue; }
+                    if (bx.ok && std::isfinite(bx.Gunw_hi)) {
+                        double lbs[6];
+                        for (int m=0; m<6; ++m) {
+                            lbs[m] = bx.Gb[m].is_finite()
+                                     ? (bx.Gb[m] - iv(bx.Gunw_hi)).lo()
+                                     : std::numeric_limits<double>::quiet_NaN();
+                        }
+                        double margin = 0.0; int wm = 0;
+                        if (strict_min_6(lbs, margin, wm) && margin > 0.0) {
+                            pass++; min_margin = std::min(min_margin, margin); continue;
+                        }
                     }
                     std::lock_guard<std::mutex> lk(mtx);
                     printf("SLAB CASE C FAILED at [%.5f,%.5f]x[%.5f,%.5f]x[%.5f,%.5f]\n", B.a0,B.b0,B.a2,B.b2,B.a4,B.b4);
@@ -4033,13 +4206,19 @@ static int run_slab(long long T_num, long long d0_num) {
                 SlabGradRes bx = eval_slab_grad_box(d0b, d2b, d4b, active_q, alp, pt, 8, GRID_GR_VLO);
                 if (bx.ok) {
                     if (bx.T.is_finite() && bx.T.hi < T_hi.lo()) { tprune++; continue; }
-                    double min_m = 1e9;
-                    for (int m=0; m<6; ++m) {
-                        double var = bx.Gb[m].g1.abs_hi()*r2 + bx.Gb[m].g2.abs_hi()*r4;
-                        double lb = (pt.Gb[m] - iv(var) - iv(bx.Gunw_hi)).lo();
-                        min_m = std::min(min_m, lb);
+                    if (std::isfinite(bx.Gunw_hi)) {
+                        double lbs[6];
+                        for (int m=0; m<6; ++m) {
+                            double var = bx.Gb[m].g1.abs_hi()*r2 + bx.Gb[m].g2.abs_hi()*r4;
+                            lbs[m] = (std::isfinite(var) && pt.Gb[m].is_finite())
+                                     ? (pt.Gb[m] - iv(var) - iv(bx.Gunw_hi)).lo()
+                                     : std::numeric_limits<double>::quiet_NaN();
+                        }
+                        double min_m = 0.0; int wm = 0;
+                        if (strict_min_6(lbs, min_m, wm) && min_m > 0.0) {
+                            pass++; min_margin = std::min(min_margin, min_m); continue;
+                        }
                     }
-                    if (std::isfinite(min_m) && min_m > 0.0) { pass++; min_margin = std::min(min_margin, min_m); continue; }
                 }
                 if (rad < 1e-5) {
                     std::lock_guard<std::mutex> lk(mtx);
@@ -4166,12 +4345,16 @@ static int run_main_3d(long long T_num, long long d0_num) {
                             iv Gx = (alp_o[0]*pr.Lx[1] + alp_o[1]*pr.Lx[3] + alp_o[2]*pr.Lx[5])/W_tot;
                             iv Gy = (alp_o[0]*pr.Ly[1] + alp_o[1]*pr.Ly[3] + alp_o[2]*pr.Ly[5])/W_tot;
                             iv F0 = G0 - pr.U_diff_0/pr.D_inv, Fx = Gx - pr.U_diff_x/pr.D_inv, Fy = Gy - pr.U_diff_y/pr.D_inv;
-                            min_lo = 1e9; min_hi = 1e9;
+                            double los[6], his[6];
                             for (int m=0; m<6; ++m) {
                                 pr.Gb[m]  = G0 - Gx*pr.Vx[m] - Gy*pr.Vy[m];
                                 pr.Phi[m] = F0 - Fx*pr.Vx[m] - Fy*pr.Vy[m] + lam_o*(T_hi - pr.T);
-                                min_lo = std::min(min_lo, pr.Phi[m].lo());
-                                min_hi = std::min(min_hi, pr.Phi[m].hi);
+                                los[m] = pr.Phi[m].lo();
+                                his[m] = pr.Phi[m].hi;
+                            }
+                            int i1 = 0, i2 = 0;
+                            if (!strict_min_6(los, min_lo, i1) || !strict_min_6(his, min_hi, i2)) {
+                                min_lo = -1.0; min_hi = -1.0;
                             }
                         };
                         iv alp[3], lam; double min_pt = 1e9, min_pt_hi = 1e9;
@@ -4205,17 +4388,21 @@ static int run_main_3d(long long T_num, long long d0_num) {
                                 if (!bx.ok) {
                                     split_ax = (r0 >= r2 && r0 >= r4) ? 0 : (r2 >= r4 ? 1 : 2);
                                 } else {
-                                    double worst_lb = 1e9, worst_dec = 1e9; int wm = 0, wmd = 0;
+                                    double lbs_phi[6], lbs_dec[6];
                                     for (int m=0; m<6; ++m) {
                                         double var = bx.Phi[m].g0.abs_hi()*r0 + bx.Phi[m].g1.abs_hi()*r2 + bx.Phi[m].g2.abs_hi()*r4;
-                                        double lb = (pt_use.Phi[m] - iv(var)).lo();
-                                        if (lb < worst_lb) { worst_lb = lb; wm = m; }
+                                        lbs_phi[m] = (std::isfinite(var) && pt_use.Phi[m].is_finite())
+                                                     ? (pt_use.Phi[m] - iv(var)).lo()
+                                                     : std::numeric_limits<double>::quiet_NaN();
                                         double var_b = bx.Gb[m].g0.abs_hi()*r0 + bx.Gb[m].g1.abs_hi()*r2 + bx.Gb[m].g2.abs_hi()*r4;
-                                        double lb_d = (pt_use.Gb[m] - iv(var_b) - iv(bx.Gunw_hi)).lo();
-                                        if (lb_d < worst_dec) { worst_dec = lb_d; wmd = m; }
+                                        lbs_dec[m] = (std::isfinite(var_b) && std::isfinite(bx.Gunw_hi) && pt_use.Gb[m].is_finite())
+                                                     ? (pt_use.Gb[m] - iv(var_b) - iv(bx.Gunw_hi)).lo()
+                                                     : std::numeric_limits<double>::quiet_NaN();
                                     }
-                                    if ((std::isfinite(worst_lb) && worst_lb > 0.0) ||
-                                        (std::isfinite(worst_dec) && worst_dec > 0.0)) {
+                                    double worst_lb = -1.0, worst_dec = -1.0; int wm = 0, wmd = 0;
+                                    bool fin_phi = strict_min_6(lbs_phi, worst_lb, wm);
+                                    bool fin_dec = strict_min_6(lbs_dec, worst_dec, wmd);
+                                    if ((fin_phi && worst_lb > 0.0) || (fin_dec && worst_dec > 0.0)) {
                                         loc.pass++;
                                         long long ld = total_leaves_done.fetch_add(1) + 1;
                                         if (ld % 10000 == 0) {
@@ -4225,9 +4412,15 @@ static int run_main_3d(long long T_num, long long d0_num) {
                                         }
                                         continue;
                                     }
-                                    const Jet& wJ = (worst_dec > worst_lb) ? bx.Gb[wmd] : bx.Phi[wm];
-                                    double c0 = wJ.g0.abs_hi()*r0 + 0.05*r0, c1 = wJ.g1.abs_hi()*r2 + 0.05*r2, c2 = wJ.g2.abs_hi()*r4 + 0.05*r4;
-                                    split_ax = (c0 >= c1 && c0 >= c2) ? 0 : (c1 >= c2 ? 1 : 2);
+                                    if (fin_phi || fin_dec) {
+                                        const Jet& wJ = (fin_dec && (!fin_phi || worst_dec > worst_lb)) ? bx.Gb[wmd] : bx.Phi[wm];
+                                        double c0 = wJ.g0.abs_hi()*r0 + 0.05*r0, c1 = wJ.g1.abs_hi()*r2 + 0.05*r2, c2 = wJ.g2.abs_hi()*r4 + 0.05*r4;
+                                        split_ax = (std::isfinite(c0) && std::isfinite(c1) && std::isfinite(c2))
+                                                   ? ((c0 >= c1 && c0 >= c2) ? 0 : (c1 >= c2 ? 1 : 2))
+                                                   : ((r0 >= r2 && r0 >= r4) ? 0 : (r2 >= r4 ? 1 : 2));
+                                    } else {
+                                        split_ax = (r0 >= r2 && r0 >= r4) ? 0 : (r2 >= r4 ? 1 : 2);
+                                    }
                                 }
                             }
                         }

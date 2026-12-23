@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Independent self-contained numerical verifier for PC-4505 (Revision 1):
+Independent self-contained numerical verifier for PC-4505 (Revision 2):
 Passive self-correction of 3D multiscale welded quantum memories under
-bounded-bond non-Markovian thermal spin-1/2 reservoirs.
+bounded-bond non-Markovian thermal spin-1/2 reservoir Bath A.
 
 Runs with pure Python 3 standard library only:
     python3 -u -B -I -W error verify.py
@@ -1122,50 +1122,58 @@ def run_test_5():
     fact_err = abs(f_joint - f_1 * f_2)
     assert fact_err < 1e-12
 
-    def kp_certify_alpha_mu(b_val, b_c, b_cp, Delta_A, c_chk, C_col, R_ext, c_anc, log_lam, mu=1.0):
-        x = math.exp(-mu)
-        a_col = 2.0 * (C_col + 1.0) * R_ext
-        s0 = x / (1.0 - x)
-        s1 = x / ((1.0 - x) ** 2)
-        s2 = x * (1.0 + x) / ((1.0 - x) ** 3)
-        s3 = x * (1.0 + 4.0 * x + x * x) / ((1.0 - x) ** 4)
-        S_col = a_col ** 3 * s3 + 3.0 * a_col ** 2 * s2 + 3.0 * a_col * s1 + s0
-        alpha = min(1.0 / (4.0 * (Delta_A + 1.0)), (b_cp - b_c) / (4.0 * c_anc * S_col))
-        log_eblam = 1.0 + math.log(b_val) + log_lam
-        log_eps = (2.0 + alpha + mu) + math.log(Delta_A) + math.log(b_val) + log_lam + b_val * c_chk
-        eps_limit = alpha / (2.0 * (Delta_A + 1.0) + alpha)
-        kp_ok = (log_eblam <= math.log(0.5)) and (log_eps <= math.log(eps_limit))
-        if not kp_ok:
-            return {"kp_ok": False}
-        eps_am = math.exp(log_eps)
-        kp_lhs_over_alpha = (2.0 * (Delta_A + 1.0) * eps_am / (1.0 - eps_am)) / alpha
-        delta_0 = alpha * math.exp(-mu)
-        delta_KP = c_anc * alpha * S_col
-        rho_large = math.exp(delta_0 * (Delta_A + 1.0) + (log_eps - alpha - mu))
+    def kp_certify_even_scalar(b_val, b_c, b_cp, Delta_A, w_max, w_chk, log_g_val):
+        """Certify exact even-insertion scalar KP condition (Theorem 5.2, a(A)=alpha|A|, d(A)=0) in log space."""
+        alpha = min(1.0, (b_cp - b_c) / (4.0 * w_chk))
+        # Exact closed-form log_x where cosh(beta * g_star) - 1 = x
+        log_x = math.log(alpha) - alpha - b_val * w_max - math.log((1.0 + Delta_A) * (1.0 + alpha * (1.0 + Delta_A)))
+        # Exact arccosh(1 + x): for x < 1e-8, arccosh(1 + x) = sqrt(2x) * (1 - x/12 + ...)
+        if log_x < -20.0:
+            log_g_star = 0.5 * (math.log(2.0) + log_x) - math.log(b_val)
+        else:
+            log_g_star = math.log(math.acosh(1.0 + math.exp(log_x)) / b_val)
+        # Compute log(cosh(beta * g) - 1) accurately without cancellation:
+        # cosh(u) - 1 = 2 sinh^2(u/2); for u < 1e-6, log(cosh(u) - 1) = 2*log(u) - log(2)
+        log_u = math.log(b_val) + log_g_val
+        if log_u < -15.0:
+            log_coshm1 = 2.0 * log_u - math.log(2.0)
+        elif log_u > 5.0:
+            return {"kp_ok": False, "log_g_star": log_g_star}
+        else:
+            u = math.exp(log_u)
+            log_coshm1 = math.log(2.0 * (math.sinh(0.5 * u) ** 2))
+        log_rho = 2.0 * math.log(1.0 + Delta_A) + alpha + b_val * w_max + log_coshm1
+        if log_rho >= 0.0:
+            return {"kp_ok": False, "log_g_star": log_g_star}
+        rho = math.exp(log_rho)
+        kp_lhs_over_alpha = (rho / ((1.0 + Delta_A) * (1.0 - rho))) / alpha
+        delta_KP = w_chk * alpha
         beta_eff = b_val - 2.0 * delta_KP
-        all_ok = kp_ok and (kp_lhs_over_alpha <= 1.0 + 1e-12) and (rho_large <= 0.5) and (beta_eff > b_c)
+        all_ok = (kp_lhs_over_alpha <= 1.0 + 1e-12) and (beta_eff > b_c) and (log_g_val <= log_g_star + 1e-12)
         return {
             "kp_ok": all_ok,
             "alpha": alpha,
+            "log_g_star": log_g_star,
             "kp_lhs_over_alpha": kp_lhs_over_alpha,
-            "delta_0": delta_0,
             "delta_KP": delta_KP,
-            "rho_large": rho_large,
             "beta_eff": beta_eff,
         }
 
     Lambda_H = 5.4e24
     eta_hayden_3_2 = math.log(1.5) / (6.0 * math.log(Lambda_H))
     eta_hayden_27_16 = math.log(27.0 / 16.0) / (6.0 * math.log(Lambda_H))
-    res_H = kp_certify_alpha_mu(50.0, 40.0, 44.0, 5000, 32, 2000, 19, 128, -1680.0, mu=1.0)
-    assert res_H["kp_ok"]
+    # Hayden C_{2k+2}: w_max=4, w_chk=8, Delta_A <= 29; test g = 0.5 * g_star (so rho ~ 1/4 * rho_star!)
+    res_H_probe = kp_certify_even_scalar(50.0, 40.0, 44.0, 29, 4, 8, -1000.0)
+    res_H = kp_certify_even_scalar(50.0, 40.0, 44.0, 29, 4, 8, res_H_probe["log_g_star"] - math.log(2.0))
+    assert res_H["kp_ok"] and 0.01 < res_H["kp_lhs_over_alpha"] < 1.0
 
-    # Consistent with PC-4504 Revision 1 (kappa = 4/5 => eta = ln(5/4)/(6 ln 8) = 0.017885)
+    # BDL scale-8 Q_{(2k)}: w_max=4, w_chk=10, Delta_A <= 37
     eta_bdl_rev1 = math.log(5.0 / 4.0) / (6.0 * math.log(8.0))
-    res_bdl = kp_certify_alpha_mu(25.0, 20.0, 22.0, 1200, 20, 830, 5, 64, -565.0, mu=1.0)
-    assert res_bdl["kp_ok"]
+    res_bdl_probe = kp_certify_even_scalar(25.0, 20.0, 22.0, 37, 4, 10, -1000.0)
+    res_bdl = kp_certify_even_scalar(25.0, 20.0, 22.0, 37, 4, 10, res_bdl_probe["log_g_star"] - math.log(2.0))
+    assert res_bdl["kp_ok"] and 0.01 < res_bdl["kp_lhs_over_alpha"] < 1.0
 
-    res_neg = kp_certify_alpha_mu(50.0, 40.0, 44.0, 5000, 32, 2000, 19, 128, math.log(1e-10), mu=1.0)
+    res_neg = kp_certify_even_scalar(50.0, 40.0, 44.0, 29, 4, 8, math.log(1e-3))
     assert not res_neg["kp_ok"]
 
     return {
@@ -1176,12 +1184,321 @@ def run_test_5():
         "eta_hayden_27_16": round(eta_hayden_27_16, 6),
         "eta_hayden_3_2": round(eta_hayden_3_2, 6),
         "eta_bdl_scale8_rev1": round(eta_bdl_rev1, 6),
-        "hayden_kp_lhs_over_alpha": res_H["kp_lhs_over_alpha"],
-        "hayden_delta_KP": res_H["delta_KP"],
-        "hayden_rho_large": res_H["rho_large"],
-        "bdl_kp_lhs_over_alpha": res_bdl["kp_lhs_over_alpha"],
-        "bdl_delta_KP": res_bdl["delta_KP"],
+        "hayden_even_scalar_log_g_star": round(res_H["log_g_star"], 4),
+        "hayden_kp_lhs_over_alpha_at_half_g_star": round(res_H["kp_lhs_over_alpha"], 6),
+        "hayden_delta_KP": round(res_H["delta_KP"], 6),
+        "bdl_even_scalar_log_g_star": round(res_bdl["log_g_star"], 4),
+        "bdl_kp_lhs_over_alpha_at_half_g_star": round(res_bdl["kp_lhs_over_alpha"], 6),
+        "bdl_delta_KP": round(res_bdl["delta_KP"], 6),
         "neg_ctrl_strong_coupling_rejected": not res_neg["kp_ok"],
+    }
+
+
+# ============================================================================
+# TEST 6: Round-2 Referee Counterexamples & Repairs
+#   (6A) Correct KMS identity omega(tau_{-i beta/2}(O) A) vs old swapped order
+#        + exact KMS-strip Poisson integral formula F(i beta/2)
+#   (6B) Bath A even-insertion parity vanishing & scalar polymer activity bound
+#   (6C) Exact interaction-picture map alpha_tilde_t = tau_tot^t o tau_0^{-t}
+#        with earliest times on the outside: Steps 1 & 2 at (pi/Delta, 2pi/Delta)
+#        vs failure of old tau_0^{-t} o tau_tot^t with W(+s) at O(g^2)
+# ============================================================================
+
+def run_test_6():
+    # --- 6A: KMS identity ordering & exact strip Poisson integral ---
+    # Build non-commuting 4x4 Hermitian H, O, A
+    H = mat_add(
+        mat_add(kron(PAULI_Z, PAULI_I), kron(PAULI_I, PAULI_Z), 0.7),
+        mat_add(kron(PAULI_X, PAULI_X), kron(PAULI_Y, PAULI_Z), 0.35),
+        0.55,
+    )
+    O = mat_add(kron(PAULI_X, PAULI_I), kron(PAULI_Z, PAULI_Y), 0.6)
+    A = mat_add(kron(PAULI_Y, PAULI_X), kron(PAULI_I, PAULI_Z), 0.8)
+    beta = 1.8
+    evH, UH = hermitian_eigh(H)
+    emin = min(evH)
+    ZH = sum(math.exp(-beta * (e - emin)) for e in evH)
+    rho = func_of_hermitian(evH, UH, lambda e: math.exp(-beta * (e - emin)) / ZH)
+    rho_h = func_of_hermitian(evH, UH, lambda e: math.exp(-0.5 * beta * (e - emin)) / math.sqrt(ZH))
+
+    # Exact symmetrized expectation Tr(rho^{1/2} O rho^{1/2} A)
+    sym_exact = mat_trace(mat_mul(rho_h, mat_mul(O, mat_mul(rho_h, A))))
+
+    # tau_z(X) = exp(i z H) X exp(-i z H)
+    e_plus = func_of_hermitian(evH, UH, lambda e: math.exp(+0.5 * beta * (e - emin)))
+    e_minus = func_of_hermitian(evH, UH, lambda e: math.exp(-0.5 * beta * (e - emin)))
+    tau_m_ib2_O = mat_mul(e_plus, mat_mul(O, e_minus))   # tau_{-i beta/2}(O)
+    tau_p_ib2_A = mat_mul(e_minus, mat_mul(A, e_plus))   # tau_{+i beta/2}(A)
+
+    # Correct orders: omega(tau_{-i beta/2}(O) A) and omega(O tau_{+i beta/2}(A))
+    kms_correct_1 = mat_trace(mat_mul(rho, mat_mul(tau_m_ib2_O, A)))
+    kms_correct_2 = mat_trace(mat_mul(rho, mat_mul(O, tau_p_ib2_A)))
+    # Old buggy swapped order: omega(A tau_{-i beta/2}(O))
+    kms_old_buggy = mat_trace(mat_mul(rho, mat_mul(A, tau_m_ib2_O)))
+
+    kms_correct_err = max(abs(kms_correct_1 - sym_exact), abs(kms_correct_2 - sym_exact))
+    kms_old_buggy_err = abs(kms_old_buggy - sym_exact)
+    assert kms_correct_err < 1e-13
+    assert kms_old_buggy_err > 0.1  # Referee counterexample reproduced!
+
+    # Verify exact KMS-strip Poisson integral:
+    # F(i beta/2) = (1/(2 beta)) int_{-inf}^{inf} (F(s) + F(s + i beta)) / cosh(pi s / beta) ds
+    # where F(s) = omega(O tau_s(A)), F(s + i beta) = omega(tau_s(A) O)
+    S_max = 14.0
+    N_s = 700
+    ds = (2.0 * S_max) / N_s
+    poisson_val = 0.0j
+    for k in range(N_s):
+        s = -S_max + (k + 0.5) * ds
+        Us = func_of_hermitian(evH, UH, lambda e: cmath.exp(1j * s * e))
+        As = mat_mul(Us, mat_mul(A, mat_dag(Us)))
+        Fs = mat_trace(mat_mul(rho, mat_mul(O, As)))
+        Fs_ib = mat_trace(mat_mul(rho, mat_mul(As, O)))
+        poisson_val += ((Fs + Fs_ib) / (2.0 * beta * math.cosh(math.pi * s / beta))) * ds
+    poisson_err = abs(poisson_val - sym_exact)
+    assert poisson_err < 1e-7
+
+    # --- 6B: Bath A even-insertion parity & exact scalar polymer bound ---
+    # 1-qubit system H_S = Delta * (I - Z)/2 (dim 2) coupled to 2-spin Bath A XX chain (dim 4)
+    # via g * (X_S otimes X_{B,0}); verify odd-order imaginary-time bath correlators vanish identically
+    # and exact Z_tot(sigma) / (2 Z_B^(0) e^{-beta|sigma|}) satisfies |Xi(sigma) - 1| <= e^{beta w_max}(cosh(beta g) - 1)
+    Delta_p = 2.0
+    H_S_1 = mat_scale([[0.0j, 0.0j], [0.0j, 1.0 + 0j]], Delta_p)
+    H_B_2 = mat_scale(mat_add(kron(PAULI_X, PAULI_X), kron(PAULI_Y, PAULI_Y)), 0.25)
+    B_0 = kron(PAULI_X, PAULI_I)
+    evB2, UB2 = hermitian_eigh(H_B_2)
+    emB2 = min(evB2)
+    ZB2 = sum(math.exp(-beta * (e - emB2)) for e in evB2)
+
+    def imag_corr_b2(times):
+        def prop(dt):
+            return func_of_hermitian(evB2, UB2, lambda e: math.exp(-dt * (e - emB2)))
+        M = prop(times[0])
+        for idx in range(len(times)):
+            M = mat_mul(B_0, M)
+            dt = (times[idx + 1] - times[idx]) if idx + 1 < len(times) else (beta - times[-1])
+            M = mat_mul(prop(dt), M)
+        return mat_trace(M) / ZB2
+
+    max_odd_corr = max(
+        abs(imag_corr_b2([0.3])),
+        abs(imag_corr_b2([0.2, 0.7, 1.3])),
+        abs(imag_corr_b2([0.1, 0.4, 0.8, 1.1, 1.5])),
+    )
+    assert max_odd_corr < 1e-14
+
+    g_p = 0.06
+    H_tot_p = mat_add(mat_add(kron(H_S_1, eye(4)), kron(eye(2), H_B_2)), kron(PAULI_X, B_0), g_p)
+    evP, UP = hermitian_eigh(H_tot_p)
+    emP = min(evP)
+    # Use unshifted exp(-beta H)
+    exp_Htot = func_of_hermitian(evP, UP, lambda e: math.exp(-beta * e))
+    ZB2_raw = sum(math.exp(-beta * e) for e in evB2)
+    Pi_0 = kron([[1.0 + 0j, 0.0j], [0.0j, 0.0j]], eye(4))
+    Pi_1 = kron([[0.0j, 0.0j], [0.0j, 1.0 + 0j]], eye(4))
+    Xi_0 = mat_trace(mat_mul(Pi_0, exp_Htot)).real / ZB2_raw
+    Xi_1 = mat_trace(mat_mul(Pi_1, exp_Htot)).real / (ZB2_raw * math.exp(-beta * Delta_p))
+    # Activity bound for single polymer A = {a}: |z(A; sigma)| <= exp(beta * Delta_p) * (cosh(beta * g_p) - 1)
+    act_bound_p = math.exp(beta * Delta_p) * (math.cosh(beta * g_p) - 1.0)
+    assert abs(Xi_0 - 1.0) <= act_bound_p and abs(Xi_1 - 1.0) <= act_bound_p
+
+    # --- 6C: Interaction-picture alpha_tilde_t = tau_tot^t o tau_0^{-t} (earliest outside)
+    #         vs old tau_0^{-t} o tau_tot^t with W(+s) at (t1 = pi/Delta, t2 = 2*pi/Delta) ---
+    Delta_d = 2.0
+    t1_d = math.pi / Delta_d
+    t2_d = 2.0 * math.pi / Delta_d
+    beta_d = 2.0
+    g_d = 0.02
+    # 1-qubit system + 2-spin Bath A XX chain (dim 8)
+    H_S_d = mat_scale([[0.0j, 0.0j], [0.0j, 1.0 + 0j]], Delta_d)
+    H_B_d = mat_scale(mat_add(kron(PAULI_X, PAULI_X), kron(PAULI_Y, PAULI_Y)), 0.5 * 0.5)
+    H_0_d = mat_add(kron(H_S_d, eye(4)), kron(eye(2), H_B_d))
+    W_unit = kron(PAULI_X, B_0)
+    H_tot_d = mat_add(H_0_d, W_unit, g_d)
+    ev0d, U0d = hermitian_eigh(H_0_d)
+    evTd, UTd = hermitian_eigh(H_tot_d)
+    rho_Bd = gibbs_matrix(H_B_d, beta_d)
+    evBd, UBd = hermitian_eigh(H_B_d)
+
+    def C_Bd(v):
+        Uv = func_of_hermitian(evBd, UBd, lambda e: cmath.exp(1j * v * e))
+        Bv = mat_mul(Uv, mat_mul(B_0, mat_dag(Uv)))
+        return mat_trace(mat_mul(rho_Bd, mat_mul(Bv, B_0)))
+
+    def p_int_d(t_val, sign_D, n_q=200):
+        dv = t_val / n_q
+        acc = 0.0
+        for k in range(n_q):
+            v = (k + 0.5) * dv
+            acc += (t_val - v) * (cmath.exp(-1j * sign_D * Delta_d * v) * C_Bd(v)).real
+        return 2.0 * acc * dv
+
+    # Check exact operator-level Dyson match for alpha_tilde_t(X) at t = t1_d on a noncommuting test op X_test
+    X_test = kron(PAULI_X, kron(PAULI_Y, PAULI_Z))
+    U_tot_t1 = func_of_hermitian(evTd, UTd, lambda e: cmath.exp(1j * t1_d * e))
+    U_0_m_t1 = func_of_hermitian(ev0d, U0d, lambda e: cmath.exp(-1j * t1_d * e))
+    alpha_exact = mat_mul(U_tot_t1, mat_mul(U_0_m_t1, mat_mul(X_test, mat_mul(mat_dag(U_0_m_t1), mat_dag(U_tot_t1)))))
+    tau_old_exact = mat_mul(U_0_m_t1, mat_mul(U_tot_t1, mat_mul(X_test, mat_mul(mat_dag(U_tot_t1), mat_dag(U_0_m_t1)))))
+
+    # Numerical 2nd-order Dyson with EARLIEST time u1 outside:
+    # X + i*g*int_0^t [W(u1), X] - g^2*int_{u1<=u2} [W(u1), [W(u2), X]]
+    n_grid = 50
+    du = t1_d / n_grid
+    W_grid = []
+    for k in range(n_grid):
+        u = (k + 0.5) * du
+        Uu = func_of_hermitian(ev0d, U0d, lambda e: cmath.exp(1j * u * e))
+        W_grid.append(mat_mul(Uu, mat_mul(W_unit, mat_dag(Uu))))
+
+    T1_d = zeros(8)
+    T2_earliest_out = zeros(8)
+    T2_latest_out = zeros(8)
+    for k1 in range(n_grid):
+        T1_d = mat_add(T1_d, mat_comm(W_grid[k1], X_test), 1j * g_d * du)
+        for k2 in range(k1, n_grid):
+            wt = (0.5 if k1 == k2 else 1.0) * du * du
+            T2_earliest_out = mat_add(T2_earliest_out, mat_comm(W_grid[k1], mat_comm(W_grid[k2], X_test)), -(g_d ** 2) * wt)
+            T2_latest_out = mat_add(T2_latest_out, mat_comm(W_grid[k2], mat_comm(W_grid[k1], X_test)), -(g_d ** 2) * wt)
+
+    dyson_correct = mat_add(mat_add(X_test, T1_d), T2_earliest_out)
+    dyson_wrong_order = mat_add(mat_add(X_test, T1_d), T2_latest_out)
+
+    err_alpha_correct = frob_norm(mat_add(alpha_exact, dyson_correct, -1.0))
+    err_alpha_wrong_order = frob_norm(mat_add(alpha_exact, dyson_wrong_order, -1.0))
+    err_old_map_vs_dyson = frob_norm(mat_add(tau_old_exact, dyson_wrong_order, -1.0))
+    assert err_alpha_correct < 5e-5            # O(g^3) ~ 1e-5!
+    assert err_alpha_wrong_order > 10.0 * err_alpha_correct  # Wrong commutator order fails at O(g^2)!
+    assert err_old_map_vs_dyson > 100.0 * err_alpha_correct  # Old map tau_0^{-t} o tau_tot^t with W(+s) fails!
+
+    # Verify Step 1 at t2_d = 2*pi/Delta: exact A_maj = Z_S expectation vs 1 - g^2*(p0(t2) + p1(t2))
+    p0_t2 = p_int_d(t2_d, +1.0)
+    p1_t2 = p_int_d(t2_d, -1.0)
+    U_tot_t2 = func_of_hermitian(evTd, UTd, lambda e: cmath.exp(1j * t2_d * e))
+    A_maj_B = kron(PAULI_Z, eye(4))
+    A_maj_heis = mat_mul(U_tot_t2, mat_mul(A_maj_B, mat_dag(U_tot_t2)))
+    rho_diff = kron([[1.0 + 0j, 0.0j], [0.0j, -1.0 + 0j]], rho_Bd)
+    step1_exact = 0.5 * mat_trace(mat_mul(rho_diff, A_maj_heis)).real
+    step1_pred = 1.0 - (g_d ** 2) * (p0_t2 + p1_t2)
+    step1_err = abs(step1_exact - step1_pred)
+    assert step1_err < 1e-4  # O(g^4) residual!
+
+    # Verify Step 2 at t1_d = pi/Delta: exact single-channel Uhlmann overlap with tilde_U_BB'
+    # matches g*(sqrt(p0(t1)) + sqrt(p1(t1))) to O(g^3) (n=2 vanishes identically!)
+    p0_t1 = p_int_d(t1_d, +1.0)
+    p1_t1 = p_int_d(t1_d, -1.0)
+    # Build canonical purification |Omega_B> in C^16 (dim 4 x 4)
+    emBd = min(evBd)
+    ZBd = sum(math.exp(-beta_d * (e - emBd)) for e in evBd)
+    rBh = func_of_hermitian(evBd, UBd, lambda e: math.exp(-0.5 * beta_d * (e - emBd)) / math.sqrt(ZBd))
+    Om_vec = [rBh[i][j] for i in range(4) for j in range(4)]
+
+    def apply_B_left(op4, vec16):
+        out = [0.0j] * 16
+        for i in range(4):
+            for j in range(4):
+                s = 0.0j
+                for k in range(4):
+                    s += op4[i][k] * vec16[4 * k + j]
+                out[4 * i + j] = s
+        return out
+
+    w0_vec = [0.0j] * 16
+    w1_vec = [0.0j] * 16
+    n_q_u = 160
+    du_u = t1_d / n_q_u
+    for k in range(n_q_u):
+        u = (k + 0.5) * du_u
+        Uu = func_of_hermitian(evBd, UBd, lambda e: cmath.exp(1j * u * e))
+        Bu = mat_mul(Uu, mat_mul(B_0, mat_dag(Uu)))
+        vB = apply_B_left(Bu, Om_vec)
+        c0 = -1j * cmath.exp(+1j * Delta_d * u) * du_u
+        c1 = -1j * cmath.exp(-1j * Delta_d * u) * du_u
+        for idx in range(16):
+            w0_vec[idx] += c0 * vB[idx]
+            w1_vec[idx] += c1 * vB[idx]
+
+    nrm_w0 = math.sqrt(sum(abs(x) ** 2 for x in w0_vec))
+    nrm_w1 = math.sqrt(sum(abs(x) ** 2 for x in w1_vec))
+    assert abs(nrm_w0 ** 2 - p0_t1) < 1e-4 and abs(nrm_w1 ** 2 - p1_t1) < 1e-4
+    w0_hat = [x / nrm_w0 for x in w0_vec]
+    w1_hat = [x / nrm_w1 for x in w1_vec]
+    # Construct explicit 16x16 unitary tilde_U_BB' mapping |Om> -> |w0_hat>, |w1_hat> -> |Om>:
+    # Gram-Schmidt extend {Om, w1_hat} and {w0_hat, Om} to orthonormal bases of C^16
+    def gs_complete(init_vecs):
+        basis = [list(v) for v in init_vecs]
+        for e_idx in range(16):
+            cand = [1.0 + 0j if r == e_idx else 0.0j for r in range(16)]
+            for b in basis:
+                ip = sum(b[r].conjugate() * cand[r] for r in range(16))
+                cand = [cand[r] - ip * b[r] for r in range(16)]
+            nrm = math.sqrt(sum(abs(x) ** 2 for x in cand))
+            if nrm > 1e-8:
+                basis.append([x / nrm for x in cand])
+                if len(basis) == 16:
+                    break
+        return basis
+
+    src_basis = gs_complete([Om_vec, w1_hat])
+    dst_basis = gs_complete([w0_hat, Om_vec])
+    # tilde_U_BB' = sum_m |dst_m><src_m|
+    tU_BBp = zeros(16)
+    for m in range(16):
+        for r in range(16):
+            for c in range(16):
+                tU_BBp[r][c] += dst_basis[m][r] * src_basis[m][c].conjugate()
+    # Check exact unitarity
+    assert frob_norm(mat_add(mat_mul(mat_dag(tU_BBp), tU_BBp), eye(16), -1.0)) < 1e-12
+
+    # Compute exact overlap <psi1 x Om | alpha_tilde_{t1}(I_S x tU_BB') | psi2 x Om>
+    # via U_BB' = tau_{-t1}^(0)(tU_BB') = (e^{-i t1 H_B} x I_B') tU_BB' (e^{+i t1 H_B} x I_B')
+    # and <psi1 x Om | (e^{+i t1 H_tot} x I_B') (I_S x U_BB') (e^{-i t1 H_tot} x I_B') | psi2 x Om>
+    # Compute |Psi1(t1)> = (e^{-i t1 H_tot} x I_B')(|0> x |Om>) and |Psi2(t1)> = (e^{-i t1 H_tot} x I_B')(|1> x |Om>)
+    e_m_t1_Htot = func_of_hermitian(evTd, UTd, lambda e: cmath.exp(-1j * t1_d * e))
+    e_m_t1_HB = func_of_hermitian(evBd, UBd, lambda e: cmath.exp(-1j * t1_d * e))
+    U_BBp_shift = kron(e_m_t1_HB, eye(4))
+    U_BBp = mat_mul(U_BBp_shift, mat_mul(tU_BBp, mat_dag(U_BBp_shift)))
+
+    def evolve_purified_state(s_bit):
+        # State in C^2 x C^4 x C^4 (dim 32): index (s, b, bp) -> 16*s + 4*b + bp
+        vec = [0.0j] * 32
+        for sb in range(8):
+            s_out, b_out = sb // 4, sb % 4
+            for bp in range(4):
+                acc = 0.0j
+                for b_in in range(4):
+                    acc += e_m_t1_Htot[sb][4 * s_bit + b_in] * Om_vec[4 * b_in + bp]
+                vec[16 * s_out + 4 * b_out + bp] = acc
+        return vec
+
+    Psi1_t1 = evolve_purified_state(0)
+    Psi2_t1 = evolve_purified_state(1)
+    # Compute <Psi1(t1) | (I_S x U_BB') | Psi2(t1)>
+    ov_exact = 0.0j
+    for s_out in range(2):
+        for r16 in range(16):
+            c_left = Psi1_t1[16 * s_out + r16].conjugate()
+            for c16 in range(16):
+                ov_exact += c_left * U_BBp[r16][c16] * Psi2_t1[16 * s_out + c16]
+
+    step2_pred = g_d * (math.sqrt(p0_t1) + math.sqrt(p1_t1))
+    step2_err = abs(abs(ov_exact) - step2_pred)
+    assert step2_err < 1e-4  # O(g^3) since n=2 vanishes identically!
+
+    return {
+        "6A_kms_correct_err": float(f"{kms_correct_err:.3e}"),
+        "6A_kms_old_swapped_err": round(kms_old_buggy_err, 6),
+        "6A_poisson_strip_integral_err": float(f"{poisson_err:.3e}"),
+        "6B_bath_A_max_odd_correlator": float(f"{max_odd_corr:.3e}"),
+        "6B_Xi_0_minus_1": round(Xi_0 - 1.0, 6),
+        "6B_Xi_1_minus_1": round(Xi_1 - 1.0, 6),
+        "6B_even_scalar_activity_bound": round(act_bound_p, 6),
+        "6C_alpha_tilde_correct_dyson_err": float(f"{err_alpha_correct:.3e}"),
+        "6C_alpha_tilde_wrong_comm_order_err": float(f"{err_alpha_wrong_order:.3e}"),
+        "6C_old_tau_map_err": float(f"{err_old_map_vs_dyson:.3e}"),
+        "6C_step1_t2_exact_vs_pred_err": float(f"{step1_err:.3e}"),
+        "6C_step2_t1_uhlmann_exact": round(abs(ov_exact), 6),
+        "6C_step2_t1_uhlmann_pred": round(step2_pred, 6),
+        "6C_step2_t1_uhlmann_err": float(f"{step2_err:.3e}"),
     }
 
 
@@ -1193,6 +1510,7 @@ def main():
         "test_3_prop21_componentwise_lifts": run_test_3(),
         "test_4_joint_prep_and_unitary_fidelity": run_test_4(),
         "test_5_schatten_holder_and_kp_convergence": run_test_5(),
+        "test_6_revision2_counterexamples_and_repairs": run_test_6(),
     }
     elapsed = round(time.perf_counter() - t0, 4)
     output = {

@@ -67,6 +67,10 @@ PC-11307 VERIFICATION & VALIDATED INTERVAL CERTIFICATION SUITE (REV 1)
   [PASS] L= 20: 1-psi(1-c)/(c*L) asymptotic err=+6.332e-03
   [PASS] L= 80: 1-psi(1-c)/(c*L) asymptotic err=+4.083e-04
   [PASS] L=200: 1-psi(1-c)/(c*L) asymptotic err=+1.290e-04
+  [PASS] Thm 3.1(3) corrected exact excess identity (c=0.2, A=0.5): err=1.231e-38
+  [PASS] Reproduced Thm 3.1(3) old (1-c)^2*Theta denominator error at c=0.2: |diff|=0.12674 > 0.01
+  [PASS] Thm 3.1(3) corrected exact excess identity (c=0.05, A=0.25): err=1.334e-38
+  [PASS] Thm 3.1(3) corrected exact excess identity (c=0.001, A=0.1): err=1.802e-38
   [PASS] Validated interval IVT certifies unique positive root y_K^* to 25+ digits
   Validated y_K^*             in [1.09157887449649, 1.09157887449649]
   Validated kappa_def         in [0.12148506, 0.1215201]
@@ -77,6 +81,7 @@ PC-11307 VERIFICATION & VALIDATED INTERVAL CERTIFICATION SUITE (REV 1)
   [PASS] Validated C_{1/3} in [2.1683345, 2.168543]
   [PASS] Referee counterexample (tphi=3/4, log d=40): local trough below x=1 (B=-26.49 < 0), but liquid Sigma(0)=0 < Sigma(trough)=16.91 (NOT global min!)
   [PASS] Truncated frozen-A_1 check at log d=20 (Kauzmann): barrier>0 at L=40 (+10.899), trough<0 at L=220 (-2.231)
+  [PASS] Confirmed Prop 3.3 unbounded growth at fixed d (log d=40, L=1e25): B(L)=+11.24 -> +inf (local window W(d) required)
   [PASS] log d=   1000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.7888)
   [PASS] log d=  10000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.5302)
   [PASS] log d= 100000.0: formal frozen-A_1 barrier threshold matches (log d)^(1/3) law (err=-0.3203)
@@ -98,6 +103,6 @@ PC-11307 VERIFICATION & VALIDATED INTERVAL CERTIFICATION SUITE (REV 1)
   [PASS] m=5: 300 random non-RS feasible g(mu) strictly obey Q_m > S_m & F < F_opt (min Q-S=1.1887e+00)
 
 ==========================================================================
-ALL 75 CHECKS PASSED in 91.64 s.
-VERDICT_JSON: {"checks_passed": 75, "elapsed_seconds": 91.64, "problem": "PC-11307", "status": "PASS", "validated_gap_hi": 1.6553554584585528, "validated_gap_lo": 1.6550670485194081, "validated_phi_th_hi": 6.258122065347556, "validated_phi_th_lo": 6.258122065347556}
+ALL 80 CHECKS PASSED in 45.06 s.
+VERDICT_JSON: {"checks_passed": 80, "elapsed_seconds": 45.057, "problem": "PC-11307", "status": "PASS", "validated_gap_hi": 1.6553554584585528, "validated_gap_lo": 1.6550670485194081, "validated_phi_th_hi": 6.258122065347556, "validated_phi_th_lo": 6.258122065347556}
 ==========================================================================

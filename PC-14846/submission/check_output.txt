@@ -41,6 +41,12 @@
     "kaufman_D_inf_exact": 0.5175383436824236,
     "kaufman_err_256_vs_inf": 9.011916268109044e-05,
     "torus_kw_4pt_err": 5.551115123125783e-17,
+    "torus_pfaffian_4distinct_corners_errs": {
+      "00": 2.0816681711721685e-17,
+      "01": 8.326672684688674e-17,
+      "10": 5.0306980803327406e-17,
+      "11": 1.0408340855860843e-16
+    },
     "torus_pfaffian_errs": {
       "00": 4.3021142204224816e-16,
       "01": 4.440892098500626e-16,
@@ -129,7 +135,13 @@
     },
     "trace_H2_dirichlet": 0.05432164125098019
   },
-  "elapsed_seconds": 10.104,
+  "check_7_round2_barrier_and_jordan": {
+    "corner_integral_exact": 10.567016002364246,
+    "max_barrier_lhs": -0.1447840602170782,
+    "old_events_disconnected_counterexample": true,
+    "repaired_E1_E2_E3_all_join": true
+  },
+  "elapsed_seconds": 3.716,
   "problem": "PC-14846",
   "verdict": "PASS"
 }

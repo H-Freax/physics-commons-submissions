@@ -239,15 +239,36 @@ def test_theorem_1():
     assert comms_xy[0] > comms_xy[1] > comms_xy[2], f"Expected monotone decay: {comms_xy}"
     scaled = [c * ((1.0 + d) ** 3) for c, d in zip(comms_xy, dists_xy)]
 
-    # 1d. Verify 2D reproducing sum S_2 = sum_{w in Z^2} (1 + |w|)^{-3} < infinity
+    # 1d. Verify 2D reproducing sum S_2 = sum_{w in Z^2} (1 + |w|)^{-3} < 3.69
+    # and verify the support-independent sum-of-site-kernels convolution bound on a multi-site ring X
+    # (confirming min-distance F(Z,X) grows with |X|, whereas F_site(Z,X) stays uniformly bounded!)
     rad = 60
     xs = np.arange(-rad, rad + 1)
     gx, gy = np.meshgrid(xs, xs, indexing="ij")
     rr = np.hypot(gx, gy)
     s2_trunc = float(np.sum((1.0 + rr) ** (-3)))
-    # Analytical tail integral outside disk of radius rad: 2*pi / rad
     s2_upper = s2_trunc + 2.0 * math.pi / rad
-    assert s2_upper < 11.0, f"Unexpected 2D sum upper bound: {s2_upper}"
+    assert s2_upper < 3.73, f"Unexpected 2D sum upper bound: {s2_upper}"
+
+    # Multi-site ring X of radius 10 around Z = {(0, 0)} (|X| ~ 64 sites), testing Z' = singletons (R=0, D_R=1)
+    ring_X = [(x, y) for x in range(-12, 13) for y in range(-12, 13) if 9.5 <= math.hypot(x, y) <= 10.5]
+    F_min_ZX = (1.0 + min(math.hypot(x, y) for x, y in ring_X)) ** (-3)
+    F_site_ZX = sum((1.0 + math.hypot(x, y)) ** (-3) for x, y in ring_X)
+    # Sum over Z' = {w} in [-15, 15]^2
+    conv_min = 0.0
+    conv_site = 0.0
+    for wx in range(-15, 16):
+        for wy in range(-15, 16):
+            f0w = (1.0 + math.hypot(wx, wy)) ** (-3)
+            f_min_wX = (1.0 + min(math.hypot(wx - x, wy - y) for x, y in ring_X)) ** (-3)
+            f_site_wX = sum((1.0 + math.hypot(wx - x, wy - y)) ** (-3) for x, y in ring_X)
+            conv_min += f0w * f_min_wX
+            conv_site += f0w * f_site_wX
+    ratio_min = conv_min / F_min_ZX
+    ratio_site = conv_site / F_site_ZX
+    # Verify site-kernel ratio obeys the universal support-independent bound 16 * S_2 (while min-dist blows up > 16*S_2!)
+    assert ratio_site <= 16.0 * s2_upper, f"Site-kernel convolution violated: {ratio_site} > {16*s2_upper}"
+    assert ratio_min > 16.0 * s2_upper, f"Expected min-distance ratio to exceed 16*S_2 on ring X, got {ratio_min}"
 
     return {
         "fourier_recon_err": recon_err,
@@ -258,6 +279,9 @@ def test_theorem_1():
         "heisenberg_comm_t0p5": dict(zip([f"r={d:.0f}" for d in dists_xy], comms_xy)),
         "heisenberg_r3_scaled": dict(zip([f"r={d:.0f}" for d in dists_xy], scaled)),
         "lattice_sum_S2_upper": s2_upper,
+        "ring_X_size": len(ring_X),
+        "conv_ratio_min_dist": ratio_min,
+        "conv_ratio_site_kernel": ratio_site,
     }
 
 
@@ -476,28 +500,64 @@ def test_theorem_3():
         angular_checks[f"({u},{v})"] = {"J_R3": j_ex * (R ** 3), "asymp_R3": j_as * (R ** 3)}
     assert abs(angular_checks["(50,71)"]["J_R3"]) < 0.002, "Expected near-zero near v = sqrt(2)*u"
 
-    # Verify Theta(log L) Coulomb energy gain of two charge defects on polarized dimer state
-    defect_gains = {}
+    # Verify absolute dipolar row-sum bound C_J < 1.0 and bounded pinning field h = 2*g_C
+    # pinning |Z === +1> as the unique gapped ground state inside H_dim!
+    c_j_sum = 0.0
+    for a in range(-40, 41):
+        for b in range(-80, 81):
+            if a == 0 and b == 0:
+                continue
+            u, v = 2 * a, b
+            c_j_sum += 0.25 * abs(2.0 / math.hypot(u, v) - 1.0 / math.hypot(u + 1, v) - 1.0 / math.hypot(u - 1, v))
+    c_j_ub = c_j_sum + 0.05
+    assert c_j_ub < 1.0, f"Expected C_J < 1.0, got {c_j_ub}"
+    h_pin = 2.0 * g_c
+    h_res = hc_exact - h_pin * np.sum(z_vecs, axis=1)
+    idx_all_plus = int(np.argmax(np.sum(z_vecs, axis=1)))
+    assert np.all(z_vecs[idx_all_plus] == 1.0)
+    other_energies = np.delete(h_res, idx_all_plus)
+    restricted_gap = float(np.min(other_energies) - h_res[idx_all_plus])
+    assert restricted_gap > 2.0 * g_c, f"Expected restricted gap > 2*g_C, got {restricted_gap}"
+
+    # Verify that under alternating even-to-odd orientation, Z_tilde === +1 is checkerboard with BOUNDED defect energy,
+    # whereas parallel-polarized open boxes Z === +1 give exact Delta E_C <= -g_C * (sqrt(2)/27 * ln(A) - 1) ~ -g_C ln L!
+    defect_gains_parallel = {}
+    defect_gains_checkerboard = {}
     for L in [20, 40, 80, 160]:
         xs = np.arange(L)
         ys = np.arange(L)
         gx, gy = np.meshgrid(xs, ys, indexing="ij")
-        q_occ = np.where(gx % 2 == 0, 0.5, -0.5)
         r1 = np.hypot(gx - 0, gy - L // 2)
         r2 = np.hypot(gx - (L - 1), gy - L // 2)
-        phi1 = float(np.sum(q_occ[r1 > 0] / r1[r1 > 0]))
-        phi2 = float(np.sum(q_occ[r2 > 0] / r2[r2 > 0]))
-        delta_ec = (phi2 - phi1) - 1.0 / (L - 1)
-        defect_gains[L] = delta_ec
-    assert defect_gains[160] < defect_gains[80] < defect_gains[40] < defect_gains[20] < -1.8
+        # Parallel-polarized Z === +1: q(x,y) = +1/2 for even x, -1/2 for odd x
+        q_par = np.where(gx % 2 == 0, 0.5, -0.5)
+        phi1_p = float(np.sum(q_par[r1 > 0] / r1[r1 > 0]))
+        phi2_p = float(np.sum(q_par[r2 > 0] / r2[r2 > 0]))
+        assert abs(phi1_p + phi2_p) < 1e-12, "Reflection antisymmetry failed on parallel-polarized open box"
+        delta_ec_par = (phi2_p - phi1_p) - 1.0 / (L - 1)
+        A_wedge = int(math.floor((L - 2) / (4.0 * math.sqrt(2.0))))
+        analytic_ub = -(math.sqrt(2.0) / 27.0 * math.log(A_wedge) - 1.0)
+        assert delta_ec_par <= analytic_ub, f"Analytic log bound failed at L={L}: {delta_ec_par} vs {analytic_ub}"
+        defect_gains_parallel[L] = delta_ec_par
+
+        # Alternating even-to-odd Z_tilde === +1: checkerboard q(x,y) = 0.5 * (-1)^(x+y), bounded defect energy!
+        q_cb = np.where((gx + gy) % 2 == 0, 0.5, -0.5)
+        phi1_cb = float(np.sum(q_cb[r1 > 0] / r1[r1 > 0]))
+        phi2_cb = float(np.sum(q_cb[r2 > 0] / r2[r2 > 0]))
+        defect_gains_checkerboard[L] = (phi2_cb - phi1_cb) - 1.0 / (L - 1)
+    assert defect_gains_parallel[160] < defect_gains_parallel[80] < defect_gains_parallel[40] < defect_gains_parallel[20] < -1.8
+    assert max(abs(v) for v in defect_gains_checkerboard.values()) < 2.0
 
     return {
         "n_dimers": n_dimers,
         "q1_sector_dim": len(q1_states),
         "embedding_max_err": embed_err,
         "const_shift": float(const_shift),
+        "C_J_upper_bound": c_j_ub,
+        "restricted_pinning_gap_4x3": restricted_gap,
         "angular_dipolar_checks": angular_checks,
-        "polarized_two_defect_delta_EC": defect_gains,
+        "polarized_two_defect_delta_EC": defect_gains_parallel,
+        "checkerboard_two_defect_delta_EC": defect_gains_checkerboard,
     }
 
 

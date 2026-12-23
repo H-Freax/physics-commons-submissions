@@ -1,0 +1,37 @@
+==============================================================================
+PC-9479 INDEPENDENT VERIFICATION SUITE (stdlib-only Python 3)
+==============================================================================
+[Suite 1] Exact Bruna-Chapman dilute hard-disk slow-manifold AMB+ & Kalz et al. (2310.16691) audit
+  PASS: Exact BC slow-manifold formulas (5 parameter points), Kalz bug reproduction, and chiral zeta_perp verified.
+[Suite 2] Exact Newton's 3rd law identity & 2610.01672 / 2608.11184 algebraic audits
+  PASS: Exchange symmetry H_{1,0}+H_{0,1}=0 (err<1e-13) and free-ABP k0=7/32 verified.
+[Suite 3] Exact O(U^1) Vlasov Schur-complement formula & mobility-invariant TRS check
+  PASS: Vlasov O(U^1) exact formulas verified (D1=6.28319, k1=9.42488, lam0=-1.57078, zeta0=-9.42480).
+[Suite 4] Exact 2D IR-logarithmic Wilsonian RG running (passive time-domain & active O(U^2))
+  PASS: Passive log slope=1.5443 (exact 1.5708); Active Pe=1 asymptotic slopes: d(-k1)/dln=1.8746 (1.8850), d(-lam)/dln=2.8190 (2.8274), d(zeta)/dln=+0.0015 (asymptotic 0); Passive Gaussian exact zeta0(Lambda) verified across 6 cutoffs (max err=4.88e-07).
+[Suite 5] Exact passive superadiabatic cancellation zeta_0^{(2),EXACT}(v0=0) == 0 across 4 potentials
+  Gaussian  : zeta0_static=-0.391262, zeta0_EXACT=+0.000674 (ratio=1.72e-03)
+  Yukawa2   : zeta0_static=-0.007814, zeta0_EXACT=+0.000067 (ratio=8.63e-03)
+  Quartic   : zeta0_static=-0.019927, zeta0_EXACT=-0.000036 (ratio=1.80e-03)
+  Bimodal   : zeta0_static=-0.018638, zeta0_EXACT=+0.000076 (ratio=4.08e-03)
+  PASS: Exact total-derivative cancellation verified across 4 potentials; passive causal uncut curl=+2.46e-05.
+[Suite 6] Exact O(U^2) 2-body vs Static-g+RG vs BLS+RG (2610.01672) across Pe_r
+  Pe=0.0: D1_ex=-4.679 vs D1_BLS=-4.678 | z0_EX=+0.007, ST+RG=-1.163, BLS+RG=-1.163, BLS+AD=-1.163
+  Pe=0.5: D1_ex=-4.023 vs D1_BLS=-4.252 | z0_EX=+0.093, ST+RG=-0.279, BLS+RG=-0.418, BLS+AD=-0.523
+  Pe=1.0: D1_ex=-3.300 vs D1_BLS=-3.868 | z0_EX=+0.182, ST+RG=+0.530, BLS+RG=+0.691, BLS+AD=+0.217
+  Pe=1.5: D1_ex=-2.989 vs D1_BLS=-3.784 | z0_EX=-0.009, ST+RG=+0.351, BLS+RG=+1.700, BLS+AD=+0.540
+  Pe=2.0: D1_ex=-2.876 vs D1_BLS=-3.812 | z0_EX=-0.606, ST+RG=-0.578, BLS+RG=+2.794, BLS+AD=+0.610
+  Pe=3.0: D1_ex=-2.837 vs D1_BLS=-3.934 | z0_EX=-3.061, ST+RG=-4.033, BLS+RG=+5.615, BLS+AD=+0.315
+  Pe=4.0: D1_ex=-2.859 vs D1_BLS=-4.046 | z0_EX=-7.132, ST+RG=-9.275, BLS+RG=+9.433, BLS+AD=-0.463
+  Pe=6.0: D1_ex=-2.911 vs D1_BLS=-4.201 | z0_EX=-19.941, ST+RG=-24.748, BLS+RG=+20.107, BLS+AD=-3.542
+  PASS: Full O(rho^2, U^2) Born closure-hierarchy table (Pe_r in [0, 6]) verified.
+[Suite 7] Exact 2D Newton double-root Mathieu EP (arXiv:2008.01812v3 Sec. 4; arXiv:2601.22733v2 Sec. IV.3 & V)
+  PASS: k_EP*l_p = 0.734384306892571, tilde_Lambda_EP/Dr = -0.522174725687424, full shift -Dt*k^2 exact (<1e-13), rel_err(0.38)=0.0094, rel_err(0.70)=0.1920.
+[Suite 8] Self-contained pure-Python microscopic 2D overdamped BD swim-speed benchmark
+  rho0=0.05 (N= 7): v/v0 = 0.9868 +/- 0.0029, gamma_eff = 0.271
+  rho0=0.20 (N=29): v/v0 = 0.9417 +/- 0.0035, gamma_eff = 0.290
+  rho0=0.50 (N=72): v/v0 = 0.9210 +/- 0.0032, gamma_eff = 0.158
+  PASS: Self-contained microscopic BD swim-speed slowdown & sublinear departure verified.
+==============================================================================
+ALL 8 VERIFICATION SUITES PASSED WITH ZERO VIOLATIONS.
+==============================================================================

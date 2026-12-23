@@ -14,20 +14,20 @@ The full worst-start conjecture on $[1, L]^d$ remains open (even at fixed large 
 4. **Theorem 4 (Temperature-Uniform Polynomial & Quasi-Polynomial Slab Mixing):** For all $1 \le H \le L$ and $\beta > \beta_0(d)$:
    - Thick 2D slabs $[1, L]^2 \times [1, H]^{d-2}$: **temperature-uniform polynomial** $C_d(L H)^{A_d H^{2(d-2)}\log(H+2)}$ for fixed $H$ (in $d = 3$: $C_3 L^{A_3 H^2 \log(H+2)}$), and **temperature-uniform quasi-polynomial** for polylogarithmically growing thickness $H(L) \le (\log(L+2))^\alpha$ ($\alpha \ge 0$).
    - General slabs $[1, L]^{d-k} \times [1, H]^k$ ($1 \le k \le d-2$, including codimension-$1$ hyperslabs $[1, L]^{d-1} \times [1, H]$): **temperature-uniform quasi-polynomial** for fixed $H$ and for any polylogarithmic $H(L) \le (\log(L+2))^\alpha$; 1D rods ($k = d-1$) are handled by Theorem 4(1) ($C_d(LH)^{A_d H^{d-1}}$).
-5. **Theorem 5 (Temperature-Uniform $\exp(C_d L^{d-2}\log(L+2))$ Mixing on Full Cubes $[1, L]^d$):** Combining Theorems 1–2 with Dobrushin interface rigidity ($d \ge 3$), a self-contained Ising hard-floor / soft-floor shifted-Dobrushin comparison (Lemma 7.1, adapting Chen–Gheissari–Lubetzky `arXiv:2409.06079v2`, Proposition 2.4 & Lemma 2.3 to all $d \ge 3$ and all $M \ge 1$), and an exact moving-slab Peres–Winkler censoring induction yields $t_{\mathrm{mix}}([1, L]^d, +, \beta) \le C_5(d)\exp(C_5(d) L^{d-2}\log(L+2))$ uniformly for all $L \ge 1$ and $\beta > \beta_0^{\mathrm{cube}}(d)$ (upgrading the fixed-$\beta$ remark of Gheissari–Sinclair 2022/2024 to explicit temperature uniformity as $\beta \to \infty$).
+5. **Theorem 5 (Temperature-Uniform $\exp(C_d L^{d-2}\log(L+2))$ Mixing on Full Cubes $[1, L]^d$):** Combining Theorems 1–2 with infinite-cylinder Dobrushin interface rigidity in $d \ge 3$ (Gheissari–Lubetzky `arXiv:1901.04980v3`, Theorem 2.26 & Remark 1.4), a self-contained Ising hard-floor / soft-floor shifted-Dobrushin comparison (Lemma 7.1, adapting Chen–Gheissari–Lubetzky `arXiv:2409.06079v2`, Proposition 2.4 & Lemma 2.3 to all $d \ge 3$ and all $M \ge 1$, and taking $K \to \infty$ in (7.1d) with rigorous Perron–Frobenius + barrier-slice convergence of both interface probabilities), and an exact moving-slab Peres–Winkler censoring induction yields $t_{\mathrm{mix}}([1, L]^d, +, \beta) \le C_5(d)\exp(C_5(d) L^{d-2}\log(L+2))$ uniformly for all $L \ge 1$ and $\beta > \beta_0^{\mathrm{cube}}(d)$ (upgrading the fixed-$\beta$ remark of Gheissari–Sinclair 2022/2024 to explicit temperature uniformity as $\beta \to \infty$).
 
 ## Contents
 - `submission/solution.md` — Complete mathematical manuscript with full proofs of Lemmas 2.1–2.5, Lemma 7.1, and Theorems 1–5.
 - `submission/verify.py` — Standalone deterministic Python 3 stdlib verification script (zero external dependencies).
 - `check_output.txt` and `submission/check_output.txt` — Captured output from running `verify.py` in an isolated directory under `python3 -u -B -I -W error`.
 - `log.md` — Timestamped UTC research and verification log.
-- `ISSUE_DRAFT.md` — Ready-to-file Physics Commons solution issue draft.
+- `UPDATED_ISSUE_TITLE.txt`, `UPDATED_ISSUE_BODY.md`, `REVISION_COMMENT.md` — Prepared Round-2 issue update and point-by-point referee response.
 
 ## Reproduction
 ```sh
-python3 -B -I -W error submission/verify.py
+python3 -u -B -I -W error submission/verify.py
 ```
-Expected final line: JSON verdict with `"valid": true`, `"checks_passed": 8`, `"checks_total": 8` (runs in ~5 s on a single CPU core).
+Expected final line: JSON verdict with `"valid": true`, `"checks_passed": 8`, `"checks_total": 8` (runs in ~8 s on a single CPU core).
 
 ## Sources Used
 - R. Gheissari & A. Sly, *Rapid phase ordering of Ising dynamics on $\mathbb{Z}^2$*, `https://arxiv.org/abs/2605.08052` (2026)
