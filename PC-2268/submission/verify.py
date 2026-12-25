@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Standalone pure-Python 3 verifier for PC-2268 (Revision 1):
+"""Standalone pure-Python 3 verifier for PC-2268 (Revision 2):
 Incompressible Navier-Stokes-Fourier and Compressible Euler hydrodynamic limits
 of hard-sphere dynamics on T^d in every fixed dimension d >= 4.
 
-Zero third-party dependencies (Python stdlib only: os, math, fractions, decimal, json).
+Zero third-party dependencies (Python stdlib only: os, math, fractions, decimal, json, random).
 Verifies:
   1. d-dimensional sphere/ball geometry and exact hard-sphere collision frequency nu_d(v)
      (upper/lower linear bounds, asymptotic slope, exact value at v = 0) for d = 4, 5, 6, 7.
@@ -29,6 +29,13 @@ Verifies:
      weighted H^s L^2 / L^infty contraction exponents for Theorem 3.1,
      non-autonomous linear transport + coupled nonlinear contraction for Theorem 4.2,
      and explicit joint scaling delta(eps) -> 0 against Hua (arXiv:2609.29566) Theorem 1.1.
+  7. Remainder exponents and explicit joint scaling delta(eps) -> 0 for NSF and Euler.
+  8. Hard-sphere L^1_{x,v}(<v>^2) uniqueness and (|n| - n)<v>^2 nonnegativity Gronwall
+     closure (Theorem 3.1 Step 3 & Theorem 4.2 Step 3): exact energy-conservation cancellation
+     <v'>^2 + <v_1'>^2 - <v>^2 = <v_1>^2, exact sum-of-squares polynomial bounds
+     (|v|+|v_1|)<v_1>^2 <= <v>^2 <v_1>^3 and (|v|+|v_1|)<v>^2 <= <v>^3 <v_1>^2 (<= 2<v>^3 <v_1>^2),
+     exhaustive sign-table check for the nonnegativity integrand, and quantitative contrast
+     between O(|v|^2) failure in L^1(<v>) and closure in L^1(<v>^2) across d in {4,5,6,7,8,10}.
 """
 
 import os
@@ -39,6 +46,7 @@ from decimal import Decimal, getcontext
 from fractions import Fraction
 import json
 import math
+import random
 import sys
 
 getcontext().prec = 50
@@ -717,6 +725,139 @@ def verify_nsf_exact_scaling_and_parameter_derivatives() -> dict:
     }
 
 
+def verify_l1_v2_uniqueness_and_nonnegativity() -> dict:
+    """Check 8 (Revision 2 — Theorem 3.1 Step 3 & Theorem 4.2 Step 3):
+    Verify hard-sphere L^1_{x,v}(<v>^2) uniqueness and (|n| - n)<v>^2 nonnegativity
+    Gronwall closure across d in {4, 5, 6, 7, 8, 10}:
+      1. Exact energy-conservation cancellation <v'>^2 + <v_1'>^2 - <v>^2 = <v_1>^2.
+      2. Exact sum-of-squares proof and numerical verification of:
+         (|v| + |v_1|)<v_1>^2 <= <v>^2 <v_1>^3  and  (|v| + |v_1|)<v>^2 <= <v>^3 <v_1>^2 (<= 2<v>^3 <v_1>^2).
+      3. Exhaustive sign-table verification of the pointwise nonnegativity integrand bound.
+      4. Quantitative demonstration of O(|v|^2) failure of weight <v> vs exact closure in <v>^2.
+    """
+    # 1. Exact rational sum-of-squares identity for (1+x^2)^2(1+y^2) - (x+y)^2 = (1-xy)^2 + x^2(1+x^2)(1+y^2) >= 0
+    rational_radii = [Fraction(0), Fraction(1, 5), Fraction(1, 2), Fraction(1), Fraction(3, 2), Fraction(5), Fraction(50)]
+    for x in rational_radii:
+        for y in rational_radii:
+            lhs = (1 + x * x) ** 2 * (1 + y * y) - (x + y) ** 2
+            rhs = (1 - x * y) ** 2 + (x * x) * (1 + x * x) * (1 + y * y)
+            assert lhs == rhs and lhs >= 0, f"Sum-of-squares identity failed at x={x}, y={y}"
+
+    # 2. Exhaustive sign-table check of pointwise nonnegativity integrand bound:
+    # -1_{n(v)<0}[n(v')n(v_1') - n(v)n(v_1)] <= n_-(v')n_+(v_1') + n_+(v')n_-(v_1') - n_-(v)n_+(v_1) + n_-(v)n_-(v_1)
+    sample_vals = (-2.0, -0.5, 0.0, 0.5, 2.0)
+    sign_cases_checked = 0
+    for nv in sample_vals:
+        for nv1 in sample_vals:
+            for nvp in sample_vals:
+                for nv1p in sample_vals:
+                    ind_neg = 1.0 if nv < 0.0 else 0.0
+                    lhs = -ind_neg * (nvp * nv1p - nv * nv1)
+                    nv_m = max(-nv, 0.0)
+                    nv1_p, nv1_m = max(nv1, 0.0), max(-nv1, 0.0)
+                    nvp_p, nvp_m = max(nvp, 0.0), max(-nvp, 0.0)
+                    nv1p_p, nv1p_m = max(nv1p, 0.0), max(-nv1p, 0.0)
+                    rhs = nvp_m * nv1p_p + nvp_p * nv1p_m - nv_m * nv1_p + nv_m * nv1_m
+                    assert lhs <= rhs + 1e-12, f"Nonnegativity integrand bound failed at {(nv, nv1, nvp, nv1p)}"
+                    sign_cases_checked += 1
+    assert sign_cases_checked == 625
+
+    # 3. Across d in {4, 5, 6, 7, 8, 10}: collision cancellation, polynomial bounds, and <v> vs <v>^2 contrast
+    rng = random.Random(2268)
+    dim_reports = []
+    asymp_coeff = 1.0 - 1.0 / math.sqrt(2.0)  # (sqrt(2)-1)/sqrt(2) ~ 0.292893
+    for d in (4, 5, 6, 7, 8, 10):
+        max_cancel_rel_err = 0.0
+        max_ratio_v1 = 0.0
+        max_ratio_v_nminus = 0.0
+        for trial in range(200):
+            scale_v = 10.0 ** rng.uniform(-1.0, 2.0)
+            scale_v1 = 10.0 ** rng.uniform(-1.0, 2.0)
+            v = [rng.gauss(0.0, 1.0) * scale_v for _ in range(d)]
+            v1 = [rng.gauss(0.0, 1.0) * scale_v1 for _ in range(d)]
+            raw_w = [rng.gauss(0.0, 1.0) for _ in range(d)]
+            w_norm = math.sqrt(sum(c * c for c in raw_w))
+            omega = [c / w_norm for c in raw_w]
+            dot = sum((v[i] - v1[i]) * omega[i] for i in range(d))
+            if dot < 0.0:
+                omega = [-c for c in omega]
+                dot = -dot
+            vp = [v[i] - dot * omega[i] for i in range(d)]
+            v1p = [v1[i] + dot * omega[i] for i in range(d)]
+
+            v2 = sum(c * c for c in v)
+            v1_2 = sum(c * c for c in v1)
+            vp2 = sum(c * c for c in vp)
+            v1p2 = sum(c * c for c in v1p)
+            br_v2 = 1.0 + v2
+            br_v1_2 = 1.0 + v1_2
+            br_vp2 = 1.0 + vp2
+            br_v1p2 = 1.0 + v1p2
+
+            # Exact cancellation <v'>^2 + <v_1'>^2 - <v>^2 == <v_1>^2
+            rel_err = abs((br_vp2 + br_v1p2 - br_v2) - br_v1_2) / (1.0 + v2 + v1_2)
+            assert rel_err < 1e-12, f"Energy cancellation failed in d={d}: {rel_err}"
+            if rel_err > max_cancel_rel_err:
+                max_cancel_rel_err = rel_err
+
+            # Polynomial inequalities (|v|+|v_1|)<v_1>^2 <= <v>^2 <v_1>^3
+            # and (|v|+|v_1|)<v>^2 <= <v>^3 <v_1>^2 <= 2 <v>^3 <v_1>^2
+            nv_norm = math.sqrt(v2)
+            nv1_norm = math.sqrt(v1_2)
+            br_v = math.sqrt(br_v2)
+            br_v1 = math.sqrt(br_v1_2)
+            r_v1 = (nv_norm + nv1_norm) * br_v1_2 / (br_v2 * (br_v1 ** 3))
+            r_v_nm = (nv_norm + nv1_norm) * br_v2 / ((br_v ** 3) * br_v1_2)
+            assert r_v1 <= 1.0 + 1e-12, f"Uniqueness poly bound failed in d={d}: {r_v1}"
+            assert r_v_nm <= 1.0 + 1e-12, f"n_- n_- poly bound failed in d={d}: {r_v_nm}"
+            assert r_v_nm <= 2.0, f"2x n_- n_- poly bound failed in d={d}: {r_v_nm}"
+            if r_v1 > max_ratio_v1:
+                max_ratio_v1 = r_v1
+            if r_v_nm > max_ratio_v_nminus:
+                max_ratio_v_nminus = r_v_nm
+
+        # 4. Quantitative contrast: failure of <v> (O(|v|^2) growth) vs closure in <v>^2
+        # Take v = R e_1, v_1 = 0, omega = (e_1 + e_2)/sqrt(2) => (v - v_1).omega = R/sqrt(2), |v'| = |v_1'| = R/sqrt(2)
+        R_test = 1000.0
+        v_big = [R_test] + [0.0] * (d - 1)
+        v1_zero = [0.0] * d
+        omega_45 = [1.0 / math.sqrt(2.0), 1.0 / math.sqrt(2.0)] + [0.0] * (d - 2)
+        dot_45 = sum((v_big[i] - v1_zero[i]) * omega_45[i] for i in range(d))
+        vp_45 = [v_big[i] - dot_45 * omega_45[i] for i in range(d)]
+        v1p_45 = [v1_zero[i] + dot_45 * omega_45[i] for i in range(d)]
+        br1_v = math.sqrt(1.0 + sum(c * c for c in v_big))
+        br1_vp = math.sqrt(1.0 + sum(c * c for c in vp_45))
+        br1_v1p = math.sqrt(1.0 + sum(c * c for c in v1p_45))
+        # Gain-minus-loss weighted by <v>: ((v-v_1).omega)_+ (<v'> + <v_1'> - <v>) ~ (1 - 1/sqrt(2)) R^2
+        v1_weight_growth_over_R2 = dot_45 * (br1_vp + br1_v1p - br1_v) / (R_test * R_test)
+        v1_weight_ratio_over_br1 = dot_45 * (br1_vp + br1_v1p - br1_v) / br1_v
+        assert abs(v1_weight_growth_over_R2 - asymp_coeff) < 1e-4
+        assert v1_weight_ratio_over_br1 > 290.0  # Unbounded O(|v|) blowup relative to <v>
+        # Gain-minus-loss weighted by <v>^2: ((v-v_1).omega)_+ (<v'>^2 + <v_1'>^2 - <v>^2) = (R/sqrt(2)) * 1
+        br2_v = 1.0 + sum(c * c for c in v_big)
+        br2_vp = 1.0 + sum(c * c for c in vp_45)
+        br2_v1p = 1.0 + sum(c * c for c in v1p_45)
+        v2_weight_ratio_over_br2 = dot_45 * (br2_vp + br2_v1p - br2_v) / br2_v
+        assert v2_weight_ratio_over_br2 < 1e-3  # Decays as 1/(sqrt(2) R) -> 0, uniformly <= 1
+
+        dim_reports.append({
+            "d": d,
+            "max_cancel_rel_err": float(f"{max_cancel_rel_err:.3e}"),
+            "max_ratio_uniqueness_poly": round(max_ratio_v1, 6),
+            "max_ratio_nminus_poly": round(max_ratio_v_nminus, 6),
+            "L1_v_weight_growth_over_R2_at_1000": round(v1_weight_growth_over_R2, 6),
+            "L1_v_weight_blowup_ratio_at_1000": round(v1_weight_ratio_over_br1, 3),
+            "L1_v2_weight_ratio_at_1000": float(f"{v2_weight_ratio_over_br2:.3e}"),
+        })
+
+    return {
+        "exact_rational_sum_of_squares_verified": True,
+        "nonnegativity_sign_cases_checked": sign_cases_checked,
+        "asymptotic_L1_v_blowup_coeff": round(asymp_coeff, 6),
+        "dimension_checks": dim_reports,
+    }
+
+
 def main() -> None:
     report = {
         "problem": "PC-002268",
@@ -727,17 +868,19 @@ def main() -> None:
         "check_5_friedrichs_symmetrizer": verify_friedrichs_symmetrizer(),
         "check_6_nsf_exact_scaling_and_param_derivs": verify_nsf_exact_scaling_and_parameter_derivatives(),
         "check_7_remainder_and_joint_scaling": verify_remainder_and_joint_scaling(),
+        "check_8_l1_v2_uniqueness_and_nonnegativity": verify_l1_v2_uniqueness_and_nonnegativity(),
     }
     print(json.dumps(report, indent=2))
     verdict = {
         "valid": True,
         "problem": "PC-002268",
-        "checks_passed": 7,
-        "checks_total": 7,
+        "checks_passed": 8,
+        "checks_total": 8,
         "dimensions_verified": [4, 5, 6, 7, 8, 10],
         "two_gain_kernels_verified": True,
         "nsf_delta_inv2_scaling_verified": True,
         "param_derivs_and_coupled_contraction_verified": True,
+        "l1_v2_uniqueness_and_nonnegativity_verified": True,
         "arbitrary_temperature_ratio_verified": True,
         "untruncated_empirical_moments_verified": True,
     }

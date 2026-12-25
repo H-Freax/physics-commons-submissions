@@ -434,6 +434,67 @@
         "euler_tail_exp": "1/6000"
       }
     ]
+  },
+  "check_8_l1_v2_uniqueness_and_nonnegativity": {
+    "exact_rational_sum_of_squares_verified": true,
+    "nonnegativity_sign_cases_checked": 625,
+    "asymptotic_L1_v_blowup_coeff": 0.292893,
+    "dimension_checks": [
+      {
+        "d": 4,
+        "max_cancel_rel_err": 6.358e-16,
+        "max_ratio_uniqueness_poly": 0.984616,
+        "max_ratio_nminus_poly": 0.995944,
+        "L1_v_weight_growth_over_R2_at_1000": 0.292894,
+        "L1_v_weight_blowup_ratio_at_1000": 292.894,
+        "L1_v2_weight_ratio_at_1000": 0.0007071
+      },
+      {
+        "d": 5,
+        "max_cancel_rel_err": 6.204e-16,
+        "max_ratio_uniqueness_poly": 0.994986,
+        "max_ratio_nminus_poly": 0.992002,
+        "L1_v_weight_growth_over_R2_at_1000": 0.292894,
+        "L1_v_weight_blowup_ratio_at_1000": 292.894,
+        "L1_v2_weight_ratio_at_1000": 0.0007071
+      },
+      {
+        "d": 6,
+        "max_cancel_rel_err": 4.264e-16,
+        "max_ratio_uniqueness_poly": 0.974636,
+        "max_ratio_nminus_poly": 0.988426,
+        "L1_v_weight_growth_over_R2_at_1000": 0.292894,
+        "L1_v_weight_blowup_ratio_at_1000": 292.894,
+        "L1_v2_weight_ratio_at_1000": 0.0007071
+      },
+      {
+        "d": 7,
+        "max_cancel_rel_err": 4.844e-16,
+        "max_ratio_uniqueness_poly": 0.960363,
+        "max_ratio_nminus_poly": 0.988151,
+        "L1_v_weight_growth_over_R2_at_1000": 0.292894,
+        "L1_v_weight_blowup_ratio_at_1000": 292.894,
+        "L1_v2_weight_ratio_at_1000": 0.0007071
+      },
+      {
+        "d": 8,
+        "max_cancel_rel_err": 3.92e-16,
+        "max_ratio_uniqueness_poly": 0.951561,
+        "max_ratio_nminus_poly": 0.960304,
+        "L1_v_weight_growth_over_R2_at_1000": 0.292894,
+        "L1_v_weight_blowup_ratio_at_1000": 292.894,
+        "L1_v2_weight_ratio_at_1000": 0.0007071
+      },
+      {
+        "d": 10,
+        "max_cancel_rel_err": 4.221e-16,
+        "max_ratio_uniqueness_poly": 0.967736,
+        "max_ratio_nminus_poly": 0.950138,
+        "L1_v_weight_growth_over_R2_at_1000": 0.292894,
+        "L1_v_weight_blowup_ratio_at_1000": 292.894,
+        "L1_v2_weight_ratio_at_1000": 0.0007071
+      }
+    ]
   }
 }
-{"valid": true, "problem": "PC-002268", "checks_passed": 7, "checks_total": 7, "dimensions_verified": [4, 5, 6, 7, 8, 10], "two_gain_kernels_verified": true, "nsf_delta_inv2_scaling_verified": true, "param_derivs_and_coupled_contraction_verified": true, "arbitrary_temperature_ratio_verified": true, "untruncated_empirical_moments_verified": true}
+{"valid": true, "problem": "PC-002268", "checks_passed": 8, "checks_total": 8, "dimensions_verified": [4, 5, 6, 7, 8, 10], "two_gain_kernels_verified": true, "nsf_delta_inv2_scaling_verified": true, "param_derivs_and_coupled_contraction_verified": true, "l1_v2_uniqueness_and_nonnegativity_verified": true, "arbitrary_temperature_ratio_verified": true, "untruncated_empirical_moments_verified": true}
